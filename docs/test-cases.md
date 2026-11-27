@@ -278,12 +278,11 @@ Total.
 - item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
 - item search key: every key constant the addon binds is in the client's canonical modifier order
 
-### test_tip_marks.lua (4)
+### test_tip_marks.lua (3)
 
 - tip marks: the escape is the whole 64x64 canvas at the text's height, tinted as 0..255
-- tip marks: a non-wrapping line and its text; a grid reads row by row; names in quality colors
+- tip marks: a non-wrapping line and its text; names in quality colors
 - tip marks: a row is `• Label: value`, the bullet and label muted gold, the value plain or in its tone
-- tip marks: Chars counts what a text draws: an escape two, a color code none, a UTF-8 character one
 
 ### test_row_tooltip.lua (17)
 
@@ -431,13 +430,14 @@ Total.
 - no foreverdb: loading late, a tooltip before the load shows no block and loads nothing; after it, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (5)
+### test_test_mode.lua (6)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
 - test mode: off clears the window and hands ForeverDB's own state back; the cache holds nothing canned
 - test mode: the canned reader answers the ForeverDB reader's shapes
 - test mode: three surfaces, one handler; combat and a stand-down end it
+- test mode: the tooltip block carries its test-data marker only while test mode is on
 
 ### test_launcher.lua (4)
 
@@ -482,8 +482,8 @@ Total.
 ### test_vendor_sync.lua (3)
 
 - the automated-test runner is recorded executable (100755)
-- libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
-- tests/_kit is the test kit that shipped with that release
+- libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles (skipped: LibKa0s v1.119.0 is not tagged yet in ./../LibKa0s (pre-tag until IS-G1) — the vendored payload was NOT compared)
+- tests/_kit is the test kit that shipped with that release (skipped: LibKa0s v1.119.0 is not tagged yet in ./../LibKa0s (pre-tag until IS-G1) — the vendored payload was NOT compared)
 
 ### test_disabled.lua (9)
 
@@ -607,7 +607,7 @@ Total.
 | test_item_search_tip.lua | 33 |
 | test_item_search_verdict.lua | 33 |
 | test_item_search_key.lua | 14 |
-| test_tip_marks.lua | 4 |
+| test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
 | test_tooltip_placement.lua | 4 |
 | test_item_search_window.lua | 43 |
@@ -616,13 +616,13 @@ Total.
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 14 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 5 |
+| test_test_mode.lua | 6 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
-| test_vendor_sync.lua | 3 |
+| test_vendor_sync.lua | 1 |
 | test_disabled.lua | 9 |
 | test_diagnostics.lua | 2 |
 | test_diagnostics_contract.lua | 8 |
@@ -633,5 +633,5 @@ Total.
 | test_skin_values.lua | 3 |
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
-| Skipped | 1 |
-| **Total** | **452** |
+| Skipped | 3 |
+| **Total** | **450** |

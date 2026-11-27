@@ -78,7 +78,7 @@ end
 function NS.ToggleTestMode()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return NS.IsTestMode() end
-    if not NS.IsTestMode() and InCombatLockdown() then
+    if not NS.IsTestMode() and NS.Compat.InCombatLockdown() then
         NS.Print(NS.L["Test mode cannot start in combat."])
         NS.Debug("Test", "start refused (in combat)")
         return false

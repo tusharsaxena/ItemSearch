@@ -1,16 +1,12 @@
 local _, NS = ...
 -- modules/TipMarks.lua — the shapes a tooltip line takes (moved with Item Search from Ka0s Drop
 -- Watcher, DropWatcher#19): an inline texture escape tinted through its own color fields (TM.Escape:
--- the tooltip's face has no verdict glyphs, so a mark in a tooltip is a LibKa0s media icon), a row,
--- a hint and a grid.
+-- the tooltip's face has no verdict glyphs, so a mark in a tooltip is a LibKa0s media icon), a row
+-- and a hint.
 --
 -- A NON-WRAPPING LINE. A tooltip line is a string (it wraps at the tooltip's width) or
 -- `{ text, wrap = false }`, which does not wrap, so the tooltip grows to fit it (NS.Chrome's
--- showTooltip reads strings, these and TM.Grid's lines). TM.Text answers any of them as its string.
---
--- A GRID. A line `{ grid = { row, ... } }` (TM.Grid), each row a list of cells, a cell a string
--- (colors in its own codes) or `{ text, tone, glyph }`, painted as columns by modules/TipGrid.lua;
--- TM.Text reads one as plain text for the suites.
+-- showTooltip reads strings and these). TM.Text answers either as its string.
 --
 -- THE ROWS. A tooltip is its title, then one row per data point, never a sentence: `• Label: value`
 -- (TM.Row), the bullet and the label in the muted gold (C.TONE.mutedGold), the value plain or in a
@@ -20,8 +16,7 @@ local _, NS = ...
 --
 -- TM.ItemName puts a name in its quality color (the skin's q.*, else the client's, else the link's
 -- own color code); plain when none is known. Nothing here reads a module's state or a saved
--- variable, so test_tip_marks pins every escape string. TM.Chars counts what a text draws (an
--- escape as two characters, a color code as none), for a width estimated before the client measures.
+-- variable, so test_tip_marks pins every escape string.
 
 NS.TipMarks = NS.TipMarks or {}
 local TM = NS.TipMarks
@@ -47,36 +42,10 @@ function TM.Escape(path, r, g, b, size)
     return ("|T%s:%d:%d:0:0:%d:%d:0:%d:0:%d:%d:%d:%d|t"):format(path, px, px, s, s, s, s, byte(r), byte(g), byte(b))
 end
 
---- How many characters `text` draws: an escape as two, a color code as none, a UTF-8 character as
---- one.
---- @param text string|nil
---- @return number
-function TM.Chars(text)
-    local s = tostring(text or "")
-    local n
-    s, n = s:gsub("|T.-|t", "")
-    s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^|:]+:", ""):gsub("|r", "")
-    s = s:gsub("[\128-\191]", "")   -- a UTF-8 continuation byte draws nothing of its own
-    return #s + 2 * n
-end
-
---- A tooltip line's text: a string as it is, a non-wrapping line by its text, a grid as its rows on
---- lines of their own, each row's drawn cells two spaces apart.
+--- A tooltip line's text: a string as it is, a non-wrapping line by its text.
 --- @param line string|table
 --- @return string
 function TM.Text(line)
-    if TM.IsGrid(line) then
-        local rows = {}
-        for i, row in ipairs(line.grid) do
-            local cells = {}
-            for _, cell in ipairs(row) do
-                local t = TM.CellText(cell)
-                if t ~= "" then cells[#cells + 1] = t end
-            end
-            rows[i] = table.concat(cells, "  ")
-        end
-        return table.concat(rows, "\n")
-    end
     if type(line) == "table" then return tostring(line.text) end
     return tostring(line)
 end
@@ -128,21 +97,3 @@ end
 --- @param text string
 --- @return string
 function TM.Hint(text) return idle(text) end
-
--- ── grids ───────────────────────────────────────────────────────────────────────────────────
-
---- A grid line: `rows`, each a list of cells.
---- @param rows table
---- @return table
-function TM.Grid(rows) return { grid = rows } end
-
---- Whether `line` is a grid.
---- @return boolean
-function TM.IsGrid(line) return type(line) == "table" and type(line.grid) == "table" end
-
---- A cell's drawn text: a string as it is, a `{ glyph, text }` cell's glyph before its text.
---- @return string
-function TM.CellText(cell)
-    if type(cell) ~= "table" then return tostring(cell or "") end
-    return (cell.glyph or "") .. tostring(cell.text or "")
-end

@@ -32,8 +32,7 @@ position says so beside its TOC line (toc-file-§5).
 | `core/GatherNodes.lua` | the gathering nodes' minimum skills, hand-curated ([validate-seeds.md](validate-seeds.md)) | read inside functions |
 | `defaults/Profile.lua` | `NS.defaults`, the only place a default is written (the comparison block from the library's DEFAULTS) | read by the schema rows at load |
 | `modules/Chrome.lua` | `NS.Chrome` (a widget's tooltip, the flat text button), `NS.Rows` (row metrics, tones, the table font, the hover wash), `NS.Colored` | taken at load by the window files; registers a skin listener |
-| `modules/TipMarks.lua` | `NS.TipMarks`: a tooltip line's shapes (escape, row, hint, grid, `Chars`) | before TipGrid, which takes it |
-| `modules/TipGrid.lua` | `NS.TipGrid`: paints a tooltip grid line as columns | conventional |
+| `modules/TipMarks.lua` | `NS.TipMarks`: a tooltip line's shapes (escape, row, hint) | conventional |
 | `modules/RowTooltip.lua` | `NS.RowTooltip`: where every tooltip opens (LibKa0s-Tooltip-1.0's placers) | conventional |
 | `modules/ItemSearchModel.lua` | `NS.ItemSearch`'s pure model: the facts, the ranking, the caps | first of the model |
 | `modules/ItemSearch.lua` | the gate, ForeverDB's delayed load, ForeverDB_Full, the per-item cache, `IS.Reader` (test mode's canned reader) | extends the model; appends event rows |

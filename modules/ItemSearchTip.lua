@@ -723,13 +723,16 @@ local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendor
 -- The block's head: the separator's spacer (the "Separator line" setting), the label line with the
 -- badge after the label (the "Show the Keep / Hold / Sell / Toss badge" setting; the line's `badge`,
 -- IST.Badge's parts, which IST.Paint draws), and the badge's reasons (the "Explain the badge"
--- setting).
+-- setting). While test mode is on (`o.test`), a line straight under the label says the sources are
+-- made up: test mode's canned reader answers every hovered item, so the block is placeholder data on
+-- a display that is not the window, and carries its own text marker (preview-mode, v2.86.0).
 local function head(o, verdict)
     local out = {}
     if o.header then out[1] = { text = " ", rule = true } end
     verdict = o.badge and verdict or nil
     add(out, L["Item Search"], "mutedGold")
     if verdict then out[#out].badge = IST.Badge(verdict) end
+    if o.test then add(out, L["Test data: these sources are made up"], "warn") end
     if verdict and o.reasons then addReasons(out, verdict) end
     return out
 end
@@ -819,9 +822,10 @@ end
 
 --- The tooltip block's settings, read now (spec §4.7; every key under tooltip):
 --- `{ enabled, shiftOnly, header, hint, comparison, hideCompleted, craftSkill, badge, reasons, rows,
---- mine, hideOtherFaction, craftChar, sections, order }` (`mine`: myProfessionsOnly, feedback spec
+--- mine, hideOtherFaction, craftChar, sections, order, test }` (`mine`: myProfessionsOnly, feedback spec
 --- §4; `hideOtherFaction`: hideOtherFaction, R4-DW-08; `craftSkill`: round 3 §4.2;
---- `badge` and `reasons`: round 3 §4.5; `craftChar`: IST.CraftChar, read now, R5-REV).
+--- `badge` and `reasons`: round 3 §4.5; `craftChar`: IST.CraftChar, read now, R5-REV; `test`:
+--- test mode is on, so the block carries its test-data line).
 --- @return table
 function IST.Options()
     local shown = IS.ClampRows(setting("rows", IS.TIP_ROWS))
@@ -833,6 +837,7 @@ function IST.Options()
         reasons = setting("reasons", true) == true, rows = shown, mine = IS.MyProfessionsOnly(),
         hideOtherFaction = IS.HideOtherFaction(), craftChar = IST.CraftChar(),
         sections = sectionsOf(setting("sections")), order = orderOf(setting("order")),
+        test = NS.IsTestMode ~= nil and NS.IsTestMode() == true,
     }
 end
 
@@ -1231,15 +1236,6 @@ local function settleColumns(tip, k)
     if k == 0 then dropKept(st); return end
     st.stale, st.line = false, k
     for i = k + 1, #st.list do st.list[i]:Hide() end
-end
-
---- The tooltip's crafting column font strings (R5-DW-10), or nil before its first Crafting row (for
---- the tests and diagnostics).
---- @param tip table
---- @return table|nil
-function IST.ColumnsOf(tip)
-    local st = columns[tip]
-    return st and st.list or nil
 end
 
 -- ── painting and the hook ───────────────────────────────────────────────────────────────────

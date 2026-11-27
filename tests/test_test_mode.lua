@@ -53,6 +53,9 @@ test("test mode: the sample tooltip is the first canned item's, beside the windo
     -- red under: no sample block, or one read from ForeverDB rather than the canned set
     assertTrue(texts:find("Item Search", 1, true) ~= nil, "the block's label: " .. texts)
     assertTrue(texts:find("Riverpaw Scout", 1, true) ~= nil, "a canned source: " .. texts)
+    -- red under: a block of made-up sources with no text saying so (preview-mode, v2.86.0 marker)
+    assertTrue(texts:find(NS.L["Test data: these sources are made up"], 1, true) ~= nil,
+        "the block's test-data marker: " .. texts)
     NS.ToggleTestMode()
     assertFalse(tip:IsShown(), "off: the sample tooltip is down")
 end)
@@ -102,4 +105,23 @@ test("test mode: three surfaces, one handler; combat and a stand-down end it", f
     NS.SetByPath("enabled", false)
     assertFalse(NS.IsTestMode(), "a stand-down ends it")
     assertEqual(NS.ItemSearchWindow.ShownItem(), nil, "nothing canned on screen")
+end)
+
+test("test mode: the tooltip block carries its test-data marker only while test mode is on", function()
+    local NS = enabled()
+    local IST, IS, TM = NS.ItemSearchTip, NS.ItemSearch, NS.TestMode
+    local marker = NS.L["Test data: these sources are made up"]
+    local function has(lines)
+        for _, l in ipairs(lines) do if l.text == marker then return true end end
+        return false
+    end
+    assertFalse(IST.Options().test, "off: no test flag")
+    NS.ToggleTestMode()
+    local o = IST.Options()
+    assertTrue(o.test, "on: the options carry test mode")
+    -- red under: a hovered item's block of canned sources with no marker
+    assertTrue(has(IST.Lines(IS.Get(TM.FIRST), o, nil, {})), "on: the marker line")
+    o.test = false
+    assertFalse(has(IST.Lines(IS.Get(TM.FIRST), o, nil, {})), "not in test mode: no marker")
+    NS.ToggleTestMode()
 end)

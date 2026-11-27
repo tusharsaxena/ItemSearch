@@ -78,17 +78,7 @@ end
 -- A tooltip line as plain text (NS.TipMarks.Text's reading, without an instance).
 local function tipText(line)
     if type(line) ~= "table" then return tostring(line) end
-    if type(line.grid) ~= "table" then return tostring(line.text) end
-    local out = {}
-    for i, row in ipairs(line.grid) do
-        local cells = {}
-        for _, cell in ipairs(row) do
-            local t = type(cell) == "table" and ((cell.glyph or "") .. tostring(cell.text or "")) or tostring(cell or "")
-            if t ~= "" then cells[#cells + 1] = t end
-        end
-        out[i] = table.concat(cells, "  ")
-    end
-    return table.concat(out, "\n")
+    return tostring(line.text)
 end
 
 local function tipJoined(tip, sep)

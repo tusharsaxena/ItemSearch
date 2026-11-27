@@ -59,7 +59,8 @@ free number in its theme, and a retired number is never reused.
 - **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
   with an amber band under the title bar, four sample items in Matches (Linen Cloth first, shown with
   its Drops from tab of invented creatures), and Linen Cloth's game tooltip beside the window with
-  the Item Search block under it; `/is test` again → band, window and tooltip gone, and the window
+  the Item Search block under it, its second line *Test data: these sources are made up*; hover an item
+  in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
   reopens empty. Result:
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
   window*, with no key, and *Item Search* (IS-2); bind one to the first → it toggles the window. The

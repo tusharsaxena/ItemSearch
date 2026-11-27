@@ -96,10 +96,8 @@ defaults\Profile.lua
 # LOAD-BEARING: publishes NS.Chrome, NS.Rows and NS.Colored (the window's tooltip, button and row
 # helpers), which the files below take at load; registers a skin listener at FILE SCOPE.
 modules\Chrome.lua
-# LOAD-BEARING: publishes NS.TipMarks (a tooltip line's shapes), which modules\TipGrid.lua takes at load.
+# Conventional: publishes NS.TipMarks (a tooltip line's shapes), read at call time.
 modules\TipMarks.lua
-# LOAD-BEARING: takes NS.TipMarks (the line above) at load; publishes NS.TipGrid, a tooltip grid's painter.
-modules\TipGrid.lua
 # Conventional: publishes NS.RowTooltip, where every tooltip the addon places opens; takes
 # NS.Constants at load.
 modules\RowTooltip.lua

@@ -7,9 +7,9 @@
 --
 -- PRE-TAG (until the Item Search split's close-out, IS-G1): the payloads were vendored from the
 -- LibKa0s release branch at v1.119.0 before its tag exists. While ../LibKa0s is checked out but
--- does not carry the provenance tag yet, the two payload cases are a declared skip that says so
--- (the tag is missing, so the payload was NOT compared), and only the runner case runs through
--- the kit. Once the tag exists the kit registers all three with its defaults, with no edit here;
+-- does not carry the provenance tag yet, the two payload cases are declared skips (registered with
+-- their reason, so the inventory counts them as skips) saying the tag is missing, so the payload
+-- was NOT compared, and only the runner case runs through the kit. Once the tag exists the kit registers all three with its defaults, with no edit here;
 -- the close-out drops this pre-tag branch after the re-vendor check passes. An absent checkout
 -- is the kit's own skip, with the kit's own reason.
 local VendorSync = dofile("tests/_kit/vendor_sync.lua")
@@ -44,12 +44,11 @@ if preTag then
     VendorSync.register(T, { pairs = {} })
     local reason = ("LibKa0s %s is not tagged yet in %s (pre-tag until IS-G1) — the vendored "
         .. "payload was NOT compared"):format(tag, SIBLING)
-    T.test("libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles", function()
-        T.skip(reason)
-    end)
-    T.test("tests/_kit is the test kit that shipped with that release", function()
-        T.skip(reason)
-    end)
+    -- declared skips (the kit's third argument): known at load, so `--list` counts them as skips,
+    -- never in the passed figure or the total (testing-§5)
+    local function never() end
+    T.test("libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles", never, reason)
+    T.test("tests/_kit is the test kit that shipped with that release", never, reason)
 else
     VendorSync.register(T, {})
 end

@@ -475,6 +475,7 @@ L["Strength"] = true
 L["Tailoring"] = true
 L["Taken off here: %d."] = true
 L["Talent tree %d"] = true
+L["Test data: these sources are made up"] = true
 L["Test mode"] = true
 L["Test mode cannot start in combat."] = true
 L["Test mode: the window shows sample items, without ForeverDB."] = true

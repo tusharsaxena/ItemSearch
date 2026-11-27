@@ -49,14 +49,9 @@ local PLACERS = {
 }
 
 -- One line under the title: a string wraps at the tooltip's width; `{ text, wrap = false }` does
--- not; `{ grid = rows }` (NS.TipMarks.Grid) reserves a line per row, painted as columns by
--- NS.TipGrid. The lines are the skin's tooltip value color and the title its tooltip title;
--- GameTooltip's frame stays the client's (skinning-§7).
+-- not. The lines are the skin's tooltip value color and the title its tooltip title; GameTooltip's
+-- frame stays the client's (skinning-§7).
 local function addTipLine(line)
-    if type(line) == "table" and type(line.grid) == "table" then
-        NS.TipGrid.Add(GameTooltip, line)
-        return
-    end
     local r, g, b = NS.Skin.Color("gtip.value")
     if type(line) == "table" then
         GameTooltip:AddLine(line.text, r, g, b, line.wrap ~= false)
@@ -65,30 +60,24 @@ local function addTipLine(line)
     end
 end
 
-local tipFor   -- the widget whose tooltip showTooltip last raised, until its leave
-
 local function showTooltip(self)
     local lines = { self.tooltip() }
     if #lines == 0 or not GameTooltip then return end
-    tipFor = self
     local placer = PLACERS[self.tipPlace] or PLACERS.body
-    NS.TipGrid.Begin()
     GameTooltip:SetOwner(self, "ANCHOR_NONE")
     local r, g, b = NS.Skin.Color("gtip.title")
     GameTooltip:SetText(lines[1], r, g, b)
     for i = 2, #lines do addTipLine(lines[i]) end
     GameTooltip:Show()
-    NS.TipGrid.Paint(GameTooltip)   -- after Show: it measures, widens and shows again
     placer(GameTooltip, self)
 end
 
 local function hideTooltip()
-    tipFor = nil
     if GameTooltip then GameTooltip:Hide() end
 end
 
 --- Give `widget` a tooltip: `fn()` answers the title, then each line (a string, which wraps,
---- `{ text, wrap = false }`, which does not, or `{ grid = rows }`). Read on every hover, so it is
+--- or `{ text, wrap = false }`, which does not). Read on every hover, so it is
 --- never stale, and kept as `widget.tooltip` so a suite reads exactly what a hover would show.
 --- Hooked rather than set, so a library widget keeps its own hover tint. A button shows it while
 --- disabled too. `place` is `chrome` or nil (a body element; see the header).
@@ -104,14 +93,6 @@ function CH.AttachTooltip(widget, fn, place)
     widget:HookScript("OnLeave", hideTooltip)
     widget:HookScript("OnEnter", function(self) WR.WashRowOf(self, true) end)
     widget:HookScript("OnLeave", function(self) WR.WashRowOf(self, false) end)
-end
-
---- Read `widget`'s tooltip again while it is the one shown (a control whose own click changes what
---- the next click does). Nothing while another tooltip, or none, shows.
---- @param widget table|nil
-function CH.RefreshTooltip(widget)
-    if widget == nil or tipFor ~= widget or not (GameTooltip and GameTooltip:IsShown()) then return end
-    showTooltip(widget)
 end
 
 --- What a hover over `widget` shows, as a list (title first), or an empty list.

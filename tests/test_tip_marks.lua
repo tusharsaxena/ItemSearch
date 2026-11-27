@@ -1,8 +1,8 @@
 -- tests/test_tip_marks.lua — the shapes a tooltip line takes (modules/TipMarks.lua, moved with Item
 -- Search from Ka0s Drop Watcher): a mark is an inline texture escape of a LibKa0s media icon, tinted
 -- through the escape's color fields, never a font glyph the tooltip's face draws as a box; a line may
--- be non-wrapping (the tooltip then grows to fit it) or a grid (painted by modules/TipGrid.lua); a row
--- is `• Label: value`, a closing hint is gray and unbulleted; TM.Chars counts what a text draws.
+-- be non-wrapping (the tooltip then grows to fit it); a row is `• Label: value`, a closing hint is
+-- gray and unbulleted.
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
@@ -33,14 +33,11 @@ test("tip marks: the escape is the whole 64x64 canvas at the text's height, tint
     end
 end)
 
-test("tip marks: a non-wrapping line and its text; a grid reads row by row; names in quality colors", function()
+test("tip marks: a non-wrapping line and its text; names in quality colors", function()
     local NS, _, m = T.newAddon()
     local TM = NS.TipMarks
     local line = { text = "Seta wears 283", wrap = false }
     assertEqual(TM.Text(line), "Seta wears 283"); assertEqual(TM.Text("plain"), "plain")
-    local grid = TM.Grid({ { "Copper Vein", { glyph = "^", text = "65" } }, { "", "Tin Vein" } })
-    assertTrue(TM.IsGrid(grid) and not TM.IsGrid(line), "a grid is told apart from a line")
-    assertEqual(TM.Text(grid), "Copper Vein  ^65\nTin Vein", "each row's drawn cells, two spaces apart")
     m.ITEM_QUALITY_COLORS = { [4] = { r = 0xa3 / 255, g = 0x35 / 255, b = 0xee / 255 } }
     local q = TM.ItemName("Treads", 4)
     assertTrue(q:find("Treads|r", 1, true) ~= nil and q:sub(1, 2) == "|c", "the quality's color: " .. q)
@@ -52,7 +49,7 @@ test("tip marks: a non-wrapping line and its text; a grid reads row by row; name
 end)
 
 -- THE ROW SHAPE: after its title a tooltip is rows (`• Label: value`, the bullet and the label in
--- the muted gold), grids, and at the end a closing hint (unbulleted, gray); never a line of prose.
+-- the muted gold), and at the end a closing hint (unbulleted, gray); never a line of prose.
 local IDLE = "|cff9e9ea3"    -- is.tipHint under Ka0s Default
 local LABEL = "|cffccad5c"   -- C.TONE.mutedGold (is.tipLabel) under Ka0s Default
 local function isRow(line) return line:sub(1, #LABEL + #"•") == LABEL .. "•" end
@@ -70,15 +67,5 @@ test("tip marks: a row is `• Label: value`, the bullet and label muted gold, t
     assertEqual(TM.Row(nil, "Pawn: on"), "|cffccad5c•|r Pawn: on", "no label: the bullet and the value")
     assertEqual(TM.Hint("Click to cancel it."), "|cff9e9ea3Click to cancel it.|r", "the closing hint: gray, no bullet")
     assertEqual(T.tipPlain(TM.Row("Rule", "personal loot")), "• Rule: personal loot")
-    assertEqual(TM.Chars(TM.Row("Rule", "x")), #"• Rule: x" - 2, "color codes draw nothing (the bullet is 3 bytes, 1 character)")
     assertTrue(isRow(TM.Row("Rule", "x")) and isHint(TM.Hint("x")) and not isHint(TM.Row("Rule", "x")))
-end)
-
-test("tip marks: Chars counts what a text draws: an escape two, a color code none, a UTF-8 character one", function()
-    local TM = T.newAddon().TipMarks
-    assertEqual(TM.Chars("UPGRADE"), 7)
-    assertEqual(TM.Chars(TM.Escape("p", 1, 1, 1) .. " UPGRADE"), 10)
-    assertEqual(TM.Chars("|cffa335eeTreads|r"), 6); assertEqual(TM.Chars("|cnIQ4:Treads|r"), 6)
-    assertEqual(TM.Chars("… –"), 3)
-    assertEqual(TM.Chars(nil), 0)
 end)

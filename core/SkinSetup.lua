@@ -255,7 +255,7 @@ function NS.MaybeShowSkinPicker()
         NS.HideSkinPicker()
         return nil
     end
-    if InCombatLockdown() then return nil end
+    if NS.Compat.InCombatLockdown() then return nil end
     return O.SkinPicker(pickerSpec())
 end
 

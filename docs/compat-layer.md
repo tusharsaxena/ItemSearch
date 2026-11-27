@@ -19,7 +19,7 @@ none of those is repeated here.
 
 | File | Members |
 |---|---|
-| `core/Compat.lua` | `IsSecret`, `InCombatLockdown`, `UnitClass`, `UnitGUID`, `UnitLevel`, `ClassColor`, `ItemIcon`, `InventoryItemID`, `ItemCount` (bags and bank, the worn copy taken out), `TooltipHyperlink`, `TooltipLeftLine`, `TooltipRightLine`, `InsertChatLink`, `LinkInChat`, `SpellKnown` (IsPlayerSpell, then C_SpellBook.IsSpellKnown, then IsSpellKnown), `ProfessionRanks` |
+| `core/Compat.lua` | `IsSecret`, `InCombatLockdown`, `UnitClass`, `UnitGUID`, `UnitLevel`, `ItemIcon`, `InventoryItemID`, `ItemCount` (bags and bank, the worn copy taken out), `TooltipHyperlink`, `TooltipLeftLine`, `TooltipRightLine`, `InsertChatLink`, `LinkInChat`, `SpellKnown` (IsPlayerSpell, then C_SpellBook.IsSpellKnown, then IsSpellKnown), `ProfessionRanks` |
 | `core/CompatSearch.lua` | Item Search's own, moved from Ka0s Drop Watcher: `PlayerRaceClassIDs`, `PlayerFactionLetter`, `ContinentOf`, `PlayerZone`, `QuestInLog`, `QuestDone`, `QuestReady`, `SkillLineRanks` (C_SkillInfo, then `ProfessionRanks`), `ItemInfoByID`, `ClientBuild`, `TradeSkillRecipes`, `HookItemTooltips` (one TooltipDataProcessor post call for the Item type), `TooltipItemID`, `TooltipWritable`, `IsComparisonTooltip`, `ChordText` and `BindingKeyText` (the bound key in Ctrl, Alt, Shift order, owner ruling R11), `ShiftDown`, `CoinText`, `DateText`, `MapName`, `TomTomLoaded`, `AddTomTomWaypoint`, `ShownTooltipItemID`, `ShownItemTooltipItemID`, `RequestItem`, `ItemClassNames`, `QualityName`, `BindingAction`, `HasBinding`, `BindKey` (SetBinding then SaveBindings, out of combat), `MerchantNpcID`, `MerchantItems`, `AuctionatorLoaded`, `AuctionPrice` (Auctionator's public API v1 under pcall) |
 
 ## The optional addons

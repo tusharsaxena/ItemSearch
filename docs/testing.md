@@ -51,7 +51,8 @@ Several kit suites read `git ls-files`, so a new file must be staged before it i
 payload cases are a declared skip whose reason says so (*LibKa0s v1.119.0 is not tagged yet ... the
 vendored payload was NOT compared*): the payloads were vendored from the release branch before the
 tag exists, so while `../LibKa0s` is checked out without the tag the suite registers only the kit's
-runner case and skips the two payload cases itself. Once the tag exists the kit registers all three
+runner case and declares the two payload cases as skips at load (the kit's third `test` argument),
+so `--list` and the README badge count them as skips, never as passes (testing-§5). Once the tag exists the kit registers all three
 with no edit; an absent checkout is the kit's own skip.
 
 **A kit limit, owed upstream (LibKa0s testkit).** `T.keybindThroughTab` presses the key into the

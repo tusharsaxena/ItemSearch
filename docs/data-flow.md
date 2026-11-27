@@ -31,7 +31,10 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
   while `NS.ItemSearch.State()` is `loaded`; a tooltip or a window never asks for the 12 MB load.
 - **Test mode** swaps the reader (`IS.Reader`) for modules/TestMode.lua's canned one and answers
   `loaded`: the window opens on the canned set, the sample tooltip shows the canned block, and its end
-  (or combat, or a stand-down) clears both and empties the cache.
+  (or combat, or a stand-down) clears both and empties the cache. While it is on, every tooltip block
+  (the sample and any item hovered, all answered from the canned reader) carries the line *Test data:
+  these sources are made up* under its label, the block's own marker (preview-mode, v2.86.0), since
+  the window's strip does not reach a tooltip.
 - **The verdict engine** is LibKa0s-Verdict-1.0's instance (`core/VerdictSetup.lua`, `client =
   "forever"`): its events are rows of the one dispatcher, its config the six `comparison.*` values
   read per judgment.

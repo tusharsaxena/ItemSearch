@@ -60,17 +60,6 @@ function Compat.UnitLevel(unit)
     return level
 end
 
---- A class's color as r, g, b: C_ClassColor.GetClassColor, then RAID_CLASS_COLORS. Nil for an
---- unknown class, a secret answer or neither source.
-function Compat.ClassColor(classFile)
-    if type(classFile) ~= "string" or Compat.IsSecret(classFile) then return nil end
-    local api = C_ClassColor and C_ClassColor.GetClassColor
-    local c = api and api(classFile)
-    if c == nil and type(RAID_CLASS_COLORS) == "table" then c = RAID_CLASS_COLORS[classFile] end
-    if type(c) ~= "table" or Compat.IsSecret(c.r) or type(c.r) ~= "number" then return nil end
-    return c.r, c.g, c.b
-end
-
 -- ── items ───────────────────────────────────────────────────────────────────────────────────
 
 --- An item's icon texture (C_Item.GetItemIconByID, which needs no item cache), or nil.

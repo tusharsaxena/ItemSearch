@@ -238,9 +238,10 @@ function NS.ResetProfileCounted(db)
     end)
 end
 
-local VALID_PAGES = { general = true, profiles = true }
--- The library's four value types.
-local ROW_TYPES = { bool = true, number = true, string = true, color = true }
+local VALID_PAGES = { general = true, itemSearch = true, comparison = true, profiles = true }
+-- The library's four value types, and `map` (a table written whole through the seam: the section
+-- order, the per-spec weights and unwanted types).
+local ROW_TYPES = { bool = true, number = true, string = true, color = true, map = true }
 local function defaultsRoot(parts, row)
     if row.page == "profiles" or type(row.get) == "function" then return nil end
     if parts[1] == "global" then return NS.defaults.global, 2 end

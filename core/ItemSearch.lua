@@ -10,6 +10,54 @@ NS.addon = addon
 NS.Print = NS.Util.print   -- the reclaim: the same object every settings file captured (architecture-§2)
 
 -- ---------------------------------------------------------------------------------------------
+-- The game events, declared once. Every module appends its rows `{ event, method }` (a method of
+-- NS.addon) and its teardown and rebuild steps (NS.STAND_DOWN / NS.STAND_UP) at file load, so
+-- OnEnable and every stand-up register exactly the same list and the stand-down takes exactly that
+-- list down (slash-commands-§7). AceEvent keeps one handler per event per object, so an event two
+-- modules declare is registered once, on the dispatcher, which calls every declared handler in row
+-- order, each under pcall: one that raises costs only itself, and the first error is raised once
+-- the loop is done.
+-- ---------------------------------------------------------------------------------------------
+NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_DISABLED", "OnEnterCombat" }
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_UP   = NS.STAND_UP or {}
+
+local sharedHandlers = {}
+
+--- The declared events, each once, in the order of their first row, with their handlers.
+--- @return table names, table byEvent
+function NS.FeatureEvents()
+    local names, by = {}, {}
+    for _, row in ipairs(NS.FEATURE_EVENTS) do
+        local list = by[row[1]]
+        if not list then
+            list = {}
+            by[row[1]] = list
+            names[#names + 1] = row[1]
+        end
+        list[#list + 1] = row[2]
+    end
+    return names, by
+end
+
+function addon:OnSharedFeatureEvent(event, ...)
+    local first
+    for _, method in ipairs(sharedHandlers[event] or {}) do
+        local ok, err = pcall(self[method], self, event, ...)
+        if not ok then
+            NS.Debug("Init", "%s: %s raised: %s", tostring(event), tostring(method), NS.SafeToString(err))
+            if first == nil then first = err end
+        end
+    end
+    if first ~= nil then error(first, 0) end
+end
+
+local function runAll(list)
+    for _, fn in ipairs(list) do fn() end
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat. Three surfaces,
 -- one handler: the `test` verb, the launcher's Test mode entry and the Master-controls checkbox.
 -- On, the Item Search window shows with its sample content under the test strip; off, the window
@@ -66,7 +114,13 @@ end
 
 --- Every game-event registration the running addon holds, made from CURRENT state.
 function NS.RegisterRuntime()
-    NS.SafeRegisterEvent(addon, "PLAYER_REGEN_DISABLED", "OnEnterCombat", NS.rejectedEvents)
+    local names, by = NS.FeatureEvents()
+    sharedHandlers = by
+    for _, event in ipairs(names) do
+        local list = by[event]
+        local method = #list == 1 and list[1] or "OnSharedFeatureEvent"
+        NS.SafeRegisterEvent(addon, event, method, NS.rejectedEvents)
+    end
 end
 
 --- Disabled means not running: frames hidden, every event and message unregistered, every timer
@@ -74,6 +128,7 @@ end
 function NS.StandDown()
     NS.State.testMode = false
     openedForTest = false
+    runAll(NS.STAND_DOWN)
     NS.Window.StandDown()
     NS.HideSkinPicker()
     addon:UnregisterAllEvents()
@@ -85,6 +140,7 @@ end
 function NS.StandUp()
     NS.BusStandUp()
     NS.RegisterRuntime()
+    runAll(NS.STAND_UP)
     NS.Window.ApplySettings()
 end
 
@@ -126,7 +182,13 @@ end
 function addon:OnEnable()
     NS.Launcher:Register()
     NS.SyncEnabledHold()
-    if not NS.IsStoodDown() then NS.RegisterRuntime() end
+    if not NS.IsStoodDown() then
+        NS.RegisterRuntime()
+        runAll(NS.STAND_UP)
+    end
+    -- The item tooltip block's one post call (modules/ItemSearchTip.lua): installed once a session;
+    -- it reads the switch and the stand-down on every tooltip, so nothing here takes it down.
+    if NS.ItemSearchTip then NS.ItemSearchTip.Install() end
     NS.Window.ApplySettings()
     NS.MaybeShowSkinPicker()
 end

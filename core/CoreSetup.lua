@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- core/CoreSetup.lua — NS.Print from LibKa0s-Core-1.0, the SafeRegister* family, the shared window
--- chrome and the one MakeCloseButton wrapper.
+-- chrome, the corner grip and the one MakeCloseButton wrapper.
 --
 -- LOAD-BEARING: after core/Namespace.lua (NS.PREFIX) and before everything that prints.
 NS.Util = NS.Util or {}
@@ -27,6 +27,7 @@ if not lib then
     NS.SKIN            = {}
     NS.ApplySkin       = function() end
     NS.MakeCloseButton = function() return nil end
+    NS.MakeResizable   = function() return nil end   -- no corner grip: the window keeps its size
 
     local function reject(rejected, event)
         if type(rejected) ~= "table" then return end
@@ -75,6 +76,9 @@ NS.SafeRegisterEvents    = lib.SafeRegisterEvents
 -- The shared window edge (standalone-windows), published flat.
 NS.SKIN      = lib.SKIN
 NS.ApplySkin = lib.ApplySkin
+
+-- The corner grip (standalone-windows' resizable windows): the Item Search window's footer corner.
+NS.MakeResizable = lib.MakeResizable
 
 -- WRAPPED, and that is a MUST (standalone-windows, anti-patterns #64/#65): the third argument is the
 -- folder the close mark is drawn from, which a vendored library cannot infer. Every close control

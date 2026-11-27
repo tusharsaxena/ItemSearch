@@ -1,4 +1,6 @@
 <Bindings>
 	<!-- Show window (launcher-§6): clicks the plain, hidden ItemSearchToggleWindow button that modules/Window.lua creates at load, whose click runs NS.Window.Toggle, the handler the launcher's Show window entry and /is toggle run. Its label and NS.BINDINGS are set in modules/Window.lua. No default attribute: the player picks a key under Options, Keybindings, Ka0s Item Search, or on the General page's Keybindings tab. The button name is permanent once shipped. -->
 	<Binding name="CLICK ItemSearchToggleWindow:LeftButton" category="BINDING_HEADER_ITEMSEARCH"/>
+	<!-- The Item Search key (owner ruling R11): clicks the plain, hidden ItemSearchKey button modules/Window.lua creates at load, whose click runs NS.ItemSearchKey.Press: the item under the pointer opened in the Item Search window, or the window toggled. No default attribute (launcher-§6): Ctrl-Alt-S is set once per character by modules/ItemSearchKey.lua, only while that key runs nothing. The button name is permanent once shipped. -->
+	<Binding name="CLICK ItemSearchKey:LeftButton" category="BINDING_HEADER_ITEMSEARCH"/>
 </Bindings>

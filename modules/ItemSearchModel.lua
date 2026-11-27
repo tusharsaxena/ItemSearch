@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/ItemSearchModel.lua — Item Search's pure model (DropWatcher#17, Item Search spec §4.3):
--- everything Drop Watcher knows about one item, for the tooltip block and the Item Search window.
+-- everything Item Search knows about one item, for the tooltip block and the Item Search window.
 -- No client call and no setting read here: every input arrives in `ctx`, so a case drives it with
 -- invented values. modules/ItemSearch.lua builds the context, caches the answer and gates it.
 --
@@ -22,7 +22,7 @@ local _, NS = ...
 --   recipes    NS.RecipeReagents.Get()'s table ({ recipes, byReagent }) or nil
 --   learned    the profession window's recipes, `{ [spell] = { skillLine, reagents, made, name } }`
 --   race, class the player's race and class ids (nil: no filter)
---   seenPrice  function(npcID, itemID) -> the price Drop Watcher recorded at that vendor,
+--   seenPrice  function(npcID, itemID) -> the price Item Search recorded at that vendor,
 --              `{ p = copper, q = quantity, t = time() }`, or nil (modules/ItemSearchPrices.lua)
 -- Live half:
 --   questState function(questID) -> "done" | "ready" | "log" | "todo" ("ready": in the log and
@@ -78,7 +78,7 @@ local L = NS.L
 
 local floor = math.floor
 
--- The tooltip's rows per section (Item Search feedback spec §7: itemSearch.tooltip.rows, a whole
+-- The tooltip's rows per section (Item Search feedback spec §7: tooltip.rows, a whole
 -- 1 to 20; it replaced the drops-only dropsShown, 3, through schema step 16). 3 by default since
 -- ISR3-DW-07 (the owner's round 3 addendum), 5 before; a value the player stored stays.
 IS.TIP_ROWS, IS.TIP_ROWS_MIN, IS.TIP_ROWS_MAX = 3, 1, 20
@@ -497,7 +497,7 @@ local function npcFacts(db, id)
         n.name or L["Creature %d"]:format(id), num(n.rank)
 end
 
--- A vendor's price for the item (round 3 spec §4.4): what Drop Watcher saw there (and that entry,
+-- A vendor's price for the item (round 3 spec §4.4): what Item Search saw there (and that entry,
 -- `{ p, q, t }`), else ForeverDB's (VendorPriceAt), else nothing.
 local function priceAt(db, id, itemID, ctx)
     local seen = type(ctx.seenPrice) == "function" and ctx.seenPrice(id, itemID) or nil
@@ -669,7 +669,7 @@ function IS.Live(static, ctx)
     return out
 end
 
---- Everything Drop Watcher knows about `itemID`: IS.Live(IS.Static(itemID, ctx), ctx), or nil for
+--- Everything Item Search knows about `itemID`: IS.Live(IS.Static(itemID, ctx), ctx), or nil for
 --- no item id.
 --- @param itemID number
 --- @param ctx table

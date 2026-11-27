@@ -9,6 +9,7 @@ ignore:
   - .gitattributes   # dev-only: the repo's line-ending policy (line-endings)
   - docs             # holds docs/audits/, docs/reviews/ and docs/revendor/ too -- all dev-only
   - tests
+  - tools          # dev-only: the seed generator and its tests (docs/validate-seeds.md)
   - media/logos/*.png   # the editable logo source (layout-§4): committed, never loadable, never shipped
   - media/logos/*.jpg   # a .jpg render of the logo, for the project page; same reason
   - _dev

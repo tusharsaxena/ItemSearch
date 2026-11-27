@@ -3,27 +3,26 @@ local addonName, NS = ...
 -- Search feedback spec §5; mockups V2Window and V2Tabs): the frame edge over the pure halves,
 -- modules/ItemSearchView.lua (the search and the header), modules/ItemSearchCells.lua (each tab's
 -- rows) and modules/ItemSearchTabs.lua (the tabs, columns, filters and sorts), drawn through
--- modules/ItemSearchGrid.lua's headers, tables and match rows. WoW Forever's alone
--- (C.FEATURE.itemSearch, clients-§4): on Retail nothing here is built or opens.
+-- modules/ItemSearchGrid.lua's headers, tables and match rows. Moved from Ka0s Drop Watcher
+-- (DropWatcher#19); NS.Window (modules/Window.lua) is the one surface every opener calls.
 --
--- THE WINDOW (feedback spec §5.1). A non-secure standalone window (standalone-windows) in Drop
--- Watcher's chrome: the skin's shell and title band (NS.ApplySkin, NS.Skin.Shell, NS.Skin.Header),
--- the title "Drop Watcher · Item Search" in the main window's title font (GameFontNormal through
--- NS.Skin.TitleBar), the title bar's settings and close marks (NS.WindowTitleBar.Marks; the lock and
--- its code are gone, W13: it is always movable by its title bar), the library's footer with
--- ForeverDB's state alone (no key hint, W2), Escape (UISpecialFrames), raised on a click
--- (SetToplevel), clamped to the screen. It is resizable from the footer's corner grip
+-- THE WINDOW (feedback spec §5.1). A non-secure standalone window (standalone-windows): the skin's
+-- shell and title band (NS.ApplySkin, NS.Skin.Shell, NS.Skin.Header), the brand as its title in the
+-- title font (GameFontNormal through NS.Skin.TitleBar), the title bar's marks lock · settings · close
+-- (the library's HeaderButtons; the lock is the `locked` Master control, which holds the title-bar
+-- drag), the test strip docked under the title bar while test mode is on (the body moves down by
+-- its offset, `f.top`), the library's footer with ForeverDB's state alone (no key hint, W2), Escape
+-- (UISpecialFrames), raised on a click (SetToplevel), clamped to the screen, at the Master
+-- controls' scale and opacity. It is resizable from the footer's corner grip
 -- (NS.MakeResizable, W14): C.ITEM_SEARCH.WINDOW's MIN_W x MIN_H at least, the screen at most,
--- WIDTH x HEIGHT by default; the size is saved with the position (itemSearch.window.size, .point)
+-- WIDTH x HEIGHT by default; the size is saved with the position (window.size, .point)
 -- and the panes reflow to it, the tables' flex columns taking the room (spec §5.4). It is NOT a
 -- companion (its key opens it on its own and it keeps a saved position), so it carries the gear.
 --
--- FONTS MATCH DROP WATCHER (W3). Every row, cell and match is drawn in the main window's table font
--- and row height (NS.Rows.Metrics: Window > Layout's Row height and the Tables font block,
--- the skin's face and its scale); the headers' and the column labels' text is the main window's
--- (GameFontNormalSmall in `list.header.text`); the item header's name is the main window's own
--- item title, the detail card's (modules/DetailCard.lua: GameFontNormal in the skin's face), its
--- line the small template, never GameFontNormalLarge.
+-- ONE TABLE FONT (W3). Every row, cell and match is drawn at one row height in the skin's table face
+-- (NS.Rows.Metrics, modules/Chrome.lua); the headers' and the column labels' text is
+-- GameFontNormalSmall in `list.header.text`; the item header's name is GameFontNormal in the skin's
+-- face, its line the small template, never GameFontNormalLarge.
 --
 -- THE LEFT PANE (spec §5.2). The search box (the library's, NS.MakeSearchBox, or a plain edit box
 -- without it) and Clear (a flat button, its label centered: no mark beside it, W6); the matches,
@@ -31,7 +30,7 @@ local addonName, NS = ...
 -- under a "Matches · n" section header with a Sort mark (Best match, Name, Item id). Each match row
 -- is ISG.MatchRow: striped, washed under the pointer, the selected look on the item the right pane
 -- shows (W5), its game tooltip on hover, a shift-click linking it (W7). Recent searches are gone
--- (W4): no list, no store, no setting (schema step 17). Under the matches, while you hold the item
+-- (W4): no list, no store, no setting. Under the matches, while you hold the item
 -- shown (bags or bank), the verdict panel (modules/ItemSearchVerdictPanel.lua, round 4 addendum A1,
 -- R4-DW-11): the tooltip's badge and the score's breakdown; the Matches list shrinks to make room
 -- and takes the full height again when it hides.
@@ -39,11 +38,10 @@ local addonName, NS = ...
 -- THE RIGHT PANE (spec §5.3). The item header (icon, name in its quality color, the line, and a dim
 -- "Shift-click the name or icon to link it"): hovering the icon or the name shows the item's game
 -- tooltip, a shift-click on either links it in chat (W7; the Link in chat button and its code are
--- gone). The ForeverDB notice while it is not loaded. Then the tab strip: the main window's tab
--- look (NS.Skin.Tab, NS.Skin.SetTabSelection; modules/WindowTabs.lua's, without the library its
--- own underline), a tab per section with rows in TABS.ORDER, each label with its count (Crafting's
+-- gone). The ForeverDB notice while it is not loaded. Then the tab strip: the skin's tab look
+-- (NS.Skin.Tab, NS.Skin.SetTabSelection; without the library its own underline), a tab per section with rows in TABS.ORDER, each label with its count (Crafting's
 -- filtered count, the whole count dim beside it). The tab shown is the last one picked
--- (itemSearch.window.tab) when the item has it, else the first. Under the strip the tab's section
+-- (window.tab) when the item has it, else the first. Under the strip the tab's section
 -- header (its title and count, the sort in force, Filter · Sort · Reset; Crafting's My professions
 -- chip) and its table. Each tab's view state (its sort and filters, TABS' state) lives for the
 -- session and is never saved (spec §5.5).
@@ -93,7 +91,7 @@ local function setting(key, default)
     return v
 end
 
---- The window's settings, read now (every key under itemSearch.window).
+--- The window's settings, read now (every key under window).
 --- @return table { barFromSkin, barColor, pins }
 function ISW.Options()
     return {
@@ -479,7 +477,7 @@ local function buildHeader(f)
     f.empty:SetText(L["Type an item's name or id on the left."])
 end
 
--- One tab of the strip (the main window's look, modules/WindowTabs.lua's buildTab).
+-- One tab of the strip.
 local function buildTab(strip, key)
     local tab = CreateFrame("Button", nil, strip)
     tab:SetHeight(K.TAB_H)
@@ -1041,7 +1039,7 @@ end
 function ISW.Frame() return frame end
 
 --- Open the window: with `opts.itemID` that item shown, else empty with the search box focused.
---- Refused (false) on Retail or with the window switched off.
+--- Refused (false) with the window switched off.
 --- @param opts table|nil { itemID }
 --- @return boolean
 function ISW.Open(opts)

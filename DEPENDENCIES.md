@@ -19,8 +19,23 @@ marked as such rather than listed as a requirement.
   also names it so it loads first when installed; with it present, the General page's Skin source
   can take this addon's look from EllesmereUI instead of a Ka0s skin (`core/SkinSetup.lua`).
 
-The Item Search port adds its optional data and price integrations (ForeverDB, ForeverDB_Full,
-Auctionator, Pawn, TomTom) to `## OptionalDeps:` and to this section with the code that reads them.
+- **Optional: ForeverDB** (strongly recommended). The WoW Forever data addon Item Search reads drop
+  sources, vendors, quests and the name search from, through LibKa0s-ForeverDB-1.0
+  (`core/ForeverDBSetup.lua`). Without it the tooltip block is absent and the window searches by item
+  id alone; nothing errors.
+- **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: more creatures' and vendors' map
+  spots. Loaded only on the Item Search window's first open of a session, out of combat, unless the
+  Load ForeverDB (Full) setting says Never (`modules/ItemSearch.lua`).
+- **Optional: Auctionator.** Its public API v1's prices, for a Sell verdict's Auction or Vendor answer
+  (`core/CompatSearch.lua`'s `AuctionPrice`, under pcall).
+- **Optional: Pawn.** The verdict's gear part scores with Pawn when it is loaded (LibKa0s-Verdict-1.0's
+  Pawn reads); without it, your own stat weights or the item level.
+- **Optional: TomTom.** A waypoint pin sets TomTom's arrow when it is loaded; otherwise Item Search's
+  own arrow (LibKa0s-WaypointArrow-1.0).
+
+All five are `## OptionalDeps:` lines (load order only); none is a `## Dependencies` line, and each
+is read only behind a presence check. Ka0s Drop Watcher is neither: the two addons share nothing but
+the vendored LibKa0s (library-stack-§6).
 
 The addon is not published on CurseForge yet: the TOC carries no `X-Curse-Project-ID` (a commented
 line says so, toc-file-§1), and the README carries no published-version badge.
@@ -34,6 +49,7 @@ line says so, toc-file-§1), and the README carries no published-version badge.
 | `lizard` | any recent | the `complexity` suite of `tests/_kit/run-automated-tests.sh`, which runs it over a sanitized shadow (automated-tests-§3) | `lizard --version` |
 | `git` | any recent | vendoring; the kit's eol, prose, layout-cap, skin-values, client-globals and vendor-sync suites read `git ls-files` or the LibKa0s checkout's tags | `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
 | `ka0s-bounded` (dev-copilot plugin, `~/.claude/dev-copilot/bin/`) | the plugin's | runs `luacheck .` and `tests/_kit/run-automated-tests.sh` with bounds, as the green gate requires (testing-§15) | the CLAUDE.md gate line; `docs/testing.md` |
+| `python3` (3.9+) and `pytest` | any recent | `python3 -m pytest -q tools/seeds`, part of the green gate (the recipe table's generator and its gate test; no network); a new seed run (`tools/seeds/seeds.py recipes derive`) also needs network access to wago.tools | `tools/seeds/test_recipes.py`; `docs/validate-seeds.md` |
 | POSIX shell | any | the commands in this file and in `docs/testing.md` | — |
 
 **Lua 5.1 is a requirement, not a preference.** The harness sandboxes each source file with
@@ -44,6 +60,9 @@ line says so, toc-file-§1), and the README carries no published-version badge.
 sudo apt-get update
 sudo apt-get install -y lua5.1 luarocks
 sudo luarocks install luacheck
+
+# pytest, for the seed gate
+sudo apt-get install -y python3-pytest
 
 # lizard — via pipx, NOT pip (Ubuntu 24.04 marks its Python EXTERNALLY-MANAGED, PEP 668)
 sudo apt-get install -y pipx
@@ -74,6 +93,7 @@ python3 -c "import PIL; print(PIL.__version__)"
 
 ```sh
 KA0S_KIT_CLIENT=forever lua tests/run.lua             # the suite — must be green (Forever profile only)
+python3 -m pytest -q tools/seeds                      # the seed gate — must be green
 # every run above is bounded by the vendored kit on load (testing-§15); KA0S_KIT_GUARD=off only under a debugger
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .     # must be 0 warnings / 0 errors
 ~/.claude/dev-copilot/bin/ka0s-bounded bash tests/_kit/run-automated-tests.sh --suite complexity --no-bundle

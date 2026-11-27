@@ -3,31 +3,44 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-131%2F131_passing-green)
+![Tests](https://img.shields.io/badge/Tests-447%2F447_passing-green)
 
 WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only on WoW Forever, so there is nothing for it to read on Retail.
 
-Ka0s Item Search looks up any item for you: where it drops, how it is crafted or gathered, who sells it, what it fetches at a vendor or on the auction house, and whether it would be an upgrade for your character. It used to be a part of Ka0s Drop Watcher and now stands on its own, so you don't need Drop Watcher installed to use it.
-
-This first build is only the frame: the window, test mode, skins, settings, the minimap button and a key binding. The search, the tooltip badge and the upgrade verdict are being moved over from Drop Watcher next. Settings live under the game's Settings, AddOns, Ka0s Item Search, and `/is` (or `/itemsearch`) opens them.
+Ka0s Item Search looks up any item for you: where it drops, how it is crafted or gathered, who sells it, what it fetches at a vendor or on the auction house, and whether it would be an upgrade for your character. It used to be a part of Ka0s Drop Watcher and now stands on its own, so you don't need Drop Watcher installed to use it. Settings live under the game's Settings, AddOns, Ka0s Item Search, and `/is` (or `/itemsearch`) opens them.
 
 ## Usage
 
-Type `/is toggle` to open or close the Item Search window. You can also bind a key to it: open the game's Options, then Keybindings, and look under Ka0s Item Search, or use the Keybindings tab on Item Search's own General page. There is no key bound until you pick one. Or use the minimap button. Left-click opens the settings; right-click gives you a small menu with Enabled, Locked, Test mode and Show window.
+### The tooltip
 
-Drag the window anywhere. It remembers the spot. The lock mark at the top right stops it moving; click it again to free it. `/is lock` and `/is unlock` do the same, and so does Lock frame on the General page. Next to the lock are the settings mark, which opens this addon's settings, and the close mark. Escape closes the window too.
+With the ForeverDB addon installed, every item tooltip gets a short block at the bottom, in your bags, chat links, the loot window and other addons' tooltips alike. It opens under a thin line with the label **Item Search** and a badge on the right that says what to do with the item: **Keep**, **Hold**, **Auction**, **Vendor** or **Toss**, with a score out of 100 for how sure it is of that word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown), and a line or two on why. The word comes from what the item is still good for to this character: its quests, your recipes, an upgrade, a new collectible. It's advice only: Item Search never moves, sells or deletes anything, and when it isn't sure it never says Toss.
 
-Test mode fills the window with sample content, which is handy for placing it before you have anything real to show. Turn it on with `/is test`, the Test mode checkbox on the General page, or the minimap menu. An amber band under the title says you are looking at sample content, and entering combat turns test mode off.
+Under the badge come the item's sources, three rows each by default, the most useful to you first: where it drops with the chances, the herbs, veins and fishing spots it's gathered from with the skill each needs, who sells it (your faction's vendors, with a count of the rest), the quests that want it (with the game's own `!` and `?` marks), the recipes it goes into (with their skill levels in their colors) and what it's skinned from. The last line names the key that opens Item Search on it, `Ctrl-Alt-S: open in Item Search`.
 
-`/is skin` opens the skin picker. While it is up the window shows in test mode, so you can see each skin on it as you hover or select one; Apply saves your pick, and closing without it puts everything back.
+An item worth selling says **Vendor**, unless you have the Auctionator addon and the price it last saw, less the house's cut and the deposit, beats the vendor's by more than 10%: then it says **Auction**, with both prices on the line under the badge. A bound item, or one Auctionator has no price for, always says Vendor.
 
-For every setting, open Settings, AddOns, Ka0s Item Search; `/is help` lists the slash commands.
+The upgrade part of the verdict is the same engine Ka0s Drop Watcher judges your loot with, so the two addons agree. It uses Pawn when you have it, else your own stat weights, set under Settings, Comparison.
+
+### The window and the key
+
+Hover an item and press **Ctrl-Alt-S** to open the Item Search window on it. With nothing under the pointer the key opens or closes the window. Item Search sets Ctrl-Alt-S once, and only when that key isn't already bound to something else; if it's taken, pick your own under Options, Keybindings, Ka0s Item Search, or on the Item Search settings page. `/is toggle`, `/is search <name or id>`, a second key binding (Toggle Item Search window, unbound to start with) and the minimap button's menu open it too.
+
+Search by name or item id, and the item's facts sit in tabs (Drops from, Gathered from, Sold by, Quests, Crafting, Skinned from), each a table you can sort by any column, filter and reset. A map pin on a row sets a waypoint there: TomTom's when it's installed, otherwise Item Search's own small arrow. When you hold the item, the bottom of the left column shows the same badge with the reasons explained. The window remembers its size, its spot and the tab you picked; the lock mark at its top right stops it moving (`/is lock`, `/is unlock`).
+
+Item Search writes down the price of everything a vendor sells when you open one, so the next search of that item names it. When you open a profession window, it learns any recipe the shipped table lacks.
+
+### Test mode and skins
+
+Test mode shows sample items, without needing ForeverDB: turn it on with `/is test`, the Test mode checkbox on the General page, or the minimap menu. The window opens on four sample items with invented sources, a sample tooltip shows the block beside it, and an amber band under the title says you are looking at sample content. Turning it off, or entering combat, puts everything back.
+
+`/is skin` opens the skin picker. While it is up the window shows in test mode, so you can see each skin on it; Apply saves your pick.
 
 ## How it works
 
+- ForeverDB loads a few seconds after you log in, out of combat; a tooltip or a search never loads it. ForeverDB (Full), if installed, loads the first time you open the window in a session, never in combat (it is large, some 80 MB, and you can tell it never to load).
+- Without ForeverDB the tooltip shows nothing of Item Search, and the window still finds an item by id and shows its recipes.
 - Item Search keeps its own settings, separate from every other addon. Nothing is copied over from Drop Watcher, so you start fresh.
-- The window only draws when you open it or switch test mode, and the addon watches no game event apart from entering combat, which ends test mode.
-- When you disable the addon (`/is disable`, or Enabled in the minimap menu), it stops completely: the window closes and nothing runs until you enable it again with `/is enable`.
+- When you disable the addon (`/is disable`, or Enabled in the minimap menu), it stops completely: the window closes, the tooltip block goes and nothing runs until you enable it again with `/is enable`.
 
 ## FAQ
 
@@ -35,15 +48,17 @@ For every setting, open Settings, AddOns, Ka0s Item Search; `/is help` lists the
 |---|---|
 | Does it work on Retail? | No. It reads ForeverDB, which only exists on WoW Forever, so the game does not list it on Retail. |
 | Do I need Drop Watcher? | No. Item Search is its own addon now and runs without it. |
-| Will my Item Search settings from Drop Watcher carry over? | No. Item Search keeps its own settings and starts fresh. |
-| Why is the window empty? | This build is the frame only. The search arrives in the next builds; `/is test` shows sample content meanwhile. |
+| Will my Item Search settings from Drop Watcher carry over? | No. Item Search keeps its own settings and starts fresh; your recorded vendor prices start over too. |
+| Do I need ForeverDB? | For the tooltip block and name search, yes. Without it the window still searches by item id and shows recipes. |
+| Why does the badge say Hold with a low score? | Something it needs is still unknown: ForeverDB loading, the item's info, or Pawn's score. It works it out again once it is known. |
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
+| No block on item tooltips | ForeverDB isn't installed or enabled, or Add Item Search to item tooltips is off (Settings, Item Search). Wait five seconds after login. |
+| Ctrl-Alt-S does nothing | It was already bound to something else, so Item Search left it. Bind the Item Search key under Options, Keybindings, Ka0s Item Search. |
 | The window won't move | It is locked. Click the lock mark at its top right, or type `/is unlock`. |
-| The key does nothing | No key is bound by default. Bind one under Options, Keybindings, Ka0s Item Search. |
 | Every command says the addon is disabled | Type `/is enable`. |
 | The minimap button is gone | Tick Minimap button on the General page. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
@@ -64,8 +79,8 @@ Ideas and problems go on the GitHub issues page, https://github.com/tusharsaxena
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | unreleased | - Ka0s Item Search's first build: the Item Search window with test mode, skins, the settings panel, the minimap button and a key binding |
+| 0.1.0 | unreleased | - Ka0s Item Search's first build, moved out of Ka0s Drop Watcher: the item tooltip block and its Keep / Hold / Auction / Vendor / Toss badge, the Item Search window with its tabs, waypoints and verdict panel, recorded vendor and Auctionator prices, the Ctrl-Alt-S key, test mode, skins and the settings panel |
 
 ## Credits
 
-- Icons from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury, MIT license.
+The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the verdict badges, the verdict panel's (?) help mark, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized and recolored white). Only the icons the addon draws are shipped, with their license text and credits beside them.

@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/ItemSearchVerdict.lua — the item tooltip's Keep / Hold / Sell / Toss badge (round 3 spec
--- §4.5, item 14c). WoW Forever's alone, as the tooltip block is (C.FEATURE.itemSearch, clients-§4).
--- The formula is Drop Watcher's own, from the round 3 recon's "Proposal" sections: no other addon's
+-- §4.5, item 14c). Its gear and collection parts are LibKa0s-Verdict-1.0's (core/VerdictSetup.lua).
+-- The formula is Item Search's own, from the round 3 recon's "Proposal" sections: no other addon's
 -- code or logic is in it.
 --
 -- THE VERDICT (IS.Verdict, pure: every input is an argument, so a case drives it with invented
@@ -32,7 +32,7 @@ local _, NS = ...
 -- brings anything after the cut and the deposit (R6-DW-06, NS.ItemSearchAuction's IAU.Via against a
 -- vendor price of 0), at any confidence: an auction deletes nothing.
 -- THE SCORE (R6-DW-07, the owner: "a normalized score from 0-100; higher is more confident; should
--- work across all verdicts") is the number on the badge: how sure Drop Watcher is of the word, never
+-- work across all verdicts") is the number on the badge: how sure Item Search is of the word, never
 -- how useful the item is. IS.Score: round(100 x E x D), D the confidence below as a fraction, E the
 -- evidence for the word (C.ITEM_SEARCH.VERDICT.SURE, with the owner-approved design it cites): a
 -- call on its band's edge 0.5, a clear one 1, a Hold only because too little is known 0.25; an
@@ -76,7 +76,7 @@ local _, NS = ...
 -- moved, and a verdict whose item info or gear verdict was still loading is worked out again
 -- C.ITEM_SEARCH.VERDICT.RETRY seconds on. A warm hover reads the memo and builds no table. The
 -- client's facts come from NS.Compat.ItemInfoByID (the sell price and the bind type) and, for the
--- gear and collection verdicts, NS.ItemFacts and the feed's own judge of you (NS.LootFeed.JudgeMe).
+-- gear and collection verdicts, the engine's item facts and the verdict engine's judge of you (NS.VerdictEngine:Judge, core/VerdictSetup.lua).
 
 NS.ItemSearch = NS.ItemSearch or {}
 local IS = NS.ItemSearch
@@ -822,7 +822,7 @@ function IVD.ClientFacts(itemID, facts, into)
     return item, true
 end
 
---- Your gear snapshot's signature now (NS.Gear's), false when there is none: a caller that keeps a
+--- Your gear snapshot's signature now (the verdict engine's), false when there is none: a caller that keeps a
 --- gear item's breakdown (the window's verdict panel) works it out again when it moved, as the memo
 --- does (IVD.For).
 --- @return string|boolean
@@ -905,7 +905,7 @@ end
 
 -- ── events ──────────────────────────────────────────────────────────────────────────────────
 
--- WoW Forever's alone; each event is shared with its other rows through core/DropWatcher.lua's
+-- Each event is shared with its other rows through core/ItemSearch.lua's
 -- dispatcher.
 for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "SKILL_LINES_CHANGED", "TRADE_SKILL_SHOW",
     "PLAYER_LEVEL_UP", "NEW_RECIPE_LEARNED", "NEW_MOUNT_ADDED", "NEW_PET_ADDED", "NEW_TOY_ADDED",

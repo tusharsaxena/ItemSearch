@@ -5,9 +5,8 @@ local _, NS = ...
 -- client has cached, the client's build and the open profession window's recipes and reagents;
 -- and the item tooltip's hook and reads (spec §4.4: the post call, the item a post call names, the
 -- comparison tooltips, the bound key, Shift, a coin string).
--- WoW Forever's feature alone (C.FEATURE.itemSearch): modules/ItemSearch.lua,
--- modules/ItemSearchLearn.lua and modules/ItemSearchTip.lua are the callers, and on Retail nothing
--- calls these.
+-- modules/ItemSearch.lua, modules/ItemSearchLearn.lua, modules/ItemSearchTip.lua and the window
+-- are the callers. Moved from Ka0s Drop Watcher with Item Search (DropWatcher#19).
 --
 -- THE RULES are core/Compat.lua's: globals read bare at call time, a value that may be secret meets
 -- nothing but IsSecret first, a missing API answers its documented absent value and never raises.
@@ -518,7 +517,7 @@ end
 
 --- Whether TomTom is loaded (its AddWaypoint answers). The client's own user waypoint
 --- (C_Map.SetUserWaypoint) is no longer used (Item Search feedback spec §6): it draws no arrow on
---- WoW Forever, so a pin is TomTom's or Drop Watcher's arrow (modules/ItemSearchWaypoint.lua).
+--- WoW Forever, so a pin is TomTom's or Item Search's arrow (modules/ItemSearchWaypoint.lua).
 --- @return boolean
 function Compat.TomTomLoaded()
     return tomTom() ~= nil
@@ -639,7 +638,7 @@ function Compat.BindKey(key, command)
     return true
 end
 
--- ── the merchant window (round 3 spec §4.4: the prices Drop Watcher records) ───────────────
+-- ── the merchant window (round 3 spec §4.4: the prices Item Search records) ───────────────
 
 -- One call in pcall: its answers, or nothing on an error or without the function.
 local function tryCall(fn, ...)
@@ -705,7 +704,7 @@ local function auctionatorAPI()
     return type(api) == "table" and api or nil
 end
 
---- Whether Auctionator is loaded with the price reads Drop Watcher asks (its public API v1's
+--- Whether Auctionator is loaded with the price reads Item Search asks (its public API v1's
 --- GetAuctionPriceByItemLink or GetAuctionPriceByItemID).
 --- @return boolean
 function Compat.AuctionatorLoaded()
@@ -725,7 +724,7 @@ end
 --- The price a unit of the item last sold for on the auction house as Auctionator scanned it, in
 --- copper: Auctionator.API.v1.GetAuctionPriceByItemLink on `link` (it tells item levels and suffixes
 --- apart), else GetAuctionPriceByItemID on `itemID`. Nil without Auctionator, before its database
---- loads, with no scan of the item, or on an error (both reads run under pcall, as Drop Watcher).
+--- loads, with no scan of the item, or on an error (both reads run under pcall, as everywhere).
 --- @param link string|nil
 --- @param itemID number|nil
 --- @return number|nil

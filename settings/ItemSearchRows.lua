@@ -1,8 +1,7 @@
 local _, NS = ...
 -- settings/ItemSearchRows.lua — the Item Search page's schema rows (Item Search spec §4.7, mockup
--- board 3, DropWatcher#17). WoW Forever's alone: on Retail Item Search has no row, no default and no
--- read (spec §1, clients-§4), so this file returns before it declares anything, and every row also
--- carries `clients` as settings/SchemaRows.lua's Forever-only rows do.
+-- board 3; moved from Ka0s Drop Watcher, DropWatcher#19). The addon loads on WoW Forever alone, so
+-- no row carries a `clients` declaration (clients-§9).
 --
 -- The page (`itemSearch`, settings/Pages.lua) draws three schema tabs and the library's Keybindings
 -- host tab (settings/ItemSearchPage.lua), its rows in the Settings artboard's order (Item Search
@@ -16,18 +15,18 @@ local _, NS = ...
 --     and Hide the other faction's vendors (the same, R4-DW-08);
 --     then the sections' switches and Hide completed quests; then the section order, a drag list
 --     (LibKa0s-Widgets-1.0 ReorderList, the widget set's reorder control) drawn by the page's
---     afterGroup over the `itemSearch.tooltip.order` map row (skipRender, written whole).
+--     afterGroup over the `tooltip.order` map row (skipRender, written whole).
 --   * Item Search window: its switch, Record vendor prices and Load ForeverDB (Full) (round 3 spec
 --     §4.4, §4.6), and the bar color (Use the skin's color, else the swatch
 --     beside it). Density, Font size, Zone and level columns and Remember recent searches went in
 --     ISF-DW-05 (feedback spec §5.1, §5.2, §5.4; schema step 17): the window's rows take the main
---     window's table font and row height, and every tab draws all its columns. The window has no
---     lock (W13) and remembers its size and last tab with no setting.
---   * Waypoints (ISF-DW-07, feedback spec §6): Waypoints (Automatic, TomTom or Drop Watcher's
---     arrow) and Waypoint pins; then Drop Watcher's arrow's own blocks, LibKa0s's
+--     window's table font and row height, and every tab draws all its columns. The window
+--     remembers its size and last tab with no setting; its lock is the Master controls' Lock row.
+--   * Waypoints (ISF-DW-07, feedback spec §6): Waypoints (Automatic, TomTom or Item Search's
+--     arrow) and Waypoint pins; then Item Search's arrow's own blocks, LibKa0s's
 --     WaypointArrowSettings rows (settings/ItemSearchArrowRows.lua, after the Options instance).
 -- Every `default` references defaults/Profile.lua (savedvariables-§2). The makers and checks are
--- settings/SchemaRows.lua's (Settings.RowMakers), so a row here is shaped like every other row.
+-- settings/RowMakers.lua's (NS.Settings.RowMakers), so a row here is shaped like every other row.
 
 local K = NS.Constants
 local Settings = NS.Settings
@@ -227,7 +226,7 @@ end
 
 -- ── Waypoints (Item Search feedback spec §6, §9) ────────────────────────────────────────────
 
--- Who draws the way to a pin, then the pins' switch. Drop Watcher's arrow's own rows
+-- Who draws the way to a pin, then the pins' switch. Item Search's arrow's own rows
 -- (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) follow on this tab, composed after the
 -- Options instance exists (settings/ItemSearchArrowRows.lua).
 Settings.ITEM_SEARCH_WAYPOINTS = L["Waypoints"]

@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/ItemSearchLearn.lua — the profession window's reagents, Item Search's fallback for the
 -- recipes the shipped table lacks (DropWatcher#17, Item Search spec §4.2 B, the owner's "A with a B
--- fallback"). WoW Forever's alone (C.FEATURE.itemSearch).
+-- fallback").
 --
 -- WHEN. A profession window opens (TRADE_SKILL_SHOW) or its list updates
 -- (TRADE_SKILL_LIST_UPDATE): C.ITEM_SEARCH.LEARN_DELAY seconds after the last of a burst, the
@@ -101,7 +101,7 @@ end
 
 -- ── events and the lifecycle ────────────────────────────────────────────────────────────────
 
--- PLAYER_REGEN_ENABLED is shared (core/DropWatcher.lua's dispatcher). Every row is WoW Forever's.
+-- PLAYER_REGEN_ENABLED is shared (core/ItemSearch.lua's dispatcher). Every row is WoW Forever's.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_SHOW", "OnItemSearchTradeSkill" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_LIST_UPDATE", "OnItemSearchTradeSkill" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnItemSearchLearnRegen" }

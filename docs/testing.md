@@ -14,10 +14,30 @@ the addon does not ship on.
 
 The harness is the vendored LibKa0s testkit in `tests/_kit/` (never edited; a kit problem is fixed
 upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's
-files into one mocked environment, runs `OnInitialize`, and declares every suite: the addon's own
-under `tests/` and the kit's (`test_diagnostics_contract`, `test_eol`, `test_prose`, `test_layout_cap`,
-`test_lizard_sighted`, `test_skin_values`, `test_skin_switch`, `test_client_globals`) by directory.
-`tests/wow_mock.lua` is a thin extender over the kit's base mock. Three suites are named by the
+files into one shared mocked environment (over `tests/wow_mock.lua`, a thin extender of the kit's base
+mock), runs `OnInitialize`, and declares every suite: the addon's own under `tests/` and the kit's
+(`test_diagnostics_contract`, `test_eol`, `test_prose`, `test_layout_cap`, `test_lizard_sighted`,
+`test_skin_values`, `test_skin_switch`, `test_client_globals`) by directory.
+
+**Two environments.** The scaffold's suites (schema, slash, window chrome, launcher, keybinds, perf,
+parity, disabled, diagnostics) read the shared one (`T.NS`, `T.mocks`). The Item Search suites, moved
+from Ka0s Drop Watcher (DropWatcher#19), build a FRESH instance per case through `T.newAddon`,
+`T.bootAddon` and `T.enableAddon` (`tests/loader.lua` over `tests/wow_mock_search.lua`, the item,
+tooltip, gear and clock surfaces they read), so no file-local state leaks between cases. They drive
+ForeverDB through the kit's fake (`tests/_kit/mock_foreverdb.lua`, invented data, never a ForeverDB
+row) and the item tooltip through `tests/mock_tooltip_data.lua`, a TooltipDataProcessor double.
+
+| Suite | Covers |
+|---|---|
+| `test_item_search`, `test_recipe_reagents`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's delayed load, the cache, the learner; the recipe table's load; the ranking and caps; gathering and test-named sources |
+| `test_item_search_prices`, `test_item_search_auction` | recorded vendor prices; the Auction or Vendor answer and its settings |
+| `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; the badge, its memo and its breakdown |
+| `test_item_search_key` | the key's press; Ctrl-Alt-S once per character on a free key (R11); a key that runs something else left alone (Review Focus 3); the hint's Ctrl, Alt, Shift order |
+| `test_tip_marks`, `test_row_tooltip`, `test_tooltip_placement` | a tooltip line's shapes; where each tooltip opens; the placement sweep over the window |
+| `test_item_search_window`, `test_item_search_tabs`, `test_item_search_panel`, `test_item_search_round7` | the window, its tabs and cells, the verdict panel, the round 7 fixes |
+| `test_item_search_settings` | the Item Search page, its section order list and Keybindings tab; the Comparison page from LibKa0s-Verdict-1.0's section (R10) |
+| `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
+| `test_test_mode` | test mode's canned set, sample tooltip and edges | Three suites are named by the
 rules that mandate them: `test_surface_parity` (testing-§8, every degradation stub against a real
 library-absent load from `tests/degraded_env.lua`), `test_vendor_sync` (testing-§11, delegating to the
 kit) and `test_disabled` (slash-commands-§7's ten steps).
@@ -28,6 +48,15 @@ Several kit suites read `git ls-files`, so a new file must be staged before it i
 payload cases are a declared skip: the payloads were vendored from the release branch before the tag
 exists, and the suite's probe asks for the tagged `Core.lua`. Once the tag exists they compare
 against it with no edit.
+
+## Seeds
+
+```sh
+python3 -m pytest -q tools/seeds   # the recipe table's generator and its gate (no network)
+```
+
+The gate regenerates `core/RecipeReagentsForever.lua` from the bundle its header names and requires
+the shipped bytes to match ([validate-seeds.md](validate-seeds.md)).
 
 ## Lint
 
@@ -41,13 +70,21 @@ The kit bounds the suite on load; `luacheck` loads no kit, so it runs through th
 
 ## The green commit gate
 
-Both commands above, green, before every commit (testing-§4).
+All of these, green, before every commit (testing-§4):
+
+```sh
+lua tests/run.lua                                  # pinned to the Forever profile: the same run as below
+KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
+~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
+python3 -m pytest -q tools/seeds                   # 0 failed
+```
 
 | Suite | What it is | Checkpoint |
 |---|---|---|
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
-| perf | the offline scenarios (`tests/perf.lua`) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| seeds | `python3 -m pytest -q tools/seeds` | gates every commit and the tag |
+| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 
 The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release

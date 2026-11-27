@@ -6,7 +6,10 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `ItemSe
 
 | Bucket | Bracketed in | Measures |
 |---|---|---|
-| `windowRender` | `modules/Window.lua` `W.Render` | one pass over the window body |
+| `windowRender` | `modules/ItemSearchWindow.lua` `ISW.Refresh` | one repaint of the window |
+| `tooltipBlock` | `modules/ItemSearchTip.lua` `IST.OnTooltip` | the block added to one item tooltip |
+| `gear.rebuild` | LibKa0s-Verdict-1.0's gear rebuild (`host.perf`, `core/VerdictSetup.lua`) | your gear snapshot, rebuilt |
+| `evaluate` | LibKa0s-Verdict-1.0's judge of one item for you | one verdict |
 
 Each is reached by a real bracket of the gated shape (performance-§2), and `tests/test_perf.lua`
 holds every declared bucket to being reached and to noting nothing while capture is off:
@@ -17,9 +20,12 @@ local t0 = Perf.on and debugprofilestop()
 if t0 then Perf.Note("windowRender", debugprofilestop() - t0) end
 ```
 
-The Item Search port adds its own buckets (the tooltip block, the search, the verdict) as it lands.
 The offline scenarios are `tests/perf.lua` (outside the gate, performance-§9), recorded in each
-automated-test bundle; `windowRenderOff` is the zero-overhead evidence.
+automated-test bundle; `windowRenderOff` is the zero-overhead evidence. `itemSearchTipCold` and
+`itemSearchTipWarm` are one item hover's post call over the kit's ForeverDB fake: COLD reads the
+database again (the item's static facts emptied first), WARM is the hover the cache serves. They
+measured 17113 and 6089 bytes an iteration at the move (2026-11-28), where Ka0s Drop Watcher measured
+the same hovers at 17248 and 6144 (its ceilings 17500 and 6500).
 
 ## Capture
 
@@ -29,6 +35,8 @@ during a performance capture." until it ends.
 
 ## Budget
 
-Nothing polls per frame. The scaffold registers one event (`PLAYER_REGEN_DISABLED`) and draws only
-when the player opens the window or flips test mode. In-game captures live in
+Nothing polls per frame. The tooltip block runs on an item hover only, and a warm hover is served by
+the per-item cache and the badge's memo; the window draws only while it is open; ForeverDB (some
+12 MB) loads once, five seconds after login, out of combat, and ForeverDB_Full (some 80 MB) only on
+the window's first open of a session; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
 [perf-analysis/README.md](perf-analysis/README.md); none has been taken.

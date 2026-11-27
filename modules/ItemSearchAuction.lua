@@ -1,8 +1,8 @@
 local _, NS = ...
 -- modules/ItemSearchAuction.lua — a Sell verdict's Auction or Vendor answer (R5-DW-13..16, the
 -- owner: "if auction price (plus auction house cut) > vendor price by X% then give an AUCTION
--- verdict, else give a VENDOR verdict"). WoW Forever's alone today, as the verdict is
--- (C.FEATURE.itemSearch); the rule and its constants are both clients' (C.ITEM_SEARCH.AUCTION).
+-- verdict, else give a VENDOR verdict"). Its constants are C.ITEM_SEARCH.AUCTION (WoW Forever's
+-- auction lengths and deposits).
 --
 -- THE RULE (IAU.Via, pure: every input is an argument). Per unit, from the client's facts the
 -- verdict reads (`item.sellPrice`, the vendor's price; `item.bindType`; `item.stackCount`) and the
@@ -13,7 +13,7 @@ local _, NS = ...
 -- reading charges it. Auction when net > vendor x (1 + margin / 100), else Vendor. A bound item
 -- (C.ITEM_SEARCH.AUCTION.BOUND), no price (Auctionator absent, not loaded, or no scan of the item)
 -- or the comparison switched off answers Vendor. `rule` is IAU.Rule's: { on, duration, cut,
--- margin }, the settings `itemSearch.auction.*` read and bounded. The verdict asks it for an item no
+-- margin }, the settings `auction.*` read and bounded. The verdict asks it for an item no
 -- vendor buys as well (R6-DW-06, the owner: an item Auctionator prices should not say Toss): with a
 -- vendor price of 0 the deposit is MIN_DEPOSIT over the stack and any net over 0 is Auction.
 --
@@ -139,7 +139,7 @@ end
 
 local rule = {}
 
---- The comparison's settings now, bounded (`itemSearch.auction.*`: on, duration, cut, margin): one
+--- The comparison's settings now, bounded (`auction.*`: on, duration, cut, margin): one
 --- table, filled again on each call (read, never kept by a caller past its own work).
 --- @return table
 function IAU.Rule()

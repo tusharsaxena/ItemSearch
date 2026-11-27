@@ -53,7 +53,7 @@ local function measure(name, iters, fn)
 end
 
 local rows = {
-    -- The window body with capture off: the gated bracket must cost one boolean test.
+    -- The window's repaint with capture off: the gated bracket must cost one boolean test.
     measure("windowRenderOff", 1000, function() NS.Perf.on = false; NS.Window.Render() end),
     -- The same pass with capture on: the bracket's clock reads and note.
     measure("windowRenderOn", 1000, function() NS.Perf.on = true; NS.Window.Render() end),
@@ -62,6 +62,41 @@ local rows = {
 }
 
 NS.Perf.on = false
+
+-- ---------------------------------------------------------------------------------------------
+-- The tooltip block (modules/ItemSearchTip.lua): one item hover's post call over the kit's ForeverDB
+-- fake once its login load has run, on a fresh instance of its own (tests/loader.lua). COLD reads
+-- the database again (the item's static facts emptied first); WARM is the hover the cache serves
+-- (the live reads, the options and the lines). The tooltip is cleared before each, as the client
+-- clears it, so each iteration writes the block once. Moved from Ka0s Drop Watcher's
+-- tests/perf.lua, where the same two hovers measured 17248 and 6144 bytes (2026-11-25).
+-- ---------------------------------------------------------------------------------------------
+do
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+    local NS3, _, m3 = loadAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    NS3.addon:OnInitialize()
+    NS3.db.profile.skin.pickerSeen = true
+    NS3.addon:OnEnable()
+    m3.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    m3.advance(5)
+    local tip = { lines = 0 }
+    function tip.AddLine(self) self.lines = self.lines + 1 end
+    function tip.AddDoubleLine(self) self.lines = self.lines + 1 end
+    function tip.GetName() return "GameTooltip" end
+    function tip.IsShown() return false end
+    function tip.HookScript(self, script, fn) self[script] = fn end   -- the block's OnHide / OnTooltipCleared
+    local IST, ISM = NS3.ItemSearchTip, NS3.ItemSearch
+    local data = { id = FDB.IDS.blade }
+    local function clear() tip.lines = 0; if tip.OnTooltipCleared then tip.OnTooltipCleared(tip) end end
+    if ISM.State() == "loaded" and IST.OnTooltip(tip, data) then
+        rows[#rows + 1] = measure("itemSearchTipCold", 1000, function() ISM.Invalidate(); clear(); IST.OnTooltip(tip, data) end)
+        rows[#rows + 1] = measure("itemSearchTipWarm", 1000, function() clear(); IST.OnTooltip(tip, data) end)
+    else
+        io.stderr:write("perf: ForeverDB's fake did not load, or the block was not written: no tooltip scenario\n")
+        os.exit(1)
+    end
+end
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

@@ -13,6 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..5 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips |
+| IS-1..18 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -24,7 +25,9 @@ free number in its theme, and a retired number is never reused.
 ## Before you start
 
 - A WoW Forever client (1.60.x) with only Ka0s Item Search enabled, on a character whose
-  `ItemSearchDB` is deleted (a fresh install), unless a check says otherwise.
+  `ItemSearchDB` is deleted (a fresh install), unless a check says otherwise. The IS checks also
+  need the ForeverDB addon installed and enabled; IS-9, IS-10 and IS-13 name the extra addons they
+  need (ForeverDB_Full, TomTom, Auctionator, Pawn).
 - For INSTALL-2, a Retail client with the same addon folder installed.
 
 ## Install
@@ -47,25 +50,92 @@ free number in its theme, and a retired number is never reused.
 
 ## Window
 
-- **WINDOW-1. Toggle.** `/is toggle` → the window titled Ka0s Item Search opens with "No item shown.";
-  Escape hides it, and so does its close mark. Result:
+- **WINDOW-1. Toggle.** `/is toggle` → the window titled Ka0s Item Search opens empty with "Type an
+  item's name or id on the left." and the search box focused; Escape hides it, and so does its close
+  mark. Result:
 - **WINDOW-2. Drag and lock.** Drag the window, `/reload`, `/is show` → it reopens where it was
   dropped. Click its lock mark → the mark turns to the lock, the window no longer drags, and
   `/is get locked` says true. Result:
-- **WINDOW-3. Test mode.** `/is test` → the window opens with an amber band under the title bar saying
-  it shows sample content, and the sample line in the body; `/is test` again → band and window gone.
-  Result:
+- **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
+  with an amber band under the title bar, four sample items in Matches (Linen Cloth first, shown with
+  its Drops from tab of invented creatures), and Linen Cloth's game tooltip beside the window with
+  the Item Search block under it; `/is test` again → band, window and tooltip gone, and the window
+  reopens empty. Result:
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
-  window*, with no key; bind one → it toggles the window. The same row is on General → Keybindings.
-  Result:
+  window*, with no key, and *Item Search* (IS-2); bind one to the first → it toggles the window. The
+  same rows are on General → Keybindings. Result:
 - **WINDOW-5. Title-bar tooltips.** Move the window to each screen edge in turn and hover the lock,
   settings and close marks → each tooltip opens attached and centered above its mark (below it only
   where the top edge leaves no room), never on the cursor. Result:
 
+## Item Search
+
+- **IS-1. The block on every item tooltip.** `/reload`, wait five seconds, then hover an item with
+  drop sources (a cloth, an ore) in your bags → under the game's lines: a thin dim-gold line, the
+  label line *Item Search* with the badge on its right (a pill: an icon, Keep / Hold / Auction /
+  Vendor / Toss and a score), up to two reason lines, then Drops from, Gathered from, Sold by,
+  Quests, Crafting, Skinned from, each at most three rows and "and N more", and last the hint
+  *Ctrl-Alt-S: open in Item Search*. No Drop Watcher wording anywhere. Result:
+- **IS-2. The Item Search key (R11).** On a fresh character, Options → Keybindings → Ka0s Item Search →
+  *Item Search* shows Ctrl-Alt-S. Hover an item and press it → the window opens on that item; press it
+  with nothing hovered → the window toggles. Bind Ctrl-Alt-S to something else on a second fresh
+  character before logging in → Item Search leaves it, the Item Search row shows no key and the
+  tooltip has no hint line; bind Ctrl-Alt-Shift-F to it → the hint reads *Ctrl-Alt-Shift-F: open in
+  Item Search*. Clear the key and `/reload` → it is not put back. Result:
+- **IS-3. The settings switches.** Settings → Item Search → Item tooltip: untick Add Item Search to
+  item tooltips → no block; tick Only while holding Shift → the block only with Shift held as the
+  tooltip opens; untick Separator line, Show the badge, Show the key hint in turn → each part goes.
+  Result:
+- **IS-4. Before and after the load, and a login in combat.** `/reload` and hover an item at once →
+  no block (ForeverDB loads five seconds in); after it, the block. `/reload` in combat → the load waits
+  for the combat's end. Result:
+- **IS-5. Without ForeverDB.** Disable ForeverDB and `/reload` → no block on any tooltip; `/is toggle`
+  → the footer says ForeverDB is not installed, a name search says why it has no match, an item id
+  still shows its Crafting tab from the shipped recipe table; no Lua error. Result:
+- **IS-6. Name and id search.** `/is search linen` → the matches list Linen Cloth and its kin; Enter
+  shows the first; `/is search 2589` shows Linen Cloth at once. Sort the matches by Name and Item id.
+  Result:
+- **IS-7. The tabs.** Show Heavy Leather (or any item with drops, vendors and recipes) → a tab per
+  section with its count; each tab's columns sort on a click, Filter and Sort menus open from the
+  section header, Reset puts them back; the Crafting tab's My professions chip switches its view.
+  Result:
+- **IS-8. Resize and position.** Drag the corner grip → the tables reflow, the minimum is 760 x 440;
+  `/reload` → the size and position are kept; Reset position (General) centers it. Result:
+- **IS-9. Waypoints.** With TomTom loaded, click a row's map pin → TomTom's arrow points at the spot
+  and chat names TomTom; with TomTom disabled (or Waypoints set to Item Search's arrow) → Item
+  Search's own arrow appears and its right-click menu opens the arrow's settings. Result:
+- **IS-10. ForeverDB_Full.** With ForeverDB_Full installed, open the window → the footer adds Full
+  after a moment (it loads once, out of combat); Load ForeverDB (Full) set to Never → it never loads.
+  Result:
+- **IS-11. Recorded vendor prices.** Open a vendor that sells an item, close it, search the item →
+  Sold by shows that vendor's price with "Seen here"; Record vendor prices off → nothing recorded.
+  Result:
+- **IS-12. The verdict panel.** Show an item you hold in your bags → under Matches the badge and its
+  breakdown, "You have N"; the (?) explains the score; equip something better for that slot → the
+  panel works it out again. Result:
+- **IS-13. Auctionator and Pawn.** With Auctionator loaded and a scan done, hover a sellable item →
+  the badge says Auction or Vendor by the comparison; without it every sale says Vendor. With Pawn
+  loaded, a gear item's badge counts its upgrade once Pawn has scored it. Result:
+- **IS-14. The profession window.** Open a profession window (out of combat) → its recipes the shipped
+  table lacks are learned (`/is debug on` shows the SEARCH line); a reagent of one then lists it in
+  Crafting. Result:
+- **IS-15. The Comparison page.** Settings → Comparison → Scoring, Weights and Unwanted types tabs;
+  import a Pawn scale on Weights → chat names the import; mark an item type unwanted → a matching gear
+  item's badge drops its upgrade part. Result:
+- **IS-16. The gathering nodes.** Hover Copper Ore and Peacebloom → Gathered from names Mining 1 and
+  Herbalism 1; on the live nodes the "Requires ... N" lines match core/GatherNodes.lua's values for a
+  sample of five nodes (docs/validate-seeds.md). Result:
+- **IS-17. Skins.** `/is skin`, pick each skin in turn → the window, its tabs and the badge follow;
+  Ignore fonts keeps the game's faces. Result:
+- **IS-18. Stand-down.** `/is disable` with the window open and the arrow shown → both go, the tooltip
+  block stops, the key refuses on one line; `/is enable` brings the block back. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
-  slash commands; General has the Master controls, Skin and Keybindings tabs; Profiles works. Result:
+  slash commands; General has the Master controls, Skin and Keybindings tabs; Item Search has Item
+  tooltip, Item Search window, Waypoints and Keybindings; Comparison has Scoring, Weights and
+  Unwanted types; Profiles works. Result:
 - **PANEL-2. Minimap button.** Uncheck Minimap button → the button hides; Reset all settings does not
   bring it back. Hovering the button (checked again) shows the status tooltip; right-click shows
   Enabled, Locked, Test mode, Show window. Result:
@@ -89,28 +159,30 @@ free number in its theme, and a retired number is never reused.
 ## Diagnostics
 
 - **DIAG-1. Report.** `/is diagnostics` → the debug console holds the report, both markers naming
-  Ka0s Item Search, with the identity, settings, state, skin and rejected sections. Result:
+  Ka0s Item Search, with the identity, settings, state, search, integrations, skin and rejected
+  sections. Result:
 - **DIAG-2. Perf.** `/is perf` prints the workflow; a capture stands the addon down (feature verbs
   answer "Not available during a performance capture.") and finishing it stands it back up. Result:
 
 ## Degraded
 
 - **DEGRADED-1. No LibKa0s.** Rename `libs/LibKa0s` and `/reload` → one line names the missing
-  library; `/is help` still answers, `/is toggle` still opens a plain window, no Lua error. Restore the
-  folder. Result:
+  library; `/is help` still answers, `/is toggle` still opens a plain window (no badge's gear part, no
+  ForeverDB), no Lua error. Restore the folder. Result:
 
 ## Non-English client
 
-- **LOC-1. deDE / frFR client.** The scaffold reads no localized global, parses no tooltip line and
-  keys nothing off a display string; its only localized text is its own `NS.L` strings, which fall
-  back to English. On a deDE or frFR client, run WINDOW-1 and DIAG-1 → the window and the report read
-  in English with no stray `%s` or `%d`. Failure: a raw key with a format artifact, or an error.
-  English-client stand-ins: `test_loadorder` and `test_diagnostics` cover the same paths headless, and
-  INSTALL-1 plus WINDOW-1 on English are sufficient until the Item Search port adds tooltip and
-  ForeverDB reads, when this check must be redone on a non-English client. Result:
+- **LOC-1. deDE / frFR client.** What a translation could break: the gathering nodes are keyed by
+  their English names (core/GatherNodes.lua: a localized node shows "?" for its skill), the verdict
+  engine's tier-token words are read through `NS.L` (LibKa0s-Verdict-1.0's TierTokens.WORDS), and
+  the profession window's learner and the merchant read take ids, not names. On a deDE or frFR client
+  run IS-1, IS-6, IS-16 and DIAG-1 → the block, the search and the report work with no stray `%s` or
+  `%d`; a gathering node's skill may read "?". Failure: a raw key with a format artifact, or an error.
+  Result:
 
 ## Pending sign-off
 
 | ID | Origin | Why it is owed |
 |---|---|---|
 | INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
+| IS-1 .. IS-18 | the Item Search port (DropWatcher#19, task C3) | no client run has been recorded yet; Drop Watcher's own ITEM-SEARCH rows passed on its build, these re-check the move |

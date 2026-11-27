@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/ItemSearchVerdictPanel.lua — the Item Search window's verdict panel (round 4 addendum A1,
 -- R4-DW-11): the score and verdict of the item the window shows, explained, at the bottom of the
--- left column under Matches. WoW Forever's alone, as the window is (C.FEATURE.itemSearch, clients-§4).
+-- left column under Matches.
 --
 -- WHEN IT SHOWS. Only while this character holds the item shown, in the bags or the bank: the bank
 -- counted from the client's cached count (NS.Compat.ItemCount, C_Item.GetItemCount with the bank),
@@ -29,7 +29,7 @@ local _, NS = ...
 -- SPACE. The Matches list above the panel is C.ITEM_SEARCH.PANEL.MIN_ROWS rows tall, and the panel
 -- takes the rest of the column (R6-DW-05, the owner: "Resizing the window vertically should resize
 -- the verdict panel not the matches panel"), so a taller window shows more of the breakdown and a
--- resize never moves the Matches list. Its lines are in the main window's table font and row height
+-- resize never moves the Matches list. Its lines are in the window's table font and row height
 -- (NS.Rows.Metrics); more than fit scroll inside it. In a window too short for both, the panel
 -- keeps its header, the badge and one line, and scrolls.
 --
@@ -407,7 +407,7 @@ function NS.addon.OnItemSearchPanelEvent()
     C_Timer.After(P.THROTTLE, repaint)
 end
 
--- WoW Forever's alone; each event is shared with its other rows through core/DropWatcher.lua's
+-- Each event is shared with its other rows through core/ItemSearch.lua's
 -- dispatcher (the verdict's own events: modules/ItemSearchVerdict.lua, which bumps the memo first).
 -- AUCTION_HOUSE_CLOSED (R6-REV): the verdict reads Auctionator's prices again once the house shuts,
 -- and the panel's score and prices with it.
@@ -416,10 +416,10 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED", "QUEST
     NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnItemSearchPanelEvent" }
 end
 
--- Your gear moved: GearChanged, sent once NS.Gear's snapshot was rebuilt under its new signature
+-- Your gear moved: GearChanged, sent once the verdict engine's snapshot was rebuilt under its new signature
 -- (not PLAYER_EQUIPMENT_CHANGED, which comes before that rebuild). The bus receiver is tracked, so
--- the stand-down takes it down and the stand-up replays it (NS.Bus.tracked); on Retail the window
--- never shows, so the handler answers at once.
+-- the stand-down takes it down and the stand-up replays it (the bus record, core/Bus.lua); with the
+-- window closed the handler answers at once.
 local target = NS.NewBusTarget()
 if target then
     target:RegisterMessage(NS.MSG.GEAR_CHANGED, function() NS.addon.OnItemSearchPanelEvent() end)

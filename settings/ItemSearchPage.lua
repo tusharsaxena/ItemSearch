@@ -1,13 +1,13 @@
 local addonName, NS = ...
 -- settings/ItemSearchPage.lua — the Item Search page's two host pieces (Item Search spec §4.7,
--- mockup board 3, DropWatcher#17), WoW Forever's alone: settings/Pages.lua registers the page only
--- where C.FEATURE.itemSearch is true, and this file publishes nothing on Retail.
+-- mockup board 3; moved from Ka0s Drop Watcher, DropWatcher#19): settings/Pages.lua registers the
+-- page and takes these.
 --
 --   Settings.ItemSearchPage.SectionOrder  Item tooltip's afterGroup: the section order as a drag
 --                                         list (LibKa0s-Widgets-1.0 ReorderList, the widget set's
 --                                         reorder control, options-ui-§18), a row per section in
 --                                         the stored order. A drop writes the whole order through
---                                         the seam (`itemSearch.tooltip.order`, a map row).
+--                                         the seam (`tooltip.order`, a map row).
 --   Settings.ItemSearchPage.Park          the page's beforeClear: stops a drag in flight and hands
 --                                         the list's handles and row boxes back (the controller's
 --                                         Cancel), then parks the list's host off its placeholder.
@@ -154,7 +154,7 @@ end
 
 --- Item tooltip's afterGroup: the Section order heading line, then the drag list on a placeholder
 --- the height of its rows. Repainted on every render and after every write (Defaults, a profile
---- switch, `/dw set`), through the page's refreshers.
+--- switch, `/is set`), through the page's refreshers.
 --- @param ctx table
 function ISP.SectionOrder(ctx)
     local h = H()

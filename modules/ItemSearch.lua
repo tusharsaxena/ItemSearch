@@ -1,7 +1,6 @@
 local _, NS = ...
 -- modules/ItemSearch.lua — Item Search's gate, ForeverDB's delayed load and the cached model
--- (DropWatcher#17, Item Search spec §1, §2, §4.3). WoW Forever's alone (C.FEATURE.itemSearch,
--- clients-§4): on Retail every member answers its off value and nothing here registers.
+-- (moved from Ka0s Drop Watcher, DropWatcher#17 and #19; Item Search spec §1, §2, §4.3).
 --
 -- THE LOAD (spec §2, the owner's "a few seconds after login, out of combat"). The session's first
 -- PLAYER_ENTERING_WORLD (the login or a reload; a later zone change is not one) arms one timer of
@@ -15,8 +14,9 @@ local _, NS = ...
 -- THE READS NEVER LOAD. IS.State answers where ForeverDB stands without loading anything (the
 -- adapter's Status() is a diagnostics read): "loaded" once this file's load answered true,
 -- "failed" when it answered false (disabled, or a reshaped database), "missing" when the client
--- does not know the addon, "off" while Item Search is off, "loading" before the load, and "client"
--- on Retail. IS.Get reads ForeverDB only in "loaded".
+-- does not know the addon, "off" while Item Search is off, and "loading" before the load; "loaded"
+-- too while test mode is on (its canned reader, modules/TestMode.lua, IS.Reader). IS.Get reads
+-- ForeverDB only in "loaded".
 --
 -- THE CACHE (spec §4.3). IS.Get(itemID) keeps IS.Static's answer per item for the session and adds
 -- the live reads (quest states, known recipes, ranks) on every call. The cache is emptied when
@@ -25,7 +25,7 @@ local _, NS = ...
 --
 -- FOREVERDB_FULL (round 3 spec §4.6). The uncapped companion addon holds the map spots the base
 -- slice leaves out. LibKa0s's LoadFull() is its one loader; WHEN is this file's policy, the
--- `itemSearch.fullDB` setting: "window" (the default) loads it on the Item Search window's first
+-- `fullDB` setting: "window" (the default) loads it on the Item Search window's first
 -- open of a session (IS.WantFull, from modules/ItemSearchWindow.lua), "never" never does. It loads
 -- only once ForeverDB itself is loaded (LoadFull would otherwise load the base), and never in
 -- combat: an open in combat waits for one PLAYER_REGEN_ENABLED, then tries once. The tooltip never
@@ -33,7 +33,7 @@ local _, NS = ...
 -- the debug log names its cost, and the open window repaints. When another addon already loaded
 -- Full, the same reset runs once, with no load of ours.
 --
--- THE LEARNED RECIPES (spec §4.2 B) live account-wide in `db.global.itemSearch.learnedRecipes`
+-- THE LEARNED RECIPES (spec §4.2 B) live account-wide in `db.global.learnedRecipes`
 -- (modules/ItemSearchLearn.lua writes them). IS.Learned() answers that table, made on first use on
 -- WoW Forever alone, and drops, once a session, every entry the shipped table covers.
 
@@ -145,7 +145,7 @@ end
 
 -- ── ForeverDB_Full (round 3 spec §4.6) ──────────────────────────────────────────────────────
 
---- The `itemSearch.fullDB` setting: "window" (load ForeverDB_Full on the window's first open) or
+--- The `fullDB` setting: "window" (load ForeverDB_Full on the window's first open) or
 --- "never".
 --- @return string
 function IS.FullPolicy()
@@ -198,7 +198,7 @@ function IS.WantFull()
     return IS.TryFull()
 end
 
---- Where ForeverDB_Full stands for Drop Watcher: `{ asked, waitingForCombat, done, ok, reason }`, a
+--- Where ForeverDB_Full stands for Item Search: `{ asked, waitingForCombat, done, ok, reason }`, a
 --- new table (the diagnostics and the tests).
 --- @return table
 function IS.FullState()

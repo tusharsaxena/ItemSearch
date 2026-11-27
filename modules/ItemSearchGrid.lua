@@ -5,11 +5,10 @@ local _, NS = ...
 -- the window and lays these out.
 --
 -- THE SECTION HEADER (spec §5.5, Skill Master's block header the model): a band in the skin's
--- `list.header.bg` (Ka0s Default black .35, the band Drop Watcher's encounter headers and Skill
--- Master's blocks draw), the title in `list.header.text` (Ka0s Default gold), the count after it and
+-- `list.header.bg` (Ka0s Default black .35, the band Skill Master's blocks draw), the title in `list.header.text` (Ka0s Default gold), the count after it and
 -- the sort in force at the right, dim; then its marks, right-aligned, left to right Filter · Sort ·
 -- Reset, each with a tooltip. A mark rests in `icon.tint` and lights `text.link` under the pointer
--- (the title bar's marks, NS.WindowTitleBar). The filter mark while a filter narrows the rows wears
+-- (the title bar's marks, the library's HeaderButtons). The filter mark while a filter narrows the rows wears
 -- Skill Master's filled badge (its R8-2): a square in the accent, `text.accent`, the funnel on it in
 -- the window's own fill, `win.bg`. Skill Master's header is Skill Master's own code (modules/Blocks.lua,
 -- NS.Chrome.HeaderMark and SetBadge), not a LibKa0s widget, so the look is redrawn here from the
@@ -17,19 +16,19 @@ local _, NS = ...
 -- professions / All professions (spec §4).
 --
 -- THE TABLE (spec §5.4): the column labels on the skin's sort-header band (NS.Skin.SortHeaderBar,
--- as the main window's), each a button that sorts (a second click flips; the arrow shows which),
+-- as every Ka0s table's), each a button that sorts (a second click flips; the arrow shows which),
 -- then a scroll frame of pooled rows. A sortable label lights `text.link` under the pointer (the
 -- marks' ISG.MARK_HOT), and while it is not the sort in force shows, faint (ISG.ARROW_HINT_ALPHA),
 -- the triangle its click would give (round 3 spec §4.1, item 5). The triangles are LibKa0s's
 -- open-iconic `sort-up` (ascending) and `sort-down`, LootHistory's, at the label's line height and
--- tinted `list.header.arrow` (item 11). A label with no sort gets no hover. Every row is Drop Watcher's table row: the stripe on every
--- other row (`list.stripe`), the skin's hover wash (NS.WindowRows' `tipRow` rows), the main
+-- tinted `list.header.arrow` (item 11). A label with no sort gets no hover. Every row is the table row: the stripe on every
+-- other row (`list.stripe`), the skin's hover wash (NS.Rows' `tipRow` rows), the main
 -- window's table font and row height (NS.Rows.Metrics: Window > Layout's rows, the skin's face
 -- and its scale), and a tooltip under the Ka0s rules (spec §5.6: the title, label and value rows,
 -- dim hint lines last; NS.Chrome.AttachTooltip places it beside the window). A container's row and a
 -- recipe's Makes cell show the item's own game tooltip instead, and a shift-click links that item in
 -- chat (NS.ItemSearchGrid.LinkItem). The pin column's button, a dim map pin lit on its row's hover,
--- sets the waypoint (TomTom's or Drop Watcher's arrow, modules/ItemSearchWaypoint.lua).
+-- sets the waypoint (TomTom's or Item Search's arrow, modules/ItemSearchWaypoint.lua).
 --
 -- THE MATCH ROW (spec §5.2): the icon, the name in its quality color and the id dim at the right;
 -- the stripe, the hover wash, and the selected look on the item the right pane shows: a wash and a

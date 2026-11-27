@@ -36,8 +36,9 @@ Start here, then read the docs:
 **WoW Forever only** (roster Clients `Forever`, clients-§9): ForeverDB, the data source Item Search
 reads, exists only on WoW Forever. The suite runs under the Forever kit profile only, pinned in-repo
 by `tests/client_pin.lua`, so a bare run is Forever too. Green gate before every commit:
-`KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6) and
-`~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0). The kit bounds the suite on load;
+`KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6),
+`~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0) and `python3 -m pytest -q tools/seeds` (the
+seed contract's own tests, as `docs/validate-seeds.md` -> `## Gate` writes them; no network). The kit bounds the suite on load;
 `luacheck` loads no kit, so it runs through the bounded runner (testing-§15). Never edit `libs/` or
 `tests/_kit/` (vendored; re-vendor instead). Never auto-stage/commit/push and never bump the version
 without an explicit instruction.

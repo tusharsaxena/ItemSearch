@@ -1,22 +1,22 @@
 local addonName, NS = ...
 -- modules/ItemSearchWaypoint.lua — who draws the way to an Item Search pin (Item Search feedback spec
--- §6, W11 and W12; ISF-DW-07). WoW Forever's alone in use: the Item Search window's pins are its one
--- caller (modules/ItemSearchWindow.lua), and on Retail nothing calls it.
+-- §6, W11 and W12; ISF-DW-07). The Item Search window's pins are its one caller
+-- (modules/ItemSearchWindow.lua).
 --
 --   NS.ItemSearchWaypoint.Resolve(choice, tomtom, arrow)  pure: "tomtom" | "arrow" | nil
 --   NS.ItemSearchWaypoint.Choice() / .Method() / .Set(spot, title) / .Clear() / .ArrowAvailable()
 --   NS.ItemSearchWaypoint.Instance() / .ApplySettings() / .OpenSettings() / .SettingsRows(opts)
 --   NS.ItemSearchWaypoint.PATHS / .CHOICES / .MethodLabel(how)
 --
--- THE SETTING, `itemSearch.waypoints`: "auto" (the default: TomTom when it is loaded, else Drop
+-- THE SETTING, `waypoints`: "auto" (the default: TomTom when it is loaded, else Drop
 -- Watcher's arrow; the spec's W12 call, a player who installed TomTom chose it), "tomtom" or "arrow".
--- "tomtom" while TomTom is not loaded falls back to Drop Watcher's arrow, so a pin never does
+-- "tomtom" while TomTom is not loaded falls back to Item Search's arrow, so a pin never does
 -- nothing: the settings row's tooltip says so, and the pin's tooltip names the arrow it will use.
 --
 -- DROP WATCHER'S ARROW is LibKa0s-WaypointArrow-1.0 (vendored; docs/api/WaypointArrow/
 -- version-3.3-docs.md is the contract), driven the way Skill Master's modules/WaypointArrow.lua
 -- drives it: one instance built on first use, configured from the profile at PATHS
--- (`itemSearch.arrow.*`, each the library's own key name, the three "Use the skin's ..." companions
+-- (`arrow.*`, each the library's own key name, the three "Use the skin's ..." companions
 -- at their rows' paths plus "FromSkin"), its drag, lock and Reset position written back through the
 -- write seam (NS.SchemaRuntime.Set), its right-click menu the library's with Arrow settings... added.
 -- Within the library's arrival distance it clears itself and chat says so.
@@ -24,7 +24,7 @@ local addonName, NS = ...
 -- THE CLIENT'S OWN USER WAYPOINT (C_Map.SetUserWaypoint) IS NOT USED (spec §6): it draws no arrow
 -- on WoW Forever. Every waypoint set prints one chat line (the window's ISW.SetPin).
 --
--- Without the library major Drop Watcher's arrow is not available: "auto" and "arrow" then use
+-- Without the library major Item Search's arrow is not available: "auto" and "arrow" then use
 -- TomTom when it is loaded, else no pin shows.
 
 NS.ItemSearchWaypoint = NS.ItemSearchWaypoint or {}
@@ -40,7 +40,7 @@ WP.CHOICES    = { "auto", "tomtom", "arrow" }
 WP.PAGE       = "itemSearch"
 
 local P = "arrow."
---- The profile paths the arrow's settings live at: each the library's key under itemSearch.arrow.
+--- The profile paths the arrow's settings live at: each the library's key under arrow.
 WP.PATHS = {
     style = P .. "style", useSkinColors = P .. "useSkinColors", farColor = P .. "farColor",
     nearColor = P .. "nearColor", scale = P .. "scale",
@@ -58,7 +58,7 @@ local target            -- { title, zone } of the arrow's waypoint, for the arri
 local VALID = {}
 for _, v in ipairs(WP.CHOICES) do VALID[v] = true end
 
---- Who draws the way for `choice`, given whether TomTom is loaded and whether Drop Watcher's arrow
+--- Who draws the way for `choice`, given whether TomTom is loaded and whether Item Search's arrow
 --- is there: "tomtom", "arrow", or nil (neither can). An unknown choice reads as "auto".
 --- @param choice string|nil
 --- @param tomtom boolean
@@ -81,7 +81,7 @@ function WP.Choice()
     return VALID[v] and v or WP.DEFAULT
 end
 
---- Whether Drop Watcher's arrow can draw (the library major is vendored and loaded).
+--- Whether Item Search's arrow can draw (the library major is vendored and loaded).
 --- @return boolean
 function WP.ArrowAvailable() return Arrow ~= nil and type(Arrow.New) == "function" end
 
@@ -119,7 +119,7 @@ end
 
 -- The arrow is a HUD display of one icon, a body element whose window group is itself: its
 -- tooltip opens beside it (NS.RowTooltip.PlaceOrFallback, LibKa0s-Tooltip-1.0's PlaceBeside), owned
--- at ANCHOR_NONE, in the skin's tooltip colors (skinning-§7), as every Drop Watcher tooltip is.
+-- at ANCHOR_NONE, in the skin's tooltip colors (skinning-§7), as every Item Search tooltip is.
 local function tipLine(text, token)
     local r, g, b = NS.Skin.Color(token)
     GameTooltip:AddLine(text, r, g, b, true)
@@ -185,7 +185,7 @@ function WP.Clear()
 end
 
 --- A settings row moved, a profile switch or a skin change: the arrow takes its settings again; a
---- choice that no longer draws Drop Watcher's arrow takes it down.
+--- choice that no longer draws Item Search's arrow takes it down.
 function WP.ApplySettings()
     if not inst then return end
     inst:ConfigureFrom(get, WP.PATHS)

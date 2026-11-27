@@ -38,7 +38,7 @@ local _, NS = ...
 --
 -- THE CLIENT GIVES NO DATA FOR (spec §5.4 lets such a column go): Sold by's Stock and Requires
 -- (LibKa0s-ForeverDB-1.0 reads vendx for prices only) and Quests' objective count. A vendor's price
--- is its own row's (round 3 spec §4.4): what Drop Watcher saw at that vendor, else ForeverDB's, else
+-- is its own row's (round 3 spec §4.4): what Item Search saw at that vendor, else ForeverDB's, else
 -- the dim dash with a row tooltip that says how to fill it. A source with no spot anywhere says "No
 -- known spawn" on its row tooltip's Zone line.
 

@@ -1,22 +1,21 @@
 local _, NS = ...
--- modules/ItemSearchPrices.lua — the vendor prices Drop Watcher records (Item Search round 3 spec
--- §4.4, item 8). WoW Forever's alone (C.FEATURE.itemSearch, clients-§4): its event rows are WoW
--- Forever's, and on Retail nothing here runs.
+-- modules/ItemSearchPrices.lua — the vendor prices Item Search records (Item Search round 3 spec
+-- §4.4, item 8).
 --
 -- WHY. ForeverDB knows a price for very few vendors (its `vp` and `vendx` tables, some 500 entries
 -- in all), so the Sold by tab showed a dash on almost every row. The merchant window shows the exact
--- price, so Drop Watcher writes down what it shows: the next search of that item names it.
+-- price, so Item Search writes down what it shows: the next search of that item names it.
 --
 -- WHEN. On MERCHANT_SHOW, and on MERCHANT_UPDATE while the merchant is open, debounced to
 -- C.ITEM_SEARCH.PRICE_DEBOUNCE seconds (the window refills slot by slot as the client learns the
 -- items). Only while Item Search is wanted (its tooltip block or its window on, the addon standing
--- up) and while `itemSearch.recordPrices` is on (on by default, "Record vendor prices").
+-- up) and while `recordPrices` is on (on by default, "Record vendor prices").
 --
 -- WHAT. The vendor is NS.Compat.MerchantNpcID (UnitGUID("npc")'s creature id; none, and the visit
 -- is not recorded); each slot is NS.Compat.MerchantItems' `{ item, price, quantity }` (a token
 -- vendor's slots, an extended cost with no copper price, are not in it).
 --
--- WHERE. `db.global.itemSearch.prices[npcID][itemID] = { p = copper, q = quantity, t = time() }`,
+-- WHERE. `db.global.prices[npcID][itemID] = { p = copper, q = quantity, t = time() }`,
 -- account-wide: a vendor's price is the same for every character, but for a reputation discount
 -- (docs/known-limitations.md). A later visit overwrites the entry. Past C.ITEM_SEARCH.PRICE_CAP
 -- entries the oldest tenth by `t` goes (IP.Prune). A visit that wrote anything empties Item Search's
@@ -49,7 +48,7 @@ function IP.Recording()
 end
 
 --- The account-wide price store, `{ [npcID] = { [itemID] = { p, q, t } } }`, made on first use; nil
---- on Retail or before the database exists.
+--- before the database exists.
 --- @return table|nil
 function IP.Store()
     if not IS.Enabled() then return nil end
@@ -123,7 +122,7 @@ function IP.Record(store, npc, slots, now)
     return changed
 end
 
---- The price Drop Watcher saw `npcID` sell `itemID` for, `{ p, q, t }`, or nil. The model's
+--- The price Item Search saw `npcID` sell `itemID` for, `{ p, q, t }`, or nil. The model's
 --- `seenPrice` (modules/ItemSearchModel.lua), read when an item's static facts are built.
 --- @param npcID number
 --- @param itemID number

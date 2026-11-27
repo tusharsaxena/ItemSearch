@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/ItemSearchTip.lua — Item Search's block on every item tooltip (DropWatcher#17, Item Search
--- spec §4.4, mockup board 1). WoW Forever's alone (C.FEATURE.itemSearch, clients-§4).
+-- spec §4.4, mockup board 1; moved from Ka0s Drop Watcher, DropWatcher#19).
 --
 -- THE HOOK. One TooltipDataProcessor post call for the Item data type (NS.Compat.HookItemTooltips),
 -- registered once at OnEnable on WoW Forever whatever the latch says, so it covers every tooltip
@@ -35,7 +35,7 @@ local _, NS = ...
 --     clear or a hide only marks the line stale; the next block claims it again, and a line no
 --     block claimed comes off on the next frame. Hiding it on every clear was the one-frame blink;
 --     measuring it up to three times a rebuild from half-finished layouts was the dim ghost line;
---   * the label line, always (item 14a): "Drop Watcher" in the tooltip label's muted gold, the
+--   * the label line, always (item 14a): "Item Search" (owner ruling R11) in the tooltip label's muted gold, the
 --     verdict badge on the line's right side (round 4, R4-DW-07; the "Show the Keep / Hold / Sell / Toss
 --     badge" setting): one rounded pill since R5-DW-02, the verdict's icon and "<Verdict> <score>" in
 --     dark ink on its tone (Keep green, Hold yellow, Sell amber, Toss gray; NS.ItemSearchVerdict,
@@ -52,7 +52,7 @@ local _, NS = ...
 --   * the switched-on sections in the settings' order (IST.ORDER by default), each a heading in
 --     the tooltip label's muted gold and its rows, an empty section left out. Every section's rows
 --     come in NS.ItemSearch.Rank's order for the player now (feedback spec §3) and stop at
---     `itemSearch.tooltip.rows` (3 by default since ISR3-DW-07, 1 to 20; §7), the rest one
+--     `tooltip.rows` (3 by default since ISR3-DW-07, 1 to 20; §7), the rest one
 --     "and N more" line:
 --       Drops from    the sources (name, level range; chance on the right), then a World drop row
 --                     with its minimum level, then "and N more"; a creature's name in its rank's
@@ -61,7 +61,7 @@ local _, NS = ...
 --       Gathered from the herbs, veins and fishing nodes (round 3 item 7): the node on the left,
 --                     "<Profession> <skill> · <chance>" on the right, the skill red above your rank;
 --       Sold by       the vendors, each with its own price on the right (round 3 item 8: the one
---                     Drop Watcher saw there, else ForeverDB's). With "Hide the other faction's
+--                     Item Search saw there, else ForeverDB's). With "Hide the other faction's
 --                     vendors" on (R4-DW-08, the default) the vendors only the other side can buy
 --                     from are left out and counted on one dim line, "+N other-faction vendors",
 --                     after "and N more" (the heading and that line alone when every vendor is
@@ -817,10 +817,10 @@ local function sectionsOf(stored)
     return out
 end
 
---- The tooltip block's settings, read now (spec §4.7; every key under itemSearch.tooltip):
+--- The tooltip block's settings, read now (spec §4.7; every key under tooltip):
 --- `{ enabled, shiftOnly, header, hint, comparison, hideCompleted, craftSkill, badge, reasons, rows,
---- mine, hideOtherFaction, craftChar, sections, order }` (`mine`: itemSearch.myProfessionsOnly, feedback spec
---- §4; `hideOtherFaction`: itemSearch.hideOtherFaction, R4-DW-08; `craftSkill`: round 3 §4.2;
+--- mine, hideOtherFaction, craftChar, sections, order }` (`mine`: myProfessionsOnly, feedback spec
+--- §4; `hideOtherFaction`: hideOtherFaction, R4-DW-08; `craftSkill`: round 3 §4.2;
 --- `badge` and `reasons`: round 3 §4.5; `craftChar`: IST.CraftChar, read now, R5-REV).
 --- @return table
 function IST.Options()

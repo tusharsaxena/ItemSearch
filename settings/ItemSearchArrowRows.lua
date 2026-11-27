@@ -1,17 +1,17 @@
 local _, NS = ...
--- settings/ItemSearchArrowRows.lua — Drop Watcher's arrow's settings rows on the Item Search page's
+-- settings/ItemSearchArrowRows.lua — Item Search's arrow's settings rows on the Item Search page's
 -- Waypoints tab (Item Search feedback spec §6, §9; ISF-DW-07). WoW Forever's alone, as the page is.
 --
 -- The rows are LibKa0s-WaypointArrow-1.0's own (WaypointArrowSettings, docs/api/WaypointArrow/
--- version-3.3-docs.md), the same blocks Skill Master shows, composed by Drop Watcher's Options
--- instance (Settings.Helpers), so this file loads after settings/OptionsSetup.lua: the look (Arrow
+-- version-3.3-docs.md), the same blocks Skill Master shows, composed by this addon's Options
+-- instance (NS.Helpers), so this file loads after settings/OptionsSetup.lua: the look (Arrow
 -- style, Use the skin's colors, Far color, Near color, Arrow scale) under Waypoint arrow, the Text
 -- block (the canonical Font block with its Use the skin's font, color and shadow companions, Text
 -- position, Show the target's name, Distance units) under Arrow text, and the Position block (X
 -- offset, Y offset, Lock the arrow, and the Reset position button, an afterSubgroup hook that
 -- settings/Pages.lua hands to the page's render) under Arrow position. Each row is at
--- NS.ItemSearchWaypoint.PATHS (`itemSearch.arrow.*`), its default from defaults/Profile.lua's
--- `itemSearch.arrow` (the library's DEFAULTS), and takes settings/SchemaRows.lua's checks here (the
+-- NS.ItemSearchWaypoint.PATHS (`arrow.*`), its default from defaults/Profile.lua's
+-- `arrow` (the library's DEFAULTS), and takes settings/RowMakers.lua's checks here (the
 -- library emits none).
 --
 -- SHOWN WHEN DROP WATCHER'S ARROW CAN BE THE ONE USED (spec §9): every row is drawn disabled while
@@ -25,7 +25,7 @@ local L        = NS.L
 local Check    = Settings.Checks
 local WP       = NS.ItemSearchWaypoint
 
--- The library's rows' words (its SETTINGS_STRINGS keys), in Drop Watcher's locale.
+-- The library's rows' words (its SETTINGS_STRINGS keys), in this addon's locale.
 local WORDS = {
     STYLE = L["Arrow style"],
     STYLE_TIP = L["How the arrow is drawn. Raised floats over the world on a soft shadow; On the ground lies flat, tilted toward you."],
@@ -60,7 +60,7 @@ local WORDS = {
     RESET_POSITION = L["Reset position"], RESET_POSITION_TIP = L["Put the arrow back at its default position."],
 }
 
---- Whether Drop Watcher's arrow is not the one a pin would use now (Waypoints resolves to TomTom).
+--- Whether Item Search's arrow is not the one a pin would use now (Waypoints resolves to TomTom).
 --- @return boolean
 local function tomtomDraws() return WP.Method() == "tomtom" end
 

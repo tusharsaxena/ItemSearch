@@ -26,6 +26,14 @@ Total.
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 
+### test_locale.lua (5)
+
+- locale: the TOC loads one enUS file, locales/enUS.lua
+- locale: every enUS key is written once
+- locale: the scan finds routed literals in the addon's files
+- locale: enUS carries every string routed through NS.L
+- locale: every enUS key is still read by the addon's or the library's files
+
 ### test_database.lua (4)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
@@ -473,9 +481,9 @@ Total.
 
 ### test_vendor_sync.lua (3)
 
+- the automated-test runner is recorded executable (100755)
 - libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
 - tests/_kit is the test kit that shipped with that release
-- the automated-test runner is recorded executable (100755)
 
 ### test_disabled.lua (9)
 
@@ -585,6 +593,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 6 |
+| test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
@@ -625,4 +634,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **447** |
+| **Total** | **452** |

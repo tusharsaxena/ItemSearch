@@ -68,7 +68,7 @@ local ROWS = {
     { "arrow.lock",                "Waypoints", "Arrow position" },
 }
 -- Gone in ISF-DW-05 (Item Search feedback spec §5.1, §5.2, §5.4; schema step 17): the window takes
--- the main window's font and row height, draws every column, and keeps no recent searches.
+-- Drop Watcher's main-window font and row height, draws every column, and keeps no recent searches.
 -- Gone in ISF-DW-03 (feedback spec §7, schema step 16): dropsShown, replaced by Rows per section.
 local RETIRED = { "window.density", "window.fontSize", "window.columns",
     "window.recent", "tooltip.dropsShown", "window.locked" }

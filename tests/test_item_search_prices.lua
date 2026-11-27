@@ -1,7 +1,7 @@
 -- tests/test_item_search_prices.lua — Item Search round 3's Sold by and ForeverDB_Full work (spec
 -- §4.4, §4.6, items 8 and 10): the merchant window's prices recorded (modules/ItemSearchPrices.lua)
 -- and preferred over ForeverDB's, "Horde only" / "Alliance only", "No known spawn", and when
--- ForeverDB_Full loads (modules/ItemSearch.lua's policy, the `itemSearch.fullDB` setting). Every
+-- ForeverDB_Full loads (modules/ItemSearch.lua's policy, the top-level `fullDB` setting). Every
 -- ForeverDB value is the kit fake's invented data (tests/_kit/mock_foreverdb.lua) or invented below.
 
 local T = _G.IS_TEST

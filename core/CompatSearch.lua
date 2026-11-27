@@ -189,7 +189,7 @@ end
 --- log entry's complete flag through GetQuestLogIndexByID and GetQuestLogTitle where those exist.
 --- The first rung that answers a plain boolean decides; each call is in pcall. Nil for unknown (no
 --- API, an error or a secret answer). Which rung answers on WoW Forever is a smoke probe
---- (ITEM-SEARCH-35).
+--- (IS-7's quest probe in docs/smoke-tests.md).
 --- @param questID number
 --- @return boolean|nil
 function Compat.QuestReady(questID)

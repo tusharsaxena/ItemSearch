@@ -1,7 +1,7 @@
 -- tests/test_item_search_window.lua — the Item Search window (DropWatcher#17, Item Search spec §4.5;
 -- Item Search feedback spec §5, ISF-DW-05 and ISF-DW-06): its pure search half
 -- (modules/ItemSearchView.lua) and its frame edge (modules/ItemSearchWindow.lua,
--- modules/ItemSearchGrid.lua): the ways in (the main window's magnifier, `/dw search`), the
+-- modules/ItemSearchGrid.lua): the ways in (the Item Search key, `/is search`, the launcher's Show window), the
 -- debounced search (an id without ForeverDB, a name through SearchItems), the frame (title, footer,
 -- no lock, the resize and the saved size), the matches (their header, sort, selection, hover and
 -- shift-click), the item header's shift-click, the tabs and their tables, the section headers'
@@ -585,7 +585,7 @@ test("item search window: every row has a tooltip under the Ka0s rules, a stripe
     assertEqual(#rows, 5, "the gnoll, the crate, the coffer, the kobold, then the World drop row")
     assertTrue(rows[5].dwTip.title == "World drop", "the World drop row stays last")
     for i, row in ipairs(rows) do
-        assertTrue(row.tipRow, "the hover wash (NS.WindowRows)")
+        assertTrue(row.tipRow, "the hover wash (modules/Chrome.lua's row hover)")
         assertEqual(row.stripe:IsShown(), i % 2 == 0, "row " .. i .. "'s stripe")
         local tip = row.dwTip
         if tip.item then

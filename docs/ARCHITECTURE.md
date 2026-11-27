@@ -194,7 +194,9 @@ Frozen and generated material is out of the map and named once per directory (do
 
 ## Documented deviations
 
-None.
+| Rule | What differs | Why | Decided | Re-check trigger |
+|---|---|---|---|---|
+| launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
 
 ### Files over the 1500-line cap
 

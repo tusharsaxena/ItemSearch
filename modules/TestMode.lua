@@ -6,8 +6,10 @@ local _, NS = ...
 -- THE CANNED READER (NS.TestMode.Reader) answers the members of LibKa0s-ForeverDB-1.0's reader that
 -- Item Search reads (Item, ItemSources, NPC, Object, Quest, QuestsForItem, RewardFrom, StartsQuest,
 -- SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
--- table below. Its items are real item ids (so the client draws their icons and links), and every
--- source, quest and price is INVENTED here, never a ForeverDB row (ForeverDB's data is GPL-3.0).
+-- table below. Its items are real item ids (so the client draws their icons and links). Every
+-- source's id, level, drop chance and spot, and every quest and price, is INVENTED here, never a
+-- ForeverDB row (ForeverDB's data is GPL-3.0); a few source names are the game's own creature names
+-- (Riverpaw Scout, Old Murk-Eye), set against invented ids (990001 on), not ForeverDB's.
 -- The crafting rows are the shipped recipe table's (core/RecipeReagentsForever.lua), as always.
 --
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
@@ -21,7 +23,7 @@ local _, NS = ...
 NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
 
--- The canned items, in the matches list's order. Real item ids; invented sources.
+-- The canned items, in the matches list's order. Real item ids; invented sources (ids and facts).
 TMODE.ITEMS = {
     { id = 2589, name = "Linen Cloth", quality = 1, classID = 7, subclassID = 5, level = 5 },
     { id = 2770, name = "Copper Ore", quality = 1, classID = 7, subclassID = 7, level = 10 },

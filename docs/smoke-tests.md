@@ -98,7 +98,10 @@ free number in its theme, and a retired number is never reused.
 - **IS-7. The tabs.** Show Heavy Leather (or any item with drops, vendors and recipes) → a tab per
   section with its count; each tab's columns sort on a click, Filter and Sort menus open from the
   section header, Reset puts them back; the Crafting tab's My professions chip switches its view.
-  Result:
+  In the Quests tab, a quest in your log with its objectives done (not turned in) reads *Ready to
+  turn in* and sorts before the rest of your log. **Probe** (`Compat.QuestReady`'s rungs):
+  `/dump C_QuestLog and C_QuestLog.ReadyForTurnIn, C_QuestLog and C_QuestLog.IsComplete, GetQuestLogTitle`
+  and record which exist and which one answers true for a finished quest. Result:
 - **IS-8. Resize and position.** Drag the corner grip → the tables reflow, the minimum is 760 x 440;
   `/reload` → the size and position are kept; Reset position (General) centers it. Result:
 - **IS-9. Waypoints.** With TomTom loaded, click a row's map pin → TomTom's arrow points at the spot

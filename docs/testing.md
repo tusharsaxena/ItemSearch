@@ -37,7 +37,10 @@ row) and the item tooltip through `tests/mock_tooltip_data.lua`, a TooltipDataPr
 | `test_item_search_window`, `test_item_search_tabs`, `test_item_search_panel`, `test_item_search_round7` | the window, its tabs and cells, the verdict panel, the round 7 fixes |
 | `test_item_search_settings` | the Item Search page, its section order list and Keybindings tab; the Comparison page from LibKa0s-Verdict-1.0's section (R10) |
 | `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
-| `test_test_mode` | test mode's canned set, sample tooltip and edges | Three suites are named by the
+| `test_test_mode` | test mode's canned set, sample tooltip and edges |
+| `test_locale` | localization-§3 both ways: every routed `L[...]` key is in `locales/enUS.lua`, and every key there is read by the addon's or the library's files (LibKa0s-Verdict-1.0 labels through the host's `L`) |
+
+Three suites are named by the
 rules that mandate them: `test_surface_parity` (testing-§8, every degradation stub against a real
 library-absent load from `tests/degraded_env.lua`), `test_vendor_sync` (testing-§11, delegating to the
 kit) and `test_disabled` (slash-commands-§7's ten steps).
@@ -45,9 +48,20 @@ kit) and `test_disabled` (slash-commands-§7's ten steps).
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
 
 **Until LibKa0s v1.119.0 is tagged** (the Item Search split's close-out), `test_vendor_sync`'s two
-payload cases are a declared skip: the payloads were vendored from the release branch before the tag
-exists, and the suite's probe asks for the tagged `Core.lua`. Once the tag exists they compare
-against it with no edit.
+payload cases are a declared skip whose reason says so (*LibKa0s v1.119.0 is not tagged yet ... the
+vendored payload was NOT compared*): the payloads were vendored from the release branch before the
+tag exists, so while `../LibKa0s` is checked out without the tag the suite registers only the kit's
+runner case and skips the two payload cases itself. Once the tag exists the kit registers all three
+with no edit; an absent checkout is the kit's own skip.
+
+**A kit limit, owed upstream (LibKa0s testkit).** `T.keybindThroughTab` presses the key into the
+mock the framework exposed (`Kit.__exposedMock`, set once from the shared environment in
+`tests/run.lua`) and takes no mock of its own. The Keybindings-tab case of
+`tests/test_item_search_settings.lua` drives a fresh instance, so it swaps that private field for
+its own mock around the press and restores it after. That ties the case to kit internals: a kit
+revision that renames the field breaks it. The fix belongs in the kit (an optional mock argument to
+`keybindThroughTab`); once a re-vendor brings it, the case passes its mock and drops the swap. No
+LibKa0s issue is filed for it yet.
 
 ## Seeds
 

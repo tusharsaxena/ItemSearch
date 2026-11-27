@@ -6,10 +6,50 @@
 -- `LibKa0s icons:` declaration directly under the provenance line.
 --
 -- PRE-TAG (until the Item Search split's close-out, IS-G1): the payloads were vendored from the
--- LibKa0s release branch at v1.119.0 before its tag exists. The probe asks for the tagged Core.lua,
--- so until `v1.119.0` is tagged the two payload cases are a declared skip ("checkout absent") and
--- the runner case still runs; once the tag exists they compare against it with no edit here. The
--- close-out drops the `probe` opt (the kit's default) after the re-vendor check passes.
+-- LibKa0s release branch at v1.119.0 before its tag exists. While ../LibKa0s is checked out but
+-- does not carry the provenance tag yet, the two payload cases are a declared skip that says so
+-- (the tag is missing, so the payload was NOT compared), and only the runner case runs through
+-- the kit. Once the tag exists the kit registers all three with its defaults, with no edit here;
+-- the close-out drops this pre-tag branch after the re-vendor check passes. An absent checkout
+-- is the kit's own skip, with the kit's own reason.
 local VendorSync = dofile("tests/_kit/vendor_sync.lua")
+local T = _G.IS_TEST
 
-VendorSync.register(_G.IS_TEST, { probe = "v1.119.0:LibKa0s/Core.lua" })
+local SIBLING = "./../LibKa0s"
+
+--- Whether a ref resolves in the sibling checkout: true or false, or nil when git cannot be asked.
+local function resolves(ref)
+    if not io.popen then return nil end
+    local pipe = io.popen(('git -C "%s" cat-file -e "%s" 2>/dev/null && echo yes'):format(SIBLING, ref), "r")
+    if not pipe then return nil end
+    local out = pipe:read("*a") or ""
+    pipe:close()
+    return out:find("yes", 1, true) ~= nil
+end
+
+--- The tag the CLAUDE.md provenance line names, in the kit's own pattern.
+local function provenanceTag()
+    local f = io.open("CLAUDE.md", "rb")
+    if not f then return nil end
+    local doc = f:read("*a")
+    f:close()
+    return doc:match("[Bb]undles %[LibKa0s%]%b() (v[%d%.]+)")
+end
+
+local tag = provenanceTag()
+local preTag = tag ~= nil and resolves("HEAD:LibKa0s/Core.lua") == true
+    and resolves(tag .. ":LibKa0s/Core.lua") == false
+
+if preTag then
+    VendorSync.register(T, { pairs = {} })
+    local reason = ("LibKa0s %s is not tagged yet in %s (pre-tag until IS-G1) — the vendored "
+        .. "payload was NOT compared"):format(tag, SIBLING)
+    T.test("libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles", function()
+        T.skip(reason)
+    end)
+    T.test("tests/_kit is the test kit that shipped with that release", function()
+        T.skip(reason)
+    end)
+else
+    VendorSync.register(T, {})
+end

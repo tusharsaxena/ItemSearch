@@ -8,7 +8,7 @@ local _, NS = ...
 -- fact, the client's own minimum skill for that node, typed in by hand from the classic values: no
 -- ForeverDB row is copied (its data is GPL-3.0; a node's name and its skill are the game's).
 -- docs/validate-seeds.md lists it as a hand-curated list. The values are the classic client's;
--- VERIFY IN GAME (smoke row ITEM-SEARCH-37 checks them on WoW Forever).
+-- VERIFY IN GAME (smoke row IS-16 in docs/smoke-tests.md checks them on WoW Forever).
 --
 -- Checked against the objects ForeverDB v2026.11.25.48 actually has (counts only, a scratch script
 -- in no repo): every name below is the name of at least one object that drops something. Of the

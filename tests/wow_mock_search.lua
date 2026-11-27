@@ -661,11 +661,21 @@ local function build()
         GetAddOnMetadata = function(_, field) return field == "Version" and "0.1.0" or nil end,
     }
 
-    -- The chat sink core/CoreSetup.lua hands the printer: captured, so a suite can read it back.
+    -- What reaches the player, captured so a suite can read it back: the Lua global `print`, and
+    -- the chat frame the printer (core/CoreSetup.lua, LibKa0s-Core-1.0's default sink) writes to,
+    -- the kit's own record kept as well (M.__printed).
     M.print = function(...)
         local parts = {}
         for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
         M.prints[#M.prints + 1] = table.concat(parts, " ")
+    end
+    local chat = M.DEFAULT_CHAT_FRAME
+    local addMessage = chat and chat.AddMessage
+    if chat and addMessage then
+        chat.AddMessage = function(self, line, ...)
+            M.prints[#M.prints + 1] = tostring(line)
+            return addMessage(self, line, ...)
+        end
     end
 
     -- The client defines BackdropTemplateMixin; LibKa0s-Widgets' SearchBox (LibKa0s#52) asks for the

@@ -22,8 +22,11 @@ local _, NS = ...
 --   events     one NS.FEATURE_EVENTS row per event the instance listens to (core/ItemSearch.lua's
 --              dispatcher), so the stand-down drops them with every other row. host.registerEvent
 --              only keeps the instance's handler for its row.
---   onChange   "gear" sends NS.MSG.GEAR_CHANGED; "collection", "score" and "item" make every kept
---              badge verdict stale (NS.ItemSearchVerdict.Bump), so the next hover judges again.
+--   onChange   "gear" sends NS.MSG.GEAR_CHANGED (the window's verdict panel repaints on it). The
+--              badge's memo keeps its own triggers (modules/ItemSearchVerdict.lua: the quest, skill,
+--              level and collection events, the gear signature, and a retry
+--              C.ITEM_SEARCH.VERDICT.RETRY on for an item or a score still loading), so "collection",
+--              "score" and "item" ask nothing more of it.
 --
 -- THE LIFECYCLE. The instance stands up at OnEnable and at every stand-up (NS.STAND_UP), which
 -- registers its handlers and reads your gear once; it stands down with the addon (NS.STAND_DOWN),
@@ -109,11 +112,6 @@ function NS.VerdictConfig()
     }
 end
 
-local function stale()
-    local IVD = NS.ItemSearchVerdict
-    if IVD and IVD.Bump then IVD.Bump() end
-end
-
 local host = {
     client = CLIENT,
     L = NS.L,
@@ -129,10 +127,7 @@ local host = {
     end,
     unregisterEvent = function(event) handlers[event] = nil end,
     onChange = function(kind)
-        if kind == "gear" then
-            NS.bus:SendMessage(NS.MSG.GEAR_CHANGED)
-        end
-        stale()
+        if kind == "gear" then NS.bus:SendMessage(NS.MSG.GEAR_CHANGED) end
     end,
 }
 

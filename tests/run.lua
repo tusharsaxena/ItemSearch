@@ -241,6 +241,8 @@ Kit.skinValues = {
           why = "Mining's name on Item Search's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profFishing        = {",
           why = "Fishing's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "modules/ItemSearchTip.lua", substring = "local QUEST_ICON =",
+          why = "Item Search's quest marks, the game's own gossip ! and ? players know, the same under every skin", cause = "A6" },
     },
 }
 
@@ -282,6 +284,12 @@ Kit.run{
         "test_item_search_sources",
         "test_item_search_prices",
         "test_item_search_auction",
+        "test_item_search_tip",
+        "test_item_search_verdict",
+        "test_item_search_key",
+        "test_tip_marks",
+        "test_row_tooltip",
+        "test_tooltip_placement",
         "test_launcher",
         "test_keybinds",
         "test_skinsetup",

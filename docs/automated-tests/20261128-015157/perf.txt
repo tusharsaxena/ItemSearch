@@ -1,0 +1,10 @@
+Ka0s Item Search — offline perf  (v0.1.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+windowRenderOff            1000      0.02553          6.0       2720.8
+windowRenderOn             1000      0.02665          8.0       2720.9
+settingsRead              10000      0.00054          0.0          0.0
+itemSearchTipCold          1000      0.15352          0.0      17113.3
+itemSearchTipWarm          1000      0.06504          0.0       6088.6
+
+timings are for orientation only — compare scenarios within a run, never across machines

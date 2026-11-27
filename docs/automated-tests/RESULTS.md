@@ -32,22 +32,23 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261128-015157`](20261128-015157/) | `da73c74` | clean | 0.1.0 | 0/0 | 99 | 445/3/448 | pass | 19840 | 2588 | 7.0 | 2.6 | 15 | 0 | **green** |
 | [`20261128-003221`](20261128-003221/) | `fba9863` | clean | 0.1.0 → 0.1.0 | 0/0 | 43 | 129/3/132 | pass | 2688 | 493 | 4.2 | 1.9 | 12 | 0 | **green** |
 
 ## Test suite
 
-**132 cases** — 129 passed, 0 failed, 3 skipped. The generated inventory
-[`20261128-003221/test-cases.md`](20261128-003221/test-cases.md) is the authority on which cases existed at this run;
+**448 cases** — 445 passed, 0 failed, 3 skipped. The generated inventory
+[`20261128-015157/test-cases.md`](20261128-015157/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-This is the first recorded run, so there is no trend to read yet.
+Moved **132 → 448** since the previous run.
 
 **3 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
 
 ## Lint
 
-**0 warnings / 0 errors over 43 files** (`luacheck .`).
+**0 warnings / 0 errors over 99 files** (`luacheck .`).
 
 Read that figure with its scope attached: `.luacheckrc` excludes 6 path(s) from it — `libs/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`, `_dev/`, `tests/_kit/` —
 so nothing under them is in the count above. A `0/0` that never moves is partly a statement about
@@ -56,22 +57,24 @@ to whoever thinks to open `.luacheckrc`.
 
 ## Perf
 
-**3 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261128-003221/perf.json`](20261128-003221/perf.json).
+**5 scenarios** from `tests/perf.lua`; the measurements are in
+[`20261128-015157/perf.json`](20261128-015157/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `windowRenderOff` | 1000 | 0.00059 | 0.0 | 0.0 |
-| `windowRenderOn` | 1000 | 0.00088 | 2.0 | 0.3 |
-| `settingsRead` | 10000 | 0.00052 | 0.0 | 0.0 |
+| `windowRenderOff` | 1000 | 0.02553 | 6.0 | 2720.8 |
+| `windowRenderOn` | 1000 | 0.02665 | 8.0 | 2720.9 |
+| `settingsRead` | 10000 | 0.00054 | 0.0 | 0.0 |
+| `itemSearchTipCold` | 1000 | 0.15352 | 0.0 | 17113.3 |
+| `itemSearchTipWarm` | 1000 | 0.06504 | 0.0 | 6088.6 |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261128-003221`](20261128-003221/) — **this run's measurement, not its diff.** Max CCN **12** across 493
-functions, **0** of them warned on; 0 file(s) in the 1000–1500 band and 0 over the 1500 cap
+Current as of [`20261128-015157`](20261128-015157/) — **this run's measurement, not its diff.** Max CCN **15** across 2588
+functions, **0** of them warned on; 5 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
 Every row below is generated from this run's own `lizard` output. **The `Disposition` column is
@@ -90,8 +93,11 @@ None.
 
 | Band | File | LOC | Disposition |
 |---|---|---|---|
-
-None.
+| 1000–1500 (on notice) | `core/RecipeReagentsForever.lua` | 1025 | accepted — generated data the TOC loads; its generator packs rows (`recipes.WRAP`) to stay under the cap |
+| 1000–1500 (on notice) | `modules/ItemSearchModel.lua` | 1106 | accepted — the pure model as it moved from Drop Watcher; split by concern if it reaches 1250 |
+| 1000–1500 (on notice) | `modules/ItemSearchTip.lua` | 1390 | peel next — the badge pill (makeFill .. the badge's draw) is a module of its own before the next feature lands here |
+| 1000–1500 (on notice) | `modules/ItemSearchWindow.lua` | 1119 | accepted — the window's frame edge as it moved; split the right pane if it reaches 1250 |
+| 1000–1500 (on notice) | `tests/test_item_search_window.lua` | 1087 | accepted — case count, not tangle |
 
 `lizard` counts every `and`/`or` short-circuit as a decision, so in Lua a run of
 `t.k = rec.k or D.k` defaulting lines scores high with no visible branching at all: a large CCN

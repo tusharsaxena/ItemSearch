@@ -313,7 +313,7 @@ local function buildMarks(f, bar)
         if close then close:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
         hb = { close = close, extras = {}, right = {}, order = { "close" } }
     end
-    f.headerButtons, f.lockButton, f.closeButton = hb, hb.extras.lock, hb.close
+    f.headerButtons, f.lockButton, f.closeButton, f.settingsButton = hb, hb.extras.lock, hb.close, hb.settings
     local level = f:GetFrameLevel() + C.LAYERS.LEVEL.CHROME
     for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
 end

@@ -16,7 +16,7 @@ local _, NS = ...
 -- outlives test mode. Turning it on (core/ItemSearch.lua's NS.ToggleTestMode) opens the window on the
 -- first canned item with the canned matches listed, and shows that item's game tooltip beside the
 -- window, so the tooltip block is on screen too; turning it off clears the window and hides the
--- tooltip it showed. Nothing is stored.
+-- tooltip it showed (a stand-down does the same). Nothing is stored.
 
 NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
@@ -121,6 +121,7 @@ end
 -- ── the edges ───────────────────────────────────────────────────────────────────────────────
 
 local shownTip = false   -- the sample tooltip test mode put up, so turning it off takes it down
+local active = false     -- the window shows the canned set, so the end of test mode clears it
 
 -- The sample tooltip block: the first canned item's game tooltip beside the window (the tooltip
 -- hook adds Item Search's block to it, from the canned facts).
@@ -154,13 +155,21 @@ function TMODE.OnChanged(on)
     if not W then return false end
     if not on then
         hideSampleTip()
-        W.ClearForTest()
+        if active then W.ClearForTest() end
+        active = false
         return false
     end
     if not W.IsShown() then return false end
+    active = true
     W.ShowTestSet(TMODE.QUERY, TMODE.FIRST)
     showSampleTip()
     return true
+end
+
+-- A stand-down ends test mode without its message (core/ItemSearch.lua's NS.StandDown): nothing
+-- canned stays behind for the stand-up.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if active or shownTip then TMODE.OnChanged(false) end
 end
 
 TMODE.__ev = NS.NewBusTarget()

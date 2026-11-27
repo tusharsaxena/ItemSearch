@@ -287,7 +287,8 @@ local TEXTS  = { "text", "sub", "level", "mark" }
 local GLYPHS = { "glyph" }
 
 --- Every text of a row's cells (`row.cells[key].text`, `.sub`, `.level`, `.mark`) in the rows'
---- font at `size`, and the glyphs (`.glyph`: the monospace face) at `size`, once per change.
+--- font at `size`, and the glyphs (`.glyph`: the monospace face) at `size`, once per change. Marks
+--- each text a table text (`isTableText`).
 --- @param row table
 --- @param size number|nil
 --- @param font table|nil WR.ReadFont's answer (nil reads it)
@@ -299,11 +300,17 @@ function WR.ApplyRowFont(row, size, font)
     for _, f in pairs(row.cells) do
         for _, part in ipairs(TEXTS) do
             local fs = f[part]
-            if fs then WR.SetTableFont(fs, size, font) end
+            if fs then
+                fs.isTableText = true
+                WR.SetTableFont(fs, size, font)
+            end
         end
         for _, part in ipairs(GLYPHS) do
             local fs = f[part]
-            if fs then WR.SetFontSize(fs, size) end
+            if fs then
+                fs.isTableText = true
+                WR.SetFontSize(fs, size)
+            end
         end
     end
 end

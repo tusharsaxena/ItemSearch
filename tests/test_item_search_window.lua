@@ -953,6 +953,39 @@ local function makesCell(NS)
     end
 end
 
+-- Every control of the window's chrome, by the name a failure reads it under.
+local function chromeOf(f)
+    local chrome = { [f.clearButton] = "Clear", [f.section.chip] = "the My professions chip",
+        [f.matchHead.chip] = "the matches' chip", [f.verdict.head.chip] = "the verdict panel's chip" }
+    for key, tab in pairs(f.tabs) do chrome[tab] = "the " .. key .. " tab" end
+    for key, b in pairs(f.section.marks) do chrome[b] = "the section's " .. key .. " mark" end
+    for key, b in pairs(f.matchHead.marks) do chrome[b] = "the matches' " .. key .. " mark" end
+    return chrome
+end
+
+-- Hover one hooked widget `r` and assert its placer: attached to itself for chrome, beside its
+-- window group level with its row for a body element. Answers whether it had a tooltip to show.
+local function hoverPlaced(NS, m, spy, r, want, what)
+    local lines = r.w.tooltip and { r.w.tooltip() } or {}
+    if #lines == 0 then return false end
+    spy.reset()
+    m.GameTooltip.__anchor = nil
+    r.w:__fire("OnEnter")
+    local c = spy.first()
+    assertEqual(m.GameTooltip.__anchor, "ANCHOR_NONE", what)
+    assertTrue(c ~= nil, what .. ": a placer was called")
+    if want == "chrome" then
+        assertEqual(c.fn, "PlaceAttached", what)
+        assertTrue(c.el == r.w, what .. ": attached to the control itself")
+    else
+        assertEqual(c.fn, "PlaceBeside", what)
+        assertTrue(c.el == NS.RowTooltip.RowOf(r.w), what .. ": level with the row it sits in")
+        assertTrue(c.group.main == outermost(r.w, m.UIParent), what .. ": beside its window group")
+    end
+    r.w:__fire("OnLeave")
+    return true
+end
+
 test("item search tooltips: the chrome opens attached to its control, every body tooltip beside the window", function()
     local NS, m, list = craftingWindow(true)
     local W = NS.ItemSearchWindow
@@ -960,38 +993,16 @@ test("item search tooltips: the chrome opens attached to its control, every body
     W.ShowItem(LINEN)
     for _, key in ipairs({ "drops", "vendors", "quests", "skinned", "crafting" }) do W.SelectTab(key) end
     local f = W.Frame()
-    local chrome = { [f.clearButton] = "Clear", [f.section.chip] = "the My professions chip",
-        [f.matchHead.chip] = "the matches' chip", [f.verdict.head.chip] = "the verdict panel's chip" }
-    for key, tab in pairs(f.tabs) do chrome[tab] = "the " .. key .. " tab" end
-    for key, b in pairs(f.section.marks) do chrome[b] = "the section's " .. key .. " mark" end
-    for key, b in pairs(f.matchHead.marks) do chrome[b] = "the matches' " .. key .. " mark" end
+    local chrome = chromeOf(f)
     local spy = T.tipSpy(m)
     local seen = { chrome = 0, body = 0 }
     for i, r in ipairs(list) do
         local what = r.file .. " #" .. i .. (chrome[r.w] and (" (" .. chrome[r.w] .. ")") or "")
-        local want = (chrome[r.w] or r.file == "WindowTitleBar") and "chrome" or "body"
+        local want = chrome[r.w] and "chrome" or "body"
         -- red under: the Clear button, a tab or a header mark placed as a body element, or a row,
         -- a pin or a column label attached to itself
         assertEqual(r.place or "body", want, what)
-        local lines = r.w.tooltip and { r.w.tooltip() } or {}
-        if #lines > 0 then
-            spy.reset()
-            m.GameTooltip.__anchor = nil
-            r.w:__fire("OnEnter")
-            local c = spy.first()
-            assertEqual(m.GameTooltip.__anchor, "ANCHOR_NONE", what)
-            assertTrue(c ~= nil, what .. ": a placer was called")
-            if want == "chrome" then
-                assertEqual(c.fn, "PlaceAttached", what)
-                assertTrue(c.el == r.w, what .. ": attached to the control itself")
-            else
-                assertEqual(c.fn, "PlaceBeside", what)
-                assertTrue(c.el == NS.RowTooltip.RowOf(r.w), what .. ": level with the row it sits in")
-                assertTrue(c.group.main == outermost(r.w, m.UIParent), what .. ": beside its window group")
-            end
-            r.w:__fire("OnLeave")
-            seen[want] = seen[want] + 1
-        end
+        if hoverPlaced(NS, m, spy, r, want, what) then seen[want] = seen[want] + 1 end
     end
     assertTrue(seen.chrome >= 8, "the sweep hovered " .. seen.chrome .. " chrome controls")
     assertTrue(seen.body >= 10, "the sweep hovered " .. seen.body .. " body elements")

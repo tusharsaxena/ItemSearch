@@ -1273,29 +1273,37 @@ end
 --- @param tip table
 --- @param lines table IST.Lines' answer
 --- @param filling boolean|nil
-function IST.Paint(tip, lines, filling)
-    local st, bt, ct
-    local k = 0
-    for _, line in ipairs(lines) do
-        bt = line.badge and badgeOf(tip) or bt
-        if line.badge and bt then
-            addTo(tip, line, nil, IST.Blank(fillBadge(bt, line.badge), C.ITEM_SEARCH.BADGE.HEIGHT))
-            claimBadge(tip, bt, lineCount(tip))
-        else
-            addTo(tip, line)
-        end
-        if line.rule then
-            st = ruleOf(tip)
-            if st then claimRule(tip, st, lineCount(tip)) end
-        end
-        if line.col then
-            ct = ct or columnsOf(tip)
-            if ct then
-                k = k + 1
-                claimColumn(tip, ct, k, lineCount(tip), line)
-            end
-        end
+-- One line onto `tip`: its text (a badge line with its pill's room reserved), and the separator,
+-- the badge or a crafting column claimed for it. `p` carries the pass's state: the separator `st`,
+-- the badge `bt`, the columns `ct` and the columns claimed so far, `k`.
+local function paintLine(tip, line, p)
+    p.bt = line.badge and badgeOf(tip) or p.bt
+    if line.badge and p.bt then
+        addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), C.ITEM_SEARCH.BADGE.HEIGHT))
+        claimBadge(tip, p.bt, lineCount(tip))
+    else
+        addTo(tip, line)
     end
+    if line.rule then
+        p.st = ruleOf(tip)
+        if p.st then claimRule(tip, p.st, lineCount(tip)) end
+    end
+    if not line.col then return end
+    p.ct = p.ct or columnsOf(tip)
+    if p.ct then
+        p.k = p.k + 1
+        claimColumn(tip, p.ct, p.k, lineCount(tip), line)
+    end
+end
+
+-- The pass's state, one table refilled per paint (a hover allocates nothing for it).
+local pass = {}
+
+function IST.Paint(tip, lines, filling)
+    local p = pass
+    p.st, p.bt, p.ct, p.k = nil, nil, nil, 0
+    for _, line in ipairs(lines) do paintLine(tip, line, p) end
+    local st, bt, k = p.st, p.bt, p.k
     settleColumns(tip, k)
     if not st then dropKept(rules[tip]) end
     if not bt then dropKept(badges[tip]) end

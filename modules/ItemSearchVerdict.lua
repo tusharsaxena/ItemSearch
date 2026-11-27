@@ -537,6 +537,21 @@ end
 -- (R6-DW-07): its evidence, use part, money part and the money's key and ratio (IAU.Money).
 local res = {}
 
+-- A Sell's Auction or Vendor answer (`via`), the net and the auction price, and the verdict and why
+-- it leaves: a Sell asks the rule; no vendor buys it (R6-DW-06, the owner), and an auction that
+-- brings anything after the cut and the deposit is an Auction, at any confidence (it is not
+-- destructive); else Toss or Hold stands.
+local function auctionOf(item, verdict, why)
+    local via, net, price
+    if verdict == "sell" then
+        via, net, price = IAU.Via(item, item.auctionRule)
+    elseif why == "toss" or why == "unjudged" then
+        via, net, price = IAU.Via(item, item.auctionRule)
+        if via == "auction" then verdict, why = "sell", "sell" else via = nil end
+    end
+    return via, net, price, verdict, why
+end
+
 local function judge(facts, me, item, bd)
     local r = res
     local confidence, tier, hint = IS.Confidence(facts, me, item)
@@ -550,14 +565,7 @@ local function judge(facts, me, item, bd)
     local verdict, why = decide(use, tier, sellPrice, item.equippable == true and item.gear == nil)
     acc.bd = nil
     local via, net, price
-    if verdict == "sell" then
-        via, net, price = IAU.Via(item, item.auctionRule)
-    elseif why == "toss" or why == "unjudged" then
-        -- no vendor buys it (R6-DW-06, the owner): an auction that brings anything after the cut and
-        -- the deposit is an Auction, at any confidence (it is not destructive); else Toss or Hold
-        via, net, price = IAU.Via(item, item.auctionRule)
-        if via == "auction" then verdict, why = "sell", "sell" else via = nil end
-    end
+    via, net, price, verdict, why = auctionOf(item, verdict, why)
     local money, moneyKey, ratio
     if why == "sell" or why == "toss" then money, moneyKey, ratio = IAU.Money(via or "toss", item, net) end
     r.verdict, r.why, r.use, r.confidence, r.tier, r.hint, r.sellPrice, r.acc = verdict, why, use, confidence,

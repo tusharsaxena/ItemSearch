@@ -137,24 +137,30 @@ end
 --- @param row table the row the hovered frame sits in
 --- @param group table RT.GroupOf(row)
 --- @return boolean
-function RT.FlushOverlaps(tip, row, group)
+-- The flush rectangle's left, bottom, right and top in screen units: beside the window `main`
+-- (right when it fits, else left, TIP_GAP off), its top level with `row`'s, clamped on screen. Nil
+-- when it cannot be predicted (no screen, no tooltip size, an unreadable window or row, no room).
+local function flushRect(tip, row, main)
     local ui = UIParent
     local uiS = read(ui, "GetEffectiveScale") or 1
     local sw, sh = read(ui, "GetWidth"), read(ui, "GetHeight")
     local tw, th = read(tip, "GetWidth"), read(tip, "GetHeight")
-    local ml, _, mr = screenRect(group.main)
+    local ml, _, mr = screenRect(main)
     local _, _, _, rt = screenRect(row)
-    if not (sw and sh and tw and th and ml and rt) then return true end
+    if not (sw and sh and tw and th and ml and rt) then return nil end
     sw, sh = sw * uiS, sh * uiS
     local ts = read(tip, "GetEffectiveScale") or 1
     tw, th = tw * ts, th * ts
     local gap = K.TIP_GAP
     local l
-    if mr + gap + tw <= sw then l = mr + gap elseif ml - gap - tw >= 0 then l = ml - gap - tw else return true end
-    local top = rt
-    if top - th < 0 then top = th end
-    if top > sh then top = sh end
-    local r, b = l + tw, top - th
+    if mr + gap + tw <= sw then l = mr + gap elseif ml - gap - tw >= 0 then l = ml - gap - tw else return nil end
+    local top = math.min(math.max(rt, th), sh)
+    return l, top - th, l + tw, top
+end
+
+function RT.FlushOverlaps(tip, row, group)
+    local l, b, r, top = flushRect(tip, row, group.main)
+    if not l then return true end
     for _, p in ipairs(group.panels) do
         if isShown(p) then
             local pl, pb, pr, pt = screenRect(p)

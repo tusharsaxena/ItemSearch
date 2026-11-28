@@ -107,6 +107,9 @@ modules\ItemSearchModel.lua
 # the per-item cache; appends NS.FEATURE_EVENTS rows and NS.STAND_DOWN / NS.STAND_UP steps at load.
 modules\ItemSearch.lua
 # LOAD-BEARING: takes NS.ItemSearch (above) at load; the profession window's reagent learner.
+# Appends NS.FEATURE_EVENTS rows on shared events, walked in TOC order: PLAYER_REGEN_ENABLED after
+# modules\ItemSearch.lua's (above), TRADE_SKILL_SHOW before the verdict's and the panel's (below), so
+# a recipe it learns is in the cache before they read it again.
 modules\ItemSearchLearn.lua
 # LOAD-BEARING: takes NS.ItemSearch (above) and NS.Constants at load; the vendor prices, recorded.
 modules\ItemSearchPrices.lua
@@ -114,7 +117,10 @@ modules\ItemSearchPrices.lua
 # modules\ItemSearchVerdict.lua (below) takes at load.
 modules\ItemSearchAuction.lua
 # LOAD-BEARING: takes NS.ItemSearch, NS.ItemSearchAuction (above), NS.Constants and NS.L at load;
-# the Keep / Hold / Auction / Vendor / Toss badge. NS.VerdictEngine is read at call time.
+# the Keep / Hold / Auction / Vendor / Toss badge. NS.VerdictEngine is read at call time. Appends
+# NS.FEATURE_EVENTS rows on shared events (QUEST_LOG_UPDATE, SKILL_LINES_CHANGED, TRADE_SKILL_SHOW,
+# ...), walked in TOC order: after core\VerdictSetup.lua's and the learner's (above), before the
+# verdict panel's (below), so the badge's memo is bumped before the panel repaints.
 modules\ItemSearchVerdict.lua
 # LOAD-BEARING: takes NS.ItemSearch (above), NS.Constants, NS.L and NS.Compat at load; the item
 # tooltip block, whose post call core\ItemSearch.lua's OnEnable installs.
@@ -132,7 +138,9 @@ modules\ItemSearchGrid.lua
 # Conventional: takes NS.Constants and NS.L at load; the verdict panel's line tooltips.
 modules\ItemSearchVerdictTips.lua
 # LOAD-BEARING: takes NS.ItemSearch, NS.ItemSearchVerdict, NS.ItemSearchGrid (above) at load and
-# registers its GearChanged receiver on a bus target; the window's verdict panel.
+# registers its GearChanged receiver on a bus target; the window's verdict panel. Appends
+# NS.FEATURE_EVENTS rows on the badge's shared events after modules\ItemSearchVerdict.lua's (above),
+# walked in TOC order, so the panel repaints from a memo already bumped.
 modules\ItemSearchVerdictPanel.lua
 # LOAD-BEARING: takes NS.L, NS.Compat and NS.Skin at load and publishes NS.ItemSearchWaypoint, which
 # settings\ItemSearchRows.lua and settings\ItemSearchArrowRows.lua (below) take at load.

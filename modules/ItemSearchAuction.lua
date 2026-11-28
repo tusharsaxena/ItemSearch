@@ -19,8 +19,8 @@ local _, NS = ...
 --
 -- THE WORDS. The verdict key stays "sell" (the use value bands, sorting and every reader of it unchanged);
 -- `sellVia` ("auction" | "vendor") is the sub-answer, with the prices used. IAU.Look names the
--- badge's look key (keep, hold, auction, vendor, toss), IAU.Word its word, IAU.Reason the reason
--- line ("Auction ~1g 20s after the cut and deposit, vendor 80s"), IAU.Money the score's money part
+-- badge's look key (keep, hold, auction, vendor, toss), IAU.Word its word, IAU.PriceLines the
+-- reason's price lines ("Vendor: 80s", then "Auction: ~1g 20s"), IAU.Money the score's money part
 -- (R6-DW-07) and IAU.MoneyLine its panel line (R6-DW-08), IAU.HelpLines and IAU.ScoreHelp the (?)
 -- help's lines, from the live settings.
 
@@ -175,23 +175,35 @@ local function money(copper)
     return NS.Compat.CoinText(copper) or tostring(copper)
 end
 
---- A Sell's reason line, the prices first: Auction's "Auction ~<net> after the cut and deposit,
---- vendor <price>" (with no vendor price, "Auction ~<net> after the cut and deposit; no vendor buys
---- it", R6-DW-06), a Vendor judged against a price "Vendor <price>, auction ~<net> after the cut and
---- deposit", else the vendor's price alone ("Sells for <price>").
---- @param via string
+--- A Sell's price lines onto `out`, one price a line and no commentary (the owner, 2026-11-28:
+--- "line 1: vendor price x line 2: auction price y", the cut and deposit left to the help):
+--- "Vendor: <price>" when a vendor buys it (none for an item no vendor buys, R6-DW-06), then
+--- "Auction: ~<net>" when an auction price was compared (a loss reads as nothing). The same for an
+--- Auction and a Vendor answer: the badge's word says which won. Answers how many it added (0..2),
+--- so the reason cap can count the pair as one reason.
 --- @param vendor number
 --- @param net number|nil
+--- @param out table
+--- @return number
+function IAU.PriceLines(vendor, net, out)
+    local n = 0
+    if (vendor or 0) > 0 then
+        n = n + 1
+        out[#out + 1] = L["Vendor: %s"]:format(money(vendor))
+    end
+    if net then
+        n = n + 1
+        out[#out + 1] = L["Auction: ~%s"]:format(money(net))
+    end
+    return n
+end
+
+--- The verdict panel's right-hand auction figure: "~<net>" (a loss reads as nothing), the price
+--- line's money part.
+--- @param net number
 --- @return string
-function IAU.Reason(via, vendor, net)
-    if net and via == "auction" and vendor <= 0 then
-        return L["Auction ~%s after the cut and deposit; no vendor buys it"]:format(money(net))
-    end
-    if net and via == "auction" then
-        return L["Auction ~%s after the cut and deposit, vendor %s"]:format(money(net), money(vendor))
-    end
-    if net then return L["Vendor %s, auction ~%s after the cut and deposit"]:format(money(vendor), money(net)) end
-    return L["Sells for %s"]:format(money(vendor))
+function IAU.NetText(net)
+    return L["~%s"]:format(money(net))
 end
 
 --- The verdict panel's money line under How sure (R6-DW-08), by IAU.Money's key: how far an
@@ -202,18 +214,17 @@ end
 --- @param key string IAU.Money's
 --- @param ratio number|nil IAU.Money's: the net over the vendor price
 --- @param margin number the rule's margin, in percent
---- @param net number|nil the net an auction brings (an Auction no vendor buys)
 --- @param via string|nil the Sell's answer ("auction" or "vendor"; nil for a Toss)
 --- @return string
-function IAU.MoneyLine(key, ratio, margin, net, via)
+function IAU.MoneyLine(key, ratio, margin, via)
     if key == "beat" then
         local by = floor((ratio - 1) * 100 + 0.5)
         if via == "auction" then by = max(by, floor(margin) + 1) elseif by > margin then by = floor(margin) end
         if by >= 0 then return L["Auction beats vendor by %d%% (needs over %d%%)"]:format(by, margin) end
         return L["Auction trails vendor by %d%% (needs to beat it by %d%%)"]:format(-by, margin)
     end
-    if key == "noVendor" then return L["No vendor buys it; an auction brings ~%s"]:format(money(net or 0)) end
-    if key == "worthless" then return L["No vendor buys it, and an auction brings nothing after the cut and deposit"] end
+    if key == "noVendor" then return L["No vendor buys it"] end
+    if key == "worthless" then return L["No vendor buys it, and an auction brings nothing"] end
     if key == "bound" then return L["Bound: no auction takes it"] end
     if key == "noPrice" then return L["Auctionator has no price for it"] end
     if key == "off" then return L["Compare with Auctionator prices is off"] end

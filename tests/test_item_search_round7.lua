@@ -118,7 +118,7 @@ test("verdict tips: every part and How sure key the scorer emits has a tooltip, 
     for _, key in ipairs({ "questLog", "questCan", "starts", "questsCap", "craft", "learn", "craftCap", "others",
         "othersCap", "upgrade", "sidegrade", "rebuy", "trivial", "poorCap", "questFloor", "collect",
         "use", "money", "evidence", "fallback", "data", "score",
-        "whyHead", "sureHead", "from", "vendor", "noVendor", "auction", "net", "noPrice", "hint" }) do
+        "whyHead", "sureHead", "from", "vendor", "net", "noPrice", "hint" }) do
         assertTrue(IVT.Has(key), "a tooltip for " .. key)
         assertTrue(#IVT.Lines({ key = key, points = -5 }) >= 2, "a title and a line for " .. key)
     end

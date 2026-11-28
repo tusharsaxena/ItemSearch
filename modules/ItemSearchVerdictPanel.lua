@@ -158,21 +158,19 @@ local function money(copper)
 end
 
 -- A Sell's or a Toss's prices (R5-DW-15: the panel shows both; a Toss's since R6-DW-08, the facts
--- behind its money part): the vendor's, then Auctionator's and what it brings after the cut and the
--- deposit, or, while the comparison is on, that no auction price is known (none for a bound item,
--- which never auctions).
+-- behind its money part), one price a line as the tooltip's (the owner, 2026-11-28, no commentary:
+-- NS.ItemSearchAuction's IAU.PriceLines): "Vendor:" when a vendor buys it (no line for one no
+-- vendor buys, R6-DW-06), then "Auction:" with what an auction brings, "~<net>" (Auctionator's
+-- own price and the cut and deposit in its tooltip), or, while the comparison is on, that no
+-- auction price is known (none for a bound item, which never auctions).
 local function priceRows(b, out)
-    if (b.sellPrice or 0) <= 0 then
-        -- an Auction for an item no vendor buys (R6-DW-06): said in words, not as 0 coins
-        out[#out + 1] = { text = L["No vendor buys it"], tone = "muted", tip = { key = "noVendor" } }
-    else
-        out[#out + 1] = { text = L["Vendor price"], right = money(b.sellPrice), tone = "plain", tip = { key = "vendor" } }
+    if (b.sellPrice or 0) > 0 then
+        out[#out + 1] = { text = L["Vendor:"], right = money(b.sellPrice), tone = "plain", tip = { key = "vendor" } }
     end
     if b.auctionPrice then
-        out[#out + 1] = { text = L["Auction price (Auctionator)"], right = money(b.auctionPrice), tone = "plain",
-            tip = { key = "auction" } }
-        out[#out + 1] = { text = L["Auction after the cut and deposit"], right = money(b.auctionNet or 0),
-            tone = "plain", rightTone = b.sellVia == "auction" and "auction" or "plain", tip = { key = "net" } }
+        out[#out + 1] = { text = L["Auction:"], right = NS.ItemSearchAuction.NetText(b.auctionNet or 0),
+            tone = "plain", rightTone = b.sellVia == "auction" and "auction" or "plain",
+            tip = { key = "net", price = b.auctionPrice } }
     elseif b.auctionOn then
         out[#out + 1] = { text = L["No auction price known (Auctionator)"], tone = "muted", tip = { key = "noPrice" } }
     end

@@ -186,7 +186,7 @@ Total.
 - auction: the hover reads Auctionator's price and the settings; the switch, a bind and the house closing move it
 - auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber
 - auction: the (?) help explains Auction and Vendor from the live settings
-- auction: the verdict panel shows the vendor's price, Auctionator's and the net, after the word's line
+- auction: the verdict panel shows Vendor: and Auction: ~<net>, one price a line, after the word's line
 - auction settings: four rows under Auction prices, dimmed without Auctionator, the client's lengths, a change re-judges
 - auction: a profile switch, copy or reset makes every kept verdict stale (its auction settings came with it)
 - auction settings: the Auction prices block follows the whole Tooltip block (no subgroup drawn twice)
@@ -241,7 +241,7 @@ Total.
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
 - item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
-### test_item_search_verdict.lua (37)
+### test_item_search_verdict.lua (38)
 
 - verdict: quest parts: +60 in the log or ready, +35 one you can pick up, +50 a quest it starts, 80 in all
 - verdict: crafting parts: known orange 30, yellow 20, green 8, gray 0; learnable +10; 50 in all; others +3 to 9
@@ -280,6 +280,7 @@ Total.
 - verdict host: with the library absent the stand-in lists no event, so no row is registered (ItemSearch#6)
 - verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)
 - verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)
+- verdict: a Sell's price pair, Vendor then Auction, counts as one reason; the tooltip draws each on its own line (the owner, 2026-11-28)
 
 ### test_item_search_key.lua (14)
 
@@ -631,7 +632,7 @@ Total.
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
 | test_item_search_tip.lua | 45 |
-| test_item_search_verdict.lua | 37 |
+| test_item_search_verdict.lua | 38 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
@@ -660,4 +661,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **478** |
+| **Total** | **479** |

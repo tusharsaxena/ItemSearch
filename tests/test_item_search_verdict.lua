@@ -232,8 +232,9 @@ test("verdict: the reasons are the top two by points; Sell and Toss name the pri
     assertEqual(v.reasons[1], "Tailoring skill-up (orange)")
     v = IS.Verdict(facts({ vendors = { {}, {}, {} } }), ME, item({ sellPrice = 12 }))
     assertEqual(v.verdict, "sell")
-    -- red under: "Sells for 12", a bare number (the owner, R5-DW-11: "Sells for 30 what?")
-    assertEqual(v.reasons[1], "Sells for 12|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t")
+    -- red under: "Sells for 12", a bare number (the owner, R5-DW-11: "Sells for 30 what?"); since
+    -- 2026-11-28 the price line reads "Vendor: <price>" (the owner: "line 1: vendor price x")
+    assertEqual(v.reasons[1], "Vendor: 12|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t")
     assertEqual(v.reasons[2], "Easy to buy again", "a damper by its size")
     v = IS.Verdict(facts(), ME, item({ sellPrice = 0 }))
     assertEqual(v.reasons[1], "No use found, and no vendor buys it"); assertEqual(#v.reasons, 1)
@@ -927,4 +928,31 @@ test("verdict host: the instance stands up lazily, its first gear read waits for
     v.StandUp = real
     -- red under: an eager StandUp(), which reads the gear at login although only a hover or the window asks
     assertTrue(type(got) == "table" and got.lazy == true, "StandUp{ lazy = true }")
+end)
+
+test("verdict: a Sell's price pair, Vendor then Auction, counts as one reason; the tooltip draws each on its own line (the owner, 2026-11-28)", function()
+    local NS, IS = addon()
+    local coins = NS.Compat.CoinText
+    local sale = item({ sellPrice = 5, auctionPrice = 1000, auctionRule = auctionRule() })
+    -- two positive parts (two green recipes, +8 each): the pair and the top part, never the second
+    local v = IS.Verdict(facts({ crafting = { recipe({ color = "green" }), recipe({ spell = 2, color = "green" }) } }), ME, sale)
+    assertEqual(v.verdict, "sell"); assertEqual(v.sellVia, "auction")
+    -- red under: the pair counted as two reasons, the parts squeezed out
+    assertEqual(#v.reasons, 3, table.concat(v.reasons, " / "))
+    assertEqual(v.reasons[1], "Vendor: " .. coins(5))
+    assertTrue(v.reasons[2]:find("^Auction: ~") ~= nil, v.reasons[2])
+    assertEqual(v.reasons[3], "Tailoring skill-up (green)")
+    -- a negative part still joins after the cap (R4-DW-07), so the block stays bounded at four
+    v = IS.Verdict(facts({ crafting = { recipe({ color = "green" }) }, vendors = { {}, {}, {} } }), ME, sale)
+    assertEqual(#v.reasons, 3); assertEqual(v.reasons[3], "Easy to buy again")
+    -- the tooltip: one bulleted line each, no commentary
+    local lines = NS.ItemSearchTip.ReasonLines(v)
+    assertTrue(lines[1].text:find("Vendor: " .. coins(5), 1, true) ~= nil, lines[1].text)
+    assertTrue(lines[2].text:find("Auction: ~", 1, true) ~= nil, lines[2].text)
+    for _, line in ipairs(lines) do
+        assertTrue(not line.text:find("cut", 1, true) and not line.text:find("deposit", 1, true), "no commentary: " .. line.text)
+    end
+    -- the vendor price alone: one line, the usual cap
+    v = IS.Verdict(facts({ crafting = { recipe({ color = "green" }), recipe({ spell = 2, color = "green" }) } }), ME, item())
+    assertEqual(#v.reasons, 2); assertEqual(v.reasons[1], "Vendor: " .. coins(5))
 end)

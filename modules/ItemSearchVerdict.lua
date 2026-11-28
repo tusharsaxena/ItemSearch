@@ -444,19 +444,20 @@ local function before(a, b)
     return a.n < b.n
 end
 
--- The reasons shown: a Sell's or a Toss's price reason first, then the parts with the most points
+-- The reasons shown: a Sell's price lines (IAU.PriceLines: Vendor, then Auction, one reason
+-- however many lines, kept together) or a Toss's reason first, then the parts with the most points
 -- (either sign; a part worth nothing is left out), C.ITEM_SEARCH.VERDICT.REASONS in all, then the
 -- largest negative part when none of those is negative (R4-DW-07), onto
 -- `buf` (emptied first) when given. Without `buf`, no reason at all answers the one shared empty
 -- list (read, never changed).
 local NO_REASONS = {}
 
--- The parts with the most points onto `out`, up to C.ITEM_SEARCH.VERDICT.REASONS lines in all:
--- whether one of them is negative, and the last one shown.
-local function topParts(acc, out)
+-- The parts with the most points onto `out`, up to `cap` lines in all (C.ITEM_SEARCH.VERDICT.REASONS,
+-- plus a Sell's second price line): whether one of them is negative, and the last one shown.
+local function topParts(acc, out, cap)
     local negative, shown = false, nil
     for _, r in ipairs(acc) do
-        if #out >= V.REASONS then break end
+        if #out >= cap then break end
         if r.points ~= 0 then
             out[#out + 1], shown = r.text, r
             negative = negative or r.points < 0
@@ -474,17 +475,20 @@ local function largestNegative(acc, shown, out)
     end
 end
 
-local function topReasons(acc, verdict, sellPrice, buf, via, net)
+local function topReasons(acc, verdict, sellPrice, buf, net)
     if not buf and #acc == 0 and verdict ~= "sell" and verdict ~= "toss" then return NO_REASONS end
     local out = buf or {}
     for i = #out, 1, -1 do out[i] = nil end
+    local cap = V.REASONS
     if verdict == "sell" then
-        out[1] = IAU.Reason(via, sellPrice, net)
+        -- the price pair counts as one reason (the owner, 2026-11-28: one price a line)
+        local n = IAU.PriceLines(sellPrice, net, out)
+        if n > 1 then cap = cap + n - 1 end
     elseif verdict == "toss" then
         out[1] = L["No use found, and no vendor buys it"]
     end
     table.sort(acc, before)
-    local negative, shown = topParts(acc, out)
+    local negative, shown = topParts(acc, out, cap)
     if not negative then largestNegative(acc, shown, out) end
     return out
 end
@@ -598,12 +602,12 @@ function IS.Verdict(facts, me, item, into)
     local verdict, via, net = r.verdict, r.via, r.net
     if not into then
         return { verdict = verdict, score = r.score, use = r.use, confidence = r.confidence, tier = r.tier,
-            reasons = topReasons(r.acc, verdict, r.sellPrice, nil, via, net), hint = r.hint,
+            reasons = topReasons(r.acc, verdict, r.sellPrice, nil, net), hint = r.hint,
             sellVia = via, auctionNet = net, auctionPrice = r.price }
     end
     into.verdict, into.score, into.use, into.confidence, into.tier, into.hint = verdict, r.score, r.use,
         r.confidence, r.tier, r.hint
-    into.reasons = topReasons(r.acc, verdict, r.sellPrice, into.reasons or {}, via, net)
+    into.reasons = topReasons(r.acc, verdict, r.sellPrice, into.reasons or {}, net)
     into.sellVia, into.auctionNet, into.auctionPrice = via, net, r.price
     return into
 end
@@ -646,7 +650,7 @@ local function sureRows(r, item)
         out[#out + 1] = { text = useLine(r), right = pct(r.usePart), key = "use" }
         if r.money then
             local margin = type(item.auctionRule) == "table" and item.auctionRule.margin or C.ITEM_SEARCH.AUCTION.MARGIN
-            out[#out + 1] = { text = IAU.MoneyLine(r.moneyKey, r.ratio, margin, r.net, r.via), right = pct(r.money),
+            out[#out + 1] = { text = IAU.MoneyLine(r.moneyKey, r.ratio, margin, r.via), right = pct(r.money),
                 key = "money" }
         end
         out[#out + 1] = { text = L["Evidence for %s"]:format(wordOf(r)), right = pct(r.evidence), key = "evidence" }

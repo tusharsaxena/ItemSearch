@@ -32,8 +32,8 @@ block writes (about 4.2 KB) and the item's live facts (about 1.4 KB). The lines 
 owner's call) keeps each tooltip's last lines and paints them again while nothing they read moved:
 WARM measured 1368 bytes an iteration after it (5385 before), the item's live facts alone; COLD,
 which empties the facts first and so misses the cache, 16409. How often the client refills a held
-item's tooltip is still unmeasured in the client: ItemSearch#5's in-game smoke owes the
-`tooltipBlock` capture.
+item's tooltip has no recorded numbers yet: smoke IS-20 passed (ItemSearch#5, 2026-11-28), but its
+`tooltipBlock` capture is not recorded in the repo.
 
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more, and measured 449 bytes an

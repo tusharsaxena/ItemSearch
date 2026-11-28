@@ -154,7 +154,8 @@ panel never opens in combat (the library refuses, options-ui-§2).
 - The badge's gear part waits for Pawn to score an item when the scorer is Pawn; until then the badge
   carries no gear part and is worked out again a second on (Review Focus 2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
-  tooltip was measured: ItemSearch#5's in-game smoke owes the `tooltipBlock` capture (smoke IS-20).
+  tooltip was measured. Smoke IS-20 passed (ItemSearch#5, 2026-11-28), but no `tooltipBlock` capture
+  numbers are recorded in the repo yet; a `/is perf` run recorded as a perf-analysis bundle would add them.
 
 ## Documentation map
 

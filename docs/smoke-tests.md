@@ -77,67 +77,67 @@ free number in its theme, and a retired number is never reused.
   its right, centered on the label (a pill: an icon, Keep / Hold / Auction / Vendor / Toss and a
   score), up to two reason lines, then Drops from, Gathered from, Sold by,
   Quests, Crafting, Skinned from, each at most three rows and "and N more", and last the hint
-  *Ctrl-Alt-S: open in Item Search*. No Drop Watcher wording anywhere. Result:
+  *Ctrl-Alt-S: open in Item Search*. No Drop Watcher wording anywhere. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-2. The Item Search key (R11).** On a fresh character, Options → Keybindings → Ka0s Item Search →
   *Item Search* shows Ctrl-Alt-S. Hover an item and press it → the window opens on that item; press it
   with nothing hovered → the window toggles. Bind Ctrl-Alt-S to something else on a second fresh
   character before logging in → Item Search leaves it, the Item Search row shows no key and the
   tooltip has no hint line; bind Ctrl-Alt-Shift-F to it → the hint reads *Ctrl-Alt-Shift-F: open in
-  Item Search*. Clear the key and `/reload` → it is not put back. Result:
+  Item Search*. Clear the key and `/reload` → it is not put back. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-3. The settings switches.** Settings → Item Search → Item tooltip: untick Add Item Search to
   item tooltips → no block; tick Only while holding Shift → the block only with Shift held as the
   tooltip opens; untick Separator line, Show the badge, Show the key hint in turn → each part goes.
-  Result:
+  Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-4. Nothing at login; the first use loads it, and a first use in combat waits (clients-§11).**
   With no other ForeverDB consumer enabled, `/reload` and wait a minute without hovering an item or
   opening the window → `/run print(C_AddOns.IsAddOnLoaded("ForeverDB"))` prints false. Hover an
   item → no block and no Lua error or `ADDON_ACTION_BLOCKED`; the same command now prints true; hover
   it again → the block. `/reload`, then `/is toggle` before any hover → the window opens with
   ForeverDB's facts at once (one short hitch). `/reload`, enter combat and hover an item → no load
-  until the combat ends, then the next hover has the block. Result:
+  until the combat ends, then the next hover has the block. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-5. Without ForeverDB.** Disable ForeverDB and `/reload` → no block on any tooltip; `/is toggle`
   → the footer says ForeverDB is not installed, a name search says why it has no match, an item id
-  still shows its Crafting tab from the shipped recipe table; no Lua error. Result:
+  still shows its Crafting tab from the shipped recipe table; no Lua error. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-6. Name and id search.** `/is search linen` → the matches list Linen Cloth and its kin; Enter
   shows the first; `/is search 2589` shows Linen Cloth at once. Sort the matches by Name and Item id.
-  Result:
+  Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-7. The tabs.** Show Heavy Leather (or any item with drops, vendors and recipes) → a tab per
   section with its count; each tab's columns sort on a click, Filter and Sort menus open from the
   section header, Reset puts them back; the Crafting tab's My professions chip switches its view.
   In the Quests tab, a quest in your log with its objectives done (not turned in) reads *Ready to
   turn in* and sorts before the rest of your log. **Probe** (`Compat.QuestReady`'s rungs):
   `/dump C_QuestLog and C_QuestLog.ReadyForTurnIn, C_QuestLog and C_QuestLog.IsComplete, GetQuestLogTitle`
-  and record which exist and which one answers true for a finished quest. Result:
+  and record which exist and which one answers true for a finished quest. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-8. Resize and position.** Drag the corner grip → the tables reflow, the minimum is 760 x 440;
-  `/reload` → the size and position are kept; Reset position (General) centers it. Result:
+  `/reload` → the size and position are kept; Reset position (General) centers it. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-9. Waypoints.** With TomTom loaded, click a row's map pin → TomTom's arrow points at the spot
   and chat names TomTom; with TomTom disabled (or Waypoints set to Item Search's arrow) → Item
-  Search's own arrow appears and its right-click menu opens the arrow's settings. Result:
+  Search's own arrow appears and its right-click menu opens the arrow's settings. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-10. ForeverDB_Full.** With ForeverDB_Full installed, open the window → the footer adds Full
   after a moment (it loads once, out of combat); Load ForeverDB (Full) set to Never → it never loads.
-  Result:
+  Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-11. Recorded vendor prices.** Open a vendor that sells an item, close it, search the item →
   Sold by shows that vendor's price with "Seen here"; Record vendor prices off → nothing recorded.
-  Result:
+  Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-12. The verdict panel.** Show an item you hold in your bags → under Matches the badge and its
   breakdown, "You have N"; the (?) explains the score; equip something better for that slot → the
-  panel works it out again. Result:
+  panel works it out again. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-13. Auctionator and Pawn.** With Auctionator loaded and a scan done, hover a sellable item →
   the badge says Auction or Vendor by the comparison; without it every sale says Vendor. With Pawn
-  loaded, a gear item's badge counts its upgrade once Pawn has scored it. Result:
+  loaded, a gear item's badge counts its upgrade once Pawn has scored it. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-14. The profession window.** Open a profession window (out of combat) → its recipes the shipped
   table lacks are learned (`/is debug on` shows the SEARCH line); a reagent of one then lists it in
-  Crafting. Result:
+  Crafting. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-15. The Comparison page.** Settings → Comparison → Scoring, Weights and Unwanted types tabs;
   import a Pawn scale on Weights → chat names the import; mark an item type unwanted → a matching gear
-  item's badge drops its upgrade part. Result:
+  item's badge drops its upgrade part. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-16. The gathering nodes.** Hover Copper Ore and Peacebloom → Gathered from names Mining 1 and
   Herbalism 1; on the live nodes the "Requires ... N" lines match core/GatherNodes.lua's values for a
-  sample of five nodes (docs/validate-seeds.md). Result:
+  sample of five nodes (docs/validate-seeds.md). Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-17. Skins.** `/is skin`, pick each skin in turn → the window, its tabs and the badge follow;
-  Ignore fonts keeps the game's faces. Result:
+  Ignore fonts keeps the game's faces. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-18. Stand-down.** `/is disable` with the window open and the arrow shown → both go, the tooltip
-  block stops, the key refuses on one line; `/is enable` brings the block back. Result:
+  block stops, the key refuses on one line; `/is enable` brings the block back. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-19. The label's size goes back on the next tooltip.** The label is drawn on a font string the
   client reuses for the same line number of every later tooltip, so the clear puts its size back.
   Hover a short item tooltip with a block (a cloth) and note the label's line, then at once hover,
@@ -146,7 +146,7 @@ free number in its theme, and a retired number is never reused.
   is drawn larger, and the armor's own label line is the only large one. Untick Settings → Item
   Search → Item tooltip → Add Item Search to item tooltips and hover the cloth again → no block and
   every line at the tooltip's size (an item with no block is not always a gray one: a gray item can
-  still have Drops from or Sold by rows). Tick it again. Result:
+  still have Drops from or Sold by rows). Tick it again. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-20. The held tooltip's lines cache (ItemSearch#4).** A refill of a held item's tooltip paints
   the lines it kept; a change to anything they read builds them again
   (`modules/ItemSearchTipCache.lua`). Hover a bag item with a block (a cloth) and keep the cursor
@@ -157,27 +157,27 @@ free number in its theme, and a retired number is never reused.
   it opens, hover the item → its block carries *Test data: these sources are made up*; `/is test`
   again and hover it → that line is gone and the block is the item's own again. With Auctionator,
   hover a sellable item, run a scan that prices it, close the auction house and hover it again → the
-  badge and its price line follow the new price. **Probe** (ItemSearch#5, owed): during a `/is perf`
+  badge and its price line follow the new price. **Probe**: during a `/is perf`
   capture (DIAG-2), hold the item for ten seconds and finish the capture → record the `tooltipBlock` bucket's calls and
-  time per call, the refill rate the cache was built for. Result:
+  time per call, the refill rate the cache was built for. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-21. A bullet on every section's rows.** Hover an item with several sections (Heavy Leather, or
   a cloth with drops and vendors) → every row of Drops from, Gathered from, Sold by, Quests, Crafting,
   Skinned from and Also, and each "and N more" line, starts with the same muted gold `·` the badge's
   reasons use; the section headings carry none; a quest's `!` / `?` mark and a recipe's glyph come after
-  the bullet. Result:
+  the bullet. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-22. The block's text sizes.** With the defaults, hover a cloth → the label is the largest line
   (14), the headings 12, the rows, reasons and key hint 1 point smaller than the item's own lines above
   the block (11), which keep the game's size. Settings → Item Search → Item tooltip → Text size: set
   Item Search label 18, Section headings 8, Rows and reasons 16, hover again → each role follows,
   every line in the tooltip's own face; the Crafting rows' skill levels stay in their columns. Then hover
   a long armor tooltip, a spell and a unit → none of their lines is drawn at any of those sizes (IS-19's
-  check for all three). Put the three back to 14, 12 and 11. Result:
+  check for all three). Put the three back to 14, 12 and 11. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-23. The split price lines.** With Auctionator loaded and a scan done, hover a sellable item a
   vendor buys → under the badge two reason lines, `Vendor: <price>` then `Auction: ~<price>`, with no
   mention of the cut, the deposit or which is larger; an item no vendor buys shows only the Auction line;
   without Auctionator only the Vendor line. Show the same item in the window → the verdict panel has the
   same Vendor and Auction rows (Auctionator's own last price on the Auction row's tooltip) and How
-  sure's money line says nothing of the cut and deposit. Result:
+  sure's money line says nothing of the cut and deposit. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-24. The badge's font flags and colors.** Hover items that draw each verdict (Keep, Hold, Auction,
   Vendor, Toss; `/is test` has them) → the badge's word and score are drawn without an outline (the
   default) and readable on every pill. Settings → Item Search → Item tooltip → Badge: Font flags None, Outline, Thick outline in turn →
@@ -186,7 +186,7 @@ free number in its theme, and a retired number is never reused.
   text and background swatches undim; give Vendor a white text and a red background → the Vendor pill
   in the tooltip and in the window's verdict panel both draw it; tick it again → the skin's colors come
   back. `/is skin` to another skin with Use the skin's colors on → the badge follows it. Reset the
-  Badge rows. Result:
+  Badge rows. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 
 ## Panel
 
@@ -242,7 +242,4 @@ free number in its theme, and a retired number is never reused.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
-| INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
-| IS-1 .. IS-18 | the Item Search port (DropWatcher#19, task C3) | no client run has been recorded yet; Drop Watcher's own ITEM-SEARCH rows passed on its build, these re-check the move |
-| IS-1, IS-19, IS-20 | the label 2 points larger and the lines cache (2026-11-28 issue fixes, task I3; ItemSearch#4) | new behavior, never run in the client; IS-20's probe is ItemSearch#5's `tooltipBlock` capture |
-| IS-1, IS-21 .. IS-24 | the tooltip polish (2026-11-28, tasks T1-T3): bullets on every section, the block's text 1 point smaller and the three text-size settings, the split Vendor / Auction price lines in the tooltip and the window, the badge's font-flags setting (no outline by default) and per-verdict colors | new behavior, never run in the client |
+| INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) | the v0.1.0 scaffold | no client run has been recorded yet |

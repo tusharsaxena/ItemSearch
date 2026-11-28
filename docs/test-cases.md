@@ -236,7 +236,7 @@ Total.
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
 - item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
-### test_item_search_verdict.lua (33)
+### test_item_search_verdict.lua (35)
 
 - verdict: quest parts: +60 in the log or ready, +35 one you can pick up, +50 a quest it starts, 80 in all
 - verdict: crafting parts: known orange 30, yellow 20, green 8, gray 0; learnable +10; 50 in all; others +3 to 9
@@ -271,6 +271,8 @@ Total.
 - verdict breakdown: the word's line for each bar, a plain hint for a missing input, never the tier
 - verdict breakdown: the tooltip's verdict is unchanged by it, and builds no breakdown
 - verdict score: the memo keeps a new answer when the use value moves under the same score (R6-DW-07)
+- verdict host: every event the instance listens to has its row, and no row is dead (ItemSearch#6)
+- verdict host: with the library absent the stand-in lists no event, so no row is registered (ItemSearch#6)
 
 ### test_item_search_key.lua (14)
 
@@ -622,7 +624,7 @@ Total.
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
 | test_item_search_tip.lua | 40 |
-| test_item_search_verdict.lua | 33 |
+| test_item_search_verdict.lua | 35 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
@@ -651,4 +653,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **469** |
+| **Total** | **471** |

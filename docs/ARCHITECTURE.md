@@ -39,7 +39,9 @@ AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`co
 compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and the two data files (the generated recipe
 table, the hand-curated gathering nodes); `defaults/Profile.lua` is the defaults tree; `modules/`
 holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
-per tooltip, ItemSearch#4), the badge, the window and its pure halves, the UI helpers, test mode and
+per tooltip, ItemSearch#4), its text sizes (`modules/ItemSearchTipFonts.lua`, every font string it
+changes put back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
+one builder for the tooltip's pill and the verdict panel's), the badge, the window and its pure halves, the UI helpers, test mode and
 the diagnostics sections; `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
@@ -62,6 +64,13 @@ One schema (`settings/Schema.lua`, on LibKa0s-Schema-1.0) drives the panel, the 
 single write seam is `NS.SetByPath`. Profile rows live under `ItemSearchDB.profiles.<name>`, the
 installation's rows under `ItemSearchDB.global`. Every row, default and migration:
 [schema.md](schema.md).
+
+The tooltip's look rows (2026-11-28): the block's text sizes (`tooltip.labelSize` 14,
+`tooltip.headingSize` 12, `tooltip.bodySize` 11, read per paint after the lines cache) and the verdict
+badge's look (`tooltip.badgeSize` 10, `tooltip.badgeFlags` `"OUTLINE"`, `tooltip.badgeColorsFromSkin`
+on, `tooltip.badgeColors.<look>.text` / `.background` per verdict), the badge's read by both the
+tooltip and the window's verdict panel; a badge row's change empties the badge memo
+(`IST.ForgetLooks`) and repaints the window. The panel rows: [settings-panel.md](settings-panel.md).
 
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size` and `.tab`
 (owner `modules/ItemSearchWindow.lua`), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),

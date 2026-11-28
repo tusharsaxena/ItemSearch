@@ -16,6 +16,16 @@ test("loadorder: the runner loads exactly the TOC's files and the library XML's 
     assertEqual(table.concat(T.loadedLibFiles, ","), table.concat(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml"), ","))
 end)
 
+test("loadorder: the badge's look and frames load before the tooltip block that takes them at load", function()
+    local at = {}
+    for i, path in ipairs(Loader.tocFiles("ItemSearch.toc")) do at[path] = i end
+    local badge, tip = at["modules/ItemSearchTipBadge.lua"], at["modules/ItemSearchTip.lua"]
+    assertTrue(badge ~= nil and tip ~= nil, "both in the TOC")
+    -- red under: the tooltip block first, its `local TB = NS.ItemSearchTipBadge` nil
+    assertTrue(badge < tip, "modules/ItemSearchTipBadge.lua before modules/ItemSearchTip.lua")
+    assertTrue(at["modules/ItemSearchTipFonts.lua"] < tip, "and the sizes before it too")
+end)
+
 test("loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)", function()
     assertTrue(NS.Constants.FONT_MONO ~= NS.Constants.FALLBACK_FONT, "FONT_MONO fell back: " .. NS.Constants.FONT_MONO)
     assertTrue(NS.Constants.FONT_MONO:find("JetBrainsMono", 1, true) ~= nil, NS.Constants.FONT_MONO)

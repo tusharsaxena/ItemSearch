@@ -8,9 +8,10 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (7)
+### test_loadorder.lua (8)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
+- loadorder: the badge's look and frames load before the tooltip block that takes them at load
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
 - loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
 - toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order
@@ -186,14 +187,14 @@ Total.
 - auction: the hover reads Auctionator's price and the settings; the switch, a bind and the house closing move it
 - auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber
 - auction: the (?) help explains Auction and Vendor from the live settings
-- auction: the verdict panel shows the vendor's price, Auctionator's and the net, after the word's line
+- auction: the verdict panel shows Vendor: and Auction: ~<net>, one price a line, after the word's line
 - auction settings: four rows under Auction prices, dimmed without Auctionator, the client's lengths, a change re-judges
 - auction: a profile switch, copy or reset makes every kept verdict stale (its auction settings came with it)
 - auction settings: the Auction prices block follows the whole Tooltip block (no subgroup drawn twice)
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (40)
+### test_item_search_tip.lua (45)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -210,6 +211,7 @@ Total.
 - item search tip: the post call never shows the tooltip mid-fill; a paint outside a fill does
 - item search tip: Separator line off: no spacer and no hairline; the label line stays
 - item search tip: sections follow their switches and the stored order; Also lists the rewarding quest
+- item search tip: every section's rows start with the reasons' muted gold bullet; headings stay bare (the owner, 2026-11-28)
 - item search tip: the drop count setting caps the rows, the rest is "and N more"
 - item search tip: a quest row reads mark, Title (Level) in its tone on the left, Giver - Zone on the right (R4-DW-09)
 - item search tip: quest marks in the game's style: yellow !, dim !, gray ?, green ?, a green check; completed hidden by default
@@ -228,15 +230,19 @@ Total.
 - item search tip: every section stops at Rows per section, the rest one "and N more" line
 - item search tip: only the professions you know: the rest counted on one dim line, or that line alone
 - item search tip: crafting rows are a table: glyph and name left, skill levels and profession right in fixed columns (R5-DW-09, R5-DW-10)
-- item search tip: a larger tooltip font widens the crafting profession column instead of cutting the name short (R5-REV)
+- item search tip: a larger body text widens the crafting profession column instead of cutting the name short (R5-REV)
 - item search tip: the options are one table, refilled from the settings on every call (review F-003)
-- item search tip: the label line is drawn LABEL_FONT_DELTA larger than the line font, restored on a clear
+- item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched
+- item search tip: the client's own lines above the block are never touched
+- item search tip: every font string the block sized is put back on a clear and on a hide
+- item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal
+- item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range
 - item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
 - item search tip: every input the lines read forces a rebuild (ItemSearch#4)
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
 - item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
-### test_item_search_verdict.lua (37)
+### test_item_search_verdict.lua (38)
 
 - verdict: quest parts: +60 in the log or ready, +35 one you can pick up, +50 a quest it starts, 80 in all
 - verdict: crafting parts: known orange 30, yellow 20, green 8, gray 0; learnable +10; 50 in all; others +3 to 9
@@ -275,6 +281,15 @@ Total.
 - verdict host: with the library absent the stand-in lists no event, so no row is registered (ItemSearch#6)
 - verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)
 - verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)
+- verdict: a Sell's price pair, Vendor then Auction, counts as one reason; the tooltip draws each on its own line (the owner, 2026-11-28)
+
+### test_item_search_badge.lua (5)
+
+- badge look: the Badge rows on the Item tooltip tab, their ranges and values
+- badge look: the defaults draw today's colors, the swatches hold them; flags default OUTLINE
+- badge look: each look's own colors, the skin's off, on the tooltip's pill and the panel's
+- badge look: a size or flags change resizes the pill and the room the tooltip keeps for it
+- badge look: a profile switch builds the badge from the new profile's look
 
 ### test_item_search_key.lua (14)
 
@@ -612,7 +627,7 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 7 |
+| test_loadorder.lua | 8 |
 | test_schema.lua | 6 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -625,8 +640,9 @@ Total.
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 40 |
-| test_item_search_verdict.lua | 37 |
+| test_item_search_tip.lua | 45 |
+| test_item_search_verdict.lua | 38 |
+| test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
@@ -655,4 +671,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **473** |
+| **Total** | **485** |

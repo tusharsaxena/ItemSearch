@@ -39,7 +39,9 @@ AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`co
 compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and the two data files (the generated recipe
 table, the hand-curated gathering nodes); `defaults/Profile.lua` is the defaults tree; `modules/`
 holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
-per tooltip, ItemSearch#4), the badge, the window and its pure halves, the UI helpers, test mode and
+per tooltip, ItemSearch#4), its text sizes (`modules/ItemSearchTipFonts.lua`, every font string it
+changes put back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
+one builder for the tooltip's pill and the verdict panel's), the badge, the window and its pure halves, the UI helpers, test mode and
 the diagnostics sections; `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
@@ -62,6 +64,13 @@ One schema (`settings/Schema.lua`, on LibKa0s-Schema-1.0) drives the panel, the 
 single write seam is `NS.SetByPath`. Profile rows live under `ItemSearchDB.profiles.<name>`, the
 installation's rows under `ItemSearchDB.global`. Every row, default and migration:
 [schema.md](schema.md).
+
+The tooltip's look rows (2026-11-28): the block's text sizes (`tooltip.labelSize` 14,
+`tooltip.headingSize` 12, `tooltip.bodySize` 11, read per paint after the lines cache) and the verdict
+badge's look (`tooltip.badgeSize` 10, `tooltip.badgeFlags` `"OUTLINE"`, `tooltip.badgeColorsFromSkin`
+on, `tooltip.badgeColors.<look>.text` / `.background` per verdict), the badge's read by both the
+tooltip and the window's verdict panel; a badge row's change empties the badge memo
+(`IST.ForgetLooks`) and repaints the window. The panel rows: [settings-panel.md](settings-panel.md).
 
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size` and `.tab`
 (owner `modules/ItemSearchWindow.lua`), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
@@ -205,6 +214,7 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
+| options-ui-§16, skinning-§6 and skinning-§9 | The verdict badge's font is set by two plain rows on the Item tooltip tab's Badge group, Font size (`tooltip.badgeSize`, 8 to 16, default 10) and Font flags (`tooltip.badgeFlags`, None / Outline / Thick outline, default Outline), not by the composed Font block (face, size, color with class-color companion, flags, shadow). Font flags has no From skin value. The badge text color is per verdict (`tooltip.badgeColors.<look>.text`), under one `tooltip.badgeColorsFromSkin` companion for all ten swatches (`settings/ItemSearchRows.lua`, `modules/ItemSearchTipBadge.lua`) | Owner ruling (2026-11-28, tooltip polish, `docs/superpowers/plans/2026-11-28-tooltip-polish.md`): the badge is a small pill whose face follows the tooltip; the owner asked for an outline by default and per-verdict colors, which a single composed Font block's one color and its From skin flags cannot express | 2026-11-28 | The standard adding a pill or badge font shape, or a request for the badge's face or shadow to be configurable |
 
 Closed since a frozen bundle (bundles are never edited, audit-review-history): the 2026-11-28 audit's
 IS-01 (ForeverDB loaded from a login-event path, `clients-§11`) and its dependent IS-01.1 (the docs

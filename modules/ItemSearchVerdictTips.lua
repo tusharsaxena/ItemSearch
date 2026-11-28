@@ -211,24 +211,22 @@ OTHER.vendor = function()
     return L["Vendor price"], { L["What a vendor pays you for one."] }
 end
 
-OTHER.noVendor = function()
-    return L["No vendor buys it"], { L["It can only be auctioned or tossed: Auction when an auction brings anything after the cut and deposit, else Toss."] }
-end
-
-OTHER.auction = function()
-    return L["Auction price (Auctionator)"], {
-        L["The price Auctionator last saw for one on the auction house. Scan the auction house to bring it up to date."] }
-end
-
-OTHER.net = function()
+-- The Auction: line's: what one brings, from Auctionator's price (`t.price`, the panel's; the line
+-- itself shows the net alone, the owner, 2026-11-28), the cut and the deposit read live.
+OTHER.net = function(t)
     local A = C.ITEM_SEARCH.AUCTION
     local r = NS.ItemSearchAuction.Rule()
     local rate = pct(A.DEPOSIT[r.duration] or 0)
-    return L["Auction after the cut and deposit"], {
-        L["What one brings after the house's %d%% cut and the %d-hour deposit (%d%% of the vendor price, %s a listing at least)."]
-            :format(r.cut, r.duration, rate, coin(A.MIN_DEPOSIT)),
-        L["Auction when this beats the vendor price by over %d%%. Settings › Item Search › Item tooltip › Auction prices changes these."]
-            :format(r.margin) }
+    local lines = {}
+    if t.price then
+        lines[1] = L["Auctionator last saw one listed at %s. Scan the auction house to bring it up to date."]
+            :format(coin(t.price))
+    end
+    lines[#lines + 1] = L["What one brings after the house's %d%% cut and the %d-hour deposit (%d%% of the vendor price, %s a listing at least)."]
+        :format(r.cut, r.duration, rate, coin(A.MIN_DEPOSIT))
+    lines[#lines + 1] = L["Auction when this beats the vendor price by over %d%%. Settings › Item Search › Item tooltip › Auction prices changes these."]
+        :format(r.margin)
+    return L["Auction after the cut and deposit"], lines
 end
 
 OTHER.noPrice = function()

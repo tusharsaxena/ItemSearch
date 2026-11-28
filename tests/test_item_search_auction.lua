@@ -116,11 +116,24 @@ test("auction: the rule reads the settings, bounded; the words and the reason li
     assertEqual(IAU.Look({ verdict = "keep" }), "keep")
     assertEqual(IAU.Word("auction"), "Auction"); assertEqual(IAU.Word("vendor"), "Vendor")
     local coins = NS.Compat.CoinText
-    assertEqual(IAU.Reason("auction", 80, 120.4), ("Auction ~%s after the cut and deposit, vendor %s"):format(coins(120), coins(80)))
-    assertEqual(IAU.Reason("vendor", 80, 60), ("Vendor %s, auction ~%s after the cut and deposit"):format(coins(80), coins(60)))
-    assertEqual(IAU.Reason("vendor", 80, -30), ("Vendor %s, auction ~%s after the cut and deposit"):format(coins(80), coins(0)),
-        "a loss reads as nothing")
-    assertEqual(IAU.Reason("vendor", 80, nil), ("Sells for %s"):format(coins(80)))
+    -- red under (the owner, 2026-11-28): one line "Vendor 80, auction ~120 after the cut and deposit"
+    local function lines(vendor, net)
+        local out = { "kept" }
+        local n = IAU.PriceLines(vendor, net, out)
+        assertEqual(n, #out - 1, "the count is the lines added")
+        table.remove(out, 1)
+        return table.concat(out, "\n")
+    end
+    assertEqual(lines(80, 120.4), ("Vendor: %s\nAuction: ~%s"):format(coins(80), coins(120)), "vendor first, then the auction")
+    assertEqual(lines(80, 60), ("Vendor: %s\nAuction: ~%s"):format(coins(80), coins(60)))
+    assertEqual(lines(80, -30), ("Vendor: %s\nAuction: ~%s"):format(coins(80), coins(0)), "a loss reads as nothing")
+    assertEqual(lines(80, nil), ("Vendor: %s"):format(coins(80)), "no auction price: no Auction line")
+    assertEqual(lines(0, 850), ("Auction: ~%s"):format(coins(850)), "no vendor buys it: no Vendor line")
+    assertEqual(lines(0, nil), "")
+    assertEqual(IAU.NetText(120.4), "~" .. coins(120))
+    for _, text in ipairs({ lines(80, 120.4), lines(0, 850) }) do
+        assertTrue(not text:find("cut", 1, true) and not text:find("deposit", 1, true), "no commentary: " .. text)
+    end
 end)
 
 -- ── the Auctionator seam ────────────────────────────────────────────────────────────────────
@@ -157,13 +170,17 @@ test("auction: a Sell keeps its key and says Auction or Vendor, with the prices;
     assertEqual(v.verdict, "sell", "the key stays sell")
     -- red under: no sub-answer (every Sell reads Sell)
     assertEqual(v.sellVia, "auction"); assertEqual(v.auctionPrice, 1000)
-    assertTrue(v.reasons[1]:find("^Auction ~") ~= nil, "the reason names the auction first: " .. tostring(v.reasons[1]))
+    -- the price pair, vendor first, one price a line (the owner, 2026-11-28)
+    assertEqual(v.reasons[1], ("Vendor: %s"):format(NS.Compat.CoinText(100)))
+    assertTrue(v.reasons[2]:find("^Auction: ~") ~= nil, tostring(v.reasons[2]))
     v = IS.Verdict(facts(), ME, item({ auctionPrice = 120, auctionRule = r }))
     assertEqual(v.verdict, "sell"); assertEqual(v.sellVia, "vendor")
-    assertTrue(v.reasons[1]:find("^Vendor ") ~= nil, tostring(v.reasons[1]))
+    assertEqual(v.reasons[1], ("Vendor: %s"):format(NS.Compat.CoinText(100)))
+    assertTrue(v.reasons[2]:find("^Auction: ~") ~= nil, tostring(v.reasons[2]))
     v = IS.Verdict(facts(), ME, item({}))
     assertEqual(v.sellVia, "vendor", "no price"); assertNil(v.auctionNet)
-    assertEqual(v.reasons[1], ("Sells for %s"):format(NS.Compat.CoinText(100)))
+    assertEqual(v.reasons[1], ("Vendor: %s"):format(NS.Compat.CoinText(100)))
+    assertTrue(v.reasons[2] == nil or not v.reasons[2]:find("^Auction"), "no auction price: no Auction line")
     v = IS.Verdict(facts(), ME, item({ sellPrice = 0 }))
     assertEqual(v.verdict, "toss"); assertNil(v.sellVia, "only a Sell says how")
     local b = IS.Breakdown(facts(), ME, item({ auctionPrice = 1000, auctionRule = r }))
@@ -191,7 +208,7 @@ test("auction: no vendor price but an auction price: Auction where it was Toss, 
     assertEqual(v.sellVia, "auction"); assertEqual(v.auctionPrice, 1000)
     -- the deposit is a share of the vendor price, 0 here, so only the least deposit is charged
     assertTrue(math.abs(v.auctionNet - (1000 * 0.95 - A.MIN_DEPOSIT)) < 1e-9, "net: " .. tostring(v.auctionNet))
-    assertEqual(v.reasons[1], ("Auction ~%s after the cut and deposit; no vendor buys it"):format(NS.Compat.CoinText(850)))
+    assertEqual(v.reasons[1], ("Auction: ~%s"):format(NS.Compat.CoinText(850)), "no Vendor line, no commentary")
     -- a stack shares the least deposit: 20 to a stack pays 5 copper a unit
     v = IS.Verdict(facts(), ME, item({ sellPrice = 0, stackCount = 20, auctionPrice = 10, auctionRule = r }))
     assertEqual(v.sellVia, "auction", "9.5 less 5 is over 0")
@@ -217,7 +234,7 @@ test("auction: no vendor price but an auction price: Auction where it was Toss, 
     local b = IS.Breakdown(facts(), ME, item({ sellPrice = 0, auctionPrice = 1000, auctionRule = r }))
     assertEqual(b.verdict, "sell"); assertEqual(b.sellVia, "auction"); assertEqual(b.sellPrice, 0)
     assertEqual(b.from, "Use value 0 (Auction, Vendor or Toss under 20)")
-    assertEqual(b.sure[2].text, ("No vendor buys it; an auction brings ~%s"):format(NS.Compat.CoinText(850)))
+    assertEqual(b.sure[2].text, "No vendor buys it", "the money part's why, the price left to the price line")
     assertEqual(b.sure[2].right, "100%")
 end)
 
@@ -311,7 +328,7 @@ test("auction: the (?) help explains Auction and Vendor from the live settings",
     assertTrue(table.concat(IVD.ScoringHelp(), "\n"):find("Auctionator is not loaded", 1, true) ~= nil)
 end)
 
-test("auction: the verdict panel shows the vendor's price, Auctionator's and the net, after the word's line", function()
+test("auction: the verdict panel shows Vendor: and Auction: ~<net>, one price a line, after the word's line", function()
     local NS = enabled()
     local IVP, coins = NS.ItemSearchVerdictPanel, NS.Compat.CoinText
     local base = { score = 5, verdict = "sell", from = "Invented word line", lines = {} }
@@ -332,23 +349,29 @@ test("auction: the verdict panel shows the vendor's price, Auctionator's and the
     end
     local r = why(rows({ sellVia = "auction", sellPrice = 80, auctionPrice = 200, auctionNet = 120.2, auctionOn = true }))
     assertEqual(r[1].text, "Invented word line")
-    -- red under: the panel showing the score's parts alone (the owner: "show both prices")
-    assertEqual(r[2].text, "Vendor price"); assertEqual(r[2].right, coins(80))
-    assertEqual(r[3].text, "Auction price (Auctionator)"); assertEqual(r[3].right, coins(200))
-    assertEqual(r[4].text, "Auction after the cut and deposit"); assertEqual(r[4].right, coins(120))
-    assertEqual(r[4].rightTone, "auction", "the net in Auction's tone when it wins")
+    -- red under: the panel showing the score's parts alone (the owner: "show both prices"); then
+    -- (the owner, 2026-11-28) the tooltip's lines: "Vendor:", "Auction: ~", no cut or deposit
+    assertEqual(#r, 3)
+    assertEqual(r[2].text, "Vendor:"); assertEqual(r[2].right, coins(80))
+    assertEqual(r[3].text, "Auction:"); assertEqual(r[3].right, "~" .. coins(120))
+    assertEqual(r[3].rightTone, "auction", "the net in Auction's tone when it wins")
+    assertEqual(r[3].tip.key, "net"); assertEqual(r[3].tip.price, 200, "Auctionator's own price in the line's tooltip")
+    local tip = table.concat(NS.ItemSearchVerdictTips.Lines(r[3].tip), "\n")
+    assertTrue(tip:find(coins(200), 1, true) ~= nil, tip)
+    for _, row in ipairs(r) do
+        assertTrue(not row.text:find("cut", 1, true) and not row.text:find("deposit", 1, true), "no commentary: " .. row.text)
+    end
     r = why(rows({ sellVia = "vendor", sellPrice = 80, auctionOn = true }))
     assertEqual(#r, 3); assertEqual(r[3].text, "No auction price known (Auctionator)")
     r = why(rows({ sellVia = "vendor", sellPrice = 80, auctionOn = false }))
     assertEqual(#r, 2, "switched off or bound: the vendor's price alone")
     assertEqual(#why(rows({ verdict = "keep" })), 1, "a Keep shows no prices")
-    -- no vendor price (R6-DW-06): said in words, not as 0 coins
+    -- no vendor price (R6-DW-06): no Vendor line (the owner, 2026-11-28), never 0 coins
     r = why(rows({ sellVia = "auction", sellPrice = 0, auctionPrice = 200, auctionNet = 90, auctionOn = true }))
-    assertEqual(r[2].text, "No vendor buys it"); assertEqual(r[2].tone, "muted"); assertEqual(r[2].right, nil)
-    assertEqual(r[4].right, coins(90))
-    -- a Toss says no vendor buys it too (R6-DW-08: the price behind its money part)
+    assertEqual(#r, 2); assertEqual(r[2].text, "Auction:"); assertEqual(r[2].right, "~" .. coins(90))
+    -- a Toss no vendor buys: no Vendor line either (How sure's money line says why)
     r = why(rows({ verdict = "toss", sellPrice = 0, auctionOn = true }))
-    assertEqual(r[2].text, "No vendor buys it"); assertEqual(r[3].text, "No auction price known (Auctionator)")
+    assertEqual(#r, 2); assertEqual(r[2].text, "No auction price known (Auctionator)")
 end)
 
 -- ── the settings (R5-DW-16) ─────────────────────────────────────────────────────────────────

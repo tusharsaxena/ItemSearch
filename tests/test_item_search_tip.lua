@@ -39,10 +39,15 @@ local function enabled(opts)
     return NS, m, tdp, fake
 end
 
--- The block's lines on `tip` (the double writes one client line first: the item's name).
+-- A block line's text with the rows' bullet ("·" in muted gold, the owner's 2026-11-28 bullet for every
+-- section) written plain, so a case reads "  · <row>".
+local function plain(s) return (s:gsub("|cff%x%x%x%x%x%x·|r", "·")) end
+
+-- The block's lines on `tip` (the double writes one client line first: the item's name), the bullet plain.
 local function block(tdp, tip)
     local out = tdp.texts(tip)
     table.remove(out, 1)
+    for i, s in ipairs(out) do out[i] = plain(s) end
     return out
 end
 
@@ -133,16 +138,16 @@ test("item search tip: separator, label line, Drops from and Sold by, in order; 
     assertEqual(b[3], "Drops from")
     -- ranked for a level-80 player standing nowhere (feedback spec §3): the object and the
     -- container (no level) before the creatures far below the band, each tier by chance
-    assertEqual(b[4], "  Fixture Crate | 100%")
-    assertEqual(b[5], "  Fixture Coffer | 5.0%")
-    assertEqual(b[6], "  Fixture Gnoll (10-12) | 25%")
+    assertEqual(b[4], "  · Fixture Crate | 100%")
+    assertEqual(b[5], "  · Fixture Coffer | 5.0%")
+    assertEqual(b[6], "  · Fixture Gnoll (10-12) | 25%")
     -- red under: the old default of 5 rows per section (ISR3-DW-07: 3), which listed the Kobold too
-    assertEqual(b[7], "  World drop | level 8+")
-    assertEqual(b[8], "  and 1 more")
+    assertEqual(b[7], "  · World drop | level 8+")
+    assertEqual(b[8], "  · and 1 more")
     assertEqual(b[9], "Sold by")
     -- neither vendor is in your zone or on your continent: the cheaper first, each with its own
     -- price (round 3 spec §4.4: the trainer's vp 1200, the vendor's vendx 1400)
-    assertEqual(b[10], "  Fixture Trainer | 1200c"); assertEqual(b[11], "  Fixture Vendor | 1400c")
+    assertEqual(b[10], "  · Fixture Trainer | 1200c"); assertEqual(b[11], "  · Fixture Vendor | 1400c")
     -- red under: the Also section on by default, or a hint with nothing bound
     assertEqual(#b, 11)
     assertTrue(find(b, "Reward from") == nil)
@@ -157,7 +162,7 @@ test("item search tip: an unknown drop rate reads a ? on the right, never \"rate
     local b = block(tdp, tip)
     local kobold
     for _, line in ipairs(b) do
-        if line:find("^  Fixture Kobold") then kobold = kobold or line end
+        if line:find("^  · Fixture Kobold") then kobold = kobold or line end
         -- red under: the owner's "rate unknown which gets cut off (same in tooltip)"
         assertTrue(line:find("rate unknown", 1, true) == nil, "no rate unknown: " .. line)
     end
@@ -172,8 +177,8 @@ test("item search tip: a Horde player's Sold by hides the Alliance trainer by de
     local b = block(tdp, tip)
     local s = find(b, "Sold by")
     -- red under: "Fixture Trainer | Alliance only" in red (the trainer is ForeverDB's "A")
-    assertEqual(b[s + 1], "  Fixture Vendor | 1400c")
-    assertEqual(b[s + 2], "  +1 other-faction vendor")
+    assertEqual(b[s + 1], "  · Fixture Vendor | 1400c")
+    assertEqual(b[s + 2], "  · +1 other-faction vendor")
     assertTrue(find(b, "Fixture Trainer") == nil)
     NS.db.profile.hideOtherFaction = false
     assertFalse(NS.ItemSearchTip.Options().hideOtherFaction)
@@ -386,11 +391,56 @@ test("item search tip: sections follow their switches and the stored order; Also
     local b = block(tdp, tip)
     -- red under: a switched-off section drawn, an unknown key failing, or the stored order ignored
     assertEqual(b[1], "Item Search")
-    assertEqual(b[2], "Also"); assertEqual(b[3], "  Reward from | Fixture Errand")
+    assertEqual(b[2], "Also"); assertEqual(b[3], "  · Reward from | Fixture Errand")
     assertEqual(b[4], "Sold by")
     assertTrue(find(b, "Drops from") == nil)
     tdp.show(tip, IDS.letter)
-    assertEqual(block(tdp, tip)[3], "  Starts quest | Fixture Summons")
+    assertEqual(block(tdp, tip)[3], "  · Starts quest | Fixture Summons")
+end)
+
+test("item search tip: every section's rows start with the reasons' muted gold bullet; headings stay bare (the owner, 2026-11-28)", function()
+    local NS, _, tdp = enabled({ setup = function(mm)
+        local lines = { { skillLineID = 197, rank = 50 }, { skillLineID = 129, rank = 1 } }
+        mm.C_SkillInfo = { GetNumSkillLines = function() return #lines end,
+            GetSkillLineInfo = function(i) return lines[i] end }
+    end })
+    local IST, C = NS.ItemSearchTip, NS.Constants
+    local gold = C.TONE.mutedGold
+    local bullet = "  " .. NS.Colored("·", gold.r, gold.g, gold.b) .. " "
+    local HEADINGS = { ["Drops from"] = true, ["Gathered from"] = true, ["Sold by"] = true, ["Quests"] = true,
+        ["Crafting"] = true, ["Skinned from"] = true, ["Also"] = true }
+    local p = tipSettings(NS)
+    p.header, p.rows, p.sections.also = false, 1, true
+    local tip = tdp.tooltip("GameTooltip")
+    local seen = {}
+    for _, id in ipairs({ IDS.blade, IDS.leather, IDS.letter, LINEN }) do
+        tdp.hide(tip); tdp.show(tip, id)
+        local section
+        for n = 3, #tip.__lines do   -- 1 the item's name, 2 the label
+            local text = tip.__lines[n].text
+            if HEADINGS[text] then
+                section = text
+                seen[text] = true
+            else
+                assertTrue(section ~= nil, "a line under a heading: " .. text)
+                -- red under: the rows' old bare two-space indent
+                assertEqual(text:sub(1, #bullet), bullet, section .. ": " .. text)
+                if section == "Crafting" and not text:find("professions you don't know", 1, true)
+                    and not text:find("more$") then
+                    assertEqual(text:sub(#bullet + 1, #bullet + 2), "|T", "the recipe's glyph after the bullet: " .. text)
+                end
+                if section == "Quests" and not text:find("more$") then
+                    assertEqual(text:sub(#bullet + 1, #bullet + 2), "|T", "the quest's mark after the bullet: " .. text)
+                end
+            end
+        end
+    end
+    for _, h in ipairs({ "Drops from", "Sold by", "Quests", "Crafting", "Also" }) do
+        assertTrue(seen[h], h .. " drawn (and its heading unbulleted)")
+    end
+    -- the badge's reasons share the one bullet
+    local v = { reasons = { "Invented reason" } }
+    assertEqual(IST.ReasonLines(v)[1].text, bullet .. "Invented reason")
 end)
 
 test("item search tip: the drop count setting caps the rows, the rest is \"and N more\"", function()
@@ -399,8 +449,8 @@ test("item search tip: the drop count setting caps the rows, the rest is \"and N
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
-    assertEqual(b[4], "  Fixture Crate | 100%"); assertEqual(b[5], "  World drop | level 8+")
-    assertEqual(b[6], "  and 3 more")
+    assertEqual(b[4], "  · Fixture Crate | 100%"); assertEqual(b[5], "  · World drop | level 8+")
+    assertEqual(b[6], "  · and 3 more")
 end)
 
 -- The quest-log double: `states[id]` is "log", "ready" (in the log and ReadyForTurnIn) or "done".
@@ -788,16 +838,16 @@ test("item search tip: the rows follow the player: the level band and the zone m
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
     -- red under: the old chance-only order (Gnoll after Coffer) for a level-11 player
-    assertEqual(b[3], "  Fixture Crate | 100%")
-    assertEqual(b[4], "  Fixture Gnoll (10-12) | 25%", "in the band [6, 14]: with the object and the container, by chance")
-    assertEqual(b[5], "  Fixture Coffer | 5.0%")
+    assertEqual(b[3], "  · Fixture Crate | 100%")
+    assertEqual(b[4], "  · Fixture Gnoll (10-12) | 25%", "in the band [6, 14]: with the object and the container, by chance")
+    assertEqual(b[5], "  · Fixture Coffer | 5.0%")
     m.C_Map = { GetBestMapForUnit = function() return IDS.mapA end,
         GetMapInfo = function(id) if id == IDS.mapA then return { mapType = 3 } end end }
     m.__context.level = 80
     tdp.hide(tip)
     tdp.show(tip, IDS.blade)
     b = block(tdp, tip)
-    assertEqual(b[3], "  Fixture Gnoll (10-12) | 25%", "a spot in your zone first, whatever its level")
+    assertEqual(b[3], "  · Fixture Gnoll (10-12) | 25%", "a spot in your zone first, whatever its level")
     assertEqual(NS.ItemSearch.Me().mapID, IDS.mapA)
 end)
 
@@ -810,17 +860,17 @@ test("item search tip: every section stops at Rows per section, the rest one \"a
     local b = block(tdp, tip)
     local v = find(b, "Sold by")
     -- red under: the cap on Drops from alone (the old dropsShown)
-    assertEqual(b[v + 1], "  Fixture Trainer | 1200c"); assertEqual(b[v + 2], "  and 1 more")
+    assertEqual(b[v + 1], "  · Fixture Trainer | 1200c"); assertEqual(b[v + 2], "  · and 1 more")
     tdp.show(tip, IDS.leather)
     b = block(tdp, tip)
     local sk = find(b, "Skinned from")
     assertTrue(sk ~= nil, "the Skinned from section, on by default")
-    assertEqual(b[sk + 1], "  Fixture Kobold (5-6) | 75%"); assertEqual(b[sk + 2], "  and 1 more")
+    assertEqual(b[sk + 1], "  · Fixture Kobold (5-6) | 75%"); assertEqual(b[sk + 2], "  · and 1 more")
     tdp.hide(tip)
     tdp.show(tip, LINEN)
     b = block(tdp, tip)
     local c = find(b, "Crafting")
-    assertTrue(b[c + 2]:find("^  and %d+ more$") ~= nil, "Crafting capped too: " .. tostring(b[c + 2]))
+    assertTrue(b[c + 2]:find("^  · and %d+ more$") ~= nil, "Crafting capped too: " .. tostring(b[c + 2]))
     p.sections.skinned = false
     tdp.show(tip, IDS.leather)
     assertTrue(find(block(tdp, tip), "Skinned from") == nil, "its switch")
@@ -847,14 +897,14 @@ test("item search tip: only the professions you know: the rest counted on one di
         assertTrue(tailored[name] == true, b[i])
         assertTrue(b[i]:find("Tailoring", 1, true) == nil, "no name in the right text: " .. b[i])
     end
-    assertEqual(b[c + tailoring + 1], ("  +%d in professions you don't know"):format(#all - tailoring))
+    assertEqual(b[c + tailoring + 1], ("  · +%d in professions you don't know"):format(#all - tailoring))
     skills(m, { [999] = 1 })
     tdp.hide(tip)
     tdp.show(tip, LINEN)
     b = block(tdp, tip)
     c = find(b, "Crafting")
     assertTrue(c ~= nil, "every recipe filtered: the heading stays")
-    assertEqual(b[c + 1], ("  +%d in professions you don't know"):format(#all), "and the line alone")
+    assertEqual(b[c + 1], ("  · +%d in professions you don't know"):format(#all), "and the line alone")
     NS.db.profile.myProfessionsOnly = false
     tdp.hide(tip)
     tdp.show(tip, LINEN)
@@ -944,16 +994,16 @@ test("item search tip: crafting rows are a table: glyph and name left, skill lev
     end
 end)
 
-test("item search tip: a larger tooltip font widens the crafting profession column instead of cutting the name short (R5-REV)", function()
-    -- the column's font is GameTooltipText; a player or an addon that sets it to 18 points
+test("item search tip: a larger body text widens the crafting profession column instead of cutting the name short (R5-REV)", function()
+    -- the column is drawn at the body text size (the owner, 2026-11-28); a player who sets it to 18
     local NS, m, tdp = enabled({ setup = function(mm)
         skills(mm, { [197] = 50, [129] = 1 })
-        mm.GameTooltipText = { GetFont = function() return "Fonts\\FRIZQT__.TTF", 18, "" end }
+        mm.GameTooltipText = { GetFont = function() return "Fonts\\FRIZQT__.TTF", 16, "" end }
     end })
     local IS, IST, C = NS.ItemSearch, NS.ItemSearchTip, NS.Constants
     local col = C.ITEM_SEARCH.CRAFT_COL
     local p = tipSettings(NS)
-    p.header, p.rows = false, 20
+    p.header, p.rows, p.bodySize = false, 20, 18
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, LINEN)
     local b = block(tdp, tip)
@@ -967,8 +1017,11 @@ test("item search tip: a larger tooltip font widens the crafting profession colu
     assertTrue(char > col.CHAR, "18 points is wider than the base")
     local fs = columnOn(tip, m["GameTooltipTextRight" .. (c + 2)])
     assertTrue(fs ~= nil, "a column on the first row")
-    assertEqual(fs:GetWidth(), char * longest, "the column scaled to the font's size")
-    assertEqual(IST.CraftChar(), char)
+    assertEqual(fs:GetWidth(), char * longest, "the column scaled to the body text size")
+    assertEqual(select(2, fs:GetFont()), 18, "and drawn at it, in GameTooltipText's face")
+    assertEqual(IST.CraftChar(18), char)
+    -- no size given: the client's tooltip text font's (16 here)
+    assertEqual(IST.CraftChar(), math.ceil(col.CHAR * 16 / col.BASE))
     -- no font object (or no size): the base estimate
     m.GameTooltipText = nil
     assertEqual(IST.CraftChar(), col.CHAR)
@@ -985,59 +1038,13 @@ test("item search tip: the options are one table, refilled from the settings on 
     assertFalse(o.hint, "refilled: the hint setting's new value")
 end)
 
--- ── the label's size (the owner, 2026-11-28: "Increase the size of the Item Search text by 2px") ──
+-- ── the text sizes (the owner, 2026-11-28: the label 2 larger, the main text 1 smaller, configurable) ──
 
--- Line n's left font string's face, size and flags on `tip` (the client's `<name>TextLeft<n>`).
-local function fontOf(m, n)
-    local face, size, flags = m["GameTooltipTextLeft" .. n]:GetFont()
+-- Line n's left (or right) font string's face, size and flags on `tip` (the client's `<name>TextLeft<n>`).
+local function fontOf(m, n, side)
+    local face, size, flags = m["GameTooltipText" .. (side or "Left") .. n]:GetFont()
     return face, size, flags
 end
-
-test("item search tip: the label line is drawn LABEL_FONT_DELTA larger than the line font, restored on a clear", function()
-    local NS, m, tdp = enabled({ badge = true })
-    local C, IST = NS.Constants, NS.ItemSearchTip
-    local base = TDP.LINE_FONT
-    assertEqual(C.ITEM_SEARCH.LABEL_FONT_DELTA, 2, "2px, the owner's")
-    local tip = tdp.tooltip("GameTooltip")
-    tdp.show(tip, IDS.blade)
-    -- line 1 the client's item name, 2 the separator's spacer, 3 the label
-    assertEqual(tip.__lines[3].text, "Item Search")
-    local face, size, flags = fontOf(m, 3)
-    -- red under: the label written in the line's own font
-    assertEqual(size, base.size + 2, "the label 2 larger")
-    assertEqual(face, base.face, "the same face"); assertEqual(flags, base.flags, "the same flags")
-    assertEqual(select(2, fontOf(m, 2)), base.size, "the spacer untouched")
-    assertEqual(select(2, fontOf(m, 4)), base.size, "the heading under it untouched")
-    assertEqual(select(2, m.GameTooltipTextRight3:GetFont()), base.size, "the label's right side untouched")
-    -- the badge still hangs from the label line's right side
-    local badge = IST.BadgeOf(tip)
-    local p = { badge.text:GetPoint(1) }
-    assertTrue(p[2] == m.GameTooltipTextRight3, "the badge on the label's line")
-    assertTrue(badge.text:IsShown(), "and shown")
-    -- a post call again without a clear (another addon's) and the client's refill never grow it twice
-    tdp.repost(tip, IDS.blade)
-    assertEqual(select(2, fontOf(m, 3)), base.size + 2, "never 4 larger")
-    tip:ClearLines()
-    -- red under: the enlarged font kept on the client's reused font string
-    assertEqual(select(2, fontOf(m, 3)), base.size, "back to the line font on the clear")
-    assertTrue(m.GameTooltipTextLeft3:GetFontObject() == base, "and its font object put back")
-    tdp.show(tip, IDS.blade)
-    assertEqual(select(2, fontOf(m, 3)), base.size + 2, "the refill draws it larger again, not 4 larger")
-    -- the next tooltip on the same font strings, the label on another line: line 3 is a plain line again
-    NS.db.profile.tooltip.header = false
-    tdp.hide(tip); tdp.show(tip, IDS.blade)
-    assertEqual(tip.__lines[2].text, "Item Search", "the label on line 2 without the separator")
-    assertEqual(select(2, fontOf(m, 2)), base.size + 2)
-    assertEqual(select(2, fontOf(m, 3)), base.size, "the old label line back to normal")
-    assertTrue(IST.BadgeOf(tip).text:GetPoint(1) ~= nil)
-    p = { IST.BadgeOf(tip).text:GetPoint(1) }
-    assertTrue(p[2] == m.GameTooltipTextRight2, "the badge follows the label")
-    -- a hide restores it too
-    tdp.hide(tip)
-    assertEqual(select(2, fontOf(m, 2)), base.size, "back on the hide")
-end)
-
--- ── the lines cache (ItemSearch#4) ──────────────────────────────────────────────────────────
 
 -- Count IST.Lines' builds from here on (the post call reads it off the module table).
 local function countBuilds(IST)
@@ -1045,6 +1052,162 @@ local function countBuilds(IST)
     IST.Lines = function(...) n.builds = n.builds + 1; return lines(...) end
     return n
 end
+
+-- The first line of `tip` whose left text is `text`.
+local function lineOf(tip, text)
+    for n, line in ipairs(tip.__lines) do
+        if line.text == text then return n end
+    end
+    return nil
+end
+
+local function sizeOf(m, n, side) return select(2, fontOf(m, n, side)) end
+
+-- Every line's left size on `tip` from line `from` on, joined, for a compact read of the block.
+local function sizes(m, tip, from)
+    local out = {}
+    for n = from or 1, #tip.__lines do out[#out + 1] = tostring(sizeOf(m, n)) end
+    return table.concat(out, ",")
+end
+
+test("item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local IST, D = NS.ItemSearchTip, NS.defaults.profile.tooltip
+    local base = TDP.LINE_FONT
+    assertEqual(D.labelSize, 14, "the client's 12, 2 larger (the owner)")
+    assertEqual(D.headingSize, 12); assertEqual(D.bodySize, 11, "the main text 1 smaller (the owner)")
+    assertTrue(NS.Constants.ITEM_SEARCH.LABEL_FONT_DELTA == nil, "the delta is the label setting now")
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    -- line 1 the client's item name, 2 the separator's spacer, 3 the label, then the reasons and the sections
+    assertEqual(tip.__lines[3].text, "Item Search")
+    local face, size, flags = fontOf(m, 3)
+    -- red under: the label at the old delta alone, or the rows left at the client's 12
+    assertEqual(size, 14, "the label"); assertEqual(face, base.face, "the same face"); assertEqual(flags, base.flags)
+    assertEqual(sizeOf(m, 3, "Right"), 14, "the label's right side (the badge's room) too")
+    local drops, sold = lineOf(tip, "Drops from"), lineOf(tip, "Sold by")
+    assertTrue(drops ~= nil and sold ~= nil and drops > 4, "the reasons, then the sections")
+    assertEqual(sizeOf(m, drops), 12, "a heading"); assertEqual(sizeOf(m, sold), 12, "every heading")
+    for n = 4, #tip.__lines do
+        if n ~= drops and n ~= sold then
+            assertEqual(sizeOf(m, n), 11, "a body line: " .. tostring(tip.__lines[n].text))
+            if tip.__lines[n].right then assertEqual(sizeOf(m, n, "Right"), 11, "and its right side") end
+            assertEqual(select(3, fontOf(m, n)), base.flags, "the line's own flags")
+        end
+    end
+    assertEqual(sizeOf(m, 2), base.size, "the spacer untouched")
+    assertTrue(m.GameTooltipTextLeft2.__face == nil, "never even set")
+    -- the reasons and the hint are body lines too
+    local reasons = IST.ReasonLines(NS.ItemSearchVerdict.For(IDS.blade, NS.ItemSearch.Get(IDS.blade), NS.ItemSearch.Me()))
+    assertTrue(#reasons > 0, "the badge explains itself")
+    assertEqual(tip.__lines[4].text, reasons[1].text, "the first reason under the label")
+    assertEqual(sizeOf(m, 4), 11, "drawn at the body size")
+    -- the badge still hangs from the label line's right side
+    local badge = IST.BadgeOf(tip)
+    local p = { badge.text:GetPoint(1) }
+    assertTrue(p[2] == m.GameTooltipTextRight3, "the badge on the label's line")
+    assertTrue(badge.text:IsShown(), "and shown")
+end)
+
+test("item search tip: the client's own lines above the block are never touched", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local tip = tdp.tooltip("GameTooltip")
+    -- the client's item name line, in a header font of its own
+    local header = { face = "Fonts\\MORPHEUS.TTF", size = 16, flags = "OUTLINE" }
+    function header.GetFont(self) return self.face, self.size, self.flags end
+    tdp.show(tip, IDS.blade)
+    tip:ClearLines()
+    m.GameTooltipTextLeft1:SetFontObject(header)
+    tdp.show(tip, IDS.blade)
+    -- red under: a paint that sized every line of the tooltip, the client's included
+    assertTrue(m.GameTooltipTextLeft1.__face == nil, "the client's line never set")
+    assertTrue(m.GameTooltipTextLeft1:GetFontObject() == header, "its font object kept")
+    assertEqual(sizeOf(m, 1), 16)
+    NS.SchemaRuntime.Set("tooltip.bodySize", 9)
+    tip:ClearLines(); tdp.show(tip, IDS.blade)
+    assertTrue(m.GameTooltipTextLeft1.__face == nil, "nor after a size change")
+end)
+
+test("item search tip: every font string the block sized is put back on a clear and on a hide", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local F = NS.ItemSearchTipFonts
+    local base = TDP.LINE_FONT
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    local count = #tip.__lines
+    assertTrue(F.Held(tip) > 0, "the block changed font strings")
+    tip:ClearLines()
+    -- red under: only the label put back (the old restore), the rows kept at 11 for the next tooltip
+    for n = 1, count do
+        assertEqual(sizeOf(m, n), base.size, "line " .. n .. " back to the line font")
+        assertEqual(sizeOf(m, n, "Right"), base.size, "line " .. n .. "'s right side too")
+        assertTrue(m["GameTooltipTextLeft" .. n]:GetFontObject() == base, "line " .. n .. "'s font object put back")
+    end
+    assertEqual(F.Held(tip), 0, "nothing held after the restore")
+    tdp.show(tip, IDS.blade)
+    assertEqual(sizeOf(m, 3), 14); assertEqual(sizeOf(m, 4), 11)
+    tdp.hide(tip)
+    for n = 1, count do assertEqual(sizeOf(m, n), base.size, "line " .. n .. " back on the hide") end
+end)
+
+test("item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local IST = NS.ItemSearchTip
+    local base = TDP.LINE_FONT
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    local first = sizes(m, tip)
+    -- a post call again without a clear (another addon's) writes nothing and grows nothing
+    tdp.repost(tip, IDS.blade)
+    assertEqual(sizes(m, tip), first, "the repost")
+    -- red under: a size read from the already-sized string (the restore would keep 11 for good)
+    NS.ItemSearchTipFonts.Apply(tip, m.GameTooltipTextLeft5, 11)
+    NS.ItemSearchTipFonts.Apply(tip, m.GameTooltipTextLeft5, 9)
+    NS.ItemSearchTipFonts.Apply(tip, m.GameTooltipTextLeft5, 11)
+    tip:ClearLines()
+    assertEqual(sizeOf(m, 5), base.size, "put back to the client's, not to a size the block set")
+    for _ = 1, 3 do
+        tip:ClearLines(); tdp.show(tip, IDS.blade)
+        assertEqual(sizes(m, tip), first, "every refill draws the same sizes")
+    end
+    -- the label on another line (the separator off): the old label line takes its new role's size
+    NS.db.profile.tooltip.header = false
+    tdp.hide(tip); tdp.show(tip, IDS.blade)
+    assertEqual(tip.__lines[2].text, "Item Search", "the label on line 2 without the separator")
+    assertEqual(sizeOf(m, 2), 14)
+    assertEqual(sizeOf(m, 3), 11, "line 3 a reason now: the body size, never the label's")
+    local p = { IST.BadgeOf(tip).text:GetPoint(1) }
+    assertTrue(p[2] == m.GameTooltipTextRight2, "the badge follows the label")
+end)
+
+test("item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local IST, ISTF = NS.ItemSearchTip, NS.ItemSearchTipFonts
+    local tip = tdp.tooltip("GameTooltip")
+    local n = countBuilds(IST)
+    tdp.show(tip, IDS.blade)
+    NS.SchemaRuntime.Set("tooltip.labelSize", 18)
+    NS.SchemaRuntime.Set("tooltip.headingSize", 15)
+    tip:ClearLines(); tdp.show(tip, IDS.blade)
+    -- red under: sizes read into the kept lines (a hit would paint the old ones)
+    assertEqual(n.builds, 1, "the lines were kept")
+    assertEqual(sizeOf(m, 3), 18, "the label's new size")
+    assertEqual(sizeOf(m, lineOf(tip, "Drops from")), 15, "the heading's")
+    NS.SchemaRuntime.Set("tooltip.bodySize", 9)
+    tip:ClearLines(); tdp.show(tip, IDS.blade)
+    assertEqual(sizeOf(m, 4), 9, "the body's")
+    -- the seam refuses a size out of range; a stored one past it is clamped
+    assertFalse((NS.SchemaRuntime.Set("tooltip.bodySize", 7)), "below 8")
+    assertFalse((NS.SchemaRuntime.Set("tooltip.bodySize", 21)), "past 20")
+    assertFalse((NS.SchemaRuntime.Set("tooltip.bodySize", 10.5)), "whole points")
+    tipSettings(NS).bodySize = 40
+    assertEqual(ISTF.Sizes().body, 20, "clamped")
+    tipSettings(NS).bodySize = "large"
+    assertEqual(ISTF.Sizes().body, 11, "not a number: the default")
+end)
+
+-- ── the lines cache (ItemSearch#4) ──────────────────────────────────────────────────────────
+
 
 -- The client's refill of `tip` with `itemID` (cleared, then filled), and the block's lines.
 local function refilled(tdp, tip, itemID)
@@ -1070,8 +1233,8 @@ test("item search tip: a held item's refill reuses its lines and still paints th
     assertEqual(n.builds, 1, "five refills, no rebuild")
     assertTrue(NS.ItemSearchTipCache.Of(tip) == kept, "the same lines")
     assertTrue(IST.BadgeOf(tip).text:IsShown(), "the badge claimed again")
-    assertEqual(select(2, fontOf(m, 3)), TDP.LINE_FONT.size + NS.Constants.ITEM_SEARCH.LABEL_FONT_DELTA,
-        "the label drawn larger from the kept lines too")
+    assertEqual(sizeOf(m, 3), NS.defaults.profile.tooltip.labelSize, "the label drawn at its size from the kept lines too")
+    assertEqual(sizeOf(m, 4), NS.defaults.profile.tooltip.bodySize, "and the body lines at theirs")
 end)
 
 test("item search tip: every input the lines read forces a rebuild (ItemSearch#4)", function()

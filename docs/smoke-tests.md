@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..5 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips |
-| IS-1..20 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
+| IS-1..24 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -73,7 +73,7 @@ free number in its theme, and a retired number is never reused.
 
 - **IS-1. The block on every item tooltip.** `/reload`, hover any item once (that hover loads
   ForeverDB and shows no block), then hover an item with drop sources (a cloth, an ore) in your bags → under the game's lines: a thin dim-gold line, the
-  label line *Item Search*, its text 2 points larger than the tooltip's other lines, with the badge on
+  label line *Item Search*, its text larger than the block's other lines (14, headings 12, the rest 11), with the badge on
   its right, centered on the label (a pill: an icon, Keep / Hold / Auction / Vendor / Toss and a
   score), up to two reason lines, then Drops from, Gathered from, Sold by,
   Quests, Crafting, Skinned from, each at most three rows and "and N more", and last the hint
@@ -151,7 +151,7 @@ free number in its theme, and a retired number is never reused.
   the lines it kept; a change to anything they read builds them again
   (`modules/ItemSearchTipCache.lua`). Hover a bag item with a block (a cloth) and keep the cursor
   still for ten seconds → the block stays as it was: no flicker, no doubled or missing line, the
-  separator and the badge in place, the label still 2 points larger. With the cursor still on it,
+  separator and the badge in place, the label still at its own size. With the cursor still on it,
   `/is set tooltip.rows 1`, then move off and back onto the same item → each section shows one row
   and "and N more"; `/is set tooltip.rows 3` and hover it again → three. `/is test`, close the window
   it opens, hover the item → its block carries *Test data: these sources are made up*; `/is test`
@@ -160,6 +160,33 @@ free number in its theme, and a retired number is never reused.
   badge and its price line follow the new price. **Probe** (ItemSearch#5, owed): during a `/is perf`
   capture (DIAG-2), hold the item for ten seconds and finish the capture → record the `tooltipBlock` bucket's calls and
   time per call, the refill rate the cache was built for. Result:
+- **IS-21. A bullet on every section's rows.** Hover an item with several sections (Heavy Leather, or
+  a cloth with drops and vendors) → every row of Drops from, Gathered from, Sold by, Quests, Crafting,
+  Skinned from and Also, and each "and N more" line, starts with the same muted gold `·` the badge's
+  reasons use; the section headings carry none; a quest's `!` / `?` mark and a recipe's glyph come after
+  the bullet. Result:
+- **IS-22. The block's text sizes.** With the defaults, hover a cloth → the label is the largest line
+  (14), the headings 12, the rows, reasons and key hint 1 point smaller than the item's own lines above
+  the block (11), which keep the game's size. Settings → Item Search → Item tooltip → Text size: set
+  Item Search label 18, Section headings 8, Rows and reasons 16, hover again → each role follows,
+  every line in the tooltip's own face; the Crafting rows' skill levels stay in their columns. Then hover
+  a long armor tooltip, a spell and a unit → none of their lines is drawn at any of those sizes (IS-19's
+  check for all three). Put the three back to 14, 12 and 11. Result:
+- **IS-23. The split price lines.** With Auctionator loaded and a scan done, hover a sellable item a
+  vendor buys → under the badge two reason lines, `Vendor: <price>` then `Auction: ~<price>`, with no
+  mention of the cut, the deposit or which is larger; an item no vendor buys shows only the Auction line;
+  without Auctionator only the Vendor line. Show the same item in the window → the verdict panel has the
+  same Vendor and Auction rows (Auctionator's own last price on the Auction row's tooltip) and How
+  sure's money line says nothing of the cut and deposit. Result:
+- **IS-24. The badge's outline and colors.** Hover items that draw each verdict (Keep, Hold, Auction,
+  Vendor, Toss; `/is test` has them) → the badge's word and score are outlined and readable on every
+  pill. Settings → Item Search → Item tooltip → Badge: Font flags None, Outline, Thick outline in turn →
+  the text follows and the pill widens with the thicker outline, the word never clipped; Font size 16 →
+  the pill grows taller and the tooltip makes room for it. Untick Use the skin's colors → the per-verdict
+  text and background swatches undim; give Vendor a white text and a red background → the Vendor pill
+  in the tooltip and in the window's verdict panel both draw it; tick it again → the skin's colors come
+  back. `/is skin` to another skin with Use the skin's colors on → the badge follows it. Reset the
+  Badge rows. Result:
 
 ## Panel
 
@@ -218,3 +245,4 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-1 .. IS-18 | the Item Search port (DropWatcher#19, task C3) | no client run has been recorded yet; Drop Watcher's own ITEM-SEARCH rows passed on its build, these re-check the move |
 | IS-1, IS-19, IS-20 | the label 2 points larger and the lines cache (2026-11-28 issue fixes, task I3; ItemSearch#4) | new behavior, never run in the client; IS-20's probe is ItemSearch#5's `tooltipBlock` capture |
+| IS-1, IS-21 .. IS-24 | the tooltip polish (2026-11-28, tasks T1-T3): bullets on every section, the block's text 1 point smaller and the three text-size settings, the split Vendor / Auction price lines in the tooltip and the window, the badge's outline and per-verdict colors | new behavior, never run in the client |

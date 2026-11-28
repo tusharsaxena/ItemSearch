@@ -232,8 +232,9 @@ test("verdict: the reasons are the top two by points; Sell and Toss name the pri
     assertEqual(v.reasons[1], "Tailoring skill-up (orange)")
     v = IS.Verdict(facts({ vendors = { {}, {}, {} } }), ME, item({ sellPrice = 12 }))
     assertEqual(v.verdict, "sell")
-    -- red under: "Sells for 12", a bare number (the owner, R5-DW-11: "Sells for 30 what?")
-    assertEqual(v.reasons[1], "Sells for 12|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t")
+    -- red under: "Sells for 12", a bare number (the owner, R5-DW-11: "Sells for 30 what?"); since
+    -- 2026-11-28 the price line reads "Vendor: <price>" (the owner: "line 1: vendor price x")
+    assertEqual(v.reasons[1], "Vendor: 12|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t")
     assertEqual(v.reasons[2], "Easy to buy again", "a damper by its size")
     v = IS.Verdict(facts(), ME, item({ sellPrice = 0 }))
     assertEqual(v.reasons[1], "No use found, and no vendor buys it"); assertEqual(#v.reasons, 1)
@@ -580,7 +581,10 @@ test("verdict: the badge is one pill: icon and <Verdict> <score> in dark ink on 
         assertEqual(table.concat(badge.ink, ","), table.concat({ t.r * B.INK, t.g * B.INK, t.b * B.INK }, ","))
         assertTrue(badge.ink[1] + badge.ink[2] + badge.ink[3] < 0.5, verdict .. ": dark ink")
         assertTrue(badge.text:find("Medium", 1, true) == nil, "no tier")
-        assertEqual(badge.width, B.GAP + 2 * B.PAD + B.ICON + B.ICON_GAP + math.ceil(#badge.text * B.FONT * B.EM))
+        -- the text at the badge's default 10 points with an outline (tooltip.badgeSize, tooltip.badgeFlags)
+        assertEqual(badge.width, B.GAP + 2 * B.PAD + B.ICON + B.ICON_GAP + math.ceil(#badge.text * 10 * B.EM)
+            + B.FLAG_PAD.OUTLINE)
+        assertEqual(badge.height, B.HEIGHT, "a 10 point text: the pill HEIGHT tall")
     end
     local v = { verdict = "keep", score = 72, tier = "high", reasons = { "Invented reason" } }
     -- red under: a new table or line built per hover; a badge kept per tier
@@ -637,7 +641,9 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     local held = NS.ItemSearchVerdict.For(IDS.blade, NS.ItemSearch.Get(IDS.blade), NS.ItemSearch.Me())
     assertEqual(badge.text:GetText(), "Hold " .. held.score)
     assertEqual(held.score, math.floor(0.25 * held.confidence + 0.5))
-    assertEqual(badge.text.__face and badge.text.__face[3], "", "no outline")
+    -- red under (the owner, 2026-11-28: "the badge font is not very readable - give it an outline"): no outline
+    assertEqual(badge.text.__face and badge.text.__face[3], "OUTLINE", "an outline")
+    assertEqual(badge.text.__face and badge.text.__face[2], 10, "at 10 points")
     assertEqual(badge.text.__shadow and table.concat(badge.text.__shadow, ","), "0,0", "no shadow")
     -- the fill: seven pieces of the rounded art, never the square white box (the owner: "rough edged")
     local y = C.TONE.yellow
@@ -927,4 +933,31 @@ test("verdict host: the instance stands up lazily, its first gear read waits for
     v.StandUp = real
     -- red under: an eager StandUp(), which reads the gear at login although only a hover or the window asks
     assertTrue(type(got) == "table" and got.lazy == true, "StandUp{ lazy = true }")
+end)
+
+test("verdict: a Sell's price pair, Vendor then Auction, counts as one reason; the tooltip draws each on its own line (the owner, 2026-11-28)", function()
+    local NS, IS = addon()
+    local coins = NS.Compat.CoinText
+    local sale = item({ sellPrice = 5, auctionPrice = 1000, auctionRule = auctionRule() })
+    -- two positive parts (two green recipes, +8 each): the pair and the top part, never the second
+    local v = IS.Verdict(facts({ crafting = { recipe({ color = "green" }), recipe({ spell = 2, color = "green" }) } }), ME, sale)
+    assertEqual(v.verdict, "sell"); assertEqual(v.sellVia, "auction")
+    -- red under: the pair counted as two reasons, the parts squeezed out
+    assertEqual(#v.reasons, 3, table.concat(v.reasons, " / "))
+    assertEqual(v.reasons[1], "Vendor: " .. coins(5))
+    assertTrue(v.reasons[2]:find("^Auction: ~") ~= nil, v.reasons[2])
+    assertEqual(v.reasons[3], "Tailoring skill-up (green)")
+    -- a negative part still joins after the cap (R4-DW-07), so the block stays bounded at four
+    v = IS.Verdict(facts({ crafting = { recipe({ color = "green" }) }, vendors = { {}, {}, {} } }), ME, sale)
+    assertEqual(#v.reasons, 3); assertEqual(v.reasons[3], "Easy to buy again")
+    -- the tooltip: one bulleted line each, no commentary
+    local lines = NS.ItemSearchTip.ReasonLines(v)
+    assertTrue(lines[1].text:find("Vendor: " .. coins(5), 1, true) ~= nil, lines[1].text)
+    assertTrue(lines[2].text:find("Auction: ~", 1, true) ~= nil, lines[2].text)
+    for _, line in ipairs(lines) do
+        assertTrue(not line.text:find("cut", 1, true) and not line.text:find("deposit", 1, true), "no commentary: " .. line.text)
+    end
+    -- the vendor price alone: one line, the usual cap
+    v = IS.Verdict(facts({ crafting = { recipe({ color = "green" }), recipe({ spell = 2, color = "green" }) } }), ME, item())
+    assertEqual(#v.reasons, 2); assertEqual(v.reasons[1], "Vendor: " .. coins(5))
 end)

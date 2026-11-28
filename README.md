@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-473%2F473_passing-green)
+![Tests](https://img.shields.io/badge/Tests-485%2F485_passing-green)
 
 WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only on WoW Forever, so there is nothing for it to read on Retail.
 
@@ -13,11 +13,11 @@ Ka0s Item Search looks up any item for you: where it drops, how it is crafted or
 
 ### The tooltip
 
-With the ForeverDB addon installed, every item tooltip gets a short block at the bottom, in your bags, chat links, the loot window and other addons' tooltips alike. It opens under a thin line with the label **Item Search** and a badge on the right that says what to do with the item: **Keep**, **Hold**, **Auction**, **Vendor** or **Toss**, with a score out of 100 for how sure it is of that word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown), and a line or two on why. The word comes from what the item is still good for to this character: its quests, your recipes, an upgrade, a new collectible. It's advice only: Item Search never moves, sells or deletes anything, and when it isn't sure it never says Toss.
+With the ForeverDB addon installed, every item tooltip gets a short block at the bottom, in your bags, chat links, the loot window and other addons' tooltips alike. It opens under a thin line with the label **Item Search** and a badge on the right that says what to do with the item: **Keep**, **Hold**, **Auction**, **Vendor** or **Toss**, with a score out of 100 for how sure it is of that word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown), and a line or two on why, each row of the block under a small bullet. The word comes from what the item is still good for to this character: its quests, your recipes, an upgrade, a new collectible. It's advice only: Item Search never moves, sells or deletes anything, and when it isn't sure it never says Toss. The badge's text is outlined so it reads on every color; its size, its outline and each word's text and background colors are settings, and so are the sizes of the label, the section headings and the rest of the block (Settings, Item Search, Item tooltip).
 
 Under the badge come the item's sources, three rows each by default, the most useful to you first: where it drops with the chances, the herbs, veins and fishing spots it's gathered from with the skill each needs, who sells it (your faction's vendors, with a count of the rest), the quests that want it (with the game's own `!` and `?` marks), the recipes it goes into (with their skill levels in their colors) and what it's skinned from. The last line names the key that opens Item Search on it, `Ctrl-Alt-S: open in Item Search`.
 
-An item worth selling says **Vendor**, unless you have the Auctionator addon and the price it last saw, less the house's cut and the deposit, beats the vendor's by more than 10%: then it says **Auction**, with both prices on the line under the badge. A bound item, or one Auctionator has no price for, always says Vendor.
+An item worth selling says **Vendor**, unless you have the Auctionator addon and the price it last saw, less the house's cut and the deposit, beats the vendor's by more than 10%: then it says **Auction**, with the vendor's price and the auction's each on its own line under the badge (`Vendor: 80s`, then `Auction: ~1g 20s`, the auction figure already less the cut and the deposit), in the tooltip and the window alike. A bound item, or one Auctionator has no price for, always says Vendor.
 
 The upgrade part of the verdict is the same engine Ka0s Drop Watcher judges your loot with, so the two addons agree. It uses Pawn when you have it, else your own stat weights, set under Settings, Comparison.
 
@@ -79,7 +79,7 @@ Ideas and problems go on the GitHub issues page, https://github.com/tusharsaxena
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | unreleased | - Ka0s Item Search's first build, moved out of Ka0s Drop Watcher: the item tooltip block and its Keep / Hold / Auction / Vendor / Toss badge, the Item Search window with its tabs, waypoints and verdict panel, recorded vendor and Auctionator prices, the Ctrl-Alt-S key, test mode, skins and the settings panel |
+| 0.1.0 | unreleased | - Ka0s Item Search's first build, moved out of Ka0s Drop Watcher: the item tooltip block and its Keep / Hold / Auction / Vendor / Toss badge, the Item Search window with its tabs, waypoints and verdict panel, recorded vendor and Auctionator prices, the Ctrl-Alt-S key, test mode, skins and the settings panel<br>- The tooltip block's rows all take a bullet, its text is a point smaller (the label, the headings and the body each have a size setting), a sale's prices sit on their own Vendor and Auction lines, and the badge's text is outlined, with its size, outline and each verdict's colors as settings |
 
 ## Credits
 

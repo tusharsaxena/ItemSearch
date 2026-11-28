@@ -214,7 +214,7 @@ test("verdict panel: the tooltip's pill, the panel's pill and its (?) are one si
     -- red under: a 16 px pill on a 14 px tooltip line (it ran into the reason line under it, the
     -- owner's "overlaps the text below it sometimes") with a separate, larger (?) beside it
     assertTrue(B.HEIGHT <= B.LINE, ("the pill (%s) fits a tooltip line's pitch (%s)"):format(tostring(B.HEIGHT), tostring(B.LINE)))
-    assertTrue(B.ICON < B.HEIGHT and B.FONT <= B.ICON, "the icon and the text inside the pill")
+    assertTrue(B.ICON < B.HEIGHT and NS.defaults.profile.tooltip.badgeSize <= B.ICON, "the icon and the text inside the pill")
     assertTrue(B.HELP == nil, "no size of the (?) apart from the pill's")
     local help = f.verdict.help
     assertEqual(help._w, B.HEIGHT, "the (?) as wide as the pill is tall")

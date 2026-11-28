@@ -24,6 +24,22 @@ local ROWS = {
     { "tooltip.badge",             "Item tooltip", "Tooltip block" },
     { "tooltip.reasons",           "Item tooltip", "Tooltip block" },
     { "tooltip.craftSkill",        "Item tooltip", "Tooltip block" },
+    { "tooltip.labelSize",         "Item tooltip", "Text size" },
+    { "tooltip.headingSize",       "Item tooltip", "Text size" },
+    { "tooltip.bodySize",          "Item tooltip", "Text size" },
+    { "tooltip.badgeSize",           "Item tooltip", "Badge" },
+    { "tooltip.badgeFlags",          "Item tooltip", "Badge" },
+    { "tooltip.badgeColorsFromSkin", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.keep.text", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.keep.background", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.hold.text", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.hold.background", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.auction.text", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.auction.background", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.vendor.text", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.vendor.background", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.toss.text", "Item tooltip", "Badge" },
+    { "tooltip.badgeColors.toss.background", "Item tooltip", "Badge" },
     { "auction.enabled",           "Item tooltip", "Auction prices" },
     { "auction.duration",          "Item tooltip", "Auction prices" },
     { "auction.cut",               "Item tooltip", "Auction prices" },
@@ -165,6 +181,15 @@ test("item search settings: the seam refuses an out-of-range count, a fractional
     assertFalse((Set("tooltip.rows", 0)), "below 1")
     assertFalse((Set("tooltip.rows", 2.5)), "a whole number")
     assertTrue((Set("tooltip.rows", 20)), "20, the top")
+    -- the text sizes (the owner, 2026-11-28): whole points, 8 to 20, sliders stepping 1
+    for _, key in ipairs({ "labelSize", "headingSize", "bodySize" }) do
+        local row = NS.SchemaRuntime.FindRow("tooltip." .. key)
+        assertEqual(row.type, "number"); assertEqual(row.min, 8, key); assertEqual(row.max, 20, key); assertEqual(row.step, 1)
+        assertFalse((Set("tooltip." .. key, 7)), key .. " below 8")
+        assertFalse((Set("tooltip." .. key, 21)), key .. " past 20")
+        assertFalse((Set("tooltip." .. key, 12.5)), key .. " a whole number")
+        assertTrue((Set("tooltip." .. key, 20)), key .. " 20, the top")
+    end
     -- red under: an order with an unknown section or one twice
     assertFalse((Set("tooltip.order", { "drops", "drops" })), "a section twice")
     assertFalse((Set("tooltip.order", { "drops", "loot" })), "an unknown section")
@@ -178,7 +203,8 @@ test("item search settings: a dimmed knob names what it needs; the block's switc
     local R = NS.SchemaRuntime.FindRow
     assertFalse(R("tooltip.shiftOnly").disabledIf(), "on by default")
     NS.SchemaRuntime.Set("tooltip.enabled", false)
-    for _, p in ipairs({ "shiftOnly", "header", "craftSkill", "hint", "comparison", "sections.drops", "rows", "hideCompleted" }) do
+    for _, p in ipairs({ "shiftOnly", "header", "craftSkill", "hint", "comparison", "sections.drops", "rows", "hideCompleted",
+        "labelSize", "headingSize", "bodySize" }) do
         assertTrue(R("tooltip." .. p).disabledIf(), p .. " dims with the block off")
     end
     -- the profession filter also sets the window's default (feedback spec §4): never dimmed by the block

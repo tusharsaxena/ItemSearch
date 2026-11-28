@@ -19,8 +19,10 @@ item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (ca
            ──► IVD.For: the badge (its memo; the gear part from NS.VerdictEngine:Judge)
            ──► ISC.Lines: the tooltip's kept lines when nothing they read moved, else IST.Lines
                built and kept (modules/ItemSearchTipCache.lua, one entry per tooltip)
-           ──► the block's lines and the pill, written into the tooltip (the label 2 points larger;
-               the clear and the hide put its font back)
+           ──► the block's lines and the pill, written into the tooltip (each row under the reasons'
+               bullet; the label, headings and body at tooltip.labelSize / headingSize / bodySize,
+               read per paint; the clear and the hide put every changed font back; the pill from
+               modules/ItemSearchTipBadge.lua, its size, flags and colors from tooltip.badge*)
 
 /is toggle, the keys, the launcher ──► NS.Window ──► the Item Search window
     search box ──► 0.25 s debounce ──► ForeverDB's SearchItems (only once loaded) ──► matches

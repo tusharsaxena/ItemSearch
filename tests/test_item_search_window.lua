@@ -155,8 +155,8 @@ test("item search window: the Show window key opens it, with the search box focu
     NS.ItemSearchWindow.Open = function(...)
         local ok = real(...)
         local box = NS.ItemSearchWindow.Frame().searchBox
-        if rawget(box, "dwFocusSpy") == nil then
-            box.dwFocusSpy = true
+        if rawget(box, "_focusSpy") == nil then
+            box._focusSpy = true
             box.SetFocus = function() focused = focused + 1 end
         end
         return ok
@@ -511,13 +511,13 @@ test("item search window: the section header counts the rows, names the sort and
     assertEqual(h.note:GetText(), "sorted: Best for you")
     -- red under: a Reset with nothing to reset (spec §5.5)
     assertFalse(h.marks.reset:IsShown()); assertTrue(h.marks.filter:IsShown()); assertTrue(h.marks.sort:IsShown())
-    assertFalse(h.marks.filter.dwBadge == true, "no filter narrows: no badge")
+    assertFalse(h.marks.filter._badge == true, "no filter narrows: no badge")
     for _, key in ipairs({ "filter", "sort" }) do
         assertTrue(#NS.Chrome.TooltipOf(h.marks[key]) >= 2, key .. " has a tooltip")
     end
     W.SetFilter("drops", "npc", false)
     assertEqual(h.count:GetText(), "· 2 of 4 sources", "the creatures went")
-    assertTrue(h.marks.filter.dwBadge, "a narrowing filter fills the funnel")
+    assertTrue(h.marks.filter._badge, "a narrowing filter fills the funnel")
     assertTrue(h.marks.reset:IsShown())
     assertEqual(NS.Chrome.TooltipOf(h.marks.reset)[1], "Reset")
     h.marks.reset:__fire("OnClick", "LeftButton")
@@ -591,11 +591,11 @@ test("item search window: every row has a tooltip under the Ka0s rules, a stripe
     W.ShowItem(IDS.blade)
     local rows = W.TableRows()
     assertEqual(#rows, 5, "the gnoll, the crate, the coffer, the kobold, then the World drop row")
-    assertTrue(rows[5].dwTip.title == "World drop", "the World drop row stays last")
+    assertTrue(rows[5]._tip.title == "World drop", "the World drop row stays last")
     for i, row in ipairs(rows) do
         assertTrue(row.tipRow, "the hover wash (modules/Chrome.lua's row hover)")
         assertEqual(row.stripe:IsShown(), i % 2 == 0, "row " .. i .. "'s stripe")
-        local tip = row.dwTip
+        local tip = row._tip
         if tip.item then
             row:__fire("OnEnter")
             assertTrue(m.tooltipLinks[#m.tooltipLinks]:find("item:" .. tip.item, 1, true) ~= nil, "a container: its game tooltip")
@@ -606,7 +606,7 @@ test("item search window: every row has a tooltip under the Ka0s rules, a stripe
         end
     end
     local gnoll
-    for _, row in ipairs(rows) do if row.dwTip.title == "Fixture Gnoll" then gnoll = row end end
+    for _, row in ipairs(rows) do if row._tip.title == "Fixture Gnoll" then gnoll = row end end
     local lines = NS.Chrome.TooltipOf(gnoll)
     assertEqual(lines[1], "Fixture Gnoll")
     local text = table.concat(lines, "\n")
@@ -673,22 +673,22 @@ test("item search window: not-known recipes say Trainer or name their recipe ite
     local W = NS.ItemSearchWindow
     W.ShowItem(LINEN)
     local byName, taught = {}, nil
-    for _, row in ipairs(W.TableRows()) do byName[row.dwTip.title] = row end
+    for _, row in ipairs(W.TableRows()) do byName[row._tip.title] = row end
     -- red under: Linen Bandage (no recipe item in the shipped table) still reading "Not known"
     local bandage = byName["Linen Bandage"]
     assertTrue(bandage ~= nil, "Linen Bandage, a First Aid recipe of Linen")
     local found = false
     for _, c in ipairs(bandage.cells) do found = found or c.text:GetText() == "Trainer" end
     assertTrue(found, "its Status: Trainer")
-    assertNil(bandage.dwItem, "a trainer's recipe opens nothing")
+    assertNil(bandage._item, "a trainer's recipe opens nothing")
     -- Bolt of Linen Cloth's Tailoring patterns: the kit's ForeverDB knows no source of their recipe
     -- items, so such a row's Status is the item, and its click opens it.
     W.ShowItem(BOLT)
-    for _, row in ipairs(W.TableRows()) do if row.dwItem and not taught then taught = row end end
+    for _, row in ipairs(W.TableRows()) do if row._item and not taught then taught = row end end
     assertTrue(taught ~= nil, "a Bolt of Linen Cloth recipe the shipped table gives a recipe item")
     local text = table.concat(NS.Chrome.TooltipOf(taught), "\n")
     assertTrue(text:find("Recipe item", 1, true) ~= nil and text:find("Click: search the recipe item", 1, true) ~= nil, text)
-    local item = taught.dwItem
+    local item = taught._item
     taught:__fire("OnClick", "LeftButton")
     -- red under: a row click that opens nothing (the owner's "where to get the recipe from")
     assertEqual(W.ShownItem(), item, "the recipe item shown")
@@ -830,7 +830,7 @@ test("item search window: a pin is a dim map pin, lit on its row's hover, and it
     local W = NS.ItemSearchWindow
     W.ShowItem(IDS.blade)
     local gnoll
-    for _, row in ipairs(W.TableRows()) do if row.dwTip.title == "Fixture Gnoll" then gnoll = row end end
+    for _, row in ipairs(W.TableRows()) do if row._tip.title == "Fixture Gnoll" then gnoll = row end end
     local pin = gnoll.pin
     assertTrue(pin:IsShown(), "a row with a spot has a pin")
     -- red under: the white arrow glyph (W11)

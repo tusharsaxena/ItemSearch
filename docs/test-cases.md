@@ -8,7 +8,7 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (6)
+### test_loadorder.lua (7)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
@@ -16,6 +16,7 @@ Total.
 - toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order
 - clients-§9: no Retail branch, no client read and no retail declaration in the addon's source
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+- hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (ItemSearch#3)
 
 ### test_schema.lua (6)
 
@@ -602,7 +603,7 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 6 |
+| test_loadorder.lua | 7 |
 | test_schema.lua | 6 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -645,4 +646,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **463** |
+| **Total** | **464** |

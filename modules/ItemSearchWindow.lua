@@ -276,13 +276,13 @@ end
 local function applySize()
     local w, h = savedSize()
     frame:SetSize(w, h)
-    frame.dwW, frame.dwH = w, h
+    frame._w, frame._h = w, h
 end
 
 -- The window's width now: the frame's, else the size it was given.
 local function width()
     local w = frame and frame:GetWidth() or 0
-    if type(w) ~= "number" or w <= 0 then w = frame and frame.dwW or WIN.WIDTH end
+    if type(w) ~= "number" or w <= 0 then w = frame and frame._w or WIN.WIDTH end
     return w
 end
 
@@ -560,10 +560,10 @@ local function buildFooter(f)
 end
 
 local function onResizeStop(f, w, h)
-    f.dwSizing = false
+    f._sizing = false
     if type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then
         geometry().size = { math.floor(w + 0.5), math.floor(h + 0.5) }
-        f.dwW, f.dwH = w, h
+        f._w, f._h = w, h
     end
     savePoint()
     repaintView()
@@ -578,8 +578,8 @@ local function sizeStep(f, w)
     local m = NS.Rows.Metrics()
     VP().Fit(f, m.height)
     local tw = math.max(1, w - rightX() - K.INSET - K.SCROLL_W)
-    if f.grid and f.grid.dwW ~= tw then
-        f.grid.dwW = tw
+    if f.grid and f.grid._w ~= tw then
+        f.grid._w = tw
         ISG.Relayout(f.grid, tw, m.height)
     end
 end
@@ -590,9 +590,9 @@ local function makeResizable(f)
         -- In the footer's bottom-right corner (LibKa0s Widgets' Footer, its `grip` corner).
         gripParent = f.foot,
         onResize = function(w, h)
-            if type(w) == "number" and w > 0 then f.dwW = w end
-            if type(h) == "number" and h > 0 then f.dwH = h end
-            if f.dwSizing then return sizeStep(f, width()) end
+            if type(w) == "number" and w > 0 then f._w = w end
+            if type(h) == "number" and h > 0 then f._h = h end
+            if f._sizing then return sizeStep(f, width()) end
             repaintView()
         end,
         -- The anchor is saved with the size: sizing from the corner moves the frame's anchor.
@@ -600,14 +600,14 @@ local function makeResizable(f)
     })
     if grip and grip.HookScript then
         grip:HookScript("OnMouseDown", function(_, button)
-            if button == nil or button == "LeftButton" then f.dwSizing = true end
+            if button == nil or button == "LeftButton" then f._sizing = true end
         end)
     end
 end
 
 local function onHide()
     -- a drag that never saw its mouse-up (R7-REV): the next size change paints in full again
-    if frame then frame.dwSizing = false end
+    if frame then frame._sizing = false end
     ISG.HideTip()
     NS.CloseMenu()
     if searchTimer then searchTimer:Cancel(); searchTimer = nil end
@@ -662,9 +662,9 @@ end
 function ISW.TabTip(key)
     local def = TABS.DEF[key]
     local t = frame and frame.tabs[key]
-    local out = { def.title, TM().Row(L["Rows"], tostring(t and t.dwTotal or 0)) }
-    if key == "crafting" and t and t.dwCount ~= t.dwTotal then
-        out[#out + 1] = TM().Row(L["In your professions"], tostring(t.dwCount))
+    local out = { def.title, TM().Row(L["Rows"], tostring(t and t._total or 0)) }
+    if key == "crafting" and t and t._count ~= t._total then
+        out[#out + 1] = TM().Row(L["In your professions"], tostring(t._count))
     end
     out[#out + 1] = TM().Hint(L["Click: show this tab"])
     return unpack(out)
@@ -763,7 +763,7 @@ local function paintTabs(tabs, active)
     local x = 0
     for _, t in ipairs(tabs) do
         local tab = f.tabs[t.key]
-        tab.dwCount, tab.dwTotal = t.count, t.total
+        tab._count, tab._total = t.count, t.total
         tab.label:SetText(tabLabel(t))
         local w = math.max(96, math.floor((tab.label:GetStringWidth() or 0) + 28))
         tab:SetWidth(w)
@@ -830,7 +830,7 @@ local function paintTab(built, m)
     local rows = TABS.View(key, built[key], st)
     paintSection(key, st, TABS.Count(rows), TABS.Count(built[key]))
     local w = width() - rightX() - K.INSET - K.SCROLL_W
-    f.grid.dwW = math.max(1, w)
+    f.grid._w = math.max(1, w)
     ISG.PaintTable(f.grid, key, rows, math.max(1, w), tableOpts(key, st, m, ISW.Options()))
 end
 
@@ -884,7 +884,7 @@ function ISW.Refresh()
     if t0 then NS.Perf.Note("windowRender", debugprofilestop() - t0) end
 end
 
---- The table's rows on screen now (ISG rows: `dwTip`, `cells`), for the tests.
+--- The table's rows on screen now (ISG rows: `_tip`, `cells`), for the tests.
 --- @return table
 function ISW.TableRows()
     if not frame then return {} end

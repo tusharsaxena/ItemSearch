@@ -95,7 +95,7 @@ local function newLine(content)
     points:SetPoint("RIGHT", row, "RIGHT", -4, 0)
     row.cells = { text = { text = text }, points = { text = points } }
     -- each line explains itself on hover (R7-DW-02): its rule, read on every hover
-    NS.Chrome.AttachTooltip(row, function() return unpack(NS.ItemSearchVerdictTips.Lines(row.dwTip)) end)
+    NS.Chrome.AttachTooltip(row, function() return unpack(NS.ItemSearchVerdictTips.Lines(row._tip)) end)
     return row
 end
 
@@ -221,7 +221,7 @@ local function paintLines(p, rows, m)
         row.cells.points.text:SetText(r.right or "")
         NS.Rows.SetTone(row.cells.text.text, r.tone)
         NS.Rows.SetTone(row.cells.points.text, r.rightTone or r.tone)
-        row.dwTone, row.dwRightTone, row.dwTip = r.tone, r.rightTone or r.tone, r.tip
+        row._tone, row._rightTone, row._tip = r.tone, r.rightTone or r.tone, r.tip
         row:Show()
     end
     for i = #rows + 1, #p.lines do p.lines[i]:Hide() end
@@ -232,7 +232,7 @@ end
 
 local function windowHeight(f)
     local h = f:GetHeight()
-    if type(h) ~= "number" or h <= 0 then h = f.dwH or WIN.HEIGHT end
+    if type(h) ~= "number" or h <= 0 then h = f._h or WIN.HEIGHT end
     return h
 end
 
@@ -309,10 +309,10 @@ local function paintBadge(p, b)
     if not st then return end
     tip.FillBadge(st, tip.Badge(b))
     -- hung once by its left edge (R5-DW-02): the pill sizes itself from its text, nothing is measured
-    if not st.dwPlaced then
+    if not st._placed then
         tip.PlaceBadge(st, p, "TOPLEFT", 4, -(BADGE_TOP + B.HEIGHT / 2))
         if p.help then p.help:SetPoint("LEFT", st.piece.r, "RIGHT", P.GAP + 2, 0) end
-        st.dwPlaced = true
+        st._placed = true
     end
     tip.ShowBadge(st, true)
 end
@@ -321,7 +321,7 @@ local function hide(f)
     local p = f.verdict
     if p:IsShown() then p:Hide() end
     placeMatches(f, false)
-    p.dwItem, p.dwTotal = nil, nil
+    p._item, p._total = nil, nil
     return false
 end
 
@@ -338,13 +338,13 @@ function IVP.Paint(f, itemID, m)
     local _, total = Compat.ItemCount(itemID)
     if total <= 0 then return hide(f) end
     local p = f.verdict
-    if p.dwItem ~= itemID then tries = 0 end
+    if p._item ~= itemID then tries = 0 end
     local b, rows = breakdownFor(itemID, total)
     p:SetHeight(IVP.Height(f, m.height))
     ISG.PaintHeader(p.head, { title = L["Verdict"], note = L["You have %d"]:format(total) })
     paintBadge(p, b)
     paintLines(p, rows, m)
-    p.dwItem, p.dwTotal, p.dwBreakdown = itemID, total, b
+    p._item, p._total, p._breakdown = itemID, total, b
     p:Show()
     placeMatches(f, true)
     return true
@@ -379,7 +379,7 @@ function IVP.Lines(f)
     for _, row in ipairs(p.lines) do
         if row:IsShown() then
             out[#out + 1] = { text = row.cells.text.text:GetText(), right = row.cells.points.text:GetText(),
-                tone = row.dwTone, rightTone = row.dwRightTone }
+                tone = row._tone, rightTone = row._rightTone }
         end
     end
     return out

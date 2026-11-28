@@ -1223,14 +1223,14 @@ local function claimColumn(tip, st, k, n, line)
     if not fs then return end
     local rel = Compat.TooltipRightLine(tip, n)
     if not rel then fs:Hide(); return end
-    if fs.dwRel ~= rel then
+    if fs._rel ~= rel then
         fs:ClearAllPoints()
         fs:SetPoint("RIGHT", rel, "RIGHT", 0, 0)
-        fs.dwRel = rel
+        fs._rel = rel
     end
     local w = line.colWidth - C.ITEM_SEARCH.CRAFT_COL.GAP
-    if fs.dwWidth ~= w then fs:SetWidth(w); fs.dwWidth = w end
-    if fs.dwText ~= line.col then fs:SetText(line.col); fs.dwText = line.col end
+    if fs._width ~= w then fs:SetWidth(w); fs._width = w end
+    if fs._text ~= line.col then fs:SetText(line.col); fs._text = line.col end
     fs:Show()
 end
 

@@ -1339,8 +1339,24 @@ function IST.Active()
     return IS.State() == "loaded"
 end
 
+-- The tooltip's first ask for ForeverDB (clients-§11): an item hover the block would draw on, with
+-- the addon up, the switch on and the load not answered yet. IS.Ask defers the load to the next
+-- frame, so this post call never waits on it; the block shows from the next hover on. Once the load
+-- has answered (or ForeverDB is missing), the first test returns.
+local function askOnHover(tip, data)
+    if IS.PeekState() ~= "loading" or NS.GetSetting("tooltip.enabled") ~= true then return false end
+    if (NS.IsStoodDown and NS.IsStoodDown()) or not Compat.TooltipWritable(tip) then return false end
+    if not Compat.TooltipItemID(data) then return false end
+    local o = IST.Options()
+    if not o.comparison and Compat.IsComparisonTooltip(tip) then return false end
+    if o.shiftOnly and not Compat.ShiftDown() then return false end
+    IS.Ask(true)
+    return false
+end
+
 local function onTooltip(tip, data)
-    if not IST.Active() or not Compat.TooltipWritable(tip) then return false end
+    if not IST.Active() then return askOnHover(tip, data) end
+    if not Compat.TooltipWritable(tip) then return false end
     local itemID = Compat.TooltipItemID(data)
     if not itemID or shownOn[tip] == itemID then return false end
     local o = IST.Options()

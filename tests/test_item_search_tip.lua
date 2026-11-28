@@ -17,7 +17,7 @@ local LINEN = 2589   -- Linen Cloth: a First Aid and Tailoring reagent in the sh
 
 local function tipSettings(NS) return NS.db.profile.tooltip end
 
--- The addon enabled with the ForeverDB fake and the tooltip double; `load` runs the 5 s login load.
+-- The addon enabled with the ForeverDB fake and the tooltip double; `load` makes the first ask (IS.Ask).
 -- `setup(m)` runs on the mock before the load. The verdict badge (round 3 spec §4.5) is switched
 -- off unless `badge` is true, so the cases about the sections read their lines where they were;
 -- tests/test_item_search_verdict.lua covers the badge on the tooltip. Answers NS, the mock, the
@@ -34,7 +34,7 @@ local function enabled(opts)
     if NS.db then tipSettings(NS).badge = opts.badge == true end
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        m.advance(5)
+        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     end
     return NS, m, tdp, fake
 end
@@ -65,18 +65,47 @@ end)
 
 -- ── the owner's rule: nothing before ForeverDB loads, or without it ─────────────────────────
 
-test("item search tip: before ForeverDB's load there is no block at all, and a hover never loads it", function()
+test("item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)", function()
     local _, m, tdp, fake = enabled({ load = false })
     local tip = tdp.tooltip("GameTooltip")
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    m.advance(60)
+    assertEqual(fake.loads, 0, "login loads nothing")
     tdp.show(tip, LINEN)
     tdp.show(tip, IDS.blade)
-    -- red under: a block before the load (even Crafting: the owner), or a hover that loads ForeverDB
+    -- red under: a block before the load (even Crafting: the owner), or a load inside the post call
     assertEqual(#block(tdp, tip), 0); assertEqual(fake.loads, 0)
-    m.advance(5)
-    assertEqual(fake.loads, 1)
+    m.advance(0)
+    -- red under: a hover that never asks (ForeverDB would wait for the window)
+    assertEqual(fake.loads, 1, "two hovers in one frame: one load, the next frame")
+    tdp.hide(tip)
     tdp.show(tip, IDS.blade)
     assertTrue(#block(tdp, tip) > 0, "after the load the block shows")
+    tdp.hide(tip)
+    tdp.show(tip, LINEN)
+    m.advance(1)
+    assertEqual(fake.loads, 1, "a later hover loads nothing again")
+end)
+
+test("item search tip: a hover asks only for the block it would draw: switch off, Shift-only without Shift, or test mode ask nothing", function()
+    local NS, m, tdp, fake = enabled({ load = false })
+    local tip = tdp.tooltip("GameTooltip")
+    NS.SchemaRuntime.Set("tooltip.enabled", false)
+    tdp.show(tip, IDS.blade); m.advance(1)
+    -- red under: a hover asking for a block switched off (the window alone is on)
+    assertEqual(fake.loads, 0, "tooltip switch off")
+    NS.SchemaRuntime.Set("tooltip.enabled", true)
+    tipSettings(NS).shiftOnly = true
+    m.shift = false
+    tdp.hide(tip); tdp.show(tip, IDS.blade); m.advance(1)
+    assertEqual(fake.loads, 0, "Shift-only, Shift up")
+    NS.ToggleTestMode()
+    m.shift = true
+    tdp.hide(tip); tdp.show(tip, IDS.blade); m.advance(1)
+    assertEqual(fake.loads, 0, "test mode: the canned reader stands in")
+    NS.ToggleTestMode()
+    tdp.hide(tip); tdp.show(tip, IDS.blade); m.advance(1)
+    assertEqual(fake.loads, 1, "Shift held, test mode off: the hover asks")
 end)
 
 test("item search tip: without ForeverDB (or a failed load) no block, not even Crafting", function()

@@ -12,7 +12,7 @@ local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 local TDP = dofile("tests/mock_tooltip_data.lua")
 local IDS = FDB.IDS
 
--- The addon enabled with the fake at `preset`, the tooltip double, past the login load unless `load`
+-- The addon enabled with the fake at `preset`, the tooltip double, past the first ask unless `load`
 -- is false. Answers NS, the mock, the double, the fake.
 local function enabled(preset, load)
     local tdp, fake
@@ -22,7 +22,7 @@ local function enabled(preset, load)
     end }
     if load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        m.advance(5)
+        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     end
     return NS, m, tdp, fake
 end
@@ -37,7 +37,7 @@ end
 test("no foreverdb: absent, an item tooltip carries no Item Search block and nothing raises", function()
     -- red under: a block built from an absent reader (a nil index), or a label line with nothing under it
     local NS, _, tdp, fake = enabled("missing")
-    -- the login load asked the library, which answered that the addon is not installed
+    -- the first ask asked the library, which answered that the addon is not installed
     assertEqual(NS.ItemSearch.State(), "failed"); assertEqual(NS.ItemSearch.FailReason(), "missing")
     local tip = tdp.tooltip("GameTooltip")
     local ok, err = pcall(tdp.show, tip, IDS.blade)
@@ -62,21 +62,16 @@ test("no foreverdb: absent, the window says ForeverDB is missing, and a name sea
     assertEqual(f.notice:GetText(), "ForeverDB not installed: drop sources, quests and name search are unavailable")
 end)
 
-test("no foreverdb: loading late, a tooltip before the load shows no block and loads nothing; after it, the block", function()
+test("no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block", function()
     local NS, m, tdp, fake = enabled("present", false)
     assertEqual(NS.ItemSearch.State(), "loading")
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
-    -- red under: a hover that loads ForeverDB (its reads never load, spec §2)
+    -- red under: a hover that loads ForeverDB inside the post call (the load is the next frame's)
     assertEqual(#block(tdp, tip), 0, "no block before ForeverDB is loaded")
-    assertEqual(fake.loads, 0, "a tooltip never loads it")
-    local W = NS.ItemSearchWindow
-    W.Open()
-    assertEqual(W.Frame().foot.left:GetText(), "ForeverDB 2099.01.01.1 · loading…", "the window says loading")
-    -- the login load arrives: the next show has the block
-    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
-    assertEqual(fake.loads, 1)
+    assertEqual(fake.loads, 0, "the post call itself never loads it")
+    m.advance(0)
+    assertEqual(fake.loads, 1, "the hover's ask, the next frame (clients-§11)")
     tdp.hide(tip)
     tdp.show(tip, IDS.blade)
     assertTrue(#block(tdp, tip) > 0, "the block once ForeverDB is in")

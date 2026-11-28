@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-456%2F456_passing-green)
+![Tests](https://img.shields.io/badge/Tests-462%2F462_passing-green)
 
 WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only on WoW Forever, so there is nothing for it to read on Retail.
 
@@ -37,7 +37,7 @@ Test mode shows sample items, without needing ForeverDB: turn it on with `/is te
 
 ## How it works
 
-- ForeverDB loads a few seconds after you log in, out of combat; a tooltip or a search never loads it. ForeverDB (Full), if installed, loads the first time you open the window in a session, never in combat (it is large, some 80 MB, and you can tell it never to load).
+- ForeverDB loads the first time Item Search needs it: the first item you hover, or the first time you open the window. Never at login, and never in combat (it waits for the fight to end). The first hover after a login shows no block; the next one does. ForeverDB (Full), if installed, loads the first time you open the window in a session, never in combat (it is large, some 80 MB, and you can tell it never to load).
 - Without ForeverDB the tooltip shows nothing of Item Search, and the window still finds an item by id and shows its recipes.
 - Item Search keeps its own settings, separate from every other addon. Nothing is copied over from Drop Watcher, so you start fresh.
 - When you disable the addon (`/is disable`, or Enabled in the minimap menu), it stops completely: the window closes, the tooltip block goes and nothing runs until you enable it again with `/is enable`.
@@ -56,7 +56,7 @@ Test mode shows sample items, without needing ForeverDB: turn it on with `/is te
 
 | Symptom | Fix |
 |---|---|
-| No block on item tooltips | ForeverDB isn't installed or enabled, or Add Item Search to item tooltips is off (Settings, Item Search). Wait five seconds after login. |
+| No block on item tooltips | ForeverDB isn't installed or enabled, or Add Item Search to item tooltips is off (Settings, Item Search). The first hover of a session loads ForeverDB and shows nothing: hover the item again. |
 | Ctrl-Alt-S does nothing | It was already bound to something else, so Item Search left it. Bind the Item Search key under Options, Keybindings, Ka0s Item Search. |
 | The window won't move | It is locked. Click the lock mark at its top right, or type `/is unlock`. |
 | Every command says the addon is disabled | Type `/is enable`. |

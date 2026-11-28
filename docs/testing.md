@@ -29,7 +29,7 @@ row) and the item tooltip through `tests/mock_tooltip_data.lua`, a TooltipDataPr
 
 | Suite | Covers |
 |---|---|
-| `test_item_search`, `test_recipe_reagents`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's delayed load, the cache, the learner; the recipe table's load; the ranking and caps; gathering and test-named sources |
+| `test_item_search`, `test_recipe_reagents`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the recipe table's load; the ranking and caps; gathering and test-named sources |
 | `test_item_search_prices`, `test_item_search_auction` | recorded vendor prices; the Auction or Vendor answer and its settings |
 | `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; the badge, its memo and its breakdown |
 | `test_item_search_key` | the key's press; Ctrl-Alt-S once per character on a free key (R11); a key that runs something else left alone (Review Focus 3); the hint's Ctrl, Alt, Shift order |

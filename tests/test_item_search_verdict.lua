@@ -548,7 +548,7 @@ local function enabled(opts)
         if opts.setup then opts.setup(mm) end
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     return NS, m, tdp
 end
 

@@ -47,7 +47,7 @@ local function read(fn, ...)
     return v
 end
 
--- Item Search's data: ForeverDB's state for Item Search (never a load), the load timer, ForeverDB_Full's
+-- Item Search's data: ForeverDB's state for Item Search (never a load), a pending ask, ForeverDB_Full's
 -- state (the library's FullStatus) and what its load cost, the policy, the recipe table's build and
 -- the per-character key default.
 local function search(out)

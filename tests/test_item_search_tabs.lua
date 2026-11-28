@@ -330,7 +330,7 @@ test("item search cells: the leather's quests from the fake carry their giver an
     local fake
     local NS, _, m = T.enableAddon{ mock = function(mm) fake = FDB.install(mm, { preset = "present" }) end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     assertTrue(fake ~= nil)
     local rows = NS.ItemSearchCells.Quests(NS.ItemSearch.Get(IDS.leather), {},
         { quest = NS.ForeverDB.Quest, npc = NS.ForeverDB.NPC, object = NS.ForeverDB.Object, spots = NS.ForeverDB.Spots,

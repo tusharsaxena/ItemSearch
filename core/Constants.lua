@@ -126,9 +126,8 @@ C.PROFESSION_TONE = {
 -- Item Search's tunables (moved from Ka0s Drop Watcher's C.ITEM_SEARCH, DropWatcher#19).
 -- ---------------------------------------------------------------------------------------------
 C.ITEM_SEARCH = {
-    -- ForeverDB's load a few seconds after login (modules/ItemSearch.lua), the search box's debounce
-    -- and the profession window's read delay (modules/ItemSearchLearn.lua), in seconds.
-    LOAD_DELAY  = 5,
+    -- The search box's debounce and the profession window's read delay (modules/ItemSearchLearn.lua),
+    -- in seconds.
     DEBOUNCE    = 0.25,
     LEARN_DELAY = 1,
     -- The Item Search key's binding (Bindings.xml's second row, modules/Window.lua's button).

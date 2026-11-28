@@ -41,7 +41,7 @@ local function enabled(opts)
     end }
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        m.advance(5)
+        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     end
     return NS, m, fake, tdp
 end
@@ -308,14 +308,15 @@ test("item search prices: in combat the load waits for combat's end; Never and a
     assertTrue(NS3.SchemaRuntime.FindRow("fullDB").disabledIf(), "the row is disabled without Full")
 end)
 
-test("item search prices: before ForeverDB loads the window's open waits, and Full follows the base's load", function()
+test("item search prices: the window's first open loads the base, and Full follows the frame after", function()
     local NS, m, fake = enabled({ full = "present", load = false })
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    m.advance(10)
+    assertEqual(fake.loads, 0, "login loads nothing (clients-§11)")
     NS.ItemSearchWindow.Open()
-    -- red under: LoadFull called before the base (it would load the base itself, out of turn)
-    assertEqual(fake.loads, 0); assertEqual(fake.fullLoads, 0)
-    m.advance(5)
-    assertEqual(fake.loads, 1)
+    -- red under: LoadFull called before the base (it would load the base itself, out of turn), or
+    -- both in the open's own frame
+    assertEqual(fake.loads, 1, "the open is the window's first ask"); assertEqual(fake.fullLoads, 0)
     m.advance(0.1)
     assertEqual(fake.fullLoads, 1, "the frame after the base's load")
 end)

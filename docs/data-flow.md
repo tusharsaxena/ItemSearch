@@ -7,9 +7,13 @@ login ──► OnInitialize ──► OnEnable ──► dispatcher registers N
                               │            (the verdict engine stands up and reads your gear)
                               └──► the tooltip block's post call is installed (once a session)
 
-PLAYER_ENTERING_WORLD (first) ──► 5 s timer ──► out of combat: ForeverDB loads (the library's
-                                                Available()); in combat: waits for PLAYER_REGEN_ENABLED
-                              └──► the Item Search key's one-time Ctrl-Alt-S default (out of combat)
+PLAYER_ENTERING_WORLD (first) ──► the Item Search key's one-time Ctrl-Alt-S default (out of combat);
+                                  ForeverDB is not loaded here (clients-§11)
+
+first use ──► IS.Ask ──► out of combat: ForeverDB loads (the library's Available()); in combat: waits
+              │          for PLAYER_REGEN_ENABLED; then the two session indexes, one per frame
+              ├── the first item hover (no block yet): deferred to the next frame
+              └── the window's first open (`/is search`, the key, the launcher): at once
 
 item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (cached static facts + live reads)
            ──► IVD.For: the badge (its memo; the gear part from NS.VerdictEngine:Judge)
@@ -39,7 +43,7 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
   "forever"`): its events are rows of the one dispatcher, its config the six `comparison.*` values
   read per judgment.
 - `enabled = false` (or a perf capture) stands the addon down through the one latch: every
-  `NS.STAND_DOWN` step runs (the window closes, the load timer is taken back, the engine drops its
+  `NS.STAND_DOWN` step runs (the window closes, a load waiting for combat is dropped, the engine drops its
   timers and caches, test mode ends), every event and message is unregistered and every timer
   canceled; standing up re-registers from current state and runs `NS.STAND_UP`.
 

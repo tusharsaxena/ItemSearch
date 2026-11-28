@@ -1000,8 +1000,10 @@ function ISW.ShowItem(itemID)
     shownItem, retries = itemID, 0
     if not ISW.IsShown() then ensureFrame():Show() end
     -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
-    -- setting, out of combat, never from the tooltip).
+    -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
+    -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad).
     IS.WantFull()
+    IS.Ask()
     ISW.Refresh()
     retryUncached(itemID)
     return true
@@ -1054,6 +1056,7 @@ function ISW.Open(opts)
     if id then return ISW.ShowItem(id) end
     f:Show()
     IS.WantFull()
+    IS.Ask()
     ISW.Refresh()
     if f.searchBox and f.searchBox.SetFocus then f.searchBox:SetFocus() end
     return true

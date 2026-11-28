@@ -1,15 +1,18 @@
 local _, NS = ...
--- modules/ItemSearch.lua — Item Search's gate, ForeverDB's delayed load and the cached model
+-- modules/ItemSearch.lua — Item Search's gate, ForeverDB's first-use load and the cached model
 -- (moved from Ka0s Drop Watcher, DropWatcher#17 and #19; Item Search spec §1, §2, §4.3).
 --
--- THE LOAD (spec §2, the owner's "a few seconds after login, out of combat"). The session's first
--- PLAYER_ENTERING_WORLD (the login or a reload; a later zone change is not one) arms one timer of
--- C.ITEM_SEARCH.LOAD_DELAY seconds. When it fires out of combat, IS.TryLoad calls the adapter's
--- Available(), the one call that loads ForeverDB (some 12 MB); in combat it waits for
--- PLAYER_REGEN_ENABLED and tries then. Straight after a load the adapter's two session indexes
--- (the item -> quests index and the name index) are built, one per frame, so no hover pays for
--- them (spec §4.4). Nothing loads while Item Search is switched off entirely (its tooltip block and
--- its window both off) or the addon stands down; switching it on later loads it then (IS.Refresh).
+-- THE LOAD (clients-§11: on first use, never at login; audit IS-01). Nothing at file load,
+-- OnInitialize, OnEnable or a login event loads ForeverDB, and no timer does. A feature's first ask
+-- does: IS.Ask, called by the window's open (modules/ItemSearchWindow.lua, which a search, `/is
+-- search` and the key all go through) at once, and by the tooltip's post call on the first item
+-- hover (modules/ItemSearchTip.lua) deferred to the next frame, so the tooltip itself never waits on
+-- the load. Out of combat IS.TryLoad then calls the adapter's Available(), the one call that loads
+-- ForeverDB (some 12 MB); in combat it waits for PLAYER_REGEN_ENABLED and tries then. Straight after
+-- a load the adapter's two session indexes (the item -> quests index and the name index) are built,
+-- one per frame, so no hover pays for them (spec §4.4), and an open window repaints. Nothing loads
+-- while Item Search is switched off entirely (its tooltip block and its window both off), the addon
+-- stands down, or test mode is on (its canned reader stands in); a switch moving is not an ask.
 --
 -- THE READS NEVER LOAD. IS.State answers where ForeverDB stands without loading anything (the
 -- adapter's Status() is a diagnostics read): "loaded" once this file's load answered true,
@@ -39,10 +42,9 @@ local _, NS = ...
 
 NS.ItemSearch = NS.ItemSearch or {}
 local IS = NS.ItemSearch
-local C  = NS.Constants
 
 local cache = {}
-local load = { armed = false, timer = nil, waitCombat = false, done = false, ok = false, reason = nil }
+local load = { deferred = false, waitCombat = false, done = false, ok = false, reason = nil }
 local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
 local lastState
 local pruned = false
@@ -214,27 +216,47 @@ function IS.FullState()
         reason = full.reason }
 end
 
---- Arm the login timer, once a session (and again after a stand-down took it back).
-function IS.Arm()
-    if load.armed or load.done or (NS.IsStoodDown and NS.IsStoodDown()) then return end
-    load.armed = true
-    load.timer = C_Timer.NewTimer(C.ITEM_SEARCH.LOAD_DELAY, function()
-        load.timer = nil
-        IS.TryLoad()
-    end)
+-- A load that did not happen inside the asking call (the next frame's, or combat's end) is in:
+-- an open window repaints with ForeverDB's facts.
+local function repaintWindow()
+    local W = NS.ItemSearchWindow
+    if W and W.IsShown and W.IsShown() and W.Refresh then W.Refresh() end
 end
 
---- A switch moved: once the login timer has fired, a load Item Search now wants happens now.
+-- The next frame's load, one at a time.
+local function deferredLoad()
+    load.deferred = false
+    if IS.TryLoad() then repaintWindow() end
+end
+
+--- A feature's first ask for ForeverDB (clients-§11): the window's open, or `defer` true the
+--- tooltip's first item hover, which loads it the next frame instead of inside the post call. Once
+--- the load answered, an ask does nothing more. Nothing is asked while Item Search is not wanted
+--- or test mode is on. Answers whether ForeverDB is loaded after this call.
+--- @param defer boolean|nil
+--- @return boolean
+function IS.Ask(defer)
+    if load.done then return load.ok end
+    if not IS.Wanted() or (NS.IsTestMode and NS.IsTestMode()) then return false end
+    if not defer then return IS.TryLoad() end
+    if not load.deferred then
+        load.deferred = true
+        C_Timer.After(0, deferredLoad)
+    end
+    return false
+end
+
+--- A switch moved: the state is read again (the cache follows it). Never a load: a switch is not
+--- a feature asking (clients-§11).
 function IS.Refresh()
-    if load.armed and not load.timer then IS.TryLoad() end
     IS.State()
 end
 
---- Whether the login timer is armed and has not fired yet; whether a load waits for combat's end.
---- For the diagnostics and the tests.
+--- Whether an ask waits for the next frame; whether a load waits for combat's end. For the
+--- diagnostics and the tests.
 --- @return boolean pending, boolean waitingForCombat
 function IS.LoadPending()
-    return load.timer ~= nil, load.waitCombat == true
+    return load.deferred == true, load.waitCombat == true
 end
 
 -- ── the model, cached ───────────────────────────────────────────────────────────────────────
@@ -380,24 +402,22 @@ end
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_ENTERING_WORLD", "OnItemSearchWorld" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnItemSearchRegen" }
 
+-- The login event loads nothing (clients-§11); it is the key's one-time default.
 function NS.addon.OnItemSearchWorld()
-    IS.Arm()
     if NS.ItemSearchKey then NS.ItemSearchKey.OnWorld() end
 end
 
 function NS.addon.OnItemSearchRegen()
-    if load.waitCombat then IS.TryLoad() end
+    if load.waitCombat and IS.TryLoad() then repaintWindow() end
     if full.waitCombat then IS.TryFull() end
     if NS.ItemSearchKey then NS.ItemSearchKey.OnRegen() end
     if NS.ItemSearchPrices then NS.ItemSearchPrices.OnRegen() end
 end
 
--- A stand-down takes the timer back; the stand-up arms it again unless ForeverDB is loaded.
+-- A stand-down drops a load that waits for combat's end and a next-frame ask (whose callback, if it
+-- still fires, finds the addon stood down, IS.Wanted, and loads nothing); the stand-up asks nothing:
+-- the next feature use does.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    if load.timer then load.timer:Cancel() end
-    load.timer, load.armed, load.waitCombat = nil, false, false
+    load.waitCombat, load.deferred = false, false
     full.waitCombat = false
-end
-NS.STAND_UP[#NS.STAND_UP + 1] = function()
-    IS.Arm()
 end

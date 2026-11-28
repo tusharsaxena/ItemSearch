@@ -65,7 +65,7 @@ NS.Perf.on = false
 
 -- ---------------------------------------------------------------------------------------------
 -- The tooltip block (modules/ItemSearchTip.lua): one item hover's post call over the kit's ForeverDB
--- fake once its login load has run, on a fresh instance of its own (tests/loader.lua). COLD reads
+-- fake once its first ask has loaded it, on a fresh instance of its own (tests/loader.lua). COLD reads
 -- the database again (the item's static facts emptied first); WARM is the hover the cache serves
 -- (the live reads, the options and the lines). The tooltip is cleared before each, as the client
 -- clears it, so each iteration writes the block once. Moved from Ka0s Drop Watcher's
@@ -79,7 +79,7 @@ do
     NS3.db.profile.skin.pickerSeen = true
     NS3.addon:OnEnable()
     m3.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m3.advance(5)
+    NS3.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     local tip = { lines = 0 }
     function tip.AddLine(self) self.lines = self.lines + 1 end
     function tip.AddDoubleLine(self) self.lines = self.lines + 1 end
@@ -94,6 +94,39 @@ do
         rows[#rows + 1] = measure("itemSearchTipWarm", 1000, function() clear(); IST.OnTooltip(tip, data) end)
     else
         io.stderr:write("perf: ForeverDB's fake did not load, or the block was not written: no tooltip scenario\n")
+        os.exit(1)
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The first hover's ask (clients-§11, audit IS-01): an item hover before ForeverDB has loaded, on a
+-- fresh instance. The first post call asks for the load, deferred to the next frame (IS.Ask); the
+-- clock never moves here, so every measured hover finds the ask pending and writes no block: the
+-- cost a hover pays while the load waits. The load itself (the data addon's own cost) is not
+-- measured offline; docs/performance.md records it.
+-- ---------------------------------------------------------------------------------------------
+do
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+    local fake
+    local NS4, _, m4 = loadAddon{ mock = function(mm) fake = FDB.install(mm, { preset = "present" }) end }
+    NS4.addon:OnInitialize()
+    NS4.db.profile.skin.pickerSeen = true
+    NS4.addon:OnEnable()
+    m4.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    local tip = { lines = 0 }
+    function tip.AddLine(self) self.lines = self.lines + 1 end
+    function tip.AddDoubleLine(self) self.lines = self.lines + 1 end
+    function tip.GetName() return "GameTooltip" end
+    function tip.IsShown() return false end
+    function tip.HookScript(self, script, fn) self[script] = fn end
+    local IST, ISM = NS4.ItemSearchTip, NS4.ItemSearch
+    local data = { id = FDB.IDS.blade }
+    IST.OnTooltip(tip, data)
+    if ISM.State() == "loading" and (ISM.LoadPending()) and fake.loads == 0 then
+        rows[#rows + 1] = measure("itemSearchTipAsk", 1000, function() IST.OnTooltip(tip, data) end)
+    else
+        io.stderr:write("perf: the first hover did not leave its ask pending: no ask scenario\n")
         os.exit(1)
     end
 end

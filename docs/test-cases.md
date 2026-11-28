@@ -68,7 +68,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (34)
+### test_item_search.lua (37)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -86,12 +86,15 @@ Total.
 - compat search: a known spell reads IsPlayerSpell, then C_SpellBook, then IsSpellKnown
 - compat search: a cached item by id, the build, and the player's race and class ids
 - compat search: the profession window's recipes and their basic reagents
-- item search: ForeverDB loads 5 s after the first PLAYER_ENTERING_WORLD, once, and never at login
-- item search: a load due in combat waits for PLAYER_REGEN_ENABLED
+- item search: nothing loads ForeverDB at login, not the file load, OnEnable, PLAYER_ENTERING_WORLD or a timer after (clients-§11)
+- item search: the first ask loads ForeverDB, once; a second ask loads nothing
+- item search: a deferred ask loads the next frame, not this one, and twice in a frame is one load
+- item search: an ask in combat waits for PLAYER_REGEN_ENABLED
 - item search: a read before the load never loads, and shows no ForeverDB facts
-- item search: switched off entirely, nothing loads; switched back on, it loads
+- item search: switched off entirely, an ask loads nothing; switched back on, a switch alone loads nothing
+- item search: test mode's canned reader stands in, so an ask under it loads nothing
 - item search: without ForeverDB the state says so, nothing loads, and crafting still answers
-- item search: a stand-down takes the timer back and the stand-up arms it again
+- item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing
 - item search: the facts read the fake: drops, vendors, each vendor's price, the quest it rewards
 - item search: the quests are filtered by the player's race and class, each with its live state
 - item search: an item's facts are kept for the session; a repeat read asks ForeverDB nothing
@@ -168,7 +171,7 @@ Total.
 - item search prices: a source with no spot anywhere says No known spawn on its row tooltip
 - item search prices: the window's first open loads ForeverDB_Full once, empties the caches and the footer says Full
 - item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
-- item search prices: before ForeverDB loads the window's open waits, and Full follows the base's load
+- item search prices: the window's first open loads the base, and Full follows the frame after
 - item search prices: the diagnostics name ForeverDB_Full's state and its cost
 
 ### test_item_search_auction.lua (15)
@@ -189,10 +192,11 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (34)
+### test_item_search_tip.lua (35)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
-- item search tip: before ForeverDB's load there is no block at all, and a hover never loads it
+- item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
+- item search tip: a hover asks only for the block it would draw: switch off, Shift-only without Shift, or test mode ask nothing
 - item search tip: without ForeverDB (or a failed load) no block, not even Crafting
 - item search tip: separator, label line, Drops from and Sold by, in order; Also off; no hint unbound
 - item search tip: an unknown drop rate reads a ? on the right, never "rate unknown" (R6-DW-04)
@@ -325,7 +329,7 @@ Total.
 - item search window: the search runs 0.25 s after the last key, and Enter shows the first match
 - item search window: without ForeverDB an id still shows the item, with Crafting and the spec §1 line
 - item search window: ForeverDB installed but not loading: the matches note agrees with the notice
-- item search window: before the load a name search says loading and reads nothing
+- item search window: the first open loads ForeverDB; opened in combat, a search says loading until combat's end
 - item search window: the title is the brand, the footer ForeverDB alone, and the lock holds the title-bar drag
 - item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size
 - item search window: a wider window gives the tables' flex columns the room
@@ -429,7 +433,7 @@ Total.
 
 - no foreverdb: absent, an item tooltip carries no Item Search block and nothing raises
 - no foreverdb: absent, the window says ForeverDB is missing, and a name search says why it has no match
-- no foreverdb: loading late, a tooltip before the load shows no block and loads nothing; after it, the block
+- no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
 ### test_test_mode.lua (7)
@@ -486,9 +490,9 @@ Total.
 
 ### test_vendor_sync.lua (3)
 
+- libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+- tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
-- libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles (skipped: LibKa0s v1.119.0 is not tagged yet in ./../LibKa0s (pre-tag until IS-G1) — the vendored payload was NOT compared)
-- tests/_kit is the test kit that shipped with that release (skipped: LibKa0s v1.119.0 is not tagged yet in ./../LibKa0s (pre-tag until IS-G1) — the vendored payload was NOT compared)
 
 ### test_disabled.lua (9)
 
@@ -604,13 +608,13 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 9 |
-| test_item_search.lua | 34 |
+| test_item_search.lua | 37 |
 | test_recipe_reagents.lua | 5 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 34 |
+| test_item_search_tip.lua | 35 |
 | test_item_search_verdict.lua | 33 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
@@ -628,7 +632,7 @@ Total.
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 12 |
-| test_vendor_sync.lua | 1 |
+| test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
 | test_diagnostics.lua | 3 |
 | test_diagnostics_contract.lua | 8 |
@@ -639,5 +643,5 @@ Total.
 | test_skin_values.lua | 3 |
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
-| Skipped | 3 |
-| **Total** | **456** |
+| Skipped | 1 |
+| **Total** | **462** |

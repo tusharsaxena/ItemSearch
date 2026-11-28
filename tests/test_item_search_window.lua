@@ -35,7 +35,7 @@ local function installMap(mm, opts)
     end
 end
 
--- The addon enabled with the ForeverDB fake; `load` runs the 5 s login load (default on).
+-- The addon enabled with the ForeverDB fake; `load` makes the first ask (IS.Ask; default on).
 local function enabled(opts)
     opts = opts or {}
     local fake
@@ -47,7 +47,7 @@ local function enabled(opts)
     end }
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        m.advance(5)
+        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     end
     return NS, m, fake
 end
@@ -240,15 +240,23 @@ test("item search window: ForeverDB installed but not loading: the matches note 
     end
 end)
 
-test("item search window: before the load a name search says loading and reads nothing", function()
+test("item search window: the first open loads ForeverDB; opened in combat, a search says loading until combat's end", function()
     local NS, m, fake = enabled({ load = false })
     local W = NS.ItemSearchWindow
+    m.inCombat = true
     W.Open()
     W.SetQuery("blade")
     m.advance(0.25)
-    -- red under: a window search that loads ForeverDB (spec §2: the reads never load)
+    -- red under: ForeverDB's 12 MB load in combat, or a window search that loads it (the reads never load)
     assertEqual(W.Matches().note, "loading"); assertEqual(fake.loads, 0)
     assertEqual(W.Frame().foot.left:GetText(), "ForeverDB 2099.01.01.1 · loading…")
+    m.inCombat = false
+    m.fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(fake.loads, 1, "the open's ask, at combat's end")
+    -- red under: a load that leaves the open window on its loading line
+    assertEqual(W.Frame().foot.left:GetText(), "ForeverDB 2099.01.01.1 · loaded", "the open window repaints")
+    W.Close(); W.Open()
+    assertEqual(fake.loads, 1, "a later open loads nothing again")
 end)
 
 -- ── the window: the detail pane ─────────────────────────────────────────────────────────────

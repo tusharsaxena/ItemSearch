@@ -230,7 +230,7 @@ local function enabled(prices)
         if prices then mm.Auctionator = auctionator(prices) end
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     return NS, m
 end
 

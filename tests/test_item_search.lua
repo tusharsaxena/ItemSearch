@@ -1,4 +1,4 @@
--- tests/test_item_search.lua — Item Search's model, ForeverDB's delayed load and the
+-- tests/test_item_search.lua — Item Search's model, ForeverDB's first-use load and the
 -- profession-window learner (DropWatcher#17, Item Search spec §1, §2, §4.2 B, §4.3). Every
 -- ForeverDB value here is the kit fake's invented data (tests/_kit/mock_foreverdb.lua) or invented
 -- below; the shipped recipe table is Blizzard client DB2 data (core/RecipeReagentsForever.lua).
@@ -395,27 +395,48 @@ local function enabled(opts)
     return NS, m, fake
 end
 
-test("item search: ForeverDB loads 5 s after the first PLAYER_ENTERING_WORLD, once, and never at login", function()
+test("item search: nothing loads ForeverDB at login, not the file load, OnEnable, PLAYER_ENTERING_WORLD or a timer after (clients-§11)", function()
     local NS, m, fake = enabled()
     local S = NS.ItemSearch
-    -- red under: a load at file load or at PLAYER_LOGIN
+    -- red under: a load at file load, OnInitialize, OnEnable or PLAYER_LOGIN
     assertEqual(fake.loads, 0); assertEqual(S.State(), "loading")
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    assertTrue((S.LoadPending()), "the timer is armed")
-    m.advance(4.9)
-    assertEqual(fake.loads, 0, "not before the delay")
-    m.advance(0.2)
-    assertEqual(fake.loads, 1); assertEqual(S.State(), "loaded")
-    m.fireEvent("PLAYER_ENTERING_WORLD", false, false)
-    m.advance(10)
-    assertEqual(fake.loads, 1, "a zone change arms nothing")
+    -- red under: a login-event path that arms a load (the old 5 s timer)
+    assertFalse((S.LoadPending()), "nothing is armed at login")
+    m.advance(60)
+    assertEqual(fake.loads, 0, "a minute after login, still nothing")
+    assertEqual(S.State(), "loading")
 end)
 
-test("item search: a load due in combat waits for PLAYER_REGEN_ENABLED", function()
+test("item search: the first ask loads ForeverDB, once; a second ask loads nothing", function()
     local NS, m, fake = enabled()
+    local S = NS.ItemSearch
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    assertTrue(S.Ask(), "the first ask loads it")
+    assertEqual(fake.loads, 1); assertEqual(S.State(), "loaded")
+    -- red under: an ask that loads on every call
+    assertTrue(S.Ask(), "loaded already: the answer is true")
+    m.fireEvent("PLAYER_ENTERING_WORLD", false, false)
+    m.advance(10)
+    assertEqual(fake.loads, 1, "one load a session")
+end)
+
+test("item search: a deferred ask loads the next frame, not this one, and twice in a frame is one load", function()
+    local NS, m, fake = enabled()
+    local S = NS.ItemSearch
+    assertFalse(S.Ask(true)); assertFalse(S.Ask(true))
+    -- red under: a load inside the caller's own frame (the tooltip's post call)
+    assertEqual(fake.loads, 0, "not inside the asking call")
+    assertTrue((S.LoadPending()), "the ask waits for the next frame")
+    m.advance(0)
+    assertEqual(fake.loads, 1); assertEqual(S.State(), "loaded")
+    assertFalse((S.LoadPending()))
+end)
+
+test("item search: an ask in combat waits for PLAYER_REGEN_ENABLED", function()
+    local NS, m, fake = enabled()
     m.inCombat = true
-    m.advance(5)
+    assertFalse(NS.ItemSearch.Ask())
     -- red under: ForeverDB's 12 MB load in combat
     assertEqual(fake.loads, 0); assertEqual(NS.ItemSearch.State(), "loading")
     assertTrue(select(2, NS.ItemSearch.LoadPending()), "it waits for the combat's end")
@@ -425,28 +446,42 @@ test("item search: a load due in combat waits for PLAYER_REGEN_ENABLED", functio
 end)
 
 test("item search: a read before the load never loads, and shows no ForeverDB facts", function()
-    local NS, m, fake = enabled()
+    local NS, _, fake = enabled()
     local f = NS.ItemSearch.Get(IDS.blade)
     assertEqual(fake.loads, 0, "IS.Get never loads (spec §2)")
     assertEqual(f.fdb, "loading"); assertEqual(#f.drops, 0)
-    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()
     f = NS.ItemSearch.Get(IDS.blade)
     assertEqual(f.fdb, "loaded"); assertTrue(#f.drops > 0, "the cache was emptied when the state moved")
 end)
 
-test("item search: switched off entirely, nothing loads; switched back on, it loads", function()
+test("item search: switched off entirely, an ask loads nothing; switched back on, a switch alone loads nothing", function()
     local NS, m, fake = enabled()
     local p = NS.db.profile
     p.tooltip.enabled, p.window.enabled = false, false
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(10)
     -- red under: a load for a player who turned Item Search off
+    assertFalse(NS.ItemSearch.Ask())
     assertEqual(fake.loads, 0); assertEqual(NS.ItemSearch.State(), "off")
     p.window.enabled = true
     assertEqual(NS.ItemSearch.State(), "loading", "the window alone wants it")
     NS.ItemSearch.Refresh()
+    -- red under: a switch that loads ForeverDB before any feature asks (clients-§11)
+    assertEqual(fake.loads, 0, "a switch is not an ask")
+    NS.ItemSearch.Ask()
     assertEqual(fake.loads, 1); assertEqual(NS.ItemSearch.State(), "loaded")
+end)
+
+test("item search: test mode's canned reader stands in, so an ask under it loads nothing", function()
+    local NS, _, fake = enabled()
+    NS.ToggleTestMode()
+    assertTrue(NS.IsTestMode(), "precondition: test mode on")
+    -- red under: an ask that loads ForeverDB the canned reader does not need
+    NS.ItemSearch.Ask()
+    assertEqual(fake.loads, 0)
+    NS.ToggleTestMode()
+    NS.ItemSearch.Ask()
+    assertEqual(fake.loads, 1, "test mode off: the next ask loads it")
 end)
 
 test("item search: without ForeverDB the state says so, nothing loads, and crafting still answers", function()
@@ -456,22 +491,29 @@ test("item search: without ForeverDB the state says so, nothing loads, and craft
         local NS, m, fake = enabled({ preset = case.preset })
         assertEqual(NS.ItemSearch.State(), case.before, case.preset)
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        m.advance(5)
+        NS.ItemSearch.Ask()
         assertEqual(fake.loads, case.loads, case.preset); assertEqual(NS.ItemSearch.State(), case.after, case.preset)
+        NS.ItemSearch.Ask()
+        assertEqual(fake.loads, case.loads, case.preset .. ": a failed load is not tried again")
         -- Linen Cloth (2589) is a First Aid reagent in the shipped table
         local f = NS.ItemSearch.Get(2589)
         assertEqual(#f.drops, 0, case.preset); assertTrue(#f.crafting > 0, case.preset .. ": crafting from the table")
     end
 end)
 
-test("item search: a stand-down takes the timer back and the stand-up arms it again", function()
+test("item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing", function()
     local NS, m, fake = enabled()
-    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    m.inCombat = true
+    NS.ItemSearch.Ask()
     NS.SchemaRuntime.Set("enabled", false)
-    m.advance(10)
+    m.inCombat = false
+    m.fireEvent("PLAYER_REGEN_ENABLED")
     assertEqual(fake.loads, 0, "stood down: no load")
     NS.SchemaRuntime.Set("enabled", true)
-    m.advance(5)
+    m.advance(10)
+    -- red under: a stand-up that loads (or arms a load) with no feature asking
+    assertEqual(fake.loads, 0, "stood up: still nothing until a feature asks")
+    NS.ItemSearch.Ask()
     assertEqual(fake.loads, 1)
 end)
 
@@ -481,7 +523,7 @@ local function loaded(setup)
     local NS, m, fake = enabled()
     if setup then setup(m) end
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()
     return NS, m, fake
 end
 

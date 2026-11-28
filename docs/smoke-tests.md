@@ -71,8 +71,8 @@ free number in its theme, and a retired number is never reused.
 
 ## Item Search
 
-- **IS-1. The block on every item tooltip.** `/reload`, wait five seconds, then hover an item with
-  drop sources (a cloth, an ore) in your bags → under the game's lines: a thin dim-gold line, the
+- **IS-1. The block on every item tooltip.** `/reload`, hover any item once (that hover loads
+  ForeverDB and shows no block), then hover an item with drop sources (a cloth, an ore) in your bags → under the game's lines: a thin dim-gold line, the
   label line *Item Search* with the badge on its right (a pill: an icon, Keep / Hold / Auction /
   Vendor / Toss and a score), up to two reason lines, then Drops from, Gathered from, Sold by,
   Quests, Crafting, Skinned from, each at most three rows and "and N more", and last the hint
@@ -87,9 +87,13 @@ free number in its theme, and a retired number is never reused.
   item tooltips → no block; tick Only while holding Shift → the block only with Shift held as the
   tooltip opens; untick Separator line, Show the badge, Show the key hint in turn → each part goes.
   Result:
-- **IS-4. Before and after the load, and a login in combat.** `/reload` and hover an item at once →
-  no block (ForeverDB loads five seconds in); after it, the block. `/reload` in combat → the load waits
-  for the combat's end. Result:
+- **IS-4. Nothing at login; the first use loads it, and a first use in combat waits (clients-§11).**
+  With no other ForeverDB consumer enabled, `/reload` and wait a minute without hovering an item or
+  opening the window → `/run print(C_AddOns.IsAddOnLoaded("ForeverDB"))` prints false. Hover an
+  item → no block and no Lua error or `ADDON_ACTION_BLOCKED`; the same command now prints true; hover
+  it again → the block. `/reload`, then `/is toggle` before any hover → the window opens with
+  ForeverDB's facts at once (one short hitch). `/reload`, enter combat and hover an item → no load
+  until the combat ends, then the next hover has the block. Result:
 - **IS-5. Without ForeverDB.** Disable ForeverDB and `/reload` → no block on any tooltip; `/is toggle`
   → the footer says ForeverDB is not installed, a name search says why it has no match, an item id
   still shows its Crafting tab from the shipped recipe table; no Lua error. Result:

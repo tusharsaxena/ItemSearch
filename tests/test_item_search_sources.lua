@@ -66,7 +66,7 @@ test("item search sources: the static facts resolve each quest's giver once (R4-
     local fake
     local NS, _, m = T.enableAddon{ mock = function(mm) fake = FDB.install(mm, { preset = "present" }) end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     assertTrue(fake ~= nil)
     local byId = {}
     for _, q in ipairs(NS.ItemSearch.Get(IDS.leather).quests) do byId[q.id] = q end
@@ -81,7 +81,7 @@ end)
 test("item search sources: a quest's giver is read from ForeverDB once, until its state moves (R4-REV)", function()
     local NS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     local db, reads = NS.ForeverDB, 0
     local quest = db.Quest
     db.Quest = function(id) reads = reads + 1; return quest(id) end
@@ -450,7 +450,7 @@ local function enabled()
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(5)
+    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
     return NS, m, tdp
 end
 

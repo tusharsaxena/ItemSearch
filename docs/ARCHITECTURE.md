@@ -21,7 +21,7 @@ DropWatcher#18).
 
 v0.1.0 is the born-compliant scaffold (the Ace3 substrate, the LibKa0s setup files, one descriptor
 and one degradation stub each) with Drop Watcher's Item Search ported onto it whole (plan task C3):
-the tooltip block and its badge, the Item Search window, ForeverDB's delayed load and ForeverDB_Full,
+the tooltip block and its badge, the Item Search window, ForeverDB's load and ForeverDB_Full,
 recorded vendor prices, Auctionator prices, waypoints, the profession window's learner, the Item
 Search key, test mode's canned set, and the Comparison page from `LibKa0s-Verdict-1.0`'s drop-in
 settings section (R10). The verdict's gear and collection parts come from this addon's own
@@ -100,7 +100,7 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | Event | Declared in | Handler | Why |
 |---|---|---|---|
 | `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
-| `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | arms ForeverDB's 5 s load; the Item Search key's one-time default |
+| `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Item Search key's one-time default (it loads nothing: ForeverDB loads on first use, clients-§11) |
 | `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the engine's held bag read |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
@@ -122,7 +122,9 @@ both key bindings click plain, non-secure buttons. The tooltip block writes into
 from a TooltipDataProcessor post call (no hooksecurefunc on a secure method) and skips a forbidden or
 non-writable tooltip (`Compat.TooltipWritable`); its own work is never re-entered. The one-time
 default key calls SetBinding only out of combat (it is #nocombat; in combat the try waits for
-`PLAYER_REGEN_ENABLED`). ForeverDB's and ForeverDB_Full's loads run only out of combat. The settings
+`PLAYER_REGEN_ENABLED`). ForeverDB's and ForeverDB_Full's loads run only out of combat, and never
+inside a tooltip post call: the first item hover's ask loads ForeverDB the next frame (`IS.Ask`,
+deferred), and the window's first open loads it from the open itself, a plain frame's script. The settings
 panel never opens in combat (the library refuses, options-ui-§2).
 
 ## Known Limitations
@@ -132,6 +134,9 @@ panel never opens in combat (the library refuses, options-ui-§2).
   addon starts fresh (library-stack-§6).
 - Without ForeverDB the tooltip block is absent and the window searches by item id alone (with the
   shipped recipe table's Crafting tab); ForeverDB_Full adds map spots and is some 80 MB while loaded.
+- ForeverDB loads on first use (clients-§11), so the first item hover of a session shows no block:
+  that hover asks for the load, which runs the next frame, and the block shows from the next hover
+  on. The window's first open loads it at once (a one-time hitch of the 12 MB load).
 - The gathering nodes' skills are typed in from the classic values and keyed by the English node
   names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1).
 - WoW Forever's auction deposits (5%, 20%, 60% by length) are assumed from the Classic house's rule,
@@ -197,6 +202,13 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
+
+Closed since a frozen bundle (bundles are never edited, audit-review-history): the 2026-11-28 audit's
+IS-01 (ForeverDB loaded from a login-event path, `clients-§11`) and its dependent IS-01.1 (the docs
+that described the login load) are **fixed** in IS-F1.11 by conforming, the owner's choice of the
+audit's Option A: ForeverDB loads on a feature's first ask (the first item hover, deferred a frame,
+or the window's first open), never at login, so the register carries no `clients-§11` row.
+`docs/audits/2026-11-28/06_FIX_PASS.md` still reads "open for the owner": it is frozen as written.
 
 ### Files over the 1500-line cap
 

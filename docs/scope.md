@@ -34,5 +34,6 @@ none of it.
 - **A simulator.** Test mode is the preview; there is no Sim mode (design ruling R7).
 - **Move or delete items.** The badge is advice: Item Search never moves, sells or deletes an item,
   and when it is not sure it never says Toss.
-- **Load ForeverDB on a hover.** ForeverDB loads once, five seconds after login, out of combat; a
-  tooltip or a search never asks for it (spec §2).
+- **Load ForeverDB at login.** ForeverDB loads once, on first use (clients-§11): the first item hover
+  asks for it and the load runs the next frame, never inside the tooltip's post call; the window's
+  first open loads it at once. Never in combat, and never while Item Search is off or in test mode.

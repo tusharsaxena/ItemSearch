@@ -71,8 +71,8 @@ local function validOrder(v)
 end
 Settings.ValidSectionOrder = validOrder
 
--- A switch moved: Item Search loads ForeverDB now if it is wanted now (modules/ItemSearch.lua's
--- IS.Refresh), and the window closes once its switch is off.
+-- A switch moved: Item Search reads ForeverDB's state again (modules/ItemSearch.lua's IS.Refresh; a
+-- switch is not an ask, so it loads nothing, clients-§11), and the window closes once its switch is off.
 local function refreshSearch()
     if NS.ItemSearch and NS.ItemSearch.Refresh then NS.ItemSearch.Refresh() end
 end
@@ -139,7 +139,7 @@ local function tooltip()
     local at = { page = PAGE, group = L["Item tooltip"], subgroup = L["Tooltip block"] }
     local off = M.unless("tooltip.enabled", true)
     M.bool("tooltip.enabled", T.enabled, L["Add Item Search to item tooltips"],
-        L["Under every item tooltip (your bags, chat links, the loot window, other addons' tooltips), say where the item drops, who sells it, its quests and its recipes. Needs the ForeverDB addon: without it the tooltip shows nothing of Item Search. ForeverDB loads a few seconds after login, out of combat, unless this and the Item Search window are both off."],
+        L["Under every item tooltip (your bags, chat links, the loot window, other addons' tooltips), say where the item drops, who sells it, its quests and its recipes. Needs the ForeverDB addon: without it the tooltip shows nothing of Item Search. ForeverDB loads the first time you hover an item or open the Item Search window, out of combat, never at login."],
         M.with(at, { solo = true, onChange = refreshSearch }))
     local sub = M.with(at, { disabledIf = off })
     -- The block's rows in the Settings artboard's order (Item Search feedback spec §9): Comparison

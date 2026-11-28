@@ -103,7 +103,7 @@ modules\TipMarks.lua
 modules\RowTooltip.lua
 # Conventional: publishes NS.ItemSearch, Item Search's pure model; takes NS.L at load.
 modules\ItemSearchModel.lua
-# LOAD-BEARING: extends NS.ItemSearch (the line above) with the gate, the delayed ForeverDB load and
+# LOAD-BEARING: extends NS.ItemSearch (the line above) with the gate, ForeverDB's first-use load and
 # the per-item cache; appends NS.FEATURE_EVENTS rows and NS.STAND_DOWN / NS.STAND_UP steps at load.
 modules\ItemSearch.lua
 # LOAD-BEARING: takes NS.ItemSearch (above) at load; the profession window's reagent learner.

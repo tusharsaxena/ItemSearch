@@ -151,6 +151,54 @@ local function textSizes(sub)
             .. needs, at)
 end
 
+-- The verdict badge's look (the owner, 2026-11-28: "give it an outline (make this text configurable -
+-- font color, font flags, background colors per verdict type, etc)"), under its own heading after
+-- Text size: the text's size and flags, then Use the skin's colors and each look's text and
+-- background swatches on one line (modules/ItemSearchTipBadge.lua). The tooltip's pill and the
+-- window's verdict panel's read them both, so no row dims with the tooltip block's switch. Each
+-- look's pair is a palette (one color per verdict, options-ui-§17's exemption: no class color), and
+-- a swatch is wholly unread while the skin's colors are on, so it is dimmed then (the narrow reading
+-- of options-ui-§17, standard v2.122.0). A change builds the badge's parts again (IST.ForgetLooks)
+-- and repaints the window.
+local function badgeChanged()
+    local IST = NS.ItemSearchTip
+    if IST and IST.ForgetLooks then IST.ForgetLooks() end
+    repaintSearchWindow()
+end
+
+local BADGE_LOOK_LABELS = { keep = L["Keep"], hold = L["Hold"], auction = L["Auction"], vendor = L["Vendor"], toss = L["Toss"] }
+
+local function badgeColorRows(at)
+    local T = D.tooltip
+    M.bool("tooltip.badgeColorsFromSkin", T.badgeColorsFromSkin, L["Use the skin's colors"],
+        L["Draw each verdict's badge in the skin's color for it, its text and icon in a dark shade of that color. The text and background color swatches below are not read while this is on."],
+        M.with(at, { startsLine = true }))
+    local skin = M.unless("tooltip.badgeColorsFromSkin", false)
+    local unread = " " .. L["Not read while Use the skin's colors is on."]
+    for _, look in ipairs(K.ITEM_SEARCH.BADGE.LOOKS) do
+        local word, base = BADGE_LOOK_LABELS[look], "tooltip.badgeColors." .. look
+        M.add(M.with(at, { path = base .. ".text", type = "color", default = T.badgeColors[look].text,
+            label = L["%s text color"]:format(word), startsLine = true, validate = M.isColor, disabledIf = skin,
+            tooltip = L["The color of the %s badge's text and icon."]:format(word) .. unread }))
+        M.add(M.with(at, { path = base .. ".background", type = "color", default = T.badgeColors[look].background,
+            label = L["%s background color"]:format(word), validate = M.isColor, disabledIf = skin,
+            tooltip = L["The color of the %s badge's pill."]:format(word) .. unread }))
+    end
+end
+
+local function badgeRows(base)
+    local T, S = D.tooltip, K.ITEM_SEARCH.BADGE.SIZE
+    local at = { page = base.page, group = base.group, subgroup = L["Badge"], onChange = badgeChanged }
+    local both = " " .. L["Used by the tooltip's badge and the Item Search window's verdict panel."]
+    M.slider("tooltip.badgeSize", T.badgeSize, S.MIN, S.MAX, 1, L["Font size"],
+        L["The size, in points, of the Keep / Hold / Auction / Vendor / Toss badge's text. The pill grows with it."] .. both,
+        M.with(at, { startsLine = true, validate = M.wholeIn(S.MIN, S.MAX) }))
+    M.pick("tooltip.badgeFlags", T.badgeFlags, M.choices({
+        "", L["None"], "OUTLINE", L["Outline"], "THICKOUTLINE", L["Thick outline"],
+    }), L["Font flags"], L["The outline around the badge's text: an outline keeps it readable on every verdict's color."] .. both, at)
+    badgeColorRows(at)
+end
+
 local function tooltip()
     local T = D.tooltip
     local at = { page = PAGE, group = L["Item tooltip"], subgroup = L["Tooltip block"] }
@@ -183,6 +231,7 @@ local function tooltip()
     M.bool("tooltip.craftSkill", T.craftSkill, L["Show recipe skill levels"],
         L["On each recipe row of the Crafting section, show the skill levels where the recipe's orange, yellow, green and gray start, each in its color, the band your rank is in bracketed, in place of the profession's name. Needs Add Item Search to item tooltips."], sub)
     textSizes(sub)
+    badgeRows(at)
     -- After the whole Tooltip block: the page heads each run of one subgroup, so rows of the block
     -- after these would draw its heading a second time (R5-REV).
     auctionRows(at)

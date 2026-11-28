@@ -581,7 +581,10 @@ test("verdict: the badge is one pill: icon and <Verdict> <score> in dark ink on 
         assertEqual(table.concat(badge.ink, ","), table.concat({ t.r * B.INK, t.g * B.INK, t.b * B.INK }, ","))
         assertTrue(badge.ink[1] + badge.ink[2] + badge.ink[3] < 0.5, verdict .. ": dark ink")
         assertTrue(badge.text:find("Medium", 1, true) == nil, "no tier")
-        assertEqual(badge.width, B.GAP + 2 * B.PAD + B.ICON + B.ICON_GAP + math.ceil(#badge.text * B.FONT * B.EM))
+        -- the text at the badge's default 10 points with an outline (tooltip.badgeSize, tooltip.badgeFlags)
+        assertEqual(badge.width, B.GAP + 2 * B.PAD + B.ICON + B.ICON_GAP + math.ceil(#badge.text * 10 * B.EM)
+            + B.FLAG_PAD.OUTLINE)
+        assertEqual(badge.height, B.HEIGHT, "a 10 point text: the pill HEIGHT tall")
     end
     local v = { verdict = "keep", score = 72, tier = "high", reasons = { "Invented reason" } }
     -- red under: a new table or line built per hover; a badge kept per tier
@@ -638,7 +641,9 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     local held = NS.ItemSearchVerdict.For(IDS.blade, NS.ItemSearch.Get(IDS.blade), NS.ItemSearch.Me())
     assertEqual(badge.text:GetText(), "Hold " .. held.score)
     assertEqual(held.score, math.floor(0.25 * held.confidence + 0.5))
-    assertEqual(badge.text.__face and badge.text.__face[3], "", "no outline")
+    -- red under (the owner, 2026-11-28: "the badge font is not very readable - give it an outline"): no outline
+    assertEqual(badge.text.__face and badge.text.__face[3], "OUTLINE", "an outline")
+    assertEqual(badge.text.__face and badge.text.__face[2], 10, "at 10 points")
     assertEqual(badge.text.__shadow and table.concat(badge.text.__shadow, ","), "0,0", "no shadow")
     -- the fill: seven pieces of the rounded art, never the square white box (the owner: "rough edged")
     local y = C.TONE.yellow

@@ -49,9 +49,14 @@ local function nonEmptyString(v) return type(v) == "string" and v:match("%S") ~=
 
 local function unit(n) return type(n) == "number" and n == n and n >= 0 and n <= 1 end
 
--- A color in the {r=,g=,b=,a=} shape, each channel 0 to 1 (alpha optional).
+-- A color in the {r=,g=,b=,a=} shape, or the positional { r, g, b, a } the panel's swatch writes
+-- (settings/OptionsSetup.lua's colorEncode), each channel 0 to 1 (alpha optional).
 local function isColor(v)
-    return type(v) == "table" and unit(v.r) and unit(v.g) and unit(v.b) and (v.a == nil or unit(v.a))
+    if type(v) ~= "table" then return false end
+    if v.r == nil and v[1] ~= nil then
+        return unit(v[1]) and unit(v[2]) and unit(v[3]) and (v[4] == nil or unit(v[4]))
+    end
+    return unit(v.r) and unit(v.g) and unit(v.b) and (v.a == nil or unit(v.a))
 end
 
 Settings.Checks = { isBool = isBool, inRange = inRange, oneOf = oneOf, wholeIn = wholeIn,

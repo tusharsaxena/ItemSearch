@@ -120,6 +120,7 @@ local IST = NS.ItemSearchTip
 local IS  = NS.ItemSearch
 local C   = NS.Constants
 local F   = NS.ItemSearchTipFonts
+local TB  = NS.ItemSearchTipBadge
 local L   = NS.L
 
 local Compat = NS.Compat
@@ -343,13 +344,12 @@ end
 -- line) and its Auction LibKa0s' `transfer` (a trade's arrows) in `auction` (R5-DW-15: a gavel was
 -- asked for; `ph:gavel` is in the library's catalog but not in this addon's vendored icon set, one
 -- declaration and re-vendor away), Toss a bin in `bad`.
+-- The tones are C.ITEM_SEARCH.BADGE.TONE's, which the badge colors' defaults read too.
 local VERDICT_LOOK = {
-    keep = { icon = "ph:lock", tone = "good" },
-    hold = { icon = "ph:hourglass", tone = "yellow" },
-    vendor = { icon = "ph:coins", tone = "warn" },
-    auction = { icon = "ph:gavel", tone = "auction" },
-    toss = { icon = "ph:trash", tone = "bad" },
+    keep = { icon = "ph:lock" }, hold = { icon = "ph:hourglass" }, vendor = { icon = "ph:coins" },
+    auction = { icon = "ph:gavel" }, toss = { icon = "ph:trash" },
 }
+for key, look in pairs(VERDICT_LOOK) do look.tone = C.ITEM_SEARCH.BADGE.TONE[key] end
 
 local function verdictWord(look)
     if look == "keep" then return L["Keep"] end
@@ -358,21 +358,22 @@ local function verdictWord(look)
     return L["Hold"]
 end
 
--- One pill's parts (R5-DW-02): the fill in the verdict's tone, the icon and the text in a deep shade
--- of it (C.ITEM_SEARCH.BADGE.INK times the tone, so dark ink on every verdict, as ItemTree's), and
--- the room it takes: GAP, PAD either side, the icon and its gap, and the text at a fixed EM per
--- character of FONT (an estimate for the tooltip's width alone: the pill itself is laid out by
--- anchors, never measured).
+-- One pill's parts (R5-DW-02): the fill and the ink of the look (NS.ItemSearchTipBadge.Colors: the
+-- verdict's tone and a deep shade of it, C.ITEM_SEARCH.BADGE.INK times the tone, while the badge
+-- follows the skin; else the look's own colors), the text's size and flags, and the room it takes
+-- (an estimate for the tooltip's width alone: the pill itself is laid out by anchors, never
+-- measured) and its height, both following the size (ISTB.Width, ISTB.Height).
 local function badgeText(v)
-    local B = C.ITEM_SEARCH.BADGE
     local key = NS.ItemSearchAuction.Look(v)
-    local look = VERDICT_LOOK[key] or VERDICT_LOOK.hold
-    local r, g, b = rgb(look.tone)
+    if not VERDICT_LOOK[key] then key = "hold" end
+    local look = VERDICT_LOOK[key]
+    local fill, ink = TB.Colors(key, rgb(look.tone))
     local word, score = verdictWord(key), tostring(v.score)
     local text = word .. " " .. score
-    local width = B.GAP + 2 * B.PAD + B.ICON + B.ICON_GAP + math.ceil(#text * B.FONT * B.EM)
+    local size, flags = TB.Style()
     return { word = word, score = score, text = text, tone = look.tone, icon = NS.Icon(look.icon),
-        fill = { r, g, b }, ink = { r * B.INK, g * B.INK, b * B.INK }, width = width }
+        fill = fill, ink = ink, size = size, flags = flags, height = TB.Height(size),
+        width = TB.Width(text, size, flags) }
 end
 
 -- A memo's branch under `key`, made on first use.
@@ -1016,152 +1017,38 @@ function IST.RuleOf(tip)
 end
 
 -- ── the verdict badge's frames (round 4 R4-DW-07; one rounded pill since R5-DW-02) ──────────
--- One pill like ItemTree's: the verdict's icon and "<Verdict> <score>" in dark ink on a fill of the
--- verdict's tone. The fill is LibKa0s' rounded `Ka0s Glass` background (32 px art, an anti-aliased
--- radius of 8: its corner cells are the art's outer quarter) cut by texture coordinates into four
--- corners RADIUS square, two edges and a middle, so its corners are smooth at any size, the owner's
--- "rough edged" square boxes gone; the client's plain white square without the library. The text is
--- in the skin's body face at FONT points with no outline and no shadow, on a font object of its own
--- where the client makes one (a 12.0.7 client draws only a font object's shadow). Laid out by
--- anchors alone (R5-DW-01): the caller hangs it by its left (IST.PlaceBadge, the text hanging from
--- the icon) or by its right (IST.PlaceBadgeRight, the icon hanging from the text), the text sizes itself, and the fill's pieces hang from the icon's left and the text's right, so the
--- post call measures nothing and the label never runs under the pill.
+-- The pill's look and regions are NS.ItemSearchTipBadge's (modules/ItemSearchTipBadge.lua), one
+-- builder for the tooltip and the window's verdict panel; IST.MakeBadge and its kin hand them on, so
+-- a caller of the tooltip's names reads the same regions.
 
-local Q = 0.25
-local PIECES = {
-    { "tl", 0, Q, 0, Q }, { "tr", 1 - Q, 1, 0, Q }, { "bl", 0, Q, 1 - Q, 1 }, { "br", 1 - Q, 1, 1 - Q, 1 },
-    { "l", 0, Q, Q, 1 - Q }, { "r", 1 - Q, 1, Q, 1 - Q }, { "c", Q, 1 - Q, 0, 1 },
-}
-
---- The pill's fill art: LibKa0s' `Ka0s Glass` background, else the client's plain white square.
+--- The pill's fill art (NS.ItemSearchTipBadge.Art): LibKa0s' `Ka0s Glass`, else the white square.
 --- @return string
-function IST.BadgeArt()
-    return NS.MediaBackground and NS.MediaBackground("Ka0s Glass") or IST.RULE_TEXTURE
-end
+function IST.BadgeArt() return TB.Art() end
 
-local function showBadge(st, on)
-    for _, r in ipairs(st.regions) do
-        if on and (r ~= st.icon or st.iconOn) then r:Show() else r:Hide() end
-    end
-end
+local function showBadge(st, on) TB.Show(st, on) end
+local function hideBadge(st) TB.Show(st, false) end
 
-local function hideBadge(st) showBadge(st, false) end
-
--- The text's face: the skin's body font at FONT points, no outline; repainted on a skin switch
--- (NS.SkinPaint). The badge never draws a shadow (ink on the pill's own fill), so the shadow is
--- taken off once, when the text is made, and no switch moves it.
-local function paintFace(f)
-    local face = NS.SkinBodyFont and NS.SkinBodyFont() or nil
-    if type(face) ~= "string" and type(f.GetFont) == "function" then face = f:GetFont() end
-    if type(face) ~= "string" then face = STANDARD_TEXT_FONT end
-    -- The ink the badge drew stays: a new face never puts back the template's color.
-    local r, g, b, a
-    if type(f.GetTextColor) == "function" then r, g, b, a = f:GetTextColor() end
-    if type(face) == "string" then f:SetFont(face, C.ITEM_SEARCH.BADGE.FONT, "") end
-    if type(r) == "number" and type(f.SetTextColor) == "function" then f:SetTextColor(r, g, b, a) end
-end
-
-local function noShadow(f)
-    if type(f.SetShadowOffset) == "function" then f:SetShadowOffset(0, 0) end
-end
-
-local fontObject   -- nil: not made yet; false: the client makes none
-local function badgeFont(fs)
-    if fontObject == nil then
-        fontObject = false
-        if type(CreateFont) == "function" then
-            local obj = CreateFont("ItemSearchBadgeFont")
-            if type(obj) == "table" then
-                noShadow(obj)
-                fontObject = NS.SkinPaint(obj, paintFace)
-            end
-        end
-    end
-    if fontObject then
-        fs:SetFontObject(fontObject)
-    else
-        noShadow(fs)
-        NS.SkinPaint(fs, paintFace)
-    end
-end
-
--- The fill's seven pieces on `parent`, onto `st`, hung from the icon's left and the text's right.
-local function makeFill(parent, st)
-    local B = C.ITEM_SEARCH.BADGE
-    local art, R, H = IST.BadgeArt(), B.RADIUS, B.HEIGHT
-    local P = {}
-    for _, p in ipairs(PIECES) do
-        local t = parent:CreateTexture(nil, "ARTWORK")
-        if type(t) ~= "table" then return false end
-        t:SetTexture(art)
-        if type(t.SetTexCoord) == "function" then t:SetTexCoord(p[2], p[3], p[4], p[5]) end
-        P[p[1]] = t
-        st.regions[#st.regions + 1] = t
-    end
-    for _, k in ipairs({ "tl", "tr", "bl", "br" }) do P[k]:SetSize(R, R) end
-    P.tl:SetPoint("TOPLEFT", st.icon, "LEFT", -B.PAD, H / 2)
-    P.bl:SetPoint("BOTTOMLEFT", st.icon, "LEFT", -B.PAD, -H / 2)
-    P.tr:SetPoint("TOPRIGHT", st.text, "RIGHT", B.PAD, H / 2)
-    P.br:SetPoint("BOTTOMRIGHT", st.text, "RIGHT", B.PAD, -H / 2)
-    P.l:SetPoint("TOPLEFT", P.tl, "BOTTOMLEFT"); P.l:SetPoint("BOTTOMRIGHT", P.bl, "TOPRIGHT")
-    P.r:SetPoint("TOPLEFT", P.tr, "BOTTOMLEFT"); P.r:SetPoint("BOTTOMRIGHT", P.br, "TOPRIGHT")
-    P.c:SetPoint("TOPLEFT", P.tl, "TOPRIGHT"); P.c:SetPoint("BOTTOMRIGHT", P.br, "BOTTOMLEFT")
-    st.piece = P
-    return true
-end
-
---- The verdict badge's regions on `parent` (a tooltip, or the Item Search window's verdict panel,
---- R4-DW-11: one builder, so both draw the same pill): `{ icon, text, piece, regions }`, `piece` the
---- fill's seven textures by name (tl, tr, bl, br, l, r, c), hidden. The caller hangs it with
---- IST.PlaceBadge and fills it with IST.FillBadge. Nil for a parent that makes no texture or font
---- string.
+--- The verdict badge's regions on `parent` (NS.ItemSearchTipBadge.Make): `{ icon, text, piece,
+--- regions }`, hidden; nil for a parent that makes no texture or font string.
 --- @param parent table
 --- @return table|nil
-function IST.MakeBadge(parent)
-    if type(parent.CreateTexture) ~= "function" or type(parent.CreateFontString) ~= "function" then return nil end
-    local B = C.ITEM_SEARCH.BADGE
-    local mark = parent:CreateTexture(nil, "OVERLAY")
-    local text = parent:CreateFontString(nil, "OVERLAY", "GameTooltipText")
-    if type(mark) ~= "table" or type(text) ~= "table" then return nil end
-    mark:SetSize(B.ICON, B.ICON)
-    text:SetPoint("LEFT", mark, "RIGHT", B.ICON_GAP, 0)
-    if type(text.SetWordWrap) == "function" then text:SetWordWrap(false) end
-    badgeFont(text)
-    local st = { icon = mark, text = text, regions = { mark, text } }
-    if not makeFill(parent, st) then return nil end
-    hideBadge(st)
-    return st
-end
+function IST.MakeBadge(parent) return TB.Make(parent) end
 
---- Hang a badge (IST.MakeBadge's) with its left edge at `x`, `y` from `relPoint` of `rel`: the icon's
---- left is PAD further in, and everything else follows it.
+--- Hang a badge by its left edge (NS.ItemSearchTipBadge.Place).
 --- @param st table
 --- @param rel table
 --- @param relPoint string
 --- @param x number
 --- @param y number|nil
-function IST.PlaceBadge(st, rel, relPoint, x, y)
-    local B = C.ITEM_SEARCH.BADGE
-    st.icon:ClearAllPoints()
-    st.icon:SetPoint("LEFT", rel, relPoint, x + B.PAD, y or 0)
-    st.text:ClearAllPoints()
-    st.text:SetPoint("LEFT", st.icon, "RIGHT", B.ICON_GAP, 0)
-end
+function IST.PlaceBadge(st, rel, relPoint, x, y) TB.Place(st, rel, relPoint, x, y) end
 
---- Hang a badge (IST.MakeBadge's) with its right edge at `x`, `y` from `relPoint` of `rel`: the text's
---- right is PAD further in, the icon ICON_GAP before the text (R5-DW-12, the tooltip's right side).
+--- Hang a badge by its right edge (NS.ItemSearchTipBadge.PlaceRight; R5-DW-12).
 --- @param st table
 --- @param rel table
 --- @param relPoint string
 --- @param x number
 --- @param y number|nil
-function IST.PlaceBadgeRight(st, rel, relPoint, x, y)
-    local B = C.ITEM_SEARCH.BADGE
-    st.text:ClearAllPoints()
-    st.text:SetPoint("RIGHT", rel, relPoint, x - B.PAD, y or 0)
-    st.icon:ClearAllPoints()
-    st.icon:SetPoint("RIGHT", st.text, "LEFT", -B.ICON_GAP, 0)
-end
+function IST.PlaceBadgeRight(st, rel, relPoint, x, y) TB.PlaceRight(st, rel, relPoint, x, y) end
 
 --- Show or hide a badge's regions (IST.MakeBadge's).
 --- @param st table
@@ -1181,27 +1068,11 @@ local function badgeOf(tip)
     return st
 end
 
--- Draw `badge` (IST.Badge's parts) on a badge, again only when it changed (the parts are memoized, so
--- a warm hover sets nothing). Answers the room to reserve (`badge.width`).
-local function fillBadge(st, badge)
-    if st.badge == badge then return badge.width end
-    local ink, fill = badge.ink, badge.fill
-    st.iconOn = badge.icon ~= nil
-    if badge.icon then
-        st.icon:SetTexture(badge.icon)
-        st.icon:SetVertexColor(ink[1], ink[2], ink[3])
-    end
-    st.icon:SetWidth(badge.icon and C.ITEM_SEARCH.BADGE.ICON or 1)
-    st.text:SetText(badge.text)
-    st.text:SetTextColor(ink[1], ink[2], ink[3])
-    for _, t in pairs(st.piece) do t:SetVertexColor(fill[1], fill[2], fill[3]) end
-    st.badge = badge
-    return badge.width
-end
+local fillBadge = TB.Fill
 
---- Draw `badge` (IST.Badge's parts) on `st` (IST.MakeBadge's regions): the fill in the verdict's tone,
---- the icon and "<Verdict> <score>" in its ink. Sets nothing when `st` already shows those parts.
---- Answers the room the tooltip reserves for it (C.ITEM_SEARCH.BADGE.GAP included).
+--- Draw `badge` (IST.Badge's parts) on `st` (IST.MakeBadge's regions; NS.ItemSearchTipBadge.Fill):
+--- its fill, its ink, its size and flags. Sets nothing when `st` already shows those parts. Answers
+--- the room the tooltip reserves for it (C.ITEM_SEARCH.BADGE.GAP included).
 --- @param st table
 --- @param badge table
 --- @return number
@@ -1342,7 +1213,7 @@ end
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
     if line.badge and p.bt then
-        addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), C.ITEM_SEARCH.BADGE.HEIGHT))
+        addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
         claimBadge(tip, p.bt, lineCount(tip))
     else
         addTo(tip, line)

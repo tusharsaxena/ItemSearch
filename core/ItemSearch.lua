@@ -153,6 +153,9 @@ local function reloadProfile()
     NS:RunMigrations()
     NS.SyncEnabledHold()
     NS.ApplySkinChoice()
+    -- The tooltip's kept looks (the verdict badge's size, flags and colors among them) are the old
+    -- profile's: built again from this one on the next paint.
+    if NS.ItemSearchTip and NS.ItemSearchTip.ForgetLooks then NS.ItemSearchTip.ForgetLooks() end
     NS.Window.ApplySettings()
     if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end
     NS.MaybeShowSkinPicker()

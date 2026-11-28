@@ -279,6 +279,7 @@ Kit.run{
         "test_item_search_auction",
         "test_item_search_tip",
         "test_item_search_verdict",
+        "test_item_search_badge",
         "test_item_search_key",
         "test_tip_marks",
         "test_row_tooltip",

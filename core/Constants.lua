@@ -146,12 +146,17 @@ C.ITEM_SEARCH = {
     -- wide as the longest profession name shown at CHAR units a character for tooltip text of BASE
     -- points, scaled by the column font's size now, GAP more between it and the skill levels.
     CRAFT_COL   = { CHAR = 7, BASE = 12, GAP = 10 },
-    -- The verdict badge, the tooltip's and the verdict panel's: HEIGHT tall with RADIUS corners, PAD
-    -- inside either end, GAP from the label; the icon ICON square and ICON_GAP before the text; the
-    -- text at FONT points in INK times the fill's tone; EM the width a character is reckoned at, in
-    -- FONT units. LINE is a tooltip line's pitch.
-    BADGE       = { HEIGHT = 14, LINE = 14, RADIUS = 4, PAD = 5, GAP = 6, ICON = 10, ICON_GAP = 3, FONT = 10,
-        INK = 0.15, EM = 0.62 },
+    -- The verdict badge, the tooltip's and the verdict panel's: at least HEIGHT tall (the text's size
+    -- plus TEXT_PAD, when that is more) with RADIUS corners, PAD inside either end, GAP from the label;
+    -- the icon ICON square and ICON_GAP before the text; the text in INK times the fill's tone while
+    -- the badge follows the skin; EM the width a character is reckoned at, in units of the text's
+    -- size, FLAG_PAD the pixels an outline adds to it. LINE is a tooltip line's pitch. The text's size
+    -- and flags are settings (tooltip.badgeSize, SIZE.MIN to SIZE.MAX; tooltip.badgeFlags), and so are
+    -- each verdict's colors (modules/ItemSearchTipBadge.lua). TONE is each look's tone, a C.TONE key.
+    BADGE       = { HEIGHT = 14, LINE = 14, RADIUS = 4, PAD = 5, GAP = 6, ICON = 10, ICON_GAP = 3, TEXT_PAD = 2,
+        INK = 0.15, EM = 0.62, SIZE = { MIN = 8, MAX = 16 }, FLAG_PAD = { OUTLINE = 2, THICKOUTLINE = 4 },
+        TONE = { keep = "good", hold = "yellow", auction = "auction", vendor = "warn", toss = "bad" },
+        LOOKS = { "keep", "hold", "auction", "vendor", "toss" } },
     -- The tooltip block's text size settings' range, in points (tooltip.labelSize, headingSize and
     -- bodySize; modules/ItemSearchTipFonts.lua): MIN to MAX, whole points.
     TIP_FONT    = { MIN = 8, MAX = 20 },

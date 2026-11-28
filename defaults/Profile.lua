@@ -13,6 +13,19 @@ local COMPARISON = V and V.Settings and V.Settings.Defaults() or {
     undesired = {},
 }
 
+-- The verdict badge's colors per look (modules/ItemSearchTipBadge.lua): read only while Use the
+-- skin's colors is off, each the color Ka0s Default draws today (the look's owner token's default,
+-- core/SkinSetup.lua), its text that tone times C.ITEM_SEARCH.BADGE.INK, as the badge inks it.
+local function badgeColors()
+    local B, out = NS.Constants.ITEM_SEARCH.BADGE, {}
+    for _, look in ipairs(B.LOOKS) do
+        local c = NS.SKIN_TOKENS[NS.Constants.TONE_TOKEN[B.TONE[look]]].default
+        out[look] = { background = { r = c[1], g = c[2], b = c[3] },
+            text = { r = c[1] * B.INK, g = c[2] * B.INK, b = c[3] * B.INK } }
+    end
+    return out
+end
+
 NS.defaults = {
     profile = {
         enabled = true,     -- the Enable Ka0s Item Search row (slash `enable` / `disable`)
@@ -44,6 +57,11 @@ NS.defaults = {
             -- The block's text sizes in points (the owner, 2026-11-28): the Item Search label 2
             -- larger than the client's 12, the section headings at 12, everything else 1 smaller.
             labelSize = 14, headingSize = 12, bodySize = 11,
+            -- The verdict badge's look (the owner, 2026-11-28: "give it an outline ... make this text
+            -- configurable"), the tooltip's and the window's verdict panel's: its text's size in
+            -- points, its font flags ("", "OUTLINE" or "THICKOUTLINE"), whether its colors follow the
+            -- skin, and each look's text and background colors, read while they do not.
+            badgeSize = 10, badgeFlags = "OUTLINE", badgeColorsFromSkin = true, badgeColors = badgeColors(),
             sections = { drops = true, gathered = true, vendors = true, quests = true, crafting = true,
                 skinned = true, also = false },
             order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },

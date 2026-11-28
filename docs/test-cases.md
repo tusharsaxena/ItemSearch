@@ -8,9 +8,10 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (7)
+### test_loadorder.lua (8)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
+- loadorder: the badge's look and frames load before the tooltip block that takes them at load
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
 - loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
 - toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order
@@ -281,6 +282,14 @@ Total.
 - verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)
 - verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)
 - verdict: a Sell's price pair, Vendor then Auction, counts as one reason; the tooltip draws each on its own line (the owner, 2026-11-28)
+
+### test_item_search_badge.lua (5)
+
+- badge look: the Badge rows on the Item tooltip tab, their ranges and values
+- badge look: the defaults draw today's colors, the swatches hold them; flags default OUTLINE
+- badge look: each look's own colors, the skin's off, on the tooltip's pill and the panel's
+- badge look: a size or flags change resizes the pill and the room the tooltip keeps for it
+- badge look: a profile switch builds the badge from the new profile's look
 
 ### test_item_search_key.lua (14)
 
@@ -618,7 +627,7 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 7 |
+| test_loadorder.lua | 8 |
 | test_schema.lua | 6 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -633,6 +642,7 @@ Total.
 | test_item_search_auction.lua | 15 |
 | test_item_search_tip.lua | 45 |
 | test_item_search_verdict.lua | 38 |
+| test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
@@ -661,4 +671,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **479** |
+| **Total** | **485** |

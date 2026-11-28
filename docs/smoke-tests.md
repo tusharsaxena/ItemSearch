@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..5 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips |
-| IS-1..18 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
+| IS-1..20 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -58,7 +58,7 @@ free number in its theme, and a retired number is never reused.
   `/is get locked` says true. Result:
 - **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
   with an amber band under the title bar, four sample items in Matches (Linen Cloth first, shown with
-  its Drops from tab of invented creatures), and Linen Cloth's game tooltip beside the window with
+  its Drops from tab of invented creatures, each named "Sample ..."), and Linen Cloth's game tooltip beside the window with
   the Item Search block under it, its second line *Test data: these sources are made up*; hover an item
   in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
   reopens empty. Result:
@@ -77,9 +77,7 @@ free number in its theme, and a retired number is never reused.
   its right, centered on the label (a pill: an icon, Keep / Hold / Auction / Vendor / Toss and a
   score), up to two reason lines, then Drops from, Gathered from, Sold by,
   Quests, Crafting, Skinned from, each at most three rows and "and N more", and last the hint
-  *Ctrl-Alt-S: open in Item Search*. No Drop Watcher wording anywhere. Then hover an item with no
-  block (a gray item) and a spell or a unit → none of their lines is drawn larger: the label's
-  size went back with the tooltip's clear. Result:
+  *Ctrl-Alt-S: open in Item Search*. No Drop Watcher wording anywhere. Result:
 - **IS-2. The Item Search key (R11).** On a fresh character, Options → Keybindings → Ka0s Item Search →
   *Item Search* shows Ctrl-Alt-S. Hover an item and press it → the window opens on that item; press it
   with nothing hovered → the window toggles. Bind Ctrl-Alt-S to something else on a second fresh
@@ -140,6 +138,28 @@ free number in its theme, and a retired number is never reused.
   Ignore fonts keeps the game's faces. Result:
 - **IS-18. Stand-down.** `/is disable` with the window open and the arrow shown → both go, the tooltip
   block stops, the key refuses on one line; `/is enable` brings the block back. Result:
+- **IS-19. The label's size goes back on the next tooltip.** The label is drawn on a font string the
+  client reuses for the same line number of every later tooltip, so the clear puts its size back.
+  Hover a short item tooltip with a block (a cloth) and note the label's line, then at once hover,
+  in turn: a long item tooltip (a piece of armor with stats, so a game line sits where the label
+  was), a spell on your action bar, and a unit (a player or a creature) → none of their game lines
+  is drawn larger, and the armor's own label line is the only large one. Untick Settings → Item
+  Search → Item tooltip → Add Item Search to item tooltips and hover the cloth again → no block and
+  every line at the tooltip's size (an item with no block is not always a gray one: a gray item can
+  still have Drops from or Sold by rows). Tick it again. Result:
+- **IS-20. The held tooltip's lines cache (ItemSearch#4).** A refill of a held item's tooltip paints
+  the lines it kept; a change to anything they read builds them again
+  (`modules/ItemSearchTipCache.lua`). Hover a bag item with a block (a cloth) and keep the cursor
+  still for ten seconds → the block stays as it was: no flicker, no doubled or missing line, the
+  separator and the badge in place, the label still 2 points larger. With the cursor still on it,
+  `/is set tooltip.rows 1`, then move off and back onto the same item → each section shows one row
+  and "and N more"; `/is set tooltip.rows 3` and hover it again → three. `/is test`, close the window
+  it opens, hover the item → its block carries *Test data: these sources are made up*; `/is test`
+  again and hover it → that line is gone and the block is the item's own again. With Auctionator,
+  hover a sellable item, run a scan that prices it, close the auction house and hover it again → the
+  badge and its price line follow the new price. **Probe** (ItemSearch#5, owed): during a `/is perf`
+  capture (DIAG-2), hold the item for ten seconds and finish the capture → record the `tooltipBlock` bucket's calls and
+  time per call, the refill rate the cache was built for. Result:
 
 ## Panel
 
@@ -197,3 +217,4 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-1 .. IS-18 | the Item Search port (DropWatcher#19, task C3) | no client run has been recorded yet; Drop Watcher's own ITEM-SEARCH rows passed on its build, these re-check the move |
+| IS-1, IS-19, IS-20 | the label 2 points larger and the lines cache (2026-11-28 issue fixes, task I3; ItemSearch#4) | new behavior, never run in the client; IS-20's probe is ItemSearch#5's `tooltipBlock` capture |

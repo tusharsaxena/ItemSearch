@@ -31,19 +31,21 @@ row) and the item tooltip through `tests/mock_tooltip_data.lua`, a TooltipDataPr
 |---|---|
 | `test_item_search`, `test_recipe_reagents`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the recipe table's load; the ranking and caps; gathering and test-named sources |
 | `test_item_search_prices`, `test_item_search_auction` | recorded vendor prices; the Auction or Vendor answer and its settings |
-| `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; the badge, its memo and its breakdown |
+| `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; the label 2 points larger and its font put back on the clear and the hide; the held tooltip's lines cache (`modules/ItemSearchTipCache.lua`: a refill reuses the lines, each input that moves rebuilds them); the badge, its memo and its breakdown; the verdict host (`core/VerdictSetup.lua`): one row per event `lib.EventsFor("forever")` lists, none with the library absent, and no `host.reads` (LibKa0s#111) |
 | `test_item_search_key` | the key's press; Ctrl-Alt-S once per character on a free key (R11); a key that runs something else left alone (Review Focus 3); the hint's Ctrl, Alt, Shift order |
 | `test_tip_marks`, `test_row_tooltip`, `test_tooltip_placement` | a tooltip line's shapes; where each tooltip opens; the placement sweep over the window |
 | `test_item_search_window`, `test_item_search_tabs`, `test_item_search_panel`, `test_item_search_round7` | the window, its tabs and cells, the verdict panel, the round 7 fixes |
 | `test_item_search_settings` | the Item Search page, its section order list and Keybindings tab; the Comparison page from LibKa0s-Verdict-1.0's section (R10) |
 | `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
-| `test_test_mode` | test mode's canned set, sample tooltip and edges |
+| `test_test_mode` | test mode's canned set, sample tooltip and edges; every canned creature an invented "Sample" name (ItemSearch#2) |
 | `test_locale` | localization-§3 both ways: every routed `L[...]` key is in `locales/enUS.lua`, and every key there is read by the addon's or the library's files (LibKa0s-Verdict-1.0 labels through the host's `L`) |
 
 Three suites are named by the
 rules that mandate them: `test_surface_parity` (testing-§8, every degradation stub against a real
 library-absent load from `tests/degraded_env.lua`), `test_vendor_sync` (testing-§11, delegating to the
-kit) and `test_disabled` (slash-commands-§7's ten steps).
+kit; its two cases are a declared skip, never a pass, while `../LibKa0s` cannot resolve the tag
+CLAUDE.md's provenance line names, kit revision 67, so before v1.120.0 is cut a run reads 470 passed
+and 3 skipped against the inventory's 472) and `test_disabled` (slash-commands-§7's ten steps).
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
 

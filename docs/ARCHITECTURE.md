@@ -38,8 +38,9 @@ Env, Core, Skin, Bus, Widgets, Pool, Lifecycle, Perf, DebugLog, Launcher, Foreve
 AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`core/Database.lua`), the
 compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and the two data files (the generated recipe
 table, the hand-curated gathering nodes); `defaults/Profile.lua` is the defaults tree; `modules/`
-holds the model, the tooltip block, the badge, the window and its pure halves, the UI helpers, test
-mode and the diagnostics sections; `settings/` holds the schema, the slash table, the row makers and
+holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
+per tooltip, ItemSearch#4), the badge, the window and its pure halves, the UI helpers, test mode and
+the diagnostics sections; `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
@@ -143,6 +144,8 @@ panel never opens in combat (the library refuses, options-ui-§2).
   never measured: the client's GetAuctionDeposit needs an item in the sell slot.
 - The badge's gear part waits for Pawn to score an item when the scorer is Pawn; until then the badge
   carries no gear part and is worked out again a second on (Review Focus 2).
+- The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
+  tooltip was measured: ItemSearch#5's in-game smoke owes the `tooltipBlock` capture (smoke IS-20).
 
 ## Documentation map
 
@@ -209,6 +212,16 @@ that described the login load) are **fixed** in IS-F1.11 by conforming, the owne
 audit's Option A: ForeverDB loads on a feature's first ask (the first item hover, deferred a frame,
 or the window's first open), never at login, so the register carries no `clients-§11` row.
 `docs/audits/2026-11-28/06_FIX_PASS.md` still reads "open for the owner": it is frozen as written.
+
+Settled upstream by standard v2.122.0 (WowAddonStandards 2026-11-28, so the register carries no row
+for any of them; the frozen fix-pass notes still read "rejected" and "upstream"): the same audit's
+**IS-02** (`disabledIf` on the arrow's color rows, `options-ui-§17`, anti-pattern #74): the narrow
+reading is now the rule, so a color row wholly unread while a condition holds, as the arrow's are
+while TomTom draws, may be dimmed (WowAddonStandards#17, which also settles #13); **IS-12**
+(`docs/seed-research/` missing from documentation-§3's frozen list): documentation-§3 now names
+`docs/seed-research/<date>-<flavor>/` a frozen store (WowAddonStandards#15); and **IS-15**
+(clients-§11's declaration and Retail test for a Forever-only addon): clients-§11 now reads a
+Forever-only addon's TOC gate as its registration gate and its Retail test (WowAddonStandards#16).
 
 ### Files over the 1500-line cap
 

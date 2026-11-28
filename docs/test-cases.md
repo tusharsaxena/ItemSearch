@@ -8,7 +8,7 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (6)
+### test_loadorder.lua (7)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
@@ -16,6 +16,7 @@ Total.
 - toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order
 - clients-§9: no Retail branch, no client read and no retail declaration in the addon's source
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+- hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (ItemSearch#3)
 
 ### test_schema.lua (6)
 
@@ -192,7 +193,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (35)
+### test_item_search_tip.lua (40)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -229,8 +230,13 @@ Total.
 - item search tip: crafting rows are a table: glyph and name left, skill levels and profession right in fixed columns (R5-DW-09, R5-DW-10)
 - item search tip: a larger tooltip font widens the crafting profession column instead of cutting the name short (R5-REV)
 - item search tip: the options are one table, refilled from the settings on every call (review F-003)
+- item search tip: the label line is drawn LABEL_FONT_DELTA larger than the line font, restored on a clear
+- item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
+- item search tip: every input the lines read forces a rebuild (ItemSearch#4)
+- item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
+- item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
-### test_item_search_verdict.lua (33)
+### test_item_search_verdict.lua (37)
 
 - verdict: quest parts: +60 in the log or ready, +35 one you can pick up, +50 a quest it starts, 80 in all
 - verdict: crafting parts: known orange 30, yellow 20, green 8, gray 0; learnable +10; 50 in all; others +3 to 9
@@ -265,6 +271,10 @@ Total.
 - verdict breakdown: the word's line for each bar, a plain hint for a missing input, never the tier
 - verdict breakdown: the tooltip's verdict is unchanged by it, and builds no breakdown
 - verdict score: the memo keeps a new answer when the use value moves under the same score (R6-DW-07)
+- verdict host: every event the instance listens to has its row, and no row is dead (ItemSearch#6)
+- verdict host: with the library absent the stand-in lists no event, so no row is registered (ItemSearch#6)
+- verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)
+- verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)
 
 ### test_item_search_key.lua (14)
 
@@ -436,12 +446,13 @@ Total.
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (7)
+### test_test_mode.lua (8)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
 - test mode: off clears the window and hands ForeverDB's own state back; the cache holds nothing canned
 - test mode: the canned reader answers the ForeverDB reader's shapes
+- test mode: every canned creature is plainly invented, its name marked Sample (ItemSearch#2)
 - test mode: three surfaces, one handler; combat and a stand-down end it
 - test mode: the tooltip block carries its test-data marker only while test mode is on
 - test mode: a stand-down with the window switched off leaves no canned fact in the cache (review F-001)
@@ -601,7 +612,7 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 6 |
+| test_loadorder.lua | 7 |
 | test_schema.lua | 6 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -614,8 +625,8 @@ Total.
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 35 |
-| test_item_search_verdict.lua | 33 |
+| test_item_search_tip.lua | 40 |
+| test_item_search_verdict.lua | 37 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
@@ -626,7 +637,7 @@ Total.
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 14 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 7 |
+| test_test_mode.lua | 8 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -644,4 +655,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **462** |
+| **Total** | **473** |

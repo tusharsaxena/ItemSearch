@@ -41,6 +41,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchAuction.lua` | a Sell verdict's Auction or Vendor answer | before the verdict, which takes it |
 | `modules/ItemSearchVerdict.lua` | the Keep / Hold / Auction / Vendor / Toss badge and its memo; the gear part from `NS.VerdictEngine` | takes the model and the auction rule |
 | `modules/ItemSearchTip.lua` | the item tooltip block and its badge pill | its post call is installed OnEnable |
+| `modules/ItemSearchTipCache.lua` | the tooltip block's lines cache, one entry per tooltip (ItemSearch#4) | takes `NS.ItemSearchTip` at load |
 | `modules/ItemSearchView.lua` | the window's pure search and header | before Cells and the window |
 | `modules/ItemSearchCells.lua` | each tab's pure rows | takes the model and the view |
 | `modules/ItemSearchTabs.lua` | the tabs, columns, filters and sorts | before the grid and the window |
@@ -67,4 +68,4 @@ position says so beside its TOC line (toc-file-§5).
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6). `tools/seeds/`
 holds the recipe table's generator and its tests ([validate-seeds.md](validate-seeds.md)), outside
 the package (`.pkgmeta`).
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.119.0 and never edited.
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.120.0 and never edited.

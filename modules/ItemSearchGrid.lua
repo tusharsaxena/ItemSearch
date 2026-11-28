@@ -118,15 +118,15 @@ end
 -- ── a header mark ───────────────────────────────────────────────────────────────────────────
 
 local function paintMark(b)
-    local badge = b.dwBadge == true
+    local badge = b._badge == true
     if badge then
-        b.badge:SetColorTexture(NS.SkinColor(b.dwHot and ISG.MARK_HOT or "text.accent"))
+        b.badge:SetColorTexture(NS.SkinColor(b._hot and ISG.MARK_HOT or "text.accent"))
         b.art:SetVertexColor(NS.SkinColor("win.bg"))
     else
-        b.art:SetVertexColor(NS.SkinColor(b.dwHot and ISG.MARK_HOT or ISG.MARK_REST))
+        b.art:SetVertexColor(NS.SkinColor(b._hot and ISG.MARK_HOT or ISG.MARK_REST))
     end
     b.badge:SetShown(badge)
-    b.glyph:SetTextColor(NS.SkinColor(b.dwHot and ISG.MARK_HOT or ISG.MARK_REST))
+    b.glyph:SetTextColor(NS.SkinColor(b._hot and ISG.MARK_HOT or ISG.MARK_REST))
 end
 
 --- A header mark: the catalog's `icon` (its `glyph` without the media library), ISG.MARK square,
@@ -149,8 +149,8 @@ function ISG.Mark(parent, icon, glyph, onClick, tip)
     b.glyph:SetText(glyph or "")
     b.glyph:SetShown(path == nil)
     NS.SkinPaint(b, paintMark)
-    b:HookScript("OnEnter", function(self) self.dwHot = true; paintMark(self) end)
-    b:HookScript("OnLeave", function(self) self.dwHot = false; paintMark(self) end)
+    b:HookScript("OnEnter", function(self) self._hot = true; paintMark(self) end)
+    b:HookScript("OnLeave", function(self) self._hot = false; paintMark(self) end)
     b:SetScript("OnClick", onClick)
     if tip then NS.Chrome.AttachTooltip(b, tip, "chrome") end
     return b
@@ -160,7 +160,7 @@ end
 --- @param b table ISG.Mark's
 --- @param on boolean
 function ISG.SetBadge(b, on)
-    b.dwBadge = on == true
+    b._badge = on == true
     paintMark(b)
 end
 
@@ -243,7 +243,7 @@ end
 -- ── a table row ─────────────────────────────────────────────────────────────────────────────
 
 local function rowTip(row)
-    local tip = row.dwTip
+    local tip = row._tip
     if type(tip) ~= "table" or tip.item then return end
     local out = { tip.title or "" }
     for _, r in ipairs(tip.rows or {}) do out[#out + 1] = TM().Row(r[1], r[2]) end
@@ -252,14 +252,14 @@ local function rowTip(row)
 end
 
 local function onRowEnter(row)
-    local tip = row.dwTip
+    local tip = row._tip
     if type(tip) == "table" and tip.item then ISG.ItemTip(row, tip.item) end
 end
 
 local function onRowClick(row)
-    local id = row.dwItem
+    local id = row._item
     if not id then return end
-    if Compat.ShiftDown() then ISG.LinkItem(id) elseif row.dwOpen then row.dwOpen(id) end
+    if Compat.ShiftDown() then ISG.LinkItem(id) elseif row._open then row._open(id) end
 end
 
 -- THE PIN (Item Search feedback spec §6, W11): a map-pin icon (Phosphor `map-pin`), dim at rest
@@ -268,8 +268,8 @@ end
 ISG.PIN_ICON, ISG.PIN_ALPHA = "ph:map-pin", 0.5
 
 local function paintPinArt(pin)
-    local r, g, b = NS.SkinColor(pin.dwHot and ISG.MARK_HOT or ISG.MARK_REST)
-    pin.art:SetVertexColor(r, g, b, pin.dwHot and 1 or ISG.PIN_ALPHA)
+    local r, g, b = NS.SkinColor(pin._hot and ISG.MARK_HOT or ISG.MARK_REST)
+    pin.art:SetVertexColor(r, g, b, pin._hot and 1 or ISG.PIN_ALPHA)
 end
 
 --- Light or dim a row's pin (its row's, or its own, hover).
@@ -278,7 +278,7 @@ end
 function ISG.PinHot(row, hot)
     local pin = row and row.pin
     if not pin then return end
-    pin.dwHot = hot == true
+    pin._hot = hot == true
     paintPinArt(pin)
 end
 
@@ -289,7 +289,7 @@ local function newPin(row)
     pin.art:SetAllPoints(pin)
     pin.art:SetTexture(NS.Icon(ISG.PIN_ICON))
     NS.SkinPaint(pin.art, function() paintPinArt(pin) end)
-    pin:SetScript("OnClick", function(self) if row.dwPin then row.dwPin(self.spot, self.title) end end)
+    pin:SetScript("OnClick", function(self) if row._pin then row._pin(self.spot, self.title) end end)
     NS.Chrome.AttachTooltip(pin, function()
         return L["Set a waypoint"], TM().Row(L["At"], pin.where or ""),
             TM().Row(L["Arrow"], NS.ItemSearchWaypoint.MethodLabel(pin.how)), TM().Hint(L["Click: set a waypoint"])
@@ -305,7 +305,7 @@ local function newLink(row)
     b:SetScript("OnEnter", function(self) ISG.ItemTip(self, self.itemID) end)
     b:SetScript("OnLeave", ISG.HideTip)
     b:SetScript("OnClick", function(self)
-        if Compat.ShiftDown() then ISG.LinkItem(self.itemID) elseif row.dwOpen then row.dwOpen(self.itemID) end
+        if Compat.ShiftDown() then ISG.LinkItem(self.itemID) elseif row._open then row._open(self.itemID) end
     end)
     b:Hide()
     return b
@@ -332,7 +332,7 @@ function ISG.NewRow(parent)
     row:HookScript("OnEnter", onRowEnter)
     row:HookScript("OnEnter", function(self) ISG.PinHot(self, true) end)
     row:HookScript("OnLeave", function(self) ISG.PinHot(self, false) end)
-    row:HookScript("OnLeave", function(self) if type(self.dwTip) == "table" and self.dwTip.item then ISG.HideTip() end end)
+    row:HookScript("OnLeave", function(self) if type(self._tip) == "table" and self._tip.item then ISG.HideTip() end end)
     row:SetScript("OnClick", onRowClick)
     return row
 end
@@ -436,8 +436,8 @@ end
 function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     blank(row)
     row.stripe:SetShown(i % 2 == 0)
-    row.dwTip, row.dwItem, row.dwRow = r.tip, r.itemID, r
-    row.dwPin, row.dwOpen = opts.onPin, opts.onOpen
+    row._tip, row._item, row._row = r.tip, r.itemID, r
+    row._pin, row._open = opts.onPin, opts.onOpen
     local n = 0
     for _, c in ipairs(cols) do
         local at = layout[c.key]
@@ -483,10 +483,10 @@ end
 -- One column label's look: its tone (hot under the pointer while it sorts) and its triangle (the sort
 -- in force, else the next sort faint while hovered, else none).
 local function paintLabel(b)
-    local hot = b.dwHot == true and b.key ~= nil
+    local hot = b._hot == true and b.key ~= nil
     b.text:SetTextColor(NS.SkinColor(hot and ISG.MARK_HOT or ISG.HEADER_TEXT))
     b.arrow:SetVertexColor(NS.SkinColor("list.header.arrow"))
-    local t, sort = b.dwTable, b.dwTable and b.dwTable.sort
+    local t, sort = b._table, b._table and b._table.sort
     local on = b.key ~= nil and sort ~= nil and sort.col == b.key
     local desc = sort and sort.desc
     if not on and hot and sort then desc = TABS.NextSort(t.tab, sort, b.key).desc end
@@ -500,7 +500,7 @@ ISG.PaintLabel = paintLabel
 
 local function newColumnLabel(t)
     local b = CreateFrame("Button", nil, t.head)
-    b.dwTable = t
+    b._table = t
     b:SetHeight(K.COLHEAD_H)
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.text:SetPoint("LEFT", b, "LEFT", 0, 0)
@@ -510,8 +510,8 @@ local function newColumnLabel(t)
     b.arrow:SetPoint("LEFT", b.text, "RIGHT", 3, 0)
     b.arrow:Hide()
     NS.SkinPaint(b, paintLabel)
-    b:HookScript("OnEnter", function(self) self.dwHot = true; paintLabel(self) end)
-    b:HookScript("OnLeave", function(self) self.dwHot = false; paintLabel(self) end)
+    b:HookScript("OnEnter", function(self) self._hot = true; paintLabel(self) end)
+    b:HookScript("OnLeave", function(self) self._hot = false; paintLabel(self) end)
     b:SetScript("OnClick", function(self) if t.onSort and self.key then t.onSort(self.key) end end)
     NS.Chrome.AttachTooltip(b, function() return columnTip(t, b.key) end)
     return b
@@ -585,7 +585,7 @@ end
 -- Move one painted row's cells to `layout` (no text, color or font is set: the row keeps what
 -- ISG.PaintRow drew).
 local function placeRow(row, cols, layout, h)
-    local r = row.dwRow
+    local r = row._row
     if not r then return end
     local n = 0
     for _, c in ipairs(cols) do

@@ -60,3 +60,14 @@ test("loadorder: the one MakeCloseButton wrapper is the only caller of the libra
         end
     end
 end)
+
+test("hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (ItemSearch#3)", function()
+    -- red under: a `.dwHot` / `"dw.x"` left behind; private fields take LibKa0s's `_` prefix (`._hot`)
+    for _, path in ipairs(Loader.tocFiles("ItemSearch.toc")) do
+        if path:find("%.lua$") then
+            local s = read(path)
+            local at = s:find("%.dw%u") or s:find("\"dw%.%a")
+            assertTrue(at == nil, path .. ": a dw-prefixed field near " .. tostring(at and s:sub(at, at + 20)))
+        end
+    end
+end)

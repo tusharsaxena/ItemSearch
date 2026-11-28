@@ -66,11 +66,11 @@ test("item search window: a corner drag moves the columns and the panel, paintin
     assertEqual(texts[1], 0, "no cell text set while dragging")
     assertEqual(breakdowns, 0, "the verdict not worked out while dragging")
     assertTrue(f.grid.layout.source.w > narrow, "the flex column follows the drag")
-    assertEqual(rows[1]:GetWidth(), f.grid.dwW, "a row in view takes the new width")
+    assertEqual(rows[1]:GetWidth(), f.grid._w, "a row in view takes the new width")
     assertTrue(f.verdict:GetHeight() > panelH, "the panel follows the drag")
     f.resizeGrip:__fire("OnMouseUp", "LeftButton")
     assertTrue(paints >= 1, "mouse-up paints in full")
-    assertEqual(f.dwSizing, false)
+    assertEqual(f._sizing, false)
     -- a size change that is not a drag (the saved size applied, a reset) still paints in full
     paints = 0
     f:SetSize(1000, 620)

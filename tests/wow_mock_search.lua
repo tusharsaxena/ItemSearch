@@ -50,7 +50,7 @@ local WINDOW_NAME = "ItemSearchWindow"
 -- A frame is decorated when it is the window, a toast (the first `DropWatcherToast`, and each the
 -- stack pools after it, `DropWatcherToast2`, ...: LibKa0s-Toast-1.0 minor 4, issue #14), the
 -- simulation panel or the Item Search window (`DropWatcherItemSearchFrame`), or when its parent is
--- decorated (`__dwTree`), so the whole tree is, and nothing outside it changes.
+-- decorated (`__isTree`), so the whole tree is, and nothing outside it changes.
 
 -- Text, color, font, texture, vertex color and check state, recorded on any widget or region of
 -- the tree (a font string never given a font answers the game's default face at 10 points).
@@ -119,7 +119,7 @@ local function measureText(M, r)
 end
 
 local function decorateGeometry(M, f)
-    f.__dwTree = true
+    f.__isTree = true
     -- Regions are objects of their own here: the base answers CreateFontString with the frame
     -- itself, so hiding the banner would hide the window.
     f.__regions = {}
@@ -717,7 +717,7 @@ local function build()
     end
     M.CreateFrame = function(frameType, name, parent, template)
         local f = baseCreateFrame(frameType, name, parent, template)
-        if name == WINDOW_NAME or (type(parent) == "table" and parent.__dwTree)
+        if name == WINDOW_NAME or (type(parent) == "table" and parent.__isTree)
             or (M.__decorateUIParent and parent ~= nil and parent == M.UIParent) then
             decorateGeometry(M, f)
         end

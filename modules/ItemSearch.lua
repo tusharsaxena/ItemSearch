@@ -396,6 +396,15 @@ function IS.Get(itemID)
     return IS.Live(static, liveContext())
 end
 
+--- The static facts kept for `itemID` (IS.Get's per-item cache), or nil while none are kept (an item
+--- the client has not named yet, or after IS.Invalidate). The same table until the cache empties, so
+--- a caller that keeps what it built from the facts (the tooltip's lines cache, ItemSearch#4) keys on it.
+--- @param itemID number
+--- @return table|nil
+function IS.Kept(itemID)
+    return cache[itemID]
+end
+
 -- ── events and the lifecycle ────────────────────────────────────────────────────────────────
 
 -- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher).

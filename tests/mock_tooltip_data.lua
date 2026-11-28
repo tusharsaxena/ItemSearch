@@ -28,8 +28,10 @@
 --   * ITS GEOMETRY, for the block's separator (Item Search round 3 spec §4.2): GetTop answers
 --     `__top` (500; nil before layout), and line n's left font string is the client's global
 --     `<name>TextLeft<n>` (and `<name>TextRight<n>`, R5-DW-10), made on the line's first write, its GetTop / GetBottom
---     `__top - PAD - (n - 1) * LINE_H` and that less FONT_H (nil while `__top` is). The client keeps
---     a tooltip's font strings across a clear, and so does the double. OnSizeChanged is fired by
+--     `__top - PAD - (n - 1) * LINE_H` and that less FONT_H (nil while `__top` is), each in the font
+--     object TDP.LINE_FONT (GetFont, SetFont, SetFontObject, GetFontObject; a font set with SetFont
+--     beats the object, as the kit's FontString). The client keeps a tooltip's font strings, and the
+--     font set on them, across a clear, and so does the double. OnSizeChanged is fired by
 --     handle.resize(tip). CreateTexture answers a recording Texture of the tooltip's own (its
 --     texture, alpha, vertex color, points, height and shown state;
 --     handle.textures(tip) lists them), where the base mock answers the frame itself; and
@@ -104,7 +106,27 @@ local function newFontString(owner, layer, template)
     return fs
 end
 
--- Line n's left and right font strings, the client's globals for a named tooltip, made once.
+-- The font object a tooltip line's font strings start in (the client's GameTooltipText): a stand-in
+-- that answers GetFont, face, size and flags.
+TDP.LINE_FONT = { face = "Fonts\\FRIZQT__.TTF", size = 12, flags = "" }
+function TDP.LINE_FONT.GetFont(self) return self.face, self.size, self.flags end
+
+-- A line font string's font, after the client (and the kit's FontString, revision 50): it starts in
+-- TDP.LINE_FONT; SetFont gives it a font of its own, which beats any font object, so GetFont answers
+-- that one; SetFontObject sets the object and keeps a font of its own.
+local function lineFont(fs)
+    fs.__fontObject = TDP.LINE_FONT
+    function fs.SetFont(self, path, size, flags) self.__face = { path, size, flags } end
+    function fs.GetFont(self)
+        if self.__face then return unpack(self.__face) end
+        return self.__fontObject:GetFont()
+    end
+    function fs.SetFontObject(self, obj) self.__fontObject = obj end
+    function fs.GetFontObject(self) return self.__fontObject end
+end
+
+-- Line n's left and right font strings, the client's globals for a named tooltip, made once, each
+-- in TDP.LINE_FONT (the client keeps them, and what was set on them, across a clear).
 local function lineString(M, tip, n)
     if not tip.__name then return end
     for _, side in ipairs({ "TextLeft", "TextRight" }) do
@@ -113,6 +135,7 @@ local function lineString(M, tip, n)
             local fs = {}
             function fs.GetTop() return tip.__top and (tip.__top - TDP.PAD - (n - 1) * TDP.LINE_H) or nil end
             function fs.GetBottom() return tip.__top and (tip.__top - TDP.PAD - (n - 1) * TDP.LINE_H - TDP.FONT_H) or nil end
+            lineFont(fs)
             M[key] = fs
         end
     end

@@ -17,7 +17,10 @@ first use ──► IS.Ask ──► out of combat: ForeverDB loads (the library
 
 item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (cached static facts + live reads)
            ──► IVD.For: the badge (its memo; the gear part from NS.VerdictEngine:Judge)
-           ──► the block's lines and the pill, written into the tooltip
+           ──► ISC.Lines: the tooltip's kept lines when nothing they read moved, else IST.Lines
+               built and kept (modules/ItemSearchTipCache.lua, one entry per tooltip)
+           ──► the block's lines and the pill, written into the tooltip (the label 2 points larger;
+               the clear and the hide put its font back)
 
 /is toggle, the keys, the launcher ──► NS.Window ──► the Item Search window
     search box ──► 0.25 s debounce ──► ForeverDB's SearchItems (only once loaded) ──► matches

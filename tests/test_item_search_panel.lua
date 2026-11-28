@@ -61,7 +61,7 @@ test("verdict panel: shown under Matches while you hold the item in your bags, w
     assertTrue(f.verdict ~= nil and f.verdict:IsShown(), "the panel shows")
     assertEqual(f.verdict.head.title:GetText(), "Verdict")
     assertEqual(f.verdict.head.note:GetText(), "You have 2")
-    local b = f.verdict.dwBreakdown
+    local b = f.verdict._breakdown
     local badge = NS.ItemSearchTip.Badge(b)
     -- the same pill as the tooltip's (R5-DW-02): IST.Badge's parts, drawn by IST.FillBadge on IST.MakeBadge's
     -- regions, hung by its left edge (nothing measured)
@@ -205,7 +205,7 @@ test("verdict panel: the tooltip's pill, the panel's pill and its (?) are one si
     local make = m.CreateFrame
     m.CreateFrame = function(kind, ...)
         local fr = make(kind, ...)
-        if kind == "Button" then rawset(fr, "SetSize", function(self, w, h) self.dwW, self.dwH = w, h end) end
+        if kind == "Button" then rawset(fr, "SetSize", function(self, w, h) self._w, self._h = w, h end) end
         return fr
     end
     W.ShowItem(IDS.blade)
@@ -217,8 +217,8 @@ test("verdict panel: the tooltip's pill, the panel's pill and its (?) are one si
     assertTrue(B.ICON < B.HEIGHT and B.FONT <= B.ICON, "the icon and the text inside the pill")
     assertTrue(B.HELP == nil, "no size of the (?) apart from the pill's")
     local help = f.verdict.help
-    assertEqual(help.dwW, B.HEIGHT, "the (?) as wide as the pill is tall")
-    assertEqual(help.dwH, B.HEIGHT, "the (?) as tall as the pill")
+    assertEqual(help._w, B.HEIGHT, "the (?) as wide as the pill is tall")
+    assertEqual(help._h, B.HEIGHT, "the (?) as tall as the pill")
     local tl = f.verdict.badge.piece.tl.__points[1]
     assertEqual(tl[5], B.HEIGHT / 2, "the panel's pill is HEIGHT tall")
 end)
@@ -319,7 +319,7 @@ test("verdict panel: while the item's info is still loading it is worked out aga
     W.ShowItem(IDS.blade)
     local f = W.Frame()
     assertEqual(calls, 1)
-    assertEqual(f.verdict.dwBreakdown.hint, "Item info is still loading")
+    assertEqual(f.verdict._breakdown.hint, "Item info is still loading")
     m.advance(NS.Constants.ITEM_SEARCH.VERDICT.RETRY + 0.01)
     -- red under: a panel kept on "still loading" until some other event
     assertEqual(calls, 2, "worked out again RETRY seconds on")
@@ -378,21 +378,21 @@ test("verdict panel: a gear change works the breakdown out again, so it and the 
     -- the use value (R6-DW-07: the parts' sum; the score shown is how sure) and the score, both compared
     local function tooltipUse() return IVD.For(IDS.blade, facts, IS.Me(facts.ranks)).use end
     local function tooltipScore() return IVD.For(IDS.blade, facts, IS.Me(facts.ranks)).score end
-    local before = f.verdict.dwBreakdown.use
-    assertEqual(before, tooltipUse()); assertEqual(f.verdict.dwBreakdown.score, tooltipScore())
+    local before = f.verdict._breakdown.use
+    assertEqual(before, tooltipUse()); assertEqual(f.verdict._breakdown.score, tooltipScore())
     -- you equip something better: the gear snapshot moves, and the engine's GearChanged says so
     verdict.gear, verdict.sig = "downgrade", "worn-2"
     NS.bus:SendMessage(NS.MSG.GEAR_CHANGED)
     m.advance(NS.Constants.ITEM_SEARCH.PANEL.THROTTLE + 0.01)
     -- red under: the panel keeping "Upgrade for you +70" while the tooltip works out the new verdict
-    assertEqual(f.verdict.dwBreakdown.use, tooltipUse(), "the panel and the tooltip agree")
-    assertEqual(f.verdict.dwBreakdown.score, tooltipScore())
-    assertEqual(f.verdict.dwBreakdown.use, before - NS.Constants.ITEM_SEARCH.VERDICT.UPGRADE, "the upgrade gone")
+    assertEqual(f.verdict._breakdown.use, tooltipUse(), "the panel and the tooltip agree")
+    assertEqual(f.verdict._breakdown.score, tooltipScore())
+    assertEqual(f.verdict._breakdown.use, before - NS.Constants.ITEM_SEARCH.VERDICT.UPGRADE, "the upgrade gone")
     -- a window repaint after a gear move with no event yet: worked out again too, as the tooltip's memo is
     verdict.gear, verdict.sig = "upgrade", "worn-3"
     W.Refresh()
-    assertEqual(f.verdict.dwBreakdown.score, tooltipScore())
-    assertEqual(f.verdict.dwBreakdown.use, before)
+    assertEqual(f.verdict._breakdown.score, tooltipScore())
+    assertEqual(f.verdict._breakdown.use, before)
     undo()
 end)
 

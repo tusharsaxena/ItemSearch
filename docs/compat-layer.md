@@ -1,8 +1,8 @@
 # Compat layer — Ka0s Item Search
 
 Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat` (compat). The
-verdict engine's reads are LibKa0s-Verdict-1.0's (`VerdictReads.lua`, overridable per member through
-`host.reads`), ForeverDB's are LibKa0s-ForeverDB-1.0's, the tooltip placers LibKa0s-Tooltip-1.0's:
+verdict engine's reads are LibKa0s-Verdict-1.0's (`VerdictReads.lua`; a host may override the members
+it names through `host.reads`, and Item Search names none, LibKa0s#111), ForeverDB's are LibKa0s-ForeverDB-1.0's, the tooltip placers LibKa0s-Tooltip-1.0's:
 none of those is repeated here.
 
 ## The rules

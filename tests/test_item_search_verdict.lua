@@ -869,3 +869,62 @@ test("verdict score: the memo keeps a new answer when the use value moves under 
     assertEqual(b.use, -35, "the new use value")
     assertFalse(a == b, "a new answer")
 end)
+
+-- ── the instance's events (ItemSearch#6): NS.FEATURE_EVENTS rows from lib.EventsFor ─────────────
+
+local function verdictRows(NS)
+    local rows, n = {}, 0
+    for _, row in ipairs(NS.FEATURE_EVENTS) do
+        if row[2] == "OnVerdictEvent" then
+            assertNil(rows[row[1]], row[1] .. " has one row, not two")
+            rows[row[1]] = true; n = n + 1
+        end
+    end
+    return rows, n
+end
+
+test("verdict host: every event the instance listens to has its row, and no row is dead (ItemSearch#6)", function()
+    local NS, env = T.newAddon()
+    local lib = env.LibStub("LibKa0s-Verdict-1.0")
+    local rows, n = verdictRows(NS)
+    local events = lib.EventsFor("forever")
+    assertTrue(#events > 0, "the library names the instance's Forever events")
+    for _, event in ipairs(events) do assertTrue(rows[event], event .. " has its row") end
+    -- red under: a hand-kept row the library no longer lists (a dead row)
+    assertEqual(n, #events, "one row per event the library lists, and no other")
+    local mine = NS.VerdictEngine:Events()
+    assertEqual(#mine, #events, "the instance's own list is the library's")
+end)
+
+test("verdict host: with the library absent the stand-in lists no event, so no row is registered (ItemSearch#6)", function()
+    local NS2 = dofile("tests/degraded_env.lua")()
+    assertTrue(NS2.Verdict.MISSING == true, "a library-absent load")
+    local _, n = verdictRows(NS2)
+    -- red under: the hand-kept list, whose rows route to an instance that is not there
+    assertEqual(n, 0, "no OnVerdictEvent row without the library")
+end)
+
+test("verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)", function()
+    local NS, env = T.newAddon()
+    -- red under: a host.reads that hands the instance NS.Compat's members (it has no simulator to wrap)
+    assertNil(NS.VerdictEngine.host.reads, "no host.reads")
+    local Reads = env.LibStub("LibKa0s-Verdict-1.0").Reads
+    local seen = false
+    local real = Reads.UnitLevel
+    Reads.UnitLevel = function(...) seen = true; return real(...) end
+    NS.Compat.UnitLevel = function() error("the instance read NS.Compat.UnitLevel") end
+    NS.VerdictEngine.R.UnitLevel("player")
+    Reads.UnitLevel = real
+    assertTrue(seen, "the instance's UnitLevel is the library's")
+end)
+
+test("verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)", function()
+    local NS = T.newAddon()
+    local v = NS.VerdictEngine
+    local real, got = v.StandUp, nil
+    v.StandUp = function(self, opts) got = opts; return real(self, opts) end
+    for _, up in ipairs(NS.STAND_UP) do up() end
+    v.StandUp = real
+    -- red under: an eager StandUp(), which reads the gear at login although only a hover or the window asks
+    assertTrue(type(got) == "table" and got.lazy == true, "StandUp{ lazy = true }")
+end)

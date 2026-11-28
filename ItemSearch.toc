@@ -122,8 +122,12 @@ modules\ItemSearchAuction.lua
 # ...), walked in TOC order: after core\VerdictSetup.lua's and the learner's (above), before the
 # verdict panel's (below), so the badge's memo is bumped before the panel repaints.
 modules\ItemSearchVerdict.lua
-# LOAD-BEARING: takes NS.ItemSearch (above), NS.Constants, NS.L and NS.Compat at load; the item
-# tooltip block, whose post call core\ItemSearch.lua's OnEnable installs.
+# LOAD-BEARING: takes NS.Constants and NS.Compat at load and publishes NS.ItemSearchTipFonts (the
+# block's text sizes, put back on a clear), which modules\ItemSearchTip.lua (the line below) takes at load.
+modules\ItemSearchTipFonts.lua
+# LOAD-BEARING: takes NS.ItemSearch (above), NS.ItemSearchTipFonts (the line above), NS.Constants,
+# NS.L and NS.Compat at load; the item tooltip block, whose post call core\ItemSearch.lua's OnEnable
+# installs.
 modules\ItemSearchTip.lua
 # LOAD-BEARING: takes NS.ItemSearchTip (the line above), NS.ItemSearch, NS.Constants and NS.Compat at
 # load; the tooltip block's lines cache, which IST.OnTooltip reads at call time (ItemSearch#4).

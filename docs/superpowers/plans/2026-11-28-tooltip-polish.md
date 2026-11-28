@@ -28,7 +28,7 @@
 
 | Task | What | Status | Commit |
 |---|---|---|---|
-| T1 | Bullets on every section's rows; label / heading / body font size settings, restored on clear | todo | |
+| T1 | Bullets on every section's rows; label / heading / body font size settings, restored on clear | done | see git log (T1) |
 | T2 | Verdict price lines split and stripped of commentary, tooltip and window | todo | |
 | T3 | Badge outline + per-verdict text/background colors, font size/flags settings, tooltip and window | todo | |
 | T4 | Docs, smoke rows, test-cases/badge, gate, push | todo | |

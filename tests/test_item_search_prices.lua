@@ -9,6 +9,10 @@ local test, assertEqual, assertTrue, assertFalse, assertNil =
     T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
 
 local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+
+-- A block line's text with the rows' bullet ("·" in muted gold, the owner's 2026-11-28 bullet for every
+-- section) written plain, so a case reads "  · <row>".
+local function plain(s) return (s:gsub("|cff%x%x%x%x%x%x·|r", "·")) end
 local TDP = dofile("tests/mock_tooltip_data.lua")
 local IDS = FDB.IDS
 
@@ -197,10 +201,10 @@ test("item search prices: the tooltip's vendor rows carry each one's price, and 
     local o = { order = IST.ORDER, sections = IST.SECTIONS, rows = 5, header = false }
     local out = IST.Lines(facts, o, nil, { faction = "H" })
     local by = {}
-    for _, l in ipairs(out) do by[l.text] = l end
+    for _, l in ipairs(out) do by[plain(l.text)] = l end
     -- red under: "can't buy" (round 3 item 8: the side that can is named), or one cheapest price alone
-    assertEqual(by["  Invented Smith"].right, "Alliance only"); assertEqual(by["  Invented Smith"].rightTone, "red")
-    assertNil(by["  Invented Peddler"].right, "no price: nothing at the right")
+    assertEqual(by["  · Invented Smith"].right, "Alliance only"); assertEqual(by["  · Invented Smith"].rightTone, "red")
+    assertNil(by["  · Invented Peddler"].right, "no price: nothing at the right")
     assertEqual(NS.ItemSearchCells.SideOnly({ faction = "H" }, { faction = "A" }), "Horde only")
     assertNil(NS.ItemSearchCells.SideOnly({ faction = "AH" }, { faction = "A" }))
 end)
@@ -216,7 +220,7 @@ test("item search prices: hiding the other faction's vendors: counted on one dim
     end
     local function texts(out)
         local t = {}
-        for i, l in ipairs(out) do t[i] = l.text end
+        for i, l in ipairs(out) do t[i] = plain(l.text) end
         return table.concat(t, "|")
     end
     local mixed = { { id = 1, name = "Invented Smith", faction = "A", price = 100 },
@@ -225,15 +229,15 @@ test("item search prices: hiding the other faction's vendors: counted on one dim
     -- red under: the other side's vendors listed in red (the owner: "filter out other faction vendors
     -- by default"), or the vendor ForeverDB names no side for dropped with them
     local out = lines(mixed, { faction = "H" }, true)
-    assertEqual(texts(out), "Item Search|Sold by|  Invented Grocer|  Invented Peddler|  +2 other-faction vendors")
+    assertEqual(texts(out), "Item Search|Sold by|  · Invented Grocer|  · Invented Peddler|  · +2 other-faction vendors")
     assertEqual(out[#out].tone, "muted", "the count is dim")
     assertNil(out[#out].right)
     -- one of them: the singular
     out = lines({ mixed[1], mixed[2] }, { faction = "H" }, true)
-    assertEqual(out[#out].text, "  +1 other-faction vendor")
+    assertEqual(plain(out[#out].text), "  · +1 other-faction vendor")
     -- every vendor the other side's: the heading and the count alone (the lead's call)
     out = lines({ mixed[1], mixed[4] }, { faction = "H" }, true)
-    assertEqual(texts(out), "Item Search|Sold by|  +2 other-faction vendors")
+    assertEqual(texts(out), "Item Search|Sold by|  · +2 other-faction vendors")
     -- the setting off: every vendor, the other side's in red, no count
     out = lines(mixed, { faction = "H" }, false)
     assertTrue(texts(out):find("other-faction", 1, true) == nil, texts(out))
@@ -243,7 +247,7 @@ test("item search prices: hiding the other faction's vendors: counted on one dim
     assertTrue(texts(out):find("other-faction", 1, true) == nil, "no player side: nothing hidden")
     -- a cap of 1: "and 1 more" counts only the side shown, then the other side's count
     out = lines(mixed, { faction = "H" }, true, 1)
-    assertEqual(texts(out), "Item Search|Sold by|  Invented Grocer|  and 1 more|  +2 other-faction vendors")
+    assertEqual(texts(out), "Item Search|Sold by|  · Invented Grocer|  · and 1 more|  · +2 other-faction vendors")
 end)
 
 test("item search prices: a source with no spot anywhere says No known spawn on its row tooltip", function()

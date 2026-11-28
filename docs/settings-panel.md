@@ -65,6 +65,7 @@ and one host tab.
 | Subgroup | Rows (schema paths) |
 |---|---|
 | Tooltip block | Add Item Search to item tooltips (`tooltip.enabled`, solo: the others dim while it is off), Comparison tooltips too (`tooltip.comparison`), Rows per section (`tooltip.rows`, 1 to 20), Show the key hint (`tooltip.hint`), Only while holding Shift (`tooltip.shiftOnly`), Separator line (`tooltip.header`), Show the Keep / Hold / Auction / Vendor / Toss badge (`tooltip.badge`), Explain the badge (`tooltip.reasons`, dims with the badge off), Show recipe skill levels (`tooltip.craftSkill`) |
+| Text size | Item Search label (`tooltip.labelSize`, 14), Section headings (`tooltip.headingSize`, 12), Rows and reasons (`tooltip.bodySize`, 11): sliders, 8 to 20 points, drawn on the next paint; each dims with the block off |
 | Auction prices | Compare with Auctionator prices (`auction.enabled`), Auction duration (`auction.duration`: 2, 8 or 24 hours), Auction house cut % (`auction.cut`), Auction must beat vendor by % (`auction.margin`); every row dims while Auctionator is not loaded |
 | Tooltip and window | Only professions you know (`myProfessionsOnly`), Hide the other faction's vendors (`hideOtherFaction`) |
 | Sections | one switch per section (`tooltip.sections.drops`, `.gathered`, `.vendors`, `.quests`, `.crafting`, `.skinned`, `.also`), Hide completed quests (`tooltip.hideCompleted`) |

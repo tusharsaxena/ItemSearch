@@ -193,7 +193,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (40)
+### test_item_search_tip.lua (45)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -210,6 +210,7 @@ Total.
 - item search tip: the post call never shows the tooltip mid-fill; a paint outside a fill does
 - item search tip: Separator line off: no spacer and no hairline; the label line stays
 - item search tip: sections follow their switches and the stored order; Also lists the rewarding quest
+- item search tip: every section's rows start with the reasons' muted gold bullet; headings stay bare (the owner, 2026-11-28)
 - item search tip: the drop count setting caps the rows, the rest is "and N more"
 - item search tip: a quest row reads mark, Title (Level) in its tone on the left, Giver - Zone on the right (R4-DW-09)
 - item search tip: quest marks in the game's style: yellow !, dim !, gray ?, green ?, a green check; completed hidden by default
@@ -228,9 +229,13 @@ Total.
 - item search tip: every section stops at Rows per section, the rest one "and N more" line
 - item search tip: only the professions you know: the rest counted on one dim line, or that line alone
 - item search tip: crafting rows are a table: glyph and name left, skill levels and profession right in fixed columns (R5-DW-09, R5-DW-10)
-- item search tip: a larger tooltip font widens the crafting profession column instead of cutting the name short (R5-REV)
+- item search tip: a larger body text widens the crafting profession column instead of cutting the name short (R5-REV)
 - item search tip: the options are one table, refilled from the settings on every call (review F-003)
-- item search tip: the label line is drawn LABEL_FONT_DELTA larger than the line font, restored on a clear
+- item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched
+- item search tip: the client's own lines above the block are never touched
+- item search tip: every font string the block sized is put back on a clear and on a hide
+- item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal
+- item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range
 - item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
 - item search tip: every input the lines read forces a rebuild (ItemSearch#4)
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
@@ -625,7 +630,7 @@ Total.
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 40 |
+| test_item_search_tip.lua | 45 |
 | test_item_search_verdict.lua | 37 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
@@ -655,4 +660,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **473** |
+| **Total** | **478** |

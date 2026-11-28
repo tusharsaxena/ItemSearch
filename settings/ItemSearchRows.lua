@@ -134,6 +134,23 @@ local function auctionRows(base)
             .. " " .. needs, M.with(sub, { validate = M.wholeIn(0, A.MARGIN_MAX) }))
 end
 
+-- The block's text sizes (the owner, 2026-11-28), under their own heading after the Tooltip block:
+-- whole points from C.ITEM_SEARCH.TIP_FONT.MIN to MAX, drawn on the next paint
+-- (modules/ItemSearchTipFonts.lua).
+local function textSizes(sub)
+    local T, F = D.tooltip, K.ITEM_SEARCH.TIP_FONT
+    local at = M.with(sub, { subgroup = L["Text size"], validate = M.wholeIn(F.MIN, F.MAX) })
+    local needs = " " .. L["Needs Add Item Search to item tooltips."]
+    M.slider("tooltip.labelSize", T.labelSize, F.MIN, F.MAX, 1, L["Item Search label"],
+        L["The size, in points, of the block's Item Search line, in the tooltip's own font."] .. needs, at)
+    M.slider("tooltip.headingSize", T.headingSize, F.MIN, F.MAX, 1, L["Section headings"],
+        L["The size, in points, of each section's heading (Drops from, Sold by, Crafting ...), in the tooltip's own font."]
+            .. needs, at)
+    M.slider("tooltip.bodySize", T.bodySize, F.MIN, F.MAX, 1, L["Rows and reasons"],
+        L["The size, in points, of every other line of the block: the rows, \"and N more\", the badge's reasons and the key hint, in the tooltip's own font. The item's own lines above the block keep the game's size."]
+            .. needs, at)
+end
+
 local function tooltip()
     local T = D.tooltip
     local at = { page = PAGE, group = L["Item tooltip"], subgroup = L["Tooltip block"] }
@@ -165,6 +182,7 @@ local function tooltip()
         M.with(sub, { disabledIf = function() return off() or NS.GetSetting("tooltip.badge") ~= true end }))
     M.bool("tooltip.craftSkill", T.craftSkill, L["Show recipe skill levels"],
         L["On each recipe row of the Crafting section, show the skill levels where the recipe's orange, yellow, green and gray start, each in its color, the band your rank is in bracketed, in place of the profession's name. Needs Add Item Search to item tooltips."], sub)
+    textSizes(sub)
     -- After the whole Tooltip block: the page heads each run of one subgroup, so rows of the block
     -- after these would draw its heading a second time (R5-REV).
     auctionRows(at)

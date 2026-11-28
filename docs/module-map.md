@@ -40,6 +40,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchPrices.lua` | the vendor prices the merchant window shows, recorded | takes `NS.ItemSearch` at load |
 | `modules/ItemSearchAuction.lua` | a Sell verdict's Auction or Vendor answer | before the verdict, which takes it |
 | `modules/ItemSearchVerdict.lua` | the Keep / Hold / Auction / Vendor / Toss badge and its memo; the gear part from `NS.VerdictEngine` | takes the model and the auction rule |
+| `modules/ItemSearchTipFonts.lua` | the tooltip block's text sizes (label, headings, body), put back on a clear or a hide | before the block, which takes it at load |
 | `modules/ItemSearchTip.lua` | the item tooltip block and its badge pill | its post call is installed OnEnable |
 | `modules/ItemSearchTipCache.lua` | the tooltip block's lines cache, one entry per tooltip (ItemSearch#4) | takes `NS.ItemSearchTip` at load |
 | `modules/ItemSearchView.lua` | the window's pure search and header | before Cells and the window |

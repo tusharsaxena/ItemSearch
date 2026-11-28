@@ -9,6 +9,10 @@ local test, assertEqual, assertTrue, assertFalse, assertNil =
     T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
 
 local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+
+-- A block line's text with the rows' bullet ("·" in muted gold, the owner's 2026-11-28 bullet for every
+-- section) written plain, so a case reads "  · <row>".
+local function plain(s) return (s:gsub("|cff%x%x%x%x%x%x·|r", "·")) end
 local TDP = dofile("tests/mock_tooltip_data.lua")
 local IDS = FDB.IDS
 
@@ -466,13 +470,13 @@ test("item search sources: the tooltip's Gathered from section, after Drops from
     local o = { order = IST.ORDER, sections = IST.SECTIONS, rows = 1, header = false }
     local lines = IST.Lines(facts, o, nil, { ranks = { [182] = 75 } })
     local text = {}
-    for i, l in ipairs(lines) do text[i] = l.text .. (l.right and (" | " .. l.right) or "") end
+    for i, l in ipairs(lines) do text[i] = plain(l.text) .. (l.right and (" | " .. l.right) or "") end
     assertEqual(text[2], "Gathered from")
     local herb = NS.Constants.TONE.profHerbalism
     local herbText = NS.Colored("Herbalism", herb.r, herb.g, herb.b)
-    assertTrue(text[3]:find("  Peacebloom | " .. herbText .. " ", 1, true) == 1, "the profession in its own tone: " .. text[3])
+    assertTrue(text[3]:find("  · Peacebloom | " .. herbText .. " ", 1, true) == 1, "the profession in its own tone: " .. text[3])
     assertTrue(text[3]:find("· 100%", 1, true) ~= nil, "the chance on the right")
-    assertEqual(text[4], "  and 1 more", "capped at one row")
+    assertEqual(text[4], "  · and 1 more", "capped at one row")
     o.rows = 2
     lines = IST.Lines(facts, o, nil, { ranks = {} })
     local fish = NS.Constants.TONE.profFishing
@@ -491,10 +495,10 @@ test("item search sources: the tooltip draws every source's name plain, an unnam
         skinnedFrom = { { id = 3, name = "Invented Rare", rank = 4, chance = 0.5 } } }
     local lines = IST.Lines(facts, { order = IST.ORDER, sections = IST.SECTIONS, rows = 5, header = false }, nil, {})
     local tone = {}
-    for _, l in ipairs(lines) do tone[l.text] = l.tone end
-    assertEqual(tone["  Invented Elite"], "plain"); assertEqual(tone["  Invented Chest"], "plain")
-    assertEqual(tone["  Invented Rare"], "plain", "Skinned from's rows plain too")
-    assertEqual(tone["  Creature 4"], "muted")
+    for _, l in ipairs(lines) do tone[plain(l.text)] = l.tone end
+    assertEqual(tone["  · Invented Elite"], "plain"); assertEqual(tone["  · Invented Chest"], "plain")
+    assertEqual(tone["  · Invented Rare"], "plain", "Skinned from's rows plain too")
+    assertEqual(tone["  · Creature 4"], "muted")
 end)
 
 test("item search sources: on WoW Forever a hovered herb's Gathered from section comes from the kit fake", function()

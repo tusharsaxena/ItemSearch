@@ -152,9 +152,9 @@ C.ITEM_SEARCH = {
     -- FONT units. LINE is a tooltip line's pitch.
     BADGE       = { HEIGHT = 14, LINE = 14, RADIUS = 4, PAD = 5, GAP = 6, ICON = 10, ICON_GAP = 3, FONT = 10,
         INK = 0.15, EM = 0.62 },
-    -- The tooltip's "Item Search" label line: drawn LABEL_FONT_DELTA points larger than the tooltip
-    -- line's own font, the same face and flags (the owner, 2026-11-28: "2px" larger).
-    LABEL_FONT_DELTA = 2,
+    -- The tooltip block's text size settings' range, in points (tooltip.labelSize, headingSize and
+    -- bodySize; modules/ItemSearchTipFonts.lua): MIN to MAX, whole points.
+    TIP_FONT    = { MIN = 8, MAX = 20 },
     -- The window's verdict panel (modules/ItemSearchVerdictPanel.lua): the Matches list above it
     -- MIN_ROWS rows tall, GAP between its parts, a bag, bank or verdict change repainting it at most
     -- once each THROTTLE seconds, a breakdown still loading worked out again RETRIES times at most.

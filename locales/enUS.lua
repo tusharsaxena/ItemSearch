@@ -249,6 +249,7 @@ L["It is not how useful the item is: that is the use value, under Why this verdi
 L["Item %d"] = true
 L["Item Search"] = true
 L["Item Search doesn't yet know everything the verdict needs; this is the biggest gap. Data known, and the score, rise once it is known."] = true
+L["Item Search label"] = true
 L["Item Search window"] = true
 L["Item Search's arrow"] = true
 L["Item Search's gear check says it beats what you wear in that slot: %d."] = true
@@ -414,6 +415,7 @@ L["Right-click for options."] = true
 L["Right-click for options. Drag to move the arrow."] = true
 L["Role"] = true
 L["Rows"] = true
+L["Rows and reasons"] = true
 L["Rows per section"] = true
 L["Scales the Item Search window."] = true
 L["Score"] = true
@@ -421,6 +423,7 @@ L["Score = evidence for the word x data known, 0 to 100."] = true
 L["Score with"] = true
 L["Scoring"] = true
 L["Search an item by name or id \226\128\148 `/is search <name or id>`"] = true
+L["Section headings"] = true
 L["Section order"] = true
 L["Sections"] = true
 L["Seen here %s"] = true
@@ -480,6 +483,7 @@ L["Test mode"] = true
 L["Test mode cannot start in combat."] = true
 L["Test mode: the window shows sample items, without ForeverDB."] = true
 L["Text position"] = true
+L["Text size"] = true
 L["Texture"] = true
 L["That is not a Pawn scale string: it reads ( Pawn: v1: \"name\": Key=value, ... )."] = true
 L["That item is still loading: try again in a moment."] = true
@@ -513,6 +517,9 @@ L["The recipes the item is a reagent in, with the skill-up color your rank gives
 L["The score:"] = true
 L["The share of the sale price the auction house keeps, 5% on a faction auction house."] = true
 L["The size of the arrow and its distance, 0.5 to 2."] = true
+L["The size, in points, of each section's heading (Drops from, Sold by, Crafting ...), in the tooltip's own font."] = true
+L["The size, in points, of every other line of the block: the rows, \"and N more\", the badge's reasons and the key hint, in the tooltip's own font. The item's own lines above the block keep the game's size."] = true
+L["The size, in points, of the block's Item Search line, in the tooltip's own font."] = true
 L["The texture this addon's bars use, over the skin's own. Empty keeps the skin's."] = true
 L["The use value"] = true
 L["The use value adds:"] = true

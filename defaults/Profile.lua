@@ -36,11 +36,14 @@ NS.defaults = {
         -- The tooltip block (modules/ItemSearchTip.lua): its switch, Shift-only, the separator, the
         -- key hint, the comparison tooltips (off), the rows per section, completed quests hidden,
         -- the recipe rows' skill levels, the Keep / Hold / Auction / Vendor / Toss badge and its
-        -- reasons, the sections and the order they are written in (the page's drag list writes it
-        -- whole).
+        -- reasons, the text sizes, the sections and the order they are written in (the page's drag
+        -- list writes it whole).
         tooltip = {
             enabled = true, shiftOnly = false, header = true, hint = true, comparison = false,
             rows = 3, hideCompleted = true, craftSkill = true, badge = true, reasons = true,
+            -- The block's text sizes in points (the owner, 2026-11-28): the Item Search label 2
+            -- larger than the client's 12, the section headings at 12, everything else 1 smaller.
+            labelSize = 14, headingSize = 12, bodySize = 11,
             sections = { drops = true, gathered = true, vendors = true, quests = true, crafting = true,
                 skinned = true, also = false },
             order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },

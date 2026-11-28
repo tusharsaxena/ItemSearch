@@ -39,6 +39,7 @@ ItemSearchDB
       enabled = true, shiftOnly = false, header = true, hint = true, comparison = false,
       rows = 3,                  -- 1 .. 20 rows per section
       hideCompleted = true, craftSkill = true, badge = true, reasons = true,
+      labelSize = 14, headingSize = 12, bodySize = 11,   -- the block's text sizes, 8 .. 20 points
       sections = { drops, gathered, vendors, quests, crafting, skinned = true, also = false },
       order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },
     }

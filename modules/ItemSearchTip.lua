@@ -40,10 +40,8 @@ local _, NS = ...
 --     block claimed comes off on the next frame. Hiding it on every clear was the one-frame blink;
 --     measuring it up to three times a rebuild from half-finished layouts was the dim ghost line;
 --   * the label line, always (item 14a): "Item Search" (owner ruling R11) in the tooltip label's muted gold,
---     C.ITEM_SEARCH.LABEL_FONT_DELTA (2) points larger than the tooltip line's own font, same face and
---     flags (the owner, 2026-11-28). The client reuses the line's font string for every later
---     tooltip, so the clear or the hide puts back the font it had (read before the change) and its
---     font object (see "the label's size" below). The
+--     at the label size (the "Item Search label" setting, 14 by default; the owner, 2026-11-28);
+--     see THE SIZES below. The
 --     verdict badge on the line's right side (round 4, R4-DW-07; the "Show the Keep / Hold / Auction /
 --     Vendor / Toss badge" setting): one rounded pill since R5-DW-02, the verdict's icon and "<Verdict> <score>" in
 --     dark ink on its tone (Keep green, Hold yellow, Sell amber, Toss gray; NS.ItemSearchVerdict,
@@ -58,7 +56,10 @@ local _, NS = ...
 --     gold, then, below a High confidence, the fix, muted ("Open your profession window to rank
 --     recipes");
 --   * the switched-on sections in the settings' order (IST.ORDER by default), each a heading in
---     the tooltip label's muted gold and its rows, an empty section left out. Every section's rows
+--     the tooltip label's muted gold, unbulleted, and its rows, an empty section left out. Every
+--     row, "and N more" and the "+N ..." count lines included, starts with the badge reasons' bullet,
+--     "  · " with the dot in muted gold (the owner, 2026-11-28); a quest's mark and a recipe's glyph
+--     come after the bullet. Every section's rows
 --     come in NS.ItemSearch.Rank's order for the player now (feedback spec §3) and stop at
 --     `tooltip.rows` (3 by default since ISR3-DW-07, 1 to 20; §7), the rest one
 --     "and N more" line:
@@ -89,7 +90,7 @@ local _, NS = ...
 --                     right-justified, hung from the right end of the row's right text, whose
 --                     blank room (IST.Blank) is as wide as the longest profession shown at
 --                     IST.CraftChar a character (C.ITEM_SEARCH.CRAFT_COL.CHAR, scaled by the
---                     tooltip text's size), kept like the badge. With "Only professions
+--                     body text size), kept like the badge. With "Only professions
 --                     you know" on (§4) the other professions' recipes are left out and counted on
 --                     one dim line, "+N in professions you don't know", after "and N more" (the
 --                     heading and that line alone when every recipe is filtered);
@@ -99,6 +100,12 @@ local _, NS = ...
 --     client writes it (GetBindingKey through GetBindingText, so `ALT-CTRL-D` reads `Alt-Ctrl-D`),
 --     left out when nothing is bound (the "Show the key hint" setting, feedback spec §1).
 -- An item with no row in any switched-on section gets no block at all, title and hint included.
+--
+-- THE SIZES (the owner, 2026-11-28; NS.ItemSearchTipFonts, modules/ItemSearchTipFonts.lua): IST.Paint
+-- draws every line it writes at its role's size, the label's, a heading's or the body's (rows,
+-- reasons, hint; 1 smaller than the client's 12 by default), in the line's own face and flags, and
+-- the tooltip's clear or hide puts back every font string it changed; the client's lines above the
+-- block are never touched.
 --
 -- THE MARKS are texture escapes, tinted through the escape: the tooltip's face draws no check mark,
 -- arrow or padlock (the glyph guard's safe set), as NS.TipMarks' verdict marks. The recipe glyphs
@@ -112,6 +119,7 @@ NS.ItemSearchTip = NS.ItemSearchTip or {}
 local IST = NS.ItemSearchTip
 local IS  = NS.ItemSearch
 local C   = NS.Constants
+local F   = NS.ItemSearchTipFonts
 local L   = NS.L
 
 local Compat = NS.Compat
@@ -158,7 +166,6 @@ local watched = setmetatable({}, { __mode = "k" })   -- tooltips whose OnHide / 
 local rules = setmetatable({}, { __mode = "k" })     -- tooltip -> its separator { tex, edgeL, edgeR, line, ... }
 local badges = setmetatable({}, { __mode = "k" })    -- tooltip -> its verdict badge { icon, text, piece, regions, line, ... }
 local columns = setmetatable({}, { __mode = "k" })   -- tooltip -> its crafting rows' profession column { list, line, ... }
-local labels = setmetatable({}, { __mode = "k" })    -- tooltip -> its label line's font { fs, obj, face, size, flags }
 local installed = false
 local tipMe = {}   -- the hover's ranking context, refilled by IS.Me on each post call (never kept)
 
@@ -171,10 +178,11 @@ local tipMe = {}   -- the hover's ranking context, refilled by IS.Me on each pos
 -- most C.ITEM_SEARCH.VERDICT.LINE_CAP reason lines, then emptied). They go with the skin's tones.
 local markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
 local reasonCount = 0
+local bulletText   -- the rows' bullet (bullet(), below), built on first use
 local looksGeneration = 0   -- moves on every skin switch: the lines cache's key (ItemSearch#4)
 local function forgetLooks()
     markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
-    reasonCount = 0
+    reasonCount, bulletText = 0, nil
     looksGeneration = looksGeneration + 1
 end
 if NS.Skin and type(NS.Skin.OnLooksChanged) == "function" then NS.Skin.OnLooksChanged(forgetLooks) end
@@ -207,6 +215,14 @@ end
 
 local function colored(text, tone)
     return NS.Colored(text, rgb(tone))
+end
+
+-- The bullet every section row and the badge's reasons start with (the owner, 2026-11-28: "use the
+-- bullet point under the Item Search section for all sections"): INDENT, a "·" in muted gold, a
+-- space. Built on first use and again after a skin switch (forgetLooks), never per hover.
+local function bullet()
+    if not bulletText then bulletText = INDENT .. colored("·", "mutedGold") .. " " end
+    return bulletText
 end
 
 -- A media icon as a tinted escape, or `fallback` without the library. `size` (pixels) fixes the
@@ -413,7 +429,7 @@ local function reasonLine(text)
     local line = reasonMemo[text]
     if line then return line end
     if reasonCount >= C.ITEM_SEARCH.VERDICT.LINE_CAP then reasonMemo, reasonCount = {}, 0 end
-    line = { text = INDENT .. colored("·", "mutedGold") .. " " .. text, tone = "plain" }
+    line = { text = bullet() .. text, tone = "plain" }
     reasonMemo[text], reasonCount = line, reasonCount + 1
     return line
 end
@@ -497,6 +513,13 @@ local function add(out, text, tone, right, rightTone)
     out[#out + 1] = { text = text, tone = tone, right = right, rightTone = rightTone }
 end
 
+-- A section's heading (Drops from, Crafting, ...): unbulleted, in the label's muted gold, drawn at the
+-- heading size (IST.Paint, NS.ItemSearchTipFonts).
+local function heading(out, text)
+    add(out, text, "mutedGold")
+    out[#out].heading = true
+end
+
 local function levelRange(s)
     if not s.minLevel then return "" end
     if s.maxLevel and s.maxLevel ~= s.minLevel then return (" (%d-%d)"):format(s.minLevel, s.maxLevel) end
@@ -504,7 +527,7 @@ local function levelRange(s)
 end
 
 local function more(out, n)
-    if n > 0 then add(out, INDENT .. L["and %d more"]:format(n), "muted") end
+    if n > 0 then add(out, bullet() .. L["and %d more"]:format(n), "muted") end
 end
 
 -- Each section writes from `f` (the facts) and `r` (IS.Ranked's answer for them), capped at o.rows.
@@ -517,15 +540,15 @@ end
 
 local function dropsLines(f, r, o, out)
     if #r.drops == 0 and not f.worldMinLevel then return end
-    add(out, L["Drops from"], "mutedGold")
+    heading(out, L["Drops from"])
     local shown, rest = capped(r.drops, o.rows)
     for i = 1, shown do
         local s = r.drops[i]
-        add(out, INDENT .. s.name .. levelRange(s), s.named and "plain" or "muted",
+        add(out, bullet() .. s.name .. levelRange(s), s.named and "plain" or "muted",
             IS.Percent(s.chance) or UNKNOWN_RATE, s.chance and "plain" or "muted")
     end
     if f.worldMinLevel then
-        add(out, INDENT .. L["World drop"], "plain", L["level %d+"]:format(f.worldMinLevel), "muted")
+        add(out, bullet() .. L["World drop"], "plain", L["level %d+"]:format(f.worldMinLevel), "muted")
     end
     more(out, rest)
 end
@@ -545,12 +568,12 @@ end
 local function gatheredLines(_, r, o, out, me)
     local rows = r.gathered or {}
     if #rows == 0 then return end
-    add(out, L["Gathered from"], "mutedGold")
+    heading(out, L["Gathered from"])
     local shown, rest = capped(rows, o.rows)
     local ranks = me and me.ranks
     for i = 1, shown do
         local g = rows[i]
-        add(out, INDENT .. g.name, "plain", gatherRight(g, ranks), "plain")
+        add(out, bullet() .. g.name, "plain", gatherRight(g, ranks), "plain")
     end
     more(out, rest)
 end
@@ -566,8 +589,8 @@ end
 
 -- The count of the other faction's vendors left out (R4-DW-08): one dim line.
 local function otherFaction(out, n)
-    if n == 1 then add(out, INDENT .. L["+1 other-faction vendor"], "muted")
-    elseif n > 1 then add(out, INDENT .. L["+%d other-faction vendors"]:format(n), "muted") end
+    if n == 1 then add(out, bullet() .. L["+1 other-faction vendor"], "muted")
+    elseif n > 1 then add(out, bullet() .. L["+%d other-faction vendors"]:format(n), "muted") end
 end
 
 -- With `o.hideOtherFaction` (the "Hide the other faction's vendors" setting, R4-DW-08) the vendors
@@ -577,7 +600,7 @@ end
 local function vendorLines(_, r, o, out, me)
     local vendors = r.vendors
     if #vendors == 0 then return end
-    add(out, L["Sold by"], "mutedGold")
+    heading(out, L["Sold by"])
     local hide = o.hideOtherFaction and me ~= nil
     local cap, own, other = IS.ClampRows(o.rows), 0, 0
     for i = 1, #vendors do
@@ -588,7 +611,7 @@ local function vendorLines(_, r, o, out, me)
             own = own + 1
             if own <= cap then
                 local right, rightTone = vendorRight(v, me)
-                add(out, INDENT .. v.name, "plain", right, rightTone)
+                add(out, bullet() .. v.name, "plain", right, rightTone)
             end
         end
     end
@@ -634,13 +657,13 @@ local function questLines(_, r, o, out, me)
         if not (o.hideCompleted and q.state == "done") then rows[#rows + 1] = q end
     end
     if #rows == 0 then return end
-    add(out, L["Quests"], "mutedGold")
+    heading(out, L["Quests"])
     local shown, rest = capped(rows, o.rows)
     local cells, level = NS.ItemSearchCells, me and me.level
     for i = 1, shown do
         local q = rows[i]
         local mark = IST.QuestMark(cells.QuestStatus(q.state, q.minLevel, level), C.ITEM_SEARCH.MARK_SIZE)
-        local text = INDENT .. mark .. " " .. (q.title or L["Quest %d"]:format(q.id))
+        local text = bullet() .. mark .. " " .. (q.title or L["Quest %d"]:format(q.id))
         if q.level then text = text .. L[" (%d)"]:format(q.level) end
         add(out, text, cells.LevelTone(q.level, level), giverRight(q.giver, me), "muted")
     end
@@ -648,16 +671,20 @@ local function questLines(_, r, o, out, me)
 end
 
 --- The units a character of a profession name is reckoned at in the crafting rows' column (R5-DW-10):
---- C.ITEM_SEARCH.CRAFT_COL.CHAR for tooltip text of BASE points, scaled by the size the column's font
---- (GameTooltipText) has now (R5-REV), so a player's larger tooltip font widens the column rather
---- than cutting "Leatherworking" short. Reads the font object, never a tooltip's text or geometry;
---- CHAR when there is no font object or no plain size.
+--- C.ITEM_SEARCH.CRAFT_COL.CHAR for tooltip text of BASE points, scaled by `size`, the points the
+--- column is drawn at (the block's body text size, IST.Options; R5-REV), so a larger body text widens
+--- the column rather than cutting "Leatherworking" short. Without `size`, the size the client's
+--- tooltip text font (GameTooltipText) has now. Reads a font object, never a tooltip's text or
+--- geometry; CHAR when there is no plain size.
+--- @param size number|nil
 --- @return number
-function IST.CraftChar()
+function IST.CraftChar(size)
     local col = C.ITEM_SEARCH.CRAFT_COL
-    local font = GameTooltipText
-    if type(font) ~= "table" or type(font.GetFont) ~= "function" then return col.CHAR end
-    local _, size = font:GetFont()
+    if size == nil then
+        local font = GameTooltipText
+        if type(font) ~= "table" or type(font.GetFont) ~= "function" then return col.CHAR end
+        size = select(2, font:GetFont())
+    end
     if Compat.IsSecret(size) or type(size) ~= "number" or size <= 0 then return col.CHAR end
     return math.ceil(col.CHAR * size / col.BASE)
 end
@@ -694,27 +721,27 @@ end
 local function craftingLines(_, r, o, out)
     local hidden = r.craftHidden or 0
     if #r.crafting == 0 and hidden == 0 then return end
-    add(out, L["Crafting"], "mutedGold")
+    heading(out, L["Crafting"])
     local shown, rest = capped(r.crafting, o.rows)
     local width = columnWidth(r.crafting, shown, o.craftChar)
     for i = 1, shown do
         local c = r.crafting[i]
-        add(out, INDENT .. IST.CraftMark(c) .. " " .. (c.name or L["Recipe %d"]:format(c.spell)),
+        add(out, bullet() .. IST.CraftMark(c) .. " " .. (c.name or L["Recipe %d"]:format(c.spell)),
             c.known and "plain" or "muted", craftRight(c, o, width), "plain")
         local line = out[#out]
         line.col, line.colWidth = professionText(c.skillLine), width
     end
     more(out, rest)
-    if hidden > 0 then add(out, INDENT .. L["+%d in professions you don't know"]:format(hidden), "muted") end
+    if hidden > 0 then add(out, bullet() .. L["+%d in professions you don't know"]:format(hidden), "muted") end
 end
 
 local function skinnedLines(_, r, o, out)
     if #r.skinned == 0 then return end
-    add(out, L["Skinned from"], "mutedGold")
+    heading(out, L["Skinned from"])
     local shown, rest = capped(r.skinned, o.rows)
     for i = 1, shown do
         local s = r.skinned[i]
-        add(out, INDENT .. s.name .. levelRange(s), "plain", IS.Percent(s.chance) or UNKNOWN_RATE,
+        add(out, bullet() .. s.name .. levelRange(s), "plain", IS.Percent(s.chance) or UNKNOWN_RATE,
             s.chance and "plain" or "muted")
     end
     more(out, rest)
@@ -723,15 +750,15 @@ end
 local function alsoLines(f, _, o, out)
     local starts = f.startsQuest
     if #f.rewardFrom == 0 and not starts then return end
-    add(out, L["Also"], "mutedGold")
+    heading(out, L["Also"])
     local shown, rest = capped(f.rewardFrom, o.rows)
     for i = 1, shown do
         local q = f.rewardFrom[i]
-        add(out, INDENT .. L["Reward from"], "muted", q.title or L["Quest %d"]:format(q.id), "plain")
+        add(out, bullet() .. L["Reward from"], "muted", q.title or L["Quest %d"]:format(q.id), "plain")
     end
     more(out, rest)
     if starts then
-        add(out, INDENT .. L["Starts quest"], "muted", starts.title or L["Quest %d"]:format(starts.id), "plain")
+        add(out, bullet() .. L["Starts quest"], "muted", starts.title or L["Quest %d"]:format(starts.id), "plain")
     end
 end
 
@@ -765,9 +792,9 @@ end
 --- @param keyText string|nil
 --- @param me table|nil
 --- @param verdict table|nil
---- @return table lines `{ { text, tone, right, rightTone, rule, badge, label } ... }` (`rule`: the
---- separator's spacer; `badge`: the label line's badge, IST.Badge's parts; `label`: the label line,
---- which IST.Paint draws C.ITEM_SEARCH.LABEL_FONT_DELTA larger)
+--- @return table lines `{ { text, tone, right, rightTone, rule, badge, label, heading } ... }` (`rule`: the
+--- separator's spacer; `badge`: the label line's badge, IST.Badge's parts; `label`: the label line and
+--- `heading` a section's heading, which IST.Paint draws at their sizes, NS.ItemSearchTipFonts)
 function IST.Lines(facts, o, keyText, me, verdict)
     local ranked = IS.Ranked(facts, me or {}, o.mine)
     local body = {}
@@ -847,7 +874,8 @@ local opts = {}
 --- `{ enabled, shiftOnly, header, hint, comparison, hideCompleted, craftSkill, badge, reasons, rows,
 --- mine, hideOtherFaction, craftChar, sections, order, test }` (`mine`: myProfessionsOnly, feedback spec
 --- §4; `hideOtherFaction`: hideOtherFaction, R4-DW-08; `craftSkill`: round 3 §4.2;
---- `badge` and `reasons`: round 3 §4.5; `craftChar`: IST.CraftChar, read now, R5-REV; `test`:
+--- `badge` and `reasons`: round 3 §4.5; `craftChar`: IST.CraftChar at the body text size, read now,
+--- R5-REV; `test`:
 --- test mode is on, so the block carries its test-data line).
 --- ONE TABLE, REFILLED (review F-003): every call answers the same module-level table, filled in
 --- place, so a hover allocates nothing for it. A caller reads it within the call and never keeps it
@@ -860,7 +888,8 @@ function IST.Options()
     o.comparison, o.hideCompleted = setting("comparison", false) == true, setting("hideCompleted", true) == true
     o.craftSkill, o.badge = setting("craftSkill", true) == true, setting("badge", true) == true
     o.reasons, o.rows = setting("reasons", true) == true, IS.ClampRows(setting("rows", IS.TIP_ROWS))
-    o.mine, o.hideOtherFaction, o.craftChar = IS.MyProfessionsOnly(), IS.HideOtherFaction(), IST.CraftChar()
+    o.mine, o.hideOtherFaction = IS.MyProfessionsOnly(), IS.HideOtherFaction()
+    o.craftChar = IST.CraftChar(F.Sizes().body)
     o.sections, o.order = sectionsOf(setting("sections")), orderOf(setting("order"))
     o.test = NS.IsTestMode ~= nil and NS.IsTestMode() == true
     return o
@@ -1236,9 +1265,9 @@ local function columnString(tip, st, k)
     return fs
 end
 
--- Claim the k-th column for line `n` (its right text `rel`): anchored, sized and filled again only
--- when that moved, so a warm hover sets nothing.
-local function claimColumn(tip, st, k, n, line)
+-- Claim the k-th column for line `n` (its right text `rel`) at the body text's `size`: anchored,
+-- sized and filled again only when that moved, so a warm hover sets nothing.
+local function claimColumn(tip, st, k, n, line, size)
     local fs = columnString(tip, st, k)
     if not fs then return end
     local rel = Compat.TooltipRightLine(tip, n)
@@ -1251,6 +1280,7 @@ local function claimColumn(tip, st, k, n, line)
     local w = line.colWidth - C.ITEM_SEARCH.CRAFT_COL.GAP
     if fs._width ~= w then fs:SetWidth(w); fs._width = w end
     if fs._text ~= line.col then fs:SetText(line.col); fs._text = line.col end
+    if fs._size ~= size then F.SizeOwn(fs, size); fs._size = size end
     fs:Show()
 end
 
@@ -1261,47 +1291,6 @@ local function settleColumns(tip, k)
     if k == 0 then dropKept(st); return end
     st.stale, st.line = false, k
     for i = k + 1, #st.list do st.list[i]:Hide() end
-end
-
--- ── the label's size (the owner, 2026-11-28: "Increase the size of the Item Search text by 2px") ──
--- The label line's left font string is the client's own (`<name>TextLeft<n>`), reused by every later
--- tooltip on that line, so the larger font is put back when the tooltip clears or hides: the font the
--- string had (face, size and flags, read before the change) and its font object. Both, because the
--- client lets a font set with SetFont beat a font object (the kit's FontString, revision 50), so the
--- font object alone might not undo it. One record per tooltip, refilled: a hover allocates nothing.
-
-local function restoreLabel(tip)
-    local st = labels[tip]
-    if not (st and st.fs) then return end
-    local fs = st.fs
-    st.fs = nil
-    fs:SetFont(st.face, st.size, st.flags)
-    if st.obj and type(fs.SetFontObject) == "function" then fs:SetFontObject(st.obj) end
-end
-
--- A font string's face, size and flags when it has a plain font (nil for a secret or no font).
-local function plainFont(fs)
-    if not (fs and type(fs.GetFont) == "function" and type(fs.SetFont) == "function") then return nil end
-    local face, size, flags = fs:GetFont()
-    if Compat.IsSecret(face) or Compat.IsSecret(size) or type(face) ~= "string" or type(size) ~= "number" then return nil end
-    if Compat.IsSecret(flags) or type(flags) ~= "string" then flags = "" end
-    return face, size, flags
-end
-
--- The label on line `n` of `tip`: its left font string LABEL_FONT_DELTA larger, in the same face and
--- flags. Again on the same string is nothing (never twice larger); on another line the old one is
--- put back first. A string with no plain font (or a secret one) is left as it is.
-local function enlargeLabel(tip, n)
-    local fs = n and Compat.TooltipLeftLine(tip, n)
-    local st = labels[tip]
-    if st and st.fs and st.fs == fs then return end
-    restoreLabel(tip)
-    local face, size, flags = plainFont(fs)
-    if not face then return end
-    if not st then st = {}; labels[tip] = st end
-    st.fs, st.face, st.size, st.flags = fs, face, size, flags
-    st.obj = type(fs.GetFontObject) == "function" and fs:GetFontObject() or nil
-    fs:SetFont(face, size + C.ITEM_SEARCH.LABEL_FONT_DELTA, flags)
 end
 
 -- ── painting and the hook ───────────────────────────────────────────────────────────────────
@@ -1335,9 +1324,21 @@ end
 --- @param tip table
 --- @param lines table IST.Lines' answer
 --- @param filling boolean|nil
--- One line onto `tip`: its text (a badge line with its pill's room reserved), and the separator,
--- the badge or a crafting column claimed for it. `p` carries the pass's state: the separator `st`,
--- the badge `bt`, the columns `ct` and the columns claimed so far, `k`.
+-- The line just written on `tip` at its role's size (NS.ItemSearchTipFonts): the label's, a
+-- heading's or the body's; its right font string too when it has a right side (the badge's room on
+-- the label line). The spacer keeps its font.
+local function sizeLine(tip, line, sizes)
+    local size = F.RoleSize(line, sizes)
+    local n = size and lineCount(tip)
+    if not n then return end
+    F.Apply(tip, Compat.TooltipLeftLine(tip, n), size)
+    if line.right or line.badge then F.Apply(tip, Compat.TooltipRightLine(tip, n), size) end
+end
+
+-- One line onto `tip`: its text (a badge line with its pill's room reserved), drawn at its role's
+-- size, and the separator, the badge or a crafting column claimed for it. `p` carries the pass's
+-- state: the separator `st`, the badge `bt`, the columns `ct`, the columns claimed so far `k`, and
+-- the sizes (NS.ItemSearchTipFonts.Sizes).
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
     if line.badge and p.bt then
@@ -1346,7 +1347,7 @@ local function paintLine(tip, line, p)
     else
         addTo(tip, line)
     end
-    if line.label then enlargeLabel(tip, lineCount(tip)) end
+    sizeLine(tip, line, p.sizes)
     if line.rule then
         p.st = ruleOf(tip)
         if p.st then claimRule(tip, p.st, lineCount(tip)) end
@@ -1355,7 +1356,7 @@ local function paintLine(tip, line, p)
     p.ct = p.ct or columnsOf(tip)
     if p.ct then
         p.k = p.k + 1
-        claimColumn(tip, p.ct, p.k, lineCount(tip), line)
+        claimColumn(tip, p.ct, p.k, lineCount(tip), line, p.sizes.body)
     end
 end
 
@@ -1364,7 +1365,7 @@ local pass = {}
 
 function IST.Paint(tip, lines, filling)
     local p = pass
-    p.st, p.bt, p.ct, p.k = nil, nil, nil, 0
+    p.st, p.bt, p.ct, p.k, p.sizes = nil, nil, nil, 0, F.Sizes()
     for _, line in ipairs(lines) do paintLine(tip, line, p) end
     local st, bt, k = p.st, p.bt, p.k
     settleColumns(tip, k)
@@ -1377,7 +1378,7 @@ end
 
 local function clearMark(tip)
     shownOn[tip] = nil
-    restoreLabel(tip)
+    F.Restore(tip)
     markStale(rules[tip])
     markStale(badges[tip])
     markStale(columns[tip])

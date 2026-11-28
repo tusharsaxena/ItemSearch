@@ -188,8 +188,8 @@ panel never opens in combat (the library refuses, options-ui-§2).
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
-`docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen). `docs/automated-tests/<run>/` and
-`docs/seed-research/` exist today; the split's design, plan and research live in Drop Watcher's
+`docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen). `docs/automated-tests/<run>/`,
+`docs/seed-research/`, `docs/audits/` and `docs/reviews/` exist today; the split's design, plan and research live in Drop Watcher's
 `docs/superpowers/`.
 
 ## Documented deviations

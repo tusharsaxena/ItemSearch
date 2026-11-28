@@ -73,7 +73,7 @@ a declared skip (the ref did not resolve); with the tag cut they pass.
 
 ## Consumption
 `grep -rnoE 'LibStub\("LibKa0s-(Verdict|Sim)-1\.0", true\)'` outside `libs/` and `tests/_kit/`:
-`core/Constants.lua:224`, `core/VerdictSetup.lua:39`, `defaults/Profile.lua:10`. Item Search
+`core/Constants.lua:224`, `core/VerdictSetup.lua:40`, `defaults/Profile.lua:10`. Item Search
 consumes `LibKa0s-Verdict-1.0` (the verdict engine behind the badge and the window's verdict panel,
 and the Comparison page's `V.Settings`). It has no simulator and never looks up
 `LibKa0s-Sim-1.0`, so Sim 6 reaches nothing here. The testkit is the harness.

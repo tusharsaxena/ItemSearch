@@ -194,7 +194,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (45)
+### test_item_search_tip.lua (47)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -237,6 +237,8 @@ Total.
 - item search tip: every font string the block sized is put back on a clear and on a hide
 - item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal
 - item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range
+- item search tip: after a hover and a clear, a change to the tooltip font's size reaches every line (review F-002)
+- item search tip: a line drawn in a role font keeps the tooltip font's shadow and justification (review T10, F1)
 - item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
 - item search tip: every input the lines read forces a rebuild (ItemSearch#4)
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
@@ -498,10 +500,12 @@ Total.
 - skin: /is skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (2)
+### test_perf.lua (4)
 
 - perf: windowRender is noted while a capture is on, and nothing is noted while off
 - perf: tooltipBlock, gear.rebuild and evaluate are each reached by a real bracket
+- perf: the verdict's buckets name the bracket they ran in, tooltipBlock on a hover and false on a gear event
+- perf: a bracket puts back the parent it found, inside another and on an error
 
 ### test_surface_parity.lua (12)
 
@@ -644,7 +648,7 @@ Total.
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 45 |
+| test_item_search_tip.lua | 47 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -661,7 +665,7 @@ Total.
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 2 |
+| test_perf.lua | 4 |
 | test_surface_parity.lua | 12 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
@@ -675,4 +679,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **489** |
+| **Total** | **493** |

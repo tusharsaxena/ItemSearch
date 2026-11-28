@@ -52,19 +52,19 @@
 
 | Task | What | Findings | Status | Commit |
 |---|---|---|---|---|
-| T0 | Commit both bundles and this plan | — | pending | |
-| T1 | Perf: observed parents, declared `within`, load-time upvalue, comments; +1 case | F-001, F-004 | pending | |
-| T2 | Tooltip sizes through role font objects; +1 case; smoke row | F-002 | pending | |
-| T3 | Deviation rows: new AP #107 row, R-2 widened | O-2, IS-17 | done | |
-| T4 | Test mode refuses while the window is off; +1 case | F-008 | done | |
+| T0 | Commit both bundles and this plan | — | done | 49f6d16 |
+| T1 | Perf: observed parents, declared `within`, load-time upvalue, comments; +1 case | F-001, F-004 | done | |
+| T2 | Tooltip sizes through role font objects; +1 case; smoke row | F-002 | done | |
+| T3 | Deviation rows: new AP #107 row, R-2 widened | O-2, IS-17 | done | 5c373f8 |
+| T4 | Test mode refuses while the window is off; +1 case | F-008 | done | e09520a |
 | — | **M1: push** | | pending | |
-| T5 | Settings vocabulary (`>` paths, `(%)` labels) | IS-19, IS-20 | done | |
-| T6 | Bar color's *Use class color* companion; cases; docs; smoke row | IS-18 | done | |
-| T7 | Offline warm hover on the tooltip double, `tooltipFillOnly` row | F-005 | done | |
-| T8 | Docs: testing.md vendor-sync paragraph, VerdictSetup header, revendor bundle, ARCHITECTURE hub sentence | F-006/IS-21, F-007, IS-22 | done | |
+| T5 | Settings vocabulary (`>` paths, `(%)` labels) | IS-19, IS-20 | done | f7cfd7a |
+| T6 | Bar color's *Use class color* companion; cases; docs; smoke row | IS-18 | done | 2a607a6 |
+| T7 | Offline warm hover on the tooltip double, `tooltipFillOnly` row | F-005 | done | 213b8f6 |
+| T8 | Docs: testing.md vendor-sync paragraph, VerdictSetup header, revendor bundle, ARCHITECTURE hub sentence | F-006/IS-21, F-007, IS-22 | done | 9742f06 |
 | — | **M2: push** | | pending | |
-| T9 | Upstream issues filed (table above); numbers cited in docs | F-003, IS-24, IS-25, O-2, IS-17 | done | |
-| T10 | Independent review of the branch diff; fix confirmed findings | — | pending | |
+| T9 | Upstream issues filed (table above); numbers cited in docs | F-003, IS-24, IS-25, O-2, IS-17 | done | b55a62b |
+| T10 | Independent review of the branch diff; fix confirmed findings | F1, F2, C-1, C-2, C-3, TD-1..TD-4 | done | |
 | — | **M3: push; await owner go-ahead to merge** | | pending | |
 | T11 | After merge: delete branch (local + origin), stashes, worktrees from this run | — | pending | |
 

@@ -60,6 +60,7 @@ local C    = NS.Constants
 local L    = NS.L
 
 local Compat = NS.Compat
+local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
 local WIN = C.ITEM_SEARCH.WINDOW
 local K   = C.WINDOW
 
@@ -868,13 +869,8 @@ local function paintFooter()
     f.foot:SetRight("")
 end
 
---- Repaint the whole window from the current state (a no-op while it is closed).
-function ISW.Refresh()
-    local reuse = viewOnly
-    viewOnly = false
-    if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
-    if not (frame and frame:IsShown()) then return end
-    local t0 = NS.Perf.on and debugprofilestop()
+-- The window's paint, under ISW.Refresh's bracket.
+local function paint(reuse)
     local test = NS.IsTestMode()
     frame.title:SetText(test and not frame.strip and L["%s - %s"]:format(C.BRAND, L["Test mode"]) or C.BRAND)
     local m = NS.Rows.Metrics()
@@ -882,7 +878,23 @@ function ISW.Refresh()
     paintLeft(m)
     paintDetail(m, reuse)
     paintFooter()
-    if t0 then NS.Perf.Note("windowRender", debugprofilestop() - t0) end
+end
+
+--- Repaint the whole window from the current state (a no-op while it is closed).
+function ISW.Refresh()
+    local reuse = viewOnly
+    viewOnly = false
+    if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
+    if not (frame and frame:IsShown()) then return end
+    local t0 = Perf.on and debugprofilestop()
+    if not t0 then return paint(reuse) end
+    -- the bracket's key is put back to the one it found, on an error too (performance-§3)
+    local prev = PerfParent.key
+    PerfParent.key = "windowRender"
+    local ok, err = pcall(paint, reuse)
+    PerfParent.key = prev
+    Perf.Note("windowRender", debugprofilestop() - t0)
+    if not ok then error(err, 0) end
 end
 
 --- The table's rows on screen now (ISG rows: `_tip`, `cells`), for the tests.

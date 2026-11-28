@@ -124,10 +124,14 @@ local host = {
 }
 
 -- The perf harness (core/PerfSetup.lua) times the instance's gear rebuild and its evaluations while
--- a capture is on; `on` is read at each call.
-host.perf = setmetatable({
-    Note = function(key, ms) NS.Perf.Note(key, ms) end,
-}, { __index = function(_, k) if k == "on" then return NS.Perf and NS.Perf.on end end })
+-- a capture is on. `on` is a plain boolean (performance-§2) that mirrors NS.Perf.on: the Perf
+-- descriptor's onChange hook sets it whenever the capture moves. Each note passes the bracket it
+-- ran inside (NS.PerfParent.key), or false at top level (performance-§3).
+host.perf = {
+    on   = NS.Perf.on == true,
+    Note = function(key, ms) NS.Perf.Note(key, ms, NS.PerfParent.key or false) end,
+}
+NS.VerdictPerf = host.perf
 
 NS.VerdictEngine = V and V:New(host) or stubEngine()
 

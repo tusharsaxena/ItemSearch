@@ -4,12 +4,22 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `ItemSe
 
 ## Buckets
 
-| Bucket | Bracketed in | Measures |
-|---|---|---|
-| `windowRender` | `modules/ItemSearchWindow.lua` `ISW.Refresh` | one repaint of the window |
-| `tooltipBlock` | `modules/ItemSearchTip.lua` `IST.OnTooltip` | the block added to one item tooltip |
-| `gear.rebuild` | LibKa0s-Verdict-1.0's gear rebuild (`host.perf`, `core/VerdictSetup.lua`) | your gear snapshot, rebuilt |
-| `evaluate` | LibKa0s-Verdict-1.0's judge of one item for you | one verdict |
+| Bucket | Bracketed in | `within` | Measures |
+|---|---|---|---|
+| `windowRender` | `modules/ItemSearchWindow.lua` `ISW.Refresh` | — | one repaint of the window |
+| `tooltipBlock` | `modules/ItemSearchTip.lua` `IST.OnTooltip` | — | the block added to one item tooltip |
+| `gear.rebuild` | LibKa0s-Verdict-1.0's gear rebuild (`host.perf`, `core/VerdictSetup.lua`) | `tooltipBlock` | your gear snapshot, rebuilt |
+| `evaluate` | LibKa0s-Verdict-1.0's judge of one item for you | `tooltipBlock` | one verdict |
+
+The verdict engine's two buckets run in more than one place: inside the hover's bracket (a cold
+verdict memo, the lazy first gear read), inside the window's (the verdict panel judges inside
+`windowRender`) and at top level (a gear event). The descriptor declares the hover (performance-§3),
+and every note passes the parent it observed: `NS.PerfParent.key`, which a Shape A bracket sets only
+when it took a stamp and clears on the same exit, or `false` at top level. So a report reads a
+sometimes-nested bucket as mixed ("observed inside tooltipBlock and at top level") rather than
+claiming a containment seen only part of the time; do not add a nested bucket's time to its
+parent's. The verdict host's `on` is a plain boolean, kept in step with `NS.Perf.on` by the
+descriptor's `onChange` hook (`tests/test_perf.lua` holds the observed parents).
 
 Each is reached by a real bracket of the gated shape (performance-§2), and `tests/test_perf.lua`
 holds every declared bucket to being reached and to noting nothing while capture is off:

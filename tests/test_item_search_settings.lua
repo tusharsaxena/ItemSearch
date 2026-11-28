@@ -102,7 +102,7 @@ end
 
 local function labels(ctx)
     local out = {}
-    for i, row in ipairs(ctx.dwSectionOrder.rows) do out[i] = row.label:GetText() end
+    for i, row in ipairs(ctx.isSectionOrder.rows) do out[i] = row.label:GetText() end
     return table.concat(out, ",")
 end
 
@@ -218,7 +218,7 @@ test("item search settings: the section order is a drag list in the stored order
     assertEqual(ctx.activeTab, "Item tooltip")
     -- red under: no afterGroup (no list), or a list in a fixed order
     assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from,Reward from / starts quest")
-    assertTrue(ctx.dwSectionList ~= nil, "a ReorderList controller for this render")
+    assertTrue(ctx.isSectionList ~= nil, "a ReorderList controller for this render")
     assertTrue(ISP.Move(1, 3))
     assertEqual(table.concat(NS.GetSetting("tooltip.order"), ","), "gathered,vendors,drops,quests,crafting,skinned,also")
     assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), "gathered,vendors,drops,quests,crafting,skinned,also",
@@ -244,15 +244,15 @@ test("item search settings: a render parks the list first; its host never rides 
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
     local ctx = openPage(NS)
-    local host = ctx.dwSectionOrder.host
+    local host = ctx.isSectionOrder.host
     assertTrue(host:IsShown())
     ISP.Park(ctx)
     -- red under: a Park that leaves the controller (its handles stay on the rows) or the host
-    assertNil(ctx.dwSectionList, "the controller canceled")
+    assertNil(ctx.isSectionList, "the controller canceled")
     assertFalse(host:IsShown()); assertTrue(host:GetParent() == ctx.panel, "parked on the panel")
     NS.Helpers.RefreshPanel(ctx, true)
-    assertTrue(host:IsShown(), "re-hosted on the next render"); assertTrue(ctx.dwSectionList ~= nil)
-    assertTrue(ctx.dwSectionOrder.host == host, "built once")
+    assertTrue(host:IsShown(), "re-hosted on the next render"); assertTrue(ctx.isSectionList ~= nil)
+    assertTrue(ctx.isSectionOrder.host == host, "built once")
 end)
 
 test("item search settings: the Keybindings tab shows and changes the Item Search key alone", function()

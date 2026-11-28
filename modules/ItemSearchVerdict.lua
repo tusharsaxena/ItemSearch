@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchVerdict.lua — the item tooltip's Keep / Hold / Sell / Toss badge (round 3 spec
+-- modules/ItemSearchVerdict.lua — the item tooltip's Keep / Hold / Auction / Vendor / Toss badge (round 3 spec
 -- §4.5, item 14c). Its gear and collection parts are LibKa0s-Verdict-1.0's (core/VerdictSetup.lua).
 -- The formula is Item Search's own, from the round 3 recon's "Proposal" sections: no other addon's
 -- code or logic is in it.

@@ -205,7 +205,7 @@ test("item search tip: the separator stays one physical pixel when the UI scale 
     m.PixelUtil = nil
 end)
 
-test("item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, dw.tipRule", function()
+test("item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, is.tipRule", function()
     local NS, m, tdp = enabled()
     local IST, C = NS.ItemSearchTip, NS.Constants
     local tip = tdp.tooltip("GameTooltip")
@@ -236,7 +236,7 @@ test("item search tip: the separator hangs from the spacer line on two invisible
     assertEqual(table.concat(want, ","), "0.55,0.46,0.25,0.9", "a dim gold")
     assertEqual(NS.SKIN_TOKENS["is.tipRule"].follow, "divider")
     local r, g, b, a = NS.SkinColor("is.tipRule")
-    assertEqual(table.concat(tex.__vertex, ","), table.concat({ r, g, b, a or 1 }, ","), "tinted dw.tipRule")
+    assertEqual(table.concat(tex.__vertex, ","), table.concat({ r, g, b, a or 1 }, ","), "tinted is.tipRule")
     -- a hide or a clear marks it stale; nobody claims it, so it comes off on the next frame
     tdp.hide(tip)
     assertTrue(tex:IsShown(), "kept through the hide, for a refill of the same item")

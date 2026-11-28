@@ -1,4 +1,4 @@
--- tests/test_item_search_verdict.lua — the item tooltip's Keep / Hold / Sell / Toss badge (Item
+-- tests/test_item_search_verdict.lua — the item tooltip's Keep / Hold / Auction / Vendor / Toss badge (Item
 -- Search round 3 spec §4.5, item 14c; modules/ItemSearchVerdict.lua, and its line in
 -- modules/ItemSearchTip.lua). The score, the verdict and the confidence are pure (IS.Verdict,
 -- IS.Confidence): every facts table below is invented. The tooltip cases read the kit's ForeverDB

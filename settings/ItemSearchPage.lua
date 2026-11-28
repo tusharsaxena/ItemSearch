@@ -118,7 +118,7 @@ local function paintRows(t)
     end
 end
 
--- One controller for this render over the five rows; a drop stores the new order and repaints.
+-- One controller for this render over the section rows; a drop stores the new order and repaints.
 local function attachList(t)
     local W = widgets()
     if not W then return nil end
@@ -141,11 +141,11 @@ end
 --- The page's beforeClear, and the placeholder's OnRelease (the host's part alone).
 --- @param ctx table
 function ISP.Park(ctx)
-    if ctx.dwSectionList then
-        ctx.dwSectionList:Cancel()
-        ctx.dwSectionList = nil
+    if ctx.isSectionList then
+        ctx.isSectionList:Cancel()
+        ctx.isSectionList = nil
     end
-    local t = ctx.dwSectionOrder
+    local t = ctx.isSectionOrder
     if not t then return end
     t.host:Hide()
     t.host:SetParent(ctx.panel)
@@ -169,8 +169,8 @@ function ISP.SectionOrder(ctx)
     holder:SetFullWidth(true)
     holder:SetHeight(ISP.STRIDE * #Settings.ITEM_SEARCH_SECTIONS + 4)
     scroll:AddChild(holder)
-    local t = ctx.dwSectionOrder or buildHost(ctx)
-    ctx.dwSectionOrder = t
+    local t = ctx.isSectionOrder or buildHost(ctx)
+    ctx.isSectionOrder = t
     NS.SkinOnRelease(holder, function(w)
         if t.host:GetParent() == w.frame then ISP.Park(ctx) end
     end)
@@ -179,7 +179,7 @@ function ISP.SectionOrder(ctx)
     t.host:SetAllPoints(holder.frame)
     t.host:Show()
     paintRows(t)
-    ctx.dwSectionList = attachList(t)
+    ctx.isSectionList = attachList(t)
     ctx.refreshers[#ctx.refreshers + 1] = function() paintRows(t) end
 end
 

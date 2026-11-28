@@ -26,7 +26,7 @@ local _, NS = ...
 --   * the separator (round 3 spec §4.2, item 14b; the "Separator line" setting): one blank spacer
 --     line with a hairline lying across its middle, a Texture of the tooltip's own (one per
 --     tooltip, made on first use), C.ITEM_SEARCH.RULE_INSET in from each edge, one physical pixel
---     tall (LibKa0s-Core's __PixelSize) and tinted the owner token `dw.tipRule`. It never sets the
+--     tall (LibKa0s-Core's __PixelSize) and tinted the owner token `is.tipRule`. It never sets the
 --     tooltip's width. It is ANCHORED, never measured (round 4, R4-DW-06): two zero-alpha edge
 --     textures hang from the tooltip's top corners down to the spacer's left middle, and the line
 --     hangs from their bottom corners, so the client places it in the same layout pass as the line
@@ -36,8 +36,8 @@ local _, NS = ...
 --     block claimed comes off on the next frame. Hiding it on every clear was the one-frame blink;
 --     measuring it up to three times a rebuild from half-finished layouts was the dim ghost line;
 --   * the label line, always (item 14a): "Item Search" (owner ruling R11) in the tooltip label's muted gold, the
---     verdict badge on the line's right side (round 4, R4-DW-07; the "Show the Keep / Hold / Sell / Toss
---     badge" setting): one rounded pill since R5-DW-02, the verdict's icon and "<Verdict> <score>" in
+--     verdict badge on the line's right side (round 4, R4-DW-07; the "Show the Keep / Hold / Auction /
+--     Vendor / Toss badge" setting): one rounded pill since R5-DW-02, the verdict's icon and "<Verdict> <score>" in
 --     dark ink on its tone (Keep green, Hold yellow, Sell amber, Toss gray; NS.ItemSearchVerdict,
 --     IST.Badge; see "the verdict badge's frames" below). The pill is textures and font strings of
 --     the tooltip's own, kept like the separator: hung by anchors flush with the tooltip's right
@@ -113,7 +113,7 @@ IST.ORDER = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "
 IST.SECTIONS = { drops = true, gathered = true, vendors = true, quests = true, crafting = true, skinned = true,
     also = false }
 
--- The separator's texture: the client's plain white square, tinted `dw.tipRule`.
+-- The separator's texture: the client's plain white square, tinted `is.tipRule`.
 IST.RULE_TEXTURE = "Interface\\Buttons\\WHITE8X8"
 
 local SKILL_TONE = { orange = "skillOrange", yellow = "skillYellow", green = "skillGreen", gray = "skillGray" }
@@ -721,7 +721,7 @@ local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendor
     skinned = skinnedLines, also = alsoLines }
 
 -- The block's head: the separator's spacer (the "Separator line" setting), the label line with the
--- badge after the label (the "Show the Keep / Hold / Sell / Toss badge" setting; the line's `badge`,
+-- badge after the label (the "Show the Keep / Hold / Auction / Vendor / Toss badge" setting; the line's `badge`,
 -- IST.Badge's parts, which IST.Paint draws), and the badge's reasons (the "Explain the badge"
 -- setting). While test mode is on (`o.test`), a line straight under the label says the sources are
 -- made up: test mode's canned reader answers every hovered item, so the block is placeholder data on
@@ -923,7 +923,7 @@ end
 
 -- The tooltip's separator, made on its first block: the line (pixel snapped: the client places it,
 -- so the client rounds it) and its two edges, the line hung from the edges once and for all, painted
--- `dw.tipRule` now and on every skin switch. Nil for a tooltip that makes no texture.
+-- `is.tipRule` now and on every skin switch. Nil for a tooltip that makes no texture.
 local function ruleOf(tip)
     local st = rules[tip]
     if st then return st end

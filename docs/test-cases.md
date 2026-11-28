@@ -199,7 +199,7 @@ Total.
 - item search tip: a Horde player's Sold by hides the Alliance trainer by default and counts it (R4-DW-08)
 - item search tip: the hint names the bound key as the client writes it, and its switch hides it
 - item search tip: the separator stays one physical pixel when the UI scale moves between two shows (R4-REV)
-- item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, dw.tipRule
+- item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, is.tipRule
 - item search tip: a refill of the same item keeps the separator up: no one-frame gap
 - item search tip: a refill never draws the separator at a second height: no ghost line
 - item search tip: the post call never shows the tooltip mid-fill; a paint outside a fill does

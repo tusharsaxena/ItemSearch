@@ -44,7 +44,7 @@ the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.119.0, whole apart from the declared
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.120.0, whole apart from the declared
 icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
 DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers) and
 WaypointArrow (Item Search's arrow). Optional addons, each presence-guarded at its one read

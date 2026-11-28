@@ -31,4 +31,4 @@
 | T1 | Bullets on every section's rows; label / heading / body font size settings, restored on clear | done | c3386c2 |
 | T2 | Verdict price lines split and stripped of commentary, tooltip and window | done | a0e09e0 |
 | T3 | Badge outline + per-verdict text/background colors, font size/flags settings, tooltip and window | done | a64eac1 |
-| T4 | Docs, smoke rows, test-cases/badge, gate, push | done (push left to the owner: this run does not push) | this commit (T4 close-out) |
+| T4 | Docs, smoke rows, test-cases/badge, gate, push | done; branch pushed | cd9f4e1 |

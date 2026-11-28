@@ -196,7 +196,8 @@ free number in its theme, and a retired number is never reused.
   every line follows the new size, none is stuck at the old one (the lines the block wrote before
   included). With a block shown, set Settings → Item Search → Item tooltip → Text size → Rows and
   reasons to 16 → the shown rows grow at once, with no new hover. Put it back to 11. Throughout, the
-  block's lines keep the drop shadow the client's lines above them have (T10, F1). Result:
+  block's lines keep the drop shadow the client's lines above them have (T10, F1), and any
+  right-hand text on a resized line (a price or a count) still sits flush right. Result:
 - **IS-26. The bars' class color (IS-18).** On a hunter, Settings → Item Search → Item Search window →
   Bars: Use class color sits beside Bar color, Use the skin's color on the next line, none dimmed. Show
   an item with drops (Linen Cloth) → the DROPS FROM bars are the skin's accent (the defaults). Tick Use

@@ -125,6 +125,9 @@ modules\ItemSearchVerdict.lua
 # LOAD-BEARING: takes NS.ItemSearch (above), NS.Constants, NS.L and NS.Compat at load; the item
 # tooltip block, whose post call core\ItemSearch.lua's OnEnable installs.
 modules\ItemSearchTip.lua
+# LOAD-BEARING: takes NS.ItemSearchTip (the line above), NS.ItemSearch, NS.Constants and NS.Compat at
+# load; the tooltip block's lines cache, which IST.OnTooltip reads at call time (ItemSearch#4).
+modules\ItemSearchTipCache.lua
 # LOAD-BEARING: takes NS.L at load; the window's pure search and header, which the two files below take.
 modules\ItemSearchView.lua
 # LOAD-BEARING: takes NS.ItemSearch, NS.ItemSearchView (above) and NS.L at load; each tab's rows.

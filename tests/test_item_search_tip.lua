@@ -1036,3 +1036,120 @@ test("item search tip: the label line is drawn LABEL_FONT_DELTA larger than the 
     tdp.hide(tip)
     assertEqual(select(2, fontOf(m, 2)), base.size, "back on the hide")
 end)
+
+-- ── the lines cache (ItemSearch#4) ──────────────────────────────────────────────────────────
+
+-- Count IST.Lines' builds from here on (the post call reads it off the module table).
+local function countBuilds(IST)
+    local n, lines = { builds = 0 }, IST.Lines
+    IST.Lines = function(...) n.builds = n.builds + 1; return lines(...) end
+    return n
+end
+
+-- The client's refill of `tip` with `itemID` (cleared, then filled), and the block's lines.
+local function refilled(tdp, tip, itemID)
+    tip:ClearLines(); tdp.show(tip, itemID)
+    return block(tdp, tip)
+end
+
+test("item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local IST = NS.ItemSearchTip
+    local tip = tdp.tooltip("GameTooltip")
+    local n = countBuilds(IST)
+    tdp.show(tip, IDS.blade)
+    local first = block(tdp, tip)
+    assertEqual(n.builds, 1, "the first hover builds")
+    local kept = NS.ItemSearchTipCache.Of(tip)
+    assertTrue(kept ~= nil and #kept > 0, "kept for the tooltip")
+    for _ = 1, 5 do
+        local b = refilled(tdp, tip, IDS.blade)
+        assertEqual(table.concat(b, "\n"), table.concat(first, "\n"), "painted again, the same block")
+    end
+    -- red under: the never-twice mark reset by the clear rebuilt the block on every refill
+    assertEqual(n.builds, 1, "five refills, no rebuild")
+    assertTrue(NS.ItemSearchTipCache.Of(tip) == kept, "the same lines")
+    assertTrue(IST.BadgeOf(tip).text:IsShown(), "the badge claimed again")
+    assertEqual(select(2, fontOf(m, 3)), TDP.LINE_FONT.size + NS.Constants.ITEM_SEARCH.LABEL_FONT_DELTA,
+        "the label drawn larger from the kept lines too")
+end)
+
+test("item search tip: every input the lines read forces a rebuild (ItemSearch#4)", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local IS, IST, IVD = NS.ItemSearch, NS.ItemSearchTip, NS.ItemSearchVerdict
+    local tip = tdp.tooltip("GameTooltip")
+    local n = countBuilds(IST)
+    tdp.show(tip, IDS.blade)
+    local function rebuilt(why, change)
+        local before = n.builds
+        change()
+        refilled(tdp, tip, IDS.blade)
+        assertEqual(n.builds, before + 1, why .. ": rebuilt")
+        refilled(tdp, tip, IDS.blade)
+        assertEqual(n.builds, before + 1, why .. ": then kept again")
+    end
+    -- red under each: a cache keyed on the item id alone
+    rebuilt("the facts' state (IS.Invalidate: ForeverDB's state, a recipe learned, a price seen)", function() IS.Invalidate() end)
+    rebuilt("a verdict event (the quest log, a skill, a level)", function() m.fireEvent("QUEST_LOG_UPDATE") end)
+    rebuilt("an option", function() tipSettings(NS).rows = 1 end)
+    rebuilt("the section order", function() tipSettings(NS).order = { "vendors", "drops" } end)
+    rebuilt("the skin's looks", function() IST.ForgetLooks() end)
+    rebuilt("the spots (ForeverDB_Full loaded)", function() IS.ForgetSpots() end)
+    rebuilt("the player's level", function() m.__context.level = (m.__context.level or 1) + 1 end)
+    rebuilt("the player's zone", function()
+        m.C_Map = { GetBestMapForUnit = function() return IDS.mapA end,
+            GetMapInfo = function(id) if id == IDS.mapA then return { mapType = 3 } end end }
+    end)
+    local real = IVD.For
+    local other = { verdict = "keep", score = 99, use = 80, confidence = 100, tier = "high", reasons = {} }
+    rebuilt("another verdict (the gear snapshot moved, a retry answered)", function()
+        IVD.For = function() return other end
+    end)
+    IVD.For = real
+    -- test mode's line alone (the flag without its edge's IS.Invalidate): the option key
+    rebuilt("test mode's line on", function() NS.State.testMode = true end)
+    rebuilt("test mode's line off", function() NS.State.testMode = false end)
+end)
+
+test("item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)", function()
+    local NS, _, tdp = enabled()
+    local IS, IST, ISC = NS.ItemSearch, NS.ItemSearchTip, NS.ItemSearchTipCache
+    local tip = tdp.tooltip("GameTooltip")
+    local n = countBuilds(IST)
+    -- Linen Cloth outside test mode: the fake names no such item, so its facts are not kept
+    tdp.show(tip, LINEN); refilled(tdp, tip, LINEN)
+    assertNil(IS.Kept(LINEN), "not kept: the client has not named it")
+    -- red under: lines kept for facts that are built again on every read
+    assertEqual(n.builds, 2, "built on every refill")
+    assertNil(ISC.Of(tip), "nothing kept")
+    -- test mode's canned Linen Cloth is named: kept, then each edge builds it again
+    NS.ToggleTestMode()
+    refilled(tdp, tip, LINEN); refilled(tdp, tip, LINEN)
+    assertTrue(IS.Kept(LINEN) ~= nil, "the canned item's facts are kept")
+    assertEqual(n.builds, 3, "one build in test mode")
+    NS.ToggleTestMode(); NS.ToggleTestMode()
+    refilled(tdp, tip, LINEN)
+    assertEqual(n.builds, 4, "test mode off and on again: rebuilt")
+    NS.ToggleTestMode()
+end)
+
+test("item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)", function()
+    local NS, _, tdp = enabled()
+    local IST = NS.ItemSearchTip
+    local tip, ref = tdp.tooltip("GameTooltip"), tdp.tooltip("ItemRefTooltip")
+    local n = countBuilds(IST)
+    tdp.show(tip, IDS.blade)
+    tdp.show(ref, IDS.leather)
+    assertEqual(n.builds, 2, "one build per tooltip")
+    refilled(tdp, tip, IDS.blade); refilled(tdp, ref, IDS.leather)
+    assertEqual(n.builds, 2, "each tooltip keeps its own")
+    -- red under: a cache that never lets an item go (unbounded), or one that answers the old item
+    refilled(tdp, tip, IDS.leather)
+    assertEqual(n.builds, 3, "another item: rebuilt")
+    assertEqual(block(tdp, tip)[1], block(tdp, ref)[1])
+    refilled(tdp, tip, IDS.blade)
+    assertEqual(n.builds, 4, "one entry: the first item is gone")
+    local blade = NS.ItemSearchTipCache.Of(tip)
+    refilled(tdp, tip, IDS.blade)
+    assertTrue(NS.ItemSearchTipCache.Of(tip) == blade and n.builds == 4, "and kept again")
+end)

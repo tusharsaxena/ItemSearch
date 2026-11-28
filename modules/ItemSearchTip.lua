@@ -17,7 +17,11 @@ local _, NS = ...
 -- (hooked once per tooltip), so the client's own refresh, which clears the tooltip first, writes it
 -- again. The facts come from NS.ItemSearch.Get, which reads ForeverDB only once it is loaded and
 -- never loads it (spec §2), and keeps each item's static facts for the session (spec §4.3), so a
--- warm hover reads nothing from the database.
+-- warm hover reads nothing from the database. The lines themselves are kept per tooltip
+-- (NS.ItemSearchTipCache, modules/ItemSearchTipCache.lua, ItemSearch#4): a refill of a held item
+-- whose inputs did not move paints the kept lines without ranking or building them again. The
+-- refill rate this saves on ("about five times a second", below) is unmeasured in the client:
+-- ItemSearch#5's in-game smoke owes the `/is perf` capture of the `tooltipBlock` bucket.
 --
 -- SECRET-SAFE. The call reads the post call's data.id (else the id in data.hyperlink) and nothing
 -- else of the tooltip: never another line's text (client-quirks: a tooltip's text can be secret).
@@ -167,9 +171,11 @@ local tipMe = {}   -- the hover's ranking context, refilled by IS.Me on each pos
 -- most C.ITEM_SEARCH.VERDICT.LINE_CAP reason lines, then emptied). They go with the skin's tones.
 local markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
 local reasonCount = 0
+local looksGeneration = 0   -- moves on every skin switch: the lines cache's key (ItemSearch#4)
 local function forgetLooks()
     markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
     reasonCount = 0
+    looksGeneration = looksGeneration + 1
 end
 if NS.Skin and type(NS.Skin.OnLooksChanged) == "function" then NS.Skin.OnLooksChanged(forgetLooks) end
 
@@ -177,6 +183,13 @@ if NS.Skin and type(NS.Skin.OnLooksChanged) == "function" then NS.Skin.OnLooksCh
 --- OnLooksChanged listener, and a suite's handle.
 function IST.ForgetLooks()
     forgetLooks()
+end
+
+--- How many times the hover's memos were emptied (a skin switch): the lines cache keys on it
+--- (modules/ItemSearchTipCache.lua, ItemSearch#4), since the lines carry the skin's tones.
+--- @return number
+function IST.LooksGeneration()
+    return looksGeneration
 end
 
 -- ── colors and marks ────────────────────────────────────────────────────────────────────────
@@ -1416,7 +1429,7 @@ local function onTooltip(tip, data)
     if not facts then return false end
     local me = IS.Me(facts.ranks, tipMe)
     local verdict = o.badge and NS.ItemSearchVerdict.For(itemID, facts, me) or nil
-    local lines = IST.Lines(facts, o, o.hint and Compat.BindingKeyText(C.ITEM_SEARCH.BINDING) or nil, me, verdict)
+    local lines = NS.ItemSearchTipCache.Lines(tip, itemID, facts, o, me, verdict)
     if #lines == 0 then return false end
     watch(tip)
     shownOn[tip] = itemID

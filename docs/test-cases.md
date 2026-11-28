@@ -193,7 +193,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (36)
+### test_item_search_tip.lua (40)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -231,6 +231,10 @@ Total.
 - item search tip: a larger tooltip font widens the crafting profession column instead of cutting the name short (R5-REV)
 - item search tip: the options are one table, refilled from the settings on every call (review F-003)
 - item search tip: the label line is drawn LABEL_FONT_DELTA larger than the line font, restored on a clear
+- item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
+- item search tip: every input the lines read forces a rebuild (ItemSearch#4)
+- item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
+- item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
 ### test_item_search_verdict.lua (33)
 
@@ -617,7 +621,7 @@ Total.
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 36 |
+| test_item_search_tip.lua | 40 |
 | test_item_search_verdict.lua | 33 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
@@ -647,4 +651,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **465** |
+| **Total** | **469** |

@@ -57,11 +57,11 @@ NS.defaults = {
             -- The block's text sizes in points (the owner, 2026-11-28): the Item Search label 2
             -- larger than the client's 12, the section headings at 12, everything else 1 smaller.
             labelSize = 14, headingSize = 12, bodySize = 11,
-            -- The verdict badge's look (the owner, 2026-11-28: "give it an outline ... make this text
-            -- configurable"), the tooltip's and the window's verdict panel's: its text's size in
+            -- The verdict badge's look (the owner, 2026-11-28: "make this text configurable"; no outline by
+            -- default, the owner's later call: the outline read badly in the client), the tooltip's and the window's verdict panel's: its text's size in
             -- points, its font flags ("", "OUTLINE" or "THICKOUTLINE"), whether its colors follow the
             -- skin, and each look's text and background colors, read while they do not.
-            badgeSize = 10, badgeFlags = "OUTLINE", badgeColorsFromSkin = true, badgeColors = badgeColors(),
+            badgeSize = 10, badgeFlags = "", badgeColorsFromSkin = true, badgeColors = badgeColors(),
             sections = { drops = true, gathered = true, vendors = true, quests = true, crafting = true,
                 skinned = true, also = false },
             order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },

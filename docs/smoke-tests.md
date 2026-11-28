@@ -178,9 +178,9 @@ free number in its theme, and a retired number is never reused.
   without Auctionator only the Vendor line. Show the same item in the window → the verdict panel has the
   same Vendor and Auction rows (Auctionator's own last price on the Auction row's tooltip) and How
   sure's money line says nothing of the cut and deposit. Result:
-- **IS-24. The badge's outline and colors.** Hover items that draw each verdict (Keep, Hold, Auction,
-  Vendor, Toss; `/is test` has them) → the badge's word and score are outlined and readable on every
-  pill. Settings → Item Search → Item tooltip → Badge: Font flags None, Outline, Thick outline in turn →
+- **IS-24. The badge's font flags and colors.** Hover items that draw each verdict (Keep, Hold, Auction,
+  Vendor, Toss; `/is test` has them) → the badge's word and score are drawn without an outline (the
+  default) and readable on every pill. Settings → Item Search → Item tooltip → Badge: Font flags None, Outline, Thick outline in turn →
   the text follows and the pill widens with the thicker outline, the word never clipped; Font size 16 →
   the pill grows taller and the tooltip makes room for it. Untick Use the skin's colors → the per-verdict
   text and background swatches undim; give Vendor a white text and a red background → the Vendor pill
@@ -245,4 +245,4 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-1 .. IS-18 | the Item Search port (DropWatcher#19, task C3) | no client run has been recorded yet; Drop Watcher's own ITEM-SEARCH rows passed on its build, these re-check the move |
 | IS-1, IS-19, IS-20 | the label 2 points larger and the lines cache (2026-11-28 issue fixes, task I3; ItemSearch#4) | new behavior, never run in the client; IS-20's probe is ItemSearch#5's `tooltipBlock` capture |
-| IS-1, IS-21 .. IS-24 | the tooltip polish (2026-11-28, tasks T1-T3): bullets on every section, the block's text 1 point smaller and the three text-size settings, the split Vendor / Auction price lines in the tooltip and the window, the badge's outline and per-verdict colors | new behavior, never run in the client |
+| IS-1, IS-21 .. IS-24 | the tooltip polish (2026-11-28, tasks T1-T3): bullets on every section, the block's text 1 point smaller and the three text-size settings, the split Vendor / Auction price lines in the tooltip and the window, the badge's font-flags setting (no outline by default) and per-verdict colors | new behavior, never run in the client |

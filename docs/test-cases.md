@@ -286,7 +286,7 @@ Total.
 ### test_item_search_badge.lua (5)
 
 - badge look: the Badge rows on the Item tooltip tab, their ranges and values
-- badge look: the defaults draw today's colors, the swatches hold them; flags default OUTLINE
+- badge look: the defaults draw today's colors, the swatches hold them; flags default none
 - badge look: each look's own colors, the skin's off, on the tooltip's pill and the panel's
 - badge look: a size or flags change resizes the pill and the room the tooltip keeps for it
 - badge look: a profile switch builds the badge from the new profile's look

@@ -60,7 +60,7 @@ test("badge look: the Badge rows on the Item tooltip tab, their ranges and value
     assertEqual(size.subgroup, "Badge"); assertEqual(size.label, "Font size")
     assertEqual(size.min, 8); assertEqual(size.max, 16); assertEqual(size.step, 1); assertEqual(size.default, 10)
     local flags = R("tooltip.badgeFlags")
-    assertEqual(flags.label, "Font flags"); assertEqual(flags.default, "OUTLINE")
+    assertEqual(flags.label, "Font flags"); assertEqual(flags.default, "")
     local values = {}
     for i, v in ipairs(flags.values) do values[i] = v.value .. "=" .. v.text end
     assertEqual(table.concat(values, ","), "=None,OUTLINE=Outline,THICKOUTLINE=Thick outline")
@@ -93,12 +93,12 @@ test("badge look: the Badge rows on the Item tooltip tab, their ranges and value
     assertFalse((Set("tooltip.badgeColors.keep.text", { 2, 0, 0 })), "a channel past 1")
 end)
 
-test("badge look: the defaults draw today's colors, the swatches hold them; flags default OUTLINE", function()
+test("badge look: the defaults draw today's colors, the swatches hold them; flags default none", function()
     local NS, _, tdp, held = enabled()
     local C, IST = NS.Constants, NS.ItemSearchTip
     local B = C.ITEM_SEARCH.BADGE
     local D = NS.defaults.profile.tooltip
-    assertEqual(D.badgeFlags, "OUTLINE"); assertEqual(D.badgeSize, 10)
+    assertEqual(D.badgeFlags, ""); assertEqual(D.badgeSize, 10)
     for _, look in ipairs(LOOKS) do
         -- each swatch's default is the color Ka0s Default draws today: the look's owner token's
         local token = NS.SKIN_TOKENS[C.TONE_TOKEN[B.TONE[look]]].default
@@ -112,9 +112,9 @@ test("badge look: the defaults draw today's colors, the swatches hold them; flag
         local t = C.TONE[st.badge.tone]
         assertEqual(rgb3(st.piece.c.__vertex), rgb3({ t.r, t.g, t.b }), "the fill in the verdict's tone")
         assertEqual(rgb3(inkOf(st.text)), rgb3({ t.r * B.INK, t.g * B.INK, t.b * B.INK }), "dark ink")
-        assertEqual(faceOf(st.text)[3], "OUTLINE", "an outline")
+        assertEqual(faceOf(st.text)[3], "", "no outline by default")
     end
-    assertTrue(IST.Badge({ verdict = "keep", score = 50, reasons = {} }).flags == "OUTLINE")
+    assertTrue(IST.Badge({ verdict = "keep", score = 50, reasons = {} }).flags == "")
 end)
 
 test("badge look: each look's own colors, the skin's off, on the tooltip's pill and the panel's", function()
@@ -171,7 +171,7 @@ test("badge look: a size or flags change resizes the pill and the room the toolt
     assertEqual(tonumber(w), big.width, "the tooltip keeps the wider room"); assertEqual(tonumber(h), big.height)
     assertTrue((Set("tooltip.badgeFlags", "THICKOUTLINE")))
     local thick = bothBadges(NS, tdp, held)
-    assertEqual(thick.badge.width, big.width - B.FLAG_PAD.OUTLINE + B.FLAG_PAD.THICKOUTLINE, "a thick outline wider")
+    assertEqual(thick.badge.width, big.width + B.FLAG_PAD.THICKOUTLINE, "a thick outline wider")
     assertEqual(faceOf(thick.text)[3], "THICKOUTLINE")
     assertTrue((Set("tooltip.badgeFlags", "")))
     local plain = bothBadges(NS, tdp, held)
@@ -184,12 +184,12 @@ test("badge look: a profile switch builds the badge from the new profile's look"
     local IST = NS.ItemSearchTip
     local v = { verdict = "keep", score = 40, reasons = {} }
     assertTrue((NS.SchemaRuntime.Set("tooltip.badgeSize", 14)))
-    assertTrue((NS.SchemaRuntime.Set("tooltip.badgeFlags", "")))
+    assertTrue((NS.SchemaRuntime.Set("tooltip.badgeFlags", "OUTLINE")))
     local before = IST.Badge(v)
-    assertEqual(before.size, 14); assertEqual(before.flags, "")
+    assertEqual(before.size, 14); assertEqual(before.flags, "OUTLINE")
     -- red under: the badge's parts kept from the old profile (no row reaction runs on a switch)
     NS.db:SetProfile("Other")
     local after = IST.Badge(v)
     assertTrue(after ~= before, "built again")
-    assertEqual(after.size, 10, "the new profile's default 10 points"); assertEqual(after.flags, "OUTLINE")
+    assertEqual(after.size, 10, "the new profile's default 10 points"); assertEqual(after.flags, "", "no outline")
 end)

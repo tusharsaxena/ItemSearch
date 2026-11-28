@@ -11,8 +11,8 @@ local _, NS = ...
 -- (IST.Badge, memoized until a badge setting or the skin moves: the rows' onChange empties the memo
 -- through IST.ForgetLooks):
 --   * tooltip.badgeSize    the text's size in points, C.ITEM_SEARCH.BADGE.SIZE.MIN to MAX (10);
---   * tooltip.badgeFlags   the text's font flags: "" (none), "OUTLINE" (the default, the
---                          readability fix) or "THICKOUTLINE";
+--   * tooltip.badgeFlags   the text's font flags: "" (none, the default), "OUTLINE" or
+--                          "THICKOUTLINE";
 --   * tooltip.badgeColorsFromSkin  on (the default): each look's fill is its tone (C.TONE, the
 --                          skin's), its icon and text that tone times C.ITEM_SEARCH.BADGE.INK, the
 --                          look the badge always had; off: the swatches below;

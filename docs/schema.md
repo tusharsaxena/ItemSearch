@@ -41,7 +41,7 @@ ItemSearchDB
       hideCompleted = true, craftSkill = true, badge = true, reasons = true,
       labelSize = 14, headingSize = 12, bodySize = 11,   -- the block's text sizes, 8 .. 20 points
       badgeSize = 10,            -- the verdict badge's text, 8 .. 16 points (tooltip and window panel)
-      badgeFlags = "OUTLINE",    -- "", "OUTLINE" or "THICKOUTLINE"
+      badgeFlags = "",          -- "" (none), "OUTLINE" or "THICKOUTLINE"
       badgeColorsFromSkin = true,   -- off: the swatches below
       badgeColors = { keep, hold, auction, vendor, toss = { text = {r,g,b}, background = {r,g,b} } },
       sections = { drops, gathered, vendors, quests, crafting, skinned = true, also = false },

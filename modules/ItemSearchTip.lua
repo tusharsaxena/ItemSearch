@@ -1266,6 +1266,15 @@ local function restoreLabel(tip)
     if st.obj and type(fs.SetFontObject) == "function" then fs:SetFontObject(st.obj) end
 end
 
+-- A font string's face, size and flags when it has a plain font (nil for a secret or no font).
+local function plainFont(fs)
+    if not (fs and type(fs.GetFont) == "function" and type(fs.SetFont) == "function") then return nil end
+    local face, size, flags = fs:GetFont()
+    if Compat.IsSecret(face) or Compat.IsSecret(size) or type(face) ~= "string" or type(size) ~= "number" then return nil end
+    if Compat.IsSecret(flags) or type(flags) ~= "string" then flags = "" end
+    return face, size, flags
+end
+
 -- The label on line `n` of `tip`: its left font string LABEL_FONT_DELTA larger, in the same face and
 -- flags. Again on the same string is nothing (never twice larger); on another line the old one is
 -- put back first. A string with no plain font (or a secret one) is left as it is.
@@ -1274,10 +1283,8 @@ local function enlargeLabel(tip, n)
     local st = labels[tip]
     if st and st.fs and st.fs == fs then return end
     restoreLabel(tip)
-    if not (fs and type(fs.GetFont) == "function" and type(fs.SetFont) == "function") then return end
-    local face, size, flags = fs:GetFont()
-    if Compat.IsSecret(face) or Compat.IsSecret(size) or type(face) ~= "string" or type(size) ~= "number" then return end
-    if Compat.IsSecret(flags) or type(flags) ~= "string" then flags = "" end
+    local face, size, flags = plainFont(fs)
+    if not face then return end
     if not st then st = {}; labels[tip] = st end
     st.fs, st.face, st.size, st.flags = fs, face, size, flags
     st.obj = type(fs.GetFontObject) == "function" and fs:GetFontObject() or nil

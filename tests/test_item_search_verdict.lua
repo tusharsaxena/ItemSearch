@@ -903,3 +903,17 @@ test("verdict host: with the library absent the stand-in lists no event, so no r
     -- red under: the hand-kept list, whose rows route to an instance that is not there
     assertEqual(n, 0, "no OnVerdictEvent row without the library")
 end)
+
+test("verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)", function()
+    local NS, env = T.newAddon()
+    -- red under: a host.reads that hands the instance NS.Compat's members (it has no simulator to wrap)
+    assertNil(NS.VerdictEngine.host.reads, "no host.reads")
+    local Reads = env.LibStub("LibKa0s-Verdict-1.0").Reads
+    local seen = false
+    local real = Reads.UnitLevel
+    Reads.UnitLevel = function(...) seen = true; return real(...) end
+    NS.Compat.UnitLevel = function() error("the instance read NS.Compat.UnitLevel") end
+    NS.VerdictEngine.R.UnitLevel("player")
+    Reads.UnitLevel = real
+    assertTrue(seen, "the instance's UnitLevel is the library's")
+end)

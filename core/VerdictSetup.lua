@@ -16,8 +16,8 @@ local _, NS = ...
 --              slots, the gates, the default verdict mode (scoreFirst) and the events are Forever's.
 --   config     the six Comparison settings (`comparison.*`, settings/Pages.lua's Comparison page),
 --              read per judgment; no verdict mode, so the library's Forever default stands.
---   reads      each read the instance makes is NS.Compat's member of the same name when this addon
---              has one (core/Compat.lua: IsSecret, UnitClass, UnitLevel), else the library's own.
+--   reads      none: Item Search has no simulator and no role store, so every read the instance
+--              makes is the library's own (lib.Reads; LibKa0s#111).
 --   deferWhile combat: a bag event in combat waits for the combat's end.
 --   events     one NS.FEATURE_EVENTS row per event lib.EventsFor("forever") lists (core/ItemSearch.lua's
 --              dispatcher), so the stand-down drops them with every other row. host.registerEvent
@@ -72,10 +72,6 @@ NS.Verdict = V or stubLib()
 
 -- ── the host ───────────────────────────────────────────────────────────────────────────────
 
--- Each read the instance asks for, resolved at the call: NS.Compat's member, else nil (the
--- library's own default).
-local reads = setmetatable({}, { __index = function(_, name) return NS.Compat[name] end })
-
 -- The instance's events on WoW Forever, the library's own list (lib.EventsFor; the stand-in's is
 -- empty, so a library-absent load registers no row). Each is one NS.FEATURE_EVENTS row whose
 -- handler hands the event to the instance's handler for it (host.registerEvent).
@@ -111,7 +107,6 @@ end
 local host = {
     client = CLIENT,
     L = NS.L,
-    reads = reads,
     config = function() return NS.VerdictConfig() end,
     debug = function(tag, msg) NS.Debug(tag, "%s", msg) end,
     deferWhile = function() return NS.Compat.InCombatLockdown() end,

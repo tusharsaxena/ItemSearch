@@ -8,8 +8,9 @@ local _, NS = ...
 -- SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
 -- table below. Its items are real item ids (so the client draws their icons and links). Every
 -- source's id, level, drop chance and spot, and every quest and price, is INVENTED here, never a
--- ForeverDB row (ForeverDB's data is GPL-3.0); a few source names are the game's own creature names
--- (Riverpaw Scout, Old Murk-Eye), set against invented ids (990001 on), not ForeverDB's.
+-- ForeverDB row (ForeverDB's data is GPL-3.0); every creature's name is invented too, marked "Sample"
+-- (Sample Gnoll Scout, Sample Murk Elder), never a name the game uses, on invented ids (990001 on);
+-- not "Test", which IS.IsTestSource drops from every list as the database's dev data.
 -- The crafting rows are the shipped recipe table's (core/RecipeReagentsForever.lua), as always.
 --
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
@@ -38,10 +39,10 @@ TMODE.FIRST = TMODE.ITEMS[1].id
 TMODE.QUERY = ""
 
 local CREATURES = {
-    [990001] = { name = "Riverpaw Scout", minLevel = 7, maxLevel = 8, faction = nil, rank = 0 },
-    [990002] = { name = "Shoreline Brigand", minLevel = 9, maxLevel = 10, faction = nil, rank = 0 },
-    [990003] = { name = "Old Murk-Eye", minLevel = 12, maxLevel = 12, faction = nil, rank = 1 },
-    [990011] = { name = "Corin the Grocer", minLevel = 30, maxLevel = 30, faction = "AH", subname = "Trade Goods" },
+    [990001] = { name = "Sample Gnoll Scout", minLevel = 7, maxLevel = 8, faction = nil, rank = 0 },
+    [990002] = { name = "Sample Shore Brigand", minLevel = 9, maxLevel = 10, faction = nil, rank = 0 },
+    [990003] = { name = "Sample Murk Elder", minLevel = 12, maxLevel = 12, faction = nil, rank = 1 },
+    [990011] = { name = "Sample Grocer", minLevel = 30, maxLevel = 30, faction = "AH", subname = "Trade Goods" },
 }
 
 local OBJECTS = {

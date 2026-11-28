@@ -52,7 +52,7 @@ test("test mode: the sample tooltip is the first canned item's, beside the windo
     local texts = table.concat(tdp.texts(tip), " / ")
     -- red under: no sample block, or one read from ForeverDB rather than the canned set
     assertTrue(texts:find("Item Search", 1, true) ~= nil, "the block's label: " .. texts)
-    assertTrue(texts:find("Riverpaw Scout", 1, true) ~= nil, "a canned source: " .. texts)
+    assertTrue(texts:find("Sample Gnoll Scout", 1, true) ~= nil, "a canned source: " .. texts)
     -- red under: a block of made-up sources with no text saying so (preview-mode, v2.86.0 marker)
     assertTrue(texts:find(NS.L["Test data: these sources are made up"], 1, true) ~= nil,
         "the block's test-data marker: " .. texts)
@@ -87,6 +87,19 @@ test("test mode: the canned reader answers the ForeverDB reader's shapes", funct
     local p, origin = R.VendorPriceAt(990011, 2678)
     assertEqual(p, 10); assertEqual(origin, "vendx")
     assertTrue(R.Item(TM.FIRST) ~= R.Item(TM.FIRST), "a fresh table each call, as the library's")
+end)
+
+test("test mode: every canned creature is plainly invented, its name marked Sample (ItemSearch#2)", function()
+    local NS = T.newAddon()
+    local R = NS.TestMode.Reader
+    -- red under: a canned source named after a real creature (a name the game itself uses), or one
+    -- IS.IsTestSource would drop from the lists
+    for _, id in ipairs({ 990001, 990002, 990003, 990011 }) do
+        local npc = R.NPC(id)
+        assertTrue(npc ~= nil, "canned creature " .. id)
+        assertTrue(npc.name:find("^Sample ") ~= nil, "an invented name: " .. npc.name)
+        assertFalse(NS.ItemSearch.IsTestSource(npc.name), "kept in the lists: " .. npc.name)
+    end
 end)
 
 test("test mode: three surfaces, one handler; combat and a stand-down end it", function()

@@ -130,5 +130,7 @@ host.perf = setmetatable({
 
 NS.VerdictEngine = V and V:New(host) or stubEngine()
 
-NS.STAND_UP[#NS.STAND_UP + 1] = function() NS.VerdictEngine:StandUp() end
+-- Lazy (LibKa0s#108): the first gear read waits for the first hover or window ask, as ForeverDB's
+-- load does (IS-01), and that read is quiet; a gear event before it still rebuilds and announces.
+NS.STAND_UP[#NS.STAND_UP + 1] = function() NS.VerdictEngine:StandUp({ lazy = true }) end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() NS.VerdictEngine:StandDown() end

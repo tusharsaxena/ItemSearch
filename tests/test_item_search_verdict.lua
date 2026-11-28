@@ -917,3 +917,14 @@ test("verdict host: Item Search answers none of the instance's reads, so each is
     Reads.UnitLevel = real
     assertTrue(seen, "the instance's UnitLevel is the library's")
 end)
+
+test("verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)", function()
+    local NS = T.newAddon()
+    local v = NS.VerdictEngine
+    local real, got = v.StandUp, nil
+    v.StandUp = function(self, opts) got = opts; return real(self, opts) end
+    for _, up in ipairs(NS.STAND_UP) do up() end
+    v.StandUp = real
+    -- red under: an eager StandUp(), which reads the gear at login although only a hover or the window asks
+    assertTrue(type(got) == "table" and got.lazy == true, "StandUp{ lazy = true }")
+end)

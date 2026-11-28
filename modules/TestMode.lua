@@ -169,9 +169,11 @@ function TMODE.OnChanged(on)
 end
 
 -- A stand-down ends test mode without its message (core/ItemSearch.lua's NS.StandDown): nothing
--- canned stays behind for the stand-up.
+-- canned stays behind for the stand-up. The off edge runs every time, not only when the window
+-- showed the canned set: a hover with the window switched off cached canned facts too (review
+-- F-001), and only the off edge empties the cache.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    if active or shownTip then TMODE.OnChanged(false) end
+    TMODE.OnChanged(false)
 end
 
 TMODE.__ev = NS.NewBusTarget()

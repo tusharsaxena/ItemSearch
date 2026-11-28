@@ -125,3 +125,22 @@ test("test mode: the tooltip block carries its test-data marker only while test 
     assertFalse(has(IST.Lines(IS.Get(TM.FIRST), o, nil, {})), "not in test mode: no marker")
     NS.ToggleTestMode()
 end)
+
+test("test mode: a stand-down with the window switched off leaves no canned fact in the cache (review F-001)", function()
+    local fake
+    local NS, _, m = T.enableAddon{ mock = function(mm) fake = FDB.install(mm, { preset = "present" }) end }
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    m.advance(5)
+    local IS, TM = NS.ItemSearch, NS.TestMode
+    assertTrue(fake.loads > 0, "precondition: ForeverDB loaded")
+    local real = #IS.Get(TM.FIRST).drops
+    NS.SetByPath("window.enabled", false)
+    NS.ToggleTestMode()
+    assertTrue(NS.IsTestMode(), "on, with no window to show the set")
+    assertEqual(#IS.Get(TM.FIRST).drops, 3, "a hover reads the canned drops")
+    NS.SetByPath("enabled", false)
+    NS.SetByPath("enabled", true)
+    assertFalse(NS.IsTestMode(), "the stand-down ended test mode")
+    -- red under: a stand-down that empties the cache only when the window showed the canned set
+    assertEqual(#IS.Get(TM.FIRST).drops, real, "the item reads ForeverDB's facts again")
+end)

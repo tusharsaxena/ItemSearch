@@ -21,19 +21,24 @@ if t0 then Perf.Note("windowRender", debugprofilestop() - t0) end
 ```
 
 The offline scenarios are `tests/perf.lua` (outside the gate, performance-§9), recorded in each
-automated-test bundle; `windowRenderOff` is the zero-overhead evidence. `itemSearchTipCold` and
-`itemSearchTipWarm` are one item hover's post call over the kit's ForeverDB fake: COLD reads the
-database again (the item's static facts emptied first), WARM is the hover the cache serves. They
-measured 17113 and 6089 bytes an iteration at the move (2026-11-28), where Ka0s Drop Watcher measured
-the same hovers at 17248 and 6144 (its ceilings 17500 and 6500). With the block's options refilled in one table
-(review F-003, 2026-11-28) they measured 16409 and 5385. The rest of a warm hover is the lines the
-block writes (about 4.2 KB) and the item's live facts (about 1.4 KB). The lines cache
-(`modules/ItemSearchTipCache.lua`, ItemSearch#4, 2026-11-28; built ahead of the in-game capture, the
-owner's call) keeps each tooltip's last lines and paints them again while nothing they read moved:
-WARM measured 1368 bytes an iteration after it (5385 before), the item's live facts alone; COLD,
-which empties the facts first and so misses the cache, 16409. How often the client refills a held
-item's tooltip has no recorded numbers yet: smoke IS-20 passed (ItemSearch#5, 2026-11-28), but its
-`tooltipBlock` capture is not recorded in the repo.
+automated-test bundle; `windowRenderOff` is the zero-overhead evidence. `itemSearchTipCold`,
+`itemSearchTipWarm` and `tooltipFillOnly` are one item hover over the kit's ForeverDB fake on the
+suites' tooltip double (`tests/mock_tooltip_data.lua`), so the measured hover reaches the paint path
+a real tooltip does (the line sizes, the rule, the badge and the columns; review F-005). Each
+iteration is one client fill: the clear, the item's line, then every Item post call. COLD reads the
+database again (the item's static facts emptied first), WARM is the hover the caches serve, and
+FILL ONLY is the same fill with the block switched off (`tooltip.enabled = false`), the double's own
+cost. **Compare within one run:** the block's share of a warm hover is WARM minus FILL ONLY from the
+same run, never a figure from another run, another machine or the older scenario shape.
+
+On the double (2026-11-28, after the role font objects of review C-2) a run measured COLD 22297,
+WARM 7257 and FILL ONLY 545 bytes an iteration, so the block's warm share is about 6.7 KB. The
+lines cache (`modules/ItemSearchTipCache.lua`, ItemSearch#4) served every warm hover: `IST.Lines`
+was built 0 times in 1000. The earlier figures (COLD 16409, WARM 1368 after the lines cache, 5385
+before it, and 17113 / 6089 at the move from Ka0s Drop Watcher) were taken on a bare
+`{ lines = 0 }` stub that never reached the paint path, and are not comparable with these. How often
+the client refills a held item's tooltip has no recorded numbers yet: smoke IS-20 passed
+(ItemSearch#5, 2026-11-28), but its `tooltipBlock` capture is not recorded in the repo.
 
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more, and measured 449 bytes an

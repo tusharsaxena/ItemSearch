@@ -64,34 +64,45 @@ local rows = {
 NS.Perf.on = false
 
 -- ---------------------------------------------------------------------------------------------
--- The tooltip block (modules/ItemSearchTip.lua): one item hover's post call over the kit's ForeverDB
--- fake once its first ask has loaded it, on a fresh instance of its own (tests/loader.lua). COLD reads
--- the database again (the item's static facts emptied first); WARM is the hover the cache serves
--- (the live reads, the options and the lines). The tooltip is cleared before each, as the client
--- clears it, so each iteration writes the block once. Moved from Ka0s Drop Watcher's
--- tests/perf.lua, where the same two hovers measured 17248 and 6144 bytes (2026-11-25).
+-- The tooltip block (modules/ItemSearchTip.lua): one item hover over the kit's ForeverDB fake once
+-- its first ask has loaded it, on a fresh instance of its own (tests/loader.lua), on the suites'
+-- tooltip double (tests/mock_tooltip_data.lua, with CreateFont for the block's line fonts). Each
+-- iteration is one client fill (tdp.show: the clear, the item's line, then every Item post call),
+-- so the measured hover reaches the paint path a real tooltip does: the line sizes, the rule, the
+-- badge and the columns (review F-005). COLD reads the database again (the item's static facts
+-- emptied first); WARM is the hover the cache serves (the live reads, the options and the lines);
+-- FILL ONLY is the same fill with the block switched off (tooltip.enabled = false), the double's
+-- own cost. The block's share is WARM minus FILL ONLY, read within one run (performance-§9).
 -- ---------------------------------------------------------------------------------------------
 do
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local TDP = dofile("tests/mock_tooltip_data.lua")
     local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
-    local NS3, _, m3 = loadAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    local tdp
+    local NS3, _, m3 = loadAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present" })
+        tdp = TDP.install(mm, { fonts = true })
+    end }
     NS3.addon:OnInitialize()
     NS3.db.profile.skin.pickerSeen = true
     NS3.addon:OnEnable()
     m3.fireEvent("PLAYER_ENTERING_WORLD", true, false)
     NS3.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
-    local tip = { lines = 0 }
-    function tip.AddLine(self) self.lines = self.lines + 1 end
-    function tip.AddDoubleLine(self) self.lines = self.lines + 1 end
-    function tip.GetName() return "GameTooltip" end
-    function tip.IsShown() return false end
-    function tip.HookScript(self, script, fn) self[script] = fn end   -- the block's OnHide / OnTooltipCleared
-    local IST, ISM = NS3.ItemSearchTip, NS3.ItemSearch
-    local data = { id = FDB.IDS.blade }
-    local function clear() tip.lines = 0; if tip.OnTooltipCleared then tip.OnTooltipCleared(tip) end end
-    if ISM.State() == "loaded" and IST.OnTooltip(tip, data) then
-        rows[#rows + 1] = measure("itemSearchTipCold", 1000, function() ISM.Invalidate(); clear(); IST.OnTooltip(tip, data) end)
-        rows[#rows + 1] = measure("itemSearchTipWarm", 1000, function() clear(); IST.OnTooltip(tip, data) end)
+    local ISM = NS3.ItemSearch
+    local tip, id = tdp.tooltip("GameTooltip"), FDB.IDS.blade
+    local function hover() tdp.show(tip, id) end
+    hover()
+    if ISM.State() == "loaded" and #tdp.texts(tip) > 1 then
+        rows[#rows + 1] = measure("itemSearchTipCold", 1000, function() ISM.Invalidate(); hover() end)
+        rows[#rows + 1] = measure("itemSearchTipWarm", 1000, hover)
+        NS3.SchemaRuntime.Set("tooltip.enabled", false)
+        hover()
+        if #tdp.texts(tip) ~= 1 then
+            io.stderr:write("perf: the block switched off still wrote lines: no fill-only scenario\n")
+            os.exit(1)
+        end
+        rows[#rows + 1] = measure("tooltipFillOnly", 1000, hover)
+        NS3.SchemaRuntime.Set("tooltip.enabled", true)
     else
         io.stderr:write("perf: ForeverDB's fake did not load, or the block was not written: no tooltip scenario\n")
         os.exit(1)

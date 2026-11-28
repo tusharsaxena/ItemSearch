@@ -94,7 +94,7 @@ python3 -m pytest -q tools/seeds                   # 0 failed
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
 | seeds | `python3 -m pytest -q tools/seeds` | gates every commit and the tag |
-| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, and the same fill with the block off) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 
 The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release

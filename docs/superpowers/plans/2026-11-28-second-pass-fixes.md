@@ -61,7 +61,7 @@
 | T5 | Settings vocabulary (`>` paths, `(%)` labels) | IS-19, IS-20 | done | |
 | T6 | Bar color's *Use class color* companion; cases; docs; smoke row | IS-18 | done | |
 | T7 | Offline warm hover on the tooltip double, `tooltipFillOnly` row | F-005 | done | |
-| T8 | Docs: testing.md vendor-sync paragraph, VerdictSetup header, revendor bundle, ARCHITECTURE hub sentence | F-006/IS-21, F-007, IS-22 | pending | |
+| T8 | Docs: testing.md vendor-sync paragraph, VerdictSetup header, revendor bundle, ARCHITECTURE hub sentence | F-006/IS-21, F-007, IS-22 | done | |
 | — | **M2: push** | | pending | |
 | T9 | Upstream issues filed (table above); numbers cited in docs | F-003, IS-24, IS-25, O-2, IS-17 | pending | |
 | T10 | Independent review of the branch diff; fix confirmed findings | — | pending | |

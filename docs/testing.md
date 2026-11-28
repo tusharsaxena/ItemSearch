@@ -44,9 +44,10 @@ row) and the item tooltip through `tests/mock_tooltip_data.lua`, a TooltipDataPr
 Three suites are named by the
 rules that mandate them: `test_surface_parity` (testing-§8, every degradation stub against a real
 library-absent load from `tests/degraded_env.lua`), `test_vendor_sync` (testing-§11, delegating to the
-kit; its two cases are a declared skip, never a pass, while `../LibKa0s` cannot resolve the tag
-CLAUDE.md's provenance line names, kit revision 67, so before v1.120.0 is cut a run reads 470 passed
-and 3 skipped against the inventory's 472) and `test_disabled` (slash-commands-§7's ten steps).
+kit, which compares both payloads against the tag CLAUDE.md's provenance line names; a ref the sibling
+`../LibKa0s` cannot resolve, or a sibling that is absent, registers as a declared skip carrying its
+reason, never a pass, LibKa0s#110) and `test_disabled` (slash-commands-§7's ten steps). The counts
+live in [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
 

@@ -29,8 +29,9 @@ local _, NS = ...
 --              "score" and "item" ask nothing more of it.
 --
 -- THE LIFECYCLE. The instance stands up at OnEnable and at every stand-up (NS.STAND_UP), which
--- registers its handlers and reads your gear once; it stands down with the addon (NS.STAND_DOWN),
--- which drops its timers and caches.
+-- registers its handlers; the first gear read waits for the first hover or window ask (lazy,
+-- LibKa0s#108; see the stand-up step below). It stands down with the addon (NS.STAND_DOWN), which
+-- drops its timers and caches.
 --
 -- Absent library: NS.Verdict is a stand-in that says so (MISSING) and carries no Settings, and
 -- NS.VerdictEngine one that reads nothing (tests/test_surface_parity.lua holds the members the

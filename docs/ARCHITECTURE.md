@@ -207,7 +207,7 @@ Frozen and generated material is out of the map and named once per directory (do
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
 `docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen). `docs/automated-tests/<run>/`,
-`docs/seed-research/`, `docs/audits/` and `docs/reviews/` exist today; the split's design, plan and research live in Drop Watcher's
+`docs/seed-research/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/` and `docs/superpowers/` exist today; the split's design, plan and research live in Drop Watcher's
 `docs/superpowers/`.
 
 ## Documented deviations

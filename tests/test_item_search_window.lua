@@ -1111,3 +1111,57 @@ test("item search window: a close ends the retry chain and the search debounce (
     assertEqual(asked, first, "no ask after the stand-down")
     assertEqual(#(W.Matches().rows), 0, "the debounced search never ran")
 end)
+
+-- The drop chance bars' color (IS-18, owner ruling O-4, options-ui-§17): the player's class color
+-- while Use class color is on and it resolves, else the skin's accent while Use the skin's color is
+-- on, else the swatch; the swatch's opacity under every mode.
+local function barInk(NS)
+    local W = NS.ItemSearchWindow
+    W.ShowItem(IDS.blade)
+    for _, row in ipairs(W.TableRows()) do
+        local c = row.barFill and row.barFill.__colorTexture
+        if c then return c end
+    end
+end
+
+local function assertInk(c, want, what)
+    assertTrue(c ~= nil, what .. ": a bar was drawn")
+    for i = 1, 4 do
+        assertTrue(math.abs((c[i] or 1) - want[i]) < 1e-6,
+            ("%s: channel %d is %s, want %s"):format(what, i, tostring(c[i]), tostring(want[i])))
+    end
+end
+
+local HUNTER = { r = 0.67, g = 0.83, b = 0.45 }
+
+test("item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)", function()
+    local NS = enabled({ setup = function(mm)
+        mm.UnitClass = function() return "Hunter", "HUNTER", 3 end
+        mm.RAID_CLASS_COLORS = mm.RAID_CLASS_COLORS or {}
+        mm.RAID_CLASS_COLORS.HUNTER = HUNTER
+    end })
+    local Set = NS.SchemaRuntime.Set
+    assertTrue((Set("window.barColor", { r = 0.1, g = 0.2, b = 0.3, a = 0.5 })))
+    local sr, sg, sb = NS.SkinColor("text.accent")
+    assertTrue(sr ~= nil, "the skin has an accent")
+    assertInk(barInk(NS), { sr, sg, sb, 0.5 }, "default: the skin's accent")
+    -- red under: no class rung (the skin's accent drawn), or the stored opacity dropped
+    assertTrue((Set("window.barClassColor", true)))
+    assertInk(barInk(NS), { HUNTER.r, HUNTER.g, HUNTER.b, 0.5 }, "class over the skin")
+    assertTrue((Set("window.barFromSkin", false)))
+    assertInk(barInk(NS), { HUNTER.r, HUNTER.g, HUNTER.b, 0.5 }, "class over the swatch")
+    assertTrue((Set("window.barClassColor", false)))
+    assertInk(barInk(NS), { 0.1, 0.2, 0.3, 0.5 }, "the swatch alone")
+end)
+
+test("item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)", function()
+    local NS = enabled({ setup = function(mm) mm.UnitClass = function() return nil end end })
+    local Set = NS.SchemaRuntime.Set
+    assertTrue((Set("window.barColor", { r = 0.1, g = 0.2, b = 0.3, a = 0.5 })))
+    assertTrue((Set("window.barClassColor", true)))
+    local sr, sg, sb = NS.SkinColor("text.accent")
+    -- red under: an unresolved class drawn as some stand-in hue, or skipping the skin's rung
+    assertInk(barInk(NS), { sr, sg, sb, 0.5 }, "falls through to the skin")
+    assertTrue((Set("window.barFromSkin", false)))
+    assertInk(barInk(NS), { 0.1, 0.2, 0.3, 0.5 }, "then to the swatch")
+end)

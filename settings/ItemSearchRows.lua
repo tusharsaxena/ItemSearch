@@ -17,8 +17,8 @@ local _, NS = ...
 --     (LibKa0s-Widgets-1.0 ReorderList, the widget set's reorder control) drawn by the page's
 --     afterGroup over the `tooltip.order` map row (skipRender, written whole).
 --   * Item Search window: its switch, Record vendor prices and Load ForeverDB (Full) (round 3 spec
---     §4.4, §4.6), and the bar color (Use the skin's color, else the swatch
---     beside it). Density, Font size, Zone and level columns and Remember recent searches went in
+--     §4.4, §4.6), and the bar color (Use class color, else Use the skin's color, else the swatch;
+--     IS-18). Density, Font size, Zone and level columns and Remember recent searches went in
 --     ISF-DW-05 (feedback spec §5.1, §5.2, §5.4; schema step 17): the window's rows take the main
 --     window's table font and row height, and every tab draws all its columns. The window
 --     remembers its size and last tab with no setting; its lock is the Master controls' Lock row.
@@ -282,13 +282,17 @@ local function window()
             onChange = function() if NS.ItemSearch.TryFull then NS.ItemSearch.TryFull() end end,
         }))
     local bars = M.with(at, { subgroup = L["Bars"] })
-    -- The swatch and its Use the skin's color companion on one line (options-ui-§17). No
-    -- `disabledIf` on either (anti-pattern #74).
+    -- The swatch and its Use class color companion on one line, Use the skin's color on the next
+    -- (options-ui-§17, IS-18): class, then skin, then swatch (modules/ItemSearchWindow.lua's
+    -- barColor). No `disabledIf` on any of them: the swatch's opacity is read under every mode
+    -- (anti-pattern #74).
     M.add(M.with(bars, { path = "window.barColor", type = "color", default = W.barColor,
-        label = L["Bar color"], startsLine = true, validate = M.isColor,
-        tooltip = L["The color of the drop chance bars in DROPS FROM. Not read while Use the skin's color is on."] }))
+        label = L["Bar color"], startsLine = true, validate = M.isColor, classColorSource = "player",
+        tooltip = L["The color of the drop chance bars in DROPS FROM. Not read while Use class color or Use the skin's color is on, except for its opacity."] }))
+    M.bool("window.barClassColor", W.barClassColor, L["Use class color"],
+        L["Draw the drop chance bars in your class's color. Bar color, beside this, is not read while this is on, except for its opacity."], bars)
     M.bool("window.barFromSkin", W.barFromSkin, L["Use the skin's color"],
-        L["Draw the drop chance bars in the skin's accent color. Bar color, beside this, is not read while this is on."], bars)
+        L["Draw the drop chance bars in the skin's accent color. Bar color is not read while this is on, except for its opacity; Use class color, while on, wins over this."], bars)
 end
 
 -- ── Waypoints (Item Search feedback spec §6, §9) ────────────────────────────────────────────

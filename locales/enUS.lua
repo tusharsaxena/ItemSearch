@@ -164,7 +164,8 @@ L["Draw a thin line across the tooltip above Item Search's block. Needs Add Item
 L["Draw each verdict's badge in the skin's color for it, its text and icon in a dark shade of that color. The text and background color swatches below are not read while this is on."] = true
 L["Draw the arrow's distance in the skin's font. The font picker is not read while this is on."] = true
 L["Draw the arrow's distance in your class color instead of the swatch beside it."] = true
-L["Draw the drop chance bars in the skin's accent color. Bar color, beside this, is not read while this is on."] = true
+L["Draw the drop chance bars in the skin's accent color. Bar color is not read while this is on, except for its opacity; Use class color, while on, wins over this."] = true
+L["Draw the drop chance bars in your class's color. Bar color, beside this, is not read while this is on, except for its opacity."] = true
 L["Drops"] = true
 L["Drops from"] = true
 L["Drops from %s"] = true
@@ -504,7 +505,7 @@ L["The arrow's color 300 yards away or more. Not read while Use the skin's color
 L["The auction length the deposit is worked out for: a share of the vendor price, larger for a longer auction. The deposit counts against the auction, as it is lost when the item does not sell."] = true
 L["The color of the %s badge's pill."] = true
 L["The color of the %s badge's text and icon."] = true
-L["The color of the drop chance bars in DROPS FROM. Not read while Use the skin's color is on."] = true
+L["The color of the drop chance bars in DROPS FROM. Not read while Use class color or Use the skin's color is on, except for its opacity."] = true
 L["The color the arrow's distance is drawn in."] = true
 L["The creatures the item is skinned from, likeliest first, with their chance."] = true
 L["The creatures, objects and containers that drop the item, likeliest first, with their chance, and the level a world drop starts at."] = true

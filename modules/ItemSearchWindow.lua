@@ -93,10 +93,11 @@ local function setting(key, default)
 end
 
 --- The window's settings, read now (every key under window).
---- @return table { barFromSkin, barColor, pins }
+--- @return table { barFromSkin, barClassColor, barColor, pins }
 function ISW.Options()
     return {
-        barFromSkin = setting("barFromSkin", true) ~= false, barColor = setting("barColor"),
+        barFromSkin = setting("barFromSkin", true) ~= false, barClassColor = setting("barClassColor", false) == true,
+        barColor = setting("barColor"),
         pins = setting("pins", true) ~= false,
     }
 end
@@ -154,13 +155,13 @@ end
 
 -- ── colors ──────────────────────────────────────────────────────────────────────────────────
 
+-- The drop chance bars (IS-18, options-ui-§17): the player's class color while Use class color is on
+-- and it resolves, else the skin's accent while Use the skin's color is on, else the swatch; the
+-- swatch's opacity under every mode. One resolver, the library's (NS.FollowColor, core/CoreSetup.lua).
 local function barColor(o)
-    if o.barFromSkin then
-        local r, g, b = NS.SkinColor("text.accent")
-        if r then return r, g, b end
-    end
-    local c = type(o.barColor) == "table" and o.barColor or C.TONE.mutedGold
-    return c.r or c[1] or 1, c.g or c[2] or 1, c.b or c[3] or 1
+    local stored = type(o.barColor) == "table" and o.barColor or C.TONE.mutedGold
+    local r, g, b, a = NS.FollowColor(stored, o.barClassColor, "player", o.barFromSkin, NS.SkinColor, "text.accent")
+    return r, g, b, a
 end
 
 local function toneRGB(tone)

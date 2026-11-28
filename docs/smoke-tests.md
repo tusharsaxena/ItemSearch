@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..5 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips |
-| IS-1..24 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
+| IS-1..26 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -187,6 +187,13 @@ free number in its theme, and a retired number is never reused.
   in the tooltip and in the window's verdict panel both draw it; tick it again → the skin's colors come
   back. `/is skin` to another skin with Use the skin's colors on → the badge follows it. Reset the
   Badge rows. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
+- **IS-26. The bars' class color (IS-18).** On a hunter, Settings → Item Search → Item Search window →
+  Bars: Use class color sits beside Bar color, Use the skin's color on the next line, none dimmed. Show
+  an item with drops (Linen Cloth) → the DROPS FROM bars are the skin's accent (the defaults). Tick Use
+  class color → the bars turn hunter green at once or on the next paint; untick Use the skin's color →
+  still green. Give Bar color a red at half opacity → the bars stay green but are drawn at half
+  opacity; untick Use class color → red at half opacity; tick Use the skin's color → the skin's accent,
+  still at half opacity. Reset the Bars rows. Result:
 
 ## Panel
 

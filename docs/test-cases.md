@@ -341,7 +341,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (44)
+### test_item_search_window.lua (46)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -387,6 +387,8 @@ Total.
 - item search tooltips: the Makes cell's item tooltip opens right of the window, level with its row
 - item search tooltips: an item tooltip that grows or is moved after Show is placed beside the window again
 - item search window: a close ends the retry chain and the search debounce (review F-008)
+- item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)
+- item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
 
 ### test_item_search_tabs.lua (20)
 
@@ -437,12 +439,13 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (14)
+### test_item_search_settings.lua (15)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
 - item search settings: the seam refuses an out-of-range count, a fractional size and a bad order
 - item search settings: a dimmed knob names what it needs; the block's switch dims its sub-rows
+- item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)
 - item search settings: the switches reach the load, and the window's switch closes an open window
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
@@ -648,11 +651,11 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 44 |
+| test_item_search_window.lua | 46 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 14 |
+| test_item_search_settings.lua | 15 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 9 |
 | test_launcher.lua | 4 |
@@ -672,4 +675,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **486** |
+| **Total** | **489** |

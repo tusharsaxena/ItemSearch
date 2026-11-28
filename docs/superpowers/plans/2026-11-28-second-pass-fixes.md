@@ -59,7 +59,7 @@
 | T4 | Test mode refuses while the window is off; +1 case | F-008 | done | |
 | — | **M1: push** | | pending | |
 | T5 | Settings vocabulary (`>` paths, `(%)` labels) | IS-19, IS-20 | done | |
-| T6 | Bar color's *Use class color* companion; cases; docs; smoke row | IS-18 | pending | |
+| T6 | Bar color's *Use class color* companion; cases; docs; smoke row | IS-18 | done | |
 | T7 | Offline warm hover on the tooltip double, `tooltipFillOnly` row | F-005 | pending | |
 | T8 | Docs: testing.md vendor-sync paragraph, VerdictSetup header, revendor bundle, ARCHITECTURE hub sentence | F-006/IS-21, F-007, IS-22 | pending | |
 | — | **M2: push** | | pending | |

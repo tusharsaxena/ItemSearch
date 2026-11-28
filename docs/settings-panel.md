@@ -79,7 +79,7 @@ whole through the seam; `settings/ItemSearchPage.lua`).
 | Subgroup | Rows |
 |---|---|
 | Window | Enable the Item Search window (`window.enabled`, solo), Record vendor prices (`recordPrices`), Load ForeverDB (Full) (`fullDB`: When the Item Search window opens, Never; dims while ForeverDB_Full is not installed) |
-| Bars | Bar color (`window.barColor`) beside Use the skin's color (`window.barFromSkin`) |
+| Bars | Bar color (`window.barColor`, `classColorSource = "player"`) beside Use class color (`window.barClassColor`, off by default), then Use the skin's color (`window.barFromSkin`) on the next line. The bars draw the player's class color while Use class color is on and it resolves, else the skin's accent while Use the skin's color is on, else the swatch, its opacity kept under every mode (`modules/ItemSearchWindow.lua` through the library's `FollowColor`; options-ui-§17, IS-18). No row dims (anti-pattern #74) |
 
 ### Waypoints
 

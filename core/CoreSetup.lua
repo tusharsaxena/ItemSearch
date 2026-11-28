@@ -26,6 +26,12 @@ if not lib then
 
     NS.SKIN            = {}
     NS.ApplySkin       = function() end
+    -- No class or skin rung without the library: the stored swatch, as it is (options-ui-§17's
+    -- last rung).
+    NS.FollowColor     = function(stored)
+        local c = type(stored) == "table" and stored or {}
+        return c.r or c[1] or 1, c.g or c[2] or 1, c.b or c[3] or 1, c.a or c[4] or 1, "stored"
+    end
     NS.MakeCloseButton = function() return nil end
     NS.MakeResizable   = function() return nil end   -- no corner grip: the window keeps its size
 
@@ -72,6 +78,10 @@ NS.SafeToString = lib.SafeToString
 NS.SafeRegisterEvent     = lib.SafeRegisterEvent
 NS.SafeRegisterUnitEvent = lib.SafeRegisterUnitEvent
 NS.SafeRegisterEvents    = lib.SafeRegisterEvents
+
+-- One color as it draws (options-ui-§17): a resolved class color, else the skin's, else the stored
+-- swatch, the stored alpha kept. The library's one resolver; the window's bars read it (IS-18).
+NS.FollowColor = lib.FollowColor
 
 -- The shared window edge (standalone-windows), published flat.
 NS.SKIN      = lib.SKIN

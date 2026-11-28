@@ -501,10 +501,11 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (2)
+### test_diagnostics.lua (3)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
+- diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
 
 ### test_diagnostics_contract.lua (9)
 
@@ -628,7 +629,7 @@ Total.
 | test_surface_parity.lua | 12 |
 | test_vendor_sync.lua | 1 |
 | test_disabled.lua | 9 |
-| test_diagnostics.lua | 2 |
+| test_diagnostics.lua | 3 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -638,4 +639,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 3 |
-| **Total** | **454** |
+| **Total** | **455** |

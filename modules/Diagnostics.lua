@@ -57,7 +57,7 @@ local function search(out)
     cost = type(cost) == "table" and cost or {}
     local mb = type(cost.kb) == "number" and math.floor(cost.kb / 102.4 + 0.5) / 10 or nil
     local ms = type(cost.ms) == "number" and math.floor(cost.ms + 0.5) or nil
-    out:add(TAG, "foreverDB: state=%s reason=%s pending=%s waitingForCombat=%s", read(IS.State),
+    out:add(TAG, "foreverDB: state=%s reason=%s pending=%s waitingForCombat=%s", read(IS.PeekState),
         IS.FailReason(), pending, waiting)
     out:add(TAG, "foreverDB: full=%s fullDB=%s fullMB=%s fullMs=%s", read(FDB.FullStatus), read(IS.FullPolicy), mb, ms)
     local RR = NS.RecipeReagents

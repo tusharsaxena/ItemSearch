@@ -81,21 +81,29 @@ function IS.Reader()
     return NS.ForeverDB
 end
 
+-- ForeverDB's state for Item Search, outside test mode, computed and nothing more.
+local function stateNow()
+    if load.done then return load.ok and "loaded" or "failed" end
+    if NS.ForeverDB.Status().present ~= true then return "missing" end
+    if not IS.Wanted() then return "off" end
+    return "loading"
+end
+
+--- IS.State's answer, read without acting on it: a state that moved since the last IS.State keeps
+--- the per-item cache (the diagnostics report reads this one; review F-007).
+--- @return string
+function IS.PeekState()
+    if NS.IsTestMode and NS.IsTestMode() then return "loaded" end
+    return stateNow()
+end
+
 --- Where ForeverDB stands for Item Search, never loading it: "loaded", "failed", "missing", "off" or
---- "loading" (see the header). While test mode is on, "loaded": the canned reader is.
+--- "loading" (see the header). While test mode is on, "loaded": the canned reader is. A state that
+--- moved since the last call empties the per-item cache and the remembered spots.
 --- @return string
 function IS.State()
     if NS.IsTestMode and NS.IsTestMode() then return "loaded" end
-    local state
-    if load.done then
-        state = load.ok and "loaded" or "failed"
-    elseif NS.ForeverDB.Status().present ~= true then
-        state = "missing"
-    elseif not IS.Wanted() then
-        state = "off"
-    else
-        state = "loading"
-    end
+    local state = stateNow()
     if state ~= lastState then
         lastState = state
         IS.Invalidate()

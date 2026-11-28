@@ -467,7 +467,7 @@ Total.
 - perf: windowRender is noted while a capture is on, and nothing is noted while off
 - perf: tooltipBlock, gear.rebuild and evaluate are each reached by a real bracket
 
-### test_surface_parity.lua (10)
+### test_surface_parity.lua (12)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -478,6 +478,8 @@ Total.
 - parity: the Bus stub carries the library's whole surface
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf and Widgets stubs carry every member the addon reaches
+- parity: the ForeverDB stub carries the library's whole surface (review F-002)
+- parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)
 - parity: the degraded load completes: options, slash, launcher and the window answer
 
 ### test_vendor_sync.lua (3)
@@ -622,7 +624,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 2 |
-| test_surface_parity.lua | 10 |
+| test_surface_parity.lua | 12 |
 | test_vendor_sync.lua | 1 |
 | test_disabled.lua | 9 |
 | test_diagnostics.lua | 2 |
@@ -635,4 +637,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 3 |
-| **Total** | **451** |
+| **Total** | **453** |

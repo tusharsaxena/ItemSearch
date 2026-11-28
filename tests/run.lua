@@ -36,6 +36,7 @@ Kit.setSurfaceSource{
     ["LibKa0s-Lifecycle-1.0"] = NS.Lifecycle,
     ["LibKa0s-Bus-1.0"]       = mocks.LibStub("LibKa0s-Bus-1.0", true),
     ["LibKa0s-Schema-1.0"]    = mocks.LibStub("LibKa0s-Schema-1.0", true),
+    ["LibKa0s-ForeverDB-1.0"] = mocks.LibStub("LibKa0s-ForeverDB-1.0", true),
 }
 
 -- ---------------------------------------------------------------------------------------------

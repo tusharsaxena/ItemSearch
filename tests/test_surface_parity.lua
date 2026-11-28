@@ -71,6 +71,25 @@ test("parity: the Perf and Widgets stubs carry every member the addon reaches", 
     assertTrue(#problems == 0, table.concat(problems, "; "))
 end)
 
+test("parity: the ForeverDB stub carries the library's whole surface (review F-002)", function()
+    T.assertSurfaceParity(loadDegraded().ForeverDB, "LibKa0s-ForeverDB-1.0")
+end)
+
+test("parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)", function()
+    local NS2 = loadDegraded()
+    assertTrue(NS2.Verdict.MISSING == true and NS.Verdict.MISSING == nil, "the absent flag, degraded only")
+    -- the instance's methods the addon calls (modules/ItemSearchVerdict.lua, core/VerdictSetup.lua)
+    local reached = { "Judge", "Signature", "StandUp", "StandDown" }
+    local problems = {}
+    for _, k in ipairs(reached) do
+        if type(NS.VerdictEngine[k]) ~= "function" then problems[#problems + 1] = k .. " missing live" end
+        if type(NS2.VerdictEngine[k]) ~= "function" then problems[#problems + 1] = k .. " missing degraded" end
+    end
+    assertTrue(#problems == 0, table.concat(problems, "; "))
+    local verdict, pending = NS2.VerdictEngine:Judge("item:2589")
+    assertTrue(verdict == nil and pending == false, "the stand-in judges nothing")
+end)
+
 test("parity: the degraded load completes: options, slash, launcher and the window answer", function()
     local NS2 = loadDegraded()
     NS2.addon:OnInitialize()

@@ -8,8 +8,8 @@ local _, NS = ...
 -- for the badge's gear part and its new-collectible part (modules/ItemSearchVerdict.lua) and for the
 -- window's verdict panel (modules/ItemSearchVerdictPanel.lua, on NS.MSG.GEAR_CHANGED).
 --
--- NS.Verdict is the major (its pure kernel: ItemVerdict for the tooltip's arrows, Settings for the
--- Comparison page). NS.VerdictEngine is this addon's one instance, `V:New(host)`, which keeps the
+-- NS.Verdict is the major (Item Search reads its Settings, for the Comparison page, and nothing
+-- else of its kernel). NS.VerdictEngine is this addon's one instance, `V:New(host)`, which keeps the
 -- item facts cache, your gear snapshot, the scorer and the collection re-read. The host:
 --
 --   client     "forever": Item Search is WoW Forever's alone (clients-§9), so the class list, the
@@ -32,8 +32,9 @@ local _, NS = ...
 -- registers its handlers and reads your gear once; it stands down with the addon (NS.STAND_DOWN),
 -- which drops its timers and caches.
 --
--- Absent library: NS.Verdict is a stand-in whose kernel answers nothing, and NS.VerdictEngine one
--- that reads nothing, so the badge keeps its other parts and no gear part, and nothing raises.
+-- Absent library: NS.Verdict is a stand-in that says so (MISSING) and carries no Settings, and
+-- NS.VerdictEngine one that reads nothing (tests/test_surface_parity.lua holds the members the
+-- addon reaches), so the badge keeps its other parts and no gear part, and nothing raises.
 
 local V = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
 
@@ -46,7 +47,6 @@ local function none() return nil end
 local function stubLib()
     return {
         MISSING = true,
-        ItemVerdict = none,
         Settings = nil,
     }
 end

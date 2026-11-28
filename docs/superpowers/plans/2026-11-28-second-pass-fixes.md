@@ -55,7 +55,7 @@
 | T0 | Commit both bundles and this plan | — | pending | |
 | T1 | Perf: observed parents, declared `within`, load-time upvalue, comments; +1 case | F-001, F-004 | pending | |
 | T2 | Tooltip sizes through role font objects; +1 case; smoke row | F-002 | pending | |
-| T3 | Deviation rows: new AP #107 row, R-2 widened | O-2, IS-17 | pending | |
+| T3 | Deviation rows: new AP #107 row, R-2 widened | O-2, IS-17 | done | |
 | T4 | Test mode refuses while the window is off; +1 case | F-008 | pending | |
 | — | **M1: push** | | pending | |
 | T5 | Settings vocabulary (`>` paths, `(%)` labels) | IS-19, IS-20 | pending | |

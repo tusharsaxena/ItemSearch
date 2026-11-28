@@ -312,7 +312,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (43)
+### test_item_search_window.lua (44)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -357,6 +357,7 @@ Total.
 - item search tooltips: the chrome opens attached to its control, every body tooltip beside the window
 - item search tooltips: the Makes cell's item tooltip opens right of the window, level with its row
 - item search tooltips: an item tooltip that grows or is moved after Show is placed beside the window again
+- item search window: a close ends the retry chain and the search debounce (review F-008)
 
 ### test_item_search_tabs.lua (20)
 
@@ -615,7 +616,7 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 43 |
+| test_item_search_window.lua | 44 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
@@ -639,4 +640,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 3 |
-| **Total** | **455** |
+| **Total** | **456** |

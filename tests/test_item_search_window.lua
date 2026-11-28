@@ -1085,3 +1085,21 @@ test("item search tooltips: an item tooltip that grows or is moved after Show is
     m.advance(0.01)
     assertEqual((T.tipPoint(m)), "CENTER>CENTER", "OnHide ends it")
 end)
+
+test("item search window: a close ends the retry chain and the search debounce (review F-008)", function()
+    local asked = 0
+    local NS, m = enabled({ setup = function(mm)
+        mm.C_Item = mm.C_Item or {}
+        mm.C_Item.RequestLoadItemDataByID = function() asked = asked + 1 end
+    end })
+    local W = NS.ItemSearchWindow
+    assertTrue(W.ShowItem(987654), "an item neither the client nor ForeverDB names yet")
+    local first = asked
+    assertTrue(first >= 1, "the client was asked for it")
+    W.SetQuery("Fixture")   -- a search still in its debounce
+    NS.SetByPath("enabled", false)
+    m.advance(5)
+    -- red under: a retry chain that keeps asking the client (and reading the item) while stood down
+    assertEqual(asked, first, "no ask after the stand-down")
+    assertEqual(#(W.Matches().rows), 0, "the debounced search never ran")
+end)

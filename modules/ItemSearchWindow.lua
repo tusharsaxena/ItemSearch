@@ -68,6 +68,7 @@ local shownItem             -- the item the detail pane shows
 local query = ""            -- the search box's text as last typed
 local searchTimer           -- the debounce
 local retries = 0           -- repaints asked for an item the client is still loading
+local retryGen = 0          -- moves on each hide, so a retry chain started before it stops (review F-008)
 local matches = {}
 local matchSort = "best"    -- the matches' Sort (spec §5.2), for the session
 local views = {}            -- [tab] = TABS' view state, for the session (spec §5.5: never saved)
@@ -610,6 +611,7 @@ local function onHide()
     ISG.HideTip()
     NS.CloseMenu()
     if searchTimer then searchTimer:Cancel(); searchTimer = nil end
+    retryGen = retryGen + 1
 end
 
 -- The Master controls' look: the stored scale, opacity and lock (the lock mark's art follows it).
@@ -972,14 +974,17 @@ end
 
 -- ── showing an item ─────────────────────────────────────────────────────────────────────────
 
--- An item the client has not cached and ForeverDB does not name reads again shortly.
+-- An item the client has not cached and ForeverDB does not name reads again shortly. A hide (a
+-- close, a stand-down) ends the chain: C_Timer.After cannot be canceled, so each step checks the
+-- generation it started in.
 local function retryUncached(id)
     local facts = IS.Get(id)
     if (facts and facts.item.name) or retries >= 4 then return end
     retries = retries + 1
     Compat.RequestItem(id)
+    local gen = retryGen
     C_Timer.After(WIN.LOAD_RETRY, function()
-        if shownItem == id then
+        if shownItem == id and gen == retryGen then
             ISW.Refresh()
             retryUncached(id)
         end
@@ -1054,8 +1059,11 @@ function ISW.Open(opts)
     return true
 end
 
---- Close the window.
+--- Close the window. The debounce and the retry chain end here as well as on OnHide, so a close
+--- (and the stand-down, which closes) leaves no timer behind whatever the frame's scripts did.
 function ISW.Close()
+    if searchTimer then searchTimer:Cancel(); searchTimer = nil end
+    retryGen = retryGen + 1
     if frame then frame:Hide() end
 end
 

@@ -157,7 +157,7 @@ panel never opens in combat (the library refuses, options-ui-§2).
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | 20 commands in `NS.COMMANDS` |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 as measured on 2026-11-28) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
 | `debug.md` | Present | The diagnostics dump is a debug surface beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
@@ -200,6 +200,7 @@ Frozen and generated material is out of the map and named once per directory (do
 
 ### Files over the 1500-line cap
 
-Nothing is over the cap today. The nearest are `modules/ItemSearchTip.lua` (about 1380 lines),
-`modules/ItemSearchModel.lua` and `modules/ItemSearchWindow.lua` (about 1100 each) and the generated
-`core/RecipeReagentsForever.lua` (1025; its generator packs rows to stay under the cap).
+Nothing is over the cap. The files in the 1000-1500 band, each with its disposition, are
+`docs/automated-tests/RESULTS.md`'s *Files by `layout-§1` band* table, regenerated with every
+automated-test record; this hub does not restate their line counts. The generated
+`core/RecipeReagentsForever.lua` stays under the cap because its generator packs rows.

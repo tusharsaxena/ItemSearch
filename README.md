@@ -23,7 +23,7 @@ The upgrade part of the verdict is the same engine Ka0s Drop Watcher judges your
 
 ### The window and the key
 
-Hover an item and press **Ctrl-Alt-S** to open the Item Search window on it. With nothing under the pointer the key opens or closes the window. Item Search sets Ctrl-Alt-S once, and only when that key isn't already bound to something else; if it's taken, pick your own under Options, Keybindings, Ka0s Item Search, or on the Item Search settings page. `/is toggle`, `/is search <name or id>`, a second key binding (Toggle Item Search window, unbound to start with) and the minimap button's menu open it too.
+Hover an item and press **Ctrl-Alt-S** to open the Item Search window on it. With nothing under the pointer the key opens or closes the window. Item Search sets Ctrl-Alt-S once, and only when that key isn't already bound to something else; if it's taken, pick your own under Options, Keybindings, Ka0s Item Search, on the Keybindings tab of the General settings page, or on the Item Search settings page. `/is toggle`, `/is search` followed by a name or an item id, a second key binding (Toggle Item Search window, unbound to start with) and the minimap button's menu open it too.
 
 Search by name or item id, and the item's facts sit in tabs (Drops from, Gathered from, Sold by, Quests, Crafting, Skinned from), each a table you can sort by any column, filter and reset. A map pin on a row sets a waypoint there: TomTom's when it's installed, otherwise Item Search's own small arrow. When you hold the item, the bottom of the left column shows the same badge with the reasons explained. The window remembers its size, its spot and the tab you picked; the lock mark at its top right stops it moving (`/is lock`, `/is unlock`).
 

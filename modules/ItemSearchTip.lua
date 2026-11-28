@@ -820,25 +820,30 @@ local function sectionsOf(stored)
     return out
 end
 
+-- The one table IST.Options answers, refilled per call.
+local opts = {}
+
 --- The tooltip block's settings, read now (spec §4.7; every key under tooltip):
 --- `{ enabled, shiftOnly, header, hint, comparison, hideCompleted, craftSkill, badge, reasons, rows,
 --- mine, hideOtherFaction, craftChar, sections, order, test }` (`mine`: myProfessionsOnly, feedback spec
 --- §4; `hideOtherFaction`: hideOtherFaction, R4-DW-08; `craftSkill`: round 3 §4.2;
 --- `badge` and `reasons`: round 3 §4.5; `craftChar`: IST.CraftChar, read now, R5-REV; `test`:
 --- test mode is on, so the block carries its test-data line).
+--- ONE TABLE, REFILLED (review F-003): every call answers the same module-level table, filled in
+--- place, so a hover allocates nothing for it. A caller reads it within the call and never keeps it
+--- across another call.
 --- @return table
 function IST.Options()
-    local shown = IS.ClampRows(setting("rows", IS.TIP_ROWS))
-    return {
-        enabled = setting("enabled", true) == true, shiftOnly = setting("shiftOnly", false) == true,
-        header = setting("header", true) == true, hint = setting("hint", true) == true,
-        comparison = setting("comparison", false) == true, hideCompleted = setting("hideCompleted", true) == true,
-        craftSkill = setting("craftSkill", true) == true, badge = setting("badge", true) == true,
-        reasons = setting("reasons", true) == true, rows = shown, mine = IS.MyProfessionsOnly(),
-        hideOtherFaction = IS.HideOtherFaction(), craftChar = IST.CraftChar(),
-        sections = sectionsOf(setting("sections")), order = orderOf(setting("order")),
-        test = NS.IsTestMode ~= nil and NS.IsTestMode() == true,
-    }
+    local o = opts
+    o.enabled, o.shiftOnly = setting("enabled", true) == true, setting("shiftOnly", false) == true
+    o.header, o.hint = setting("header", true) == true, setting("hint", true) == true
+    o.comparison, o.hideCompleted = setting("comparison", false) == true, setting("hideCompleted", true) == true
+    o.craftSkill, o.badge = setting("craftSkill", true) == true, setting("badge", true) == true
+    o.reasons, o.rows = setting("reasons", true) == true, IS.ClampRows(setting("rows", IS.TIP_ROWS))
+    o.mine, o.hideOtherFaction, o.craftChar = IS.MyProfessionsOnly(), IS.HideOtherFaction(), IST.CraftChar()
+    o.sections, o.order = sectionsOf(setting("sections")), orderOf(setting("order"))
+    o.test = NS.IsTestMode ~= nil and NS.IsTestMode() == true
+    return o
 end
 
 -- ── kept regions: the separator and the badge (R4-DW-06, R4-DW-07) ─────────────────────────

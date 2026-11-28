@@ -944,3 +944,14 @@ test("item search tip: a larger tooltip font widens the crafting profession colu
     m.GameTooltipText = nil
     assertEqual(IST.CraftChar(), col.CHAR)
 end)
+
+test("item search tip: the options are one table, refilled from the settings on every call (review F-003)", function()
+    local NS = enabled()
+    local IST = NS.ItemSearchTip
+    local o = IST.Options()
+    assertTrue(o.hint, "the hint is on by default")
+    tipSettings(NS).hint = false
+    -- red under: a fresh table per hover (the allocation), or one kept table that is never refilled
+    assertTrue(IST.Options() == o, "the same table")
+    assertFalse(o.hint, "refilled: the hint setting's new value")
+end)

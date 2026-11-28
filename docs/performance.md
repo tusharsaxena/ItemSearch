@@ -25,7 +25,10 @@ automated-test bundle; `windowRenderOff` is the zero-overhead evidence. `itemSea
 `itemSearchTipWarm` are one item hover's post call over the kit's ForeverDB fake: COLD reads the
 database again (the item's static facts emptied first), WARM is the hover the cache serves. They
 measured 17113 and 6089 bytes an iteration at the move (2026-11-28), where Ka0s Drop Watcher measured
-the same hovers at 17248 and 6144 (its ceilings 17500 and 6500).
+the same hovers at 17248 and 6144 (its ceilings 17500 and 6500). With the block's options refilled in one table
+(review F-003, 2026-11-28) they measured 16409 and 5385. The rest of a warm hover is the lines the
+block writes (about 4.2 KB) and the item's live facts (about 1.4 KB); a cache of the lines between
+the client's rebuilds waits on an in-game `tooltipBlock` capture.
 
 ## Capture
 

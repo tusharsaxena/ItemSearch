@@ -94,7 +94,7 @@ end
 local function openPage(NS)
     local ctx = NS.Helpers.__panelFor("itemSearch")
     assertTrue(ctx ~= nil, "the Item Search page was built")
-    ctx.panel.__dwTree = true
+    ctx.panel.__isTree = true
     ctx.panel:Show()
     ctx.panel:__fire("OnShow")
     return ctx

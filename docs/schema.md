@@ -8,7 +8,8 @@ Exactly two (savedvariables-§4, toc-file-§2):
 - `ItemSearchPerfDB` — LibKa0s-Perf-1.0's capture ring, outside the profile tree (performance-§5).
 
 Nothing is read from any other addon's SavedVariables; Drop Watcher's Item Search data is not
-migrated (library-stack-§6).
+migrated (library-stack-§6, design ruling R5): a player who used Item Search inside Drop Watcher
+starts fresh here, and Drop Watcher deletes its own copy.
 
 ## Shape and defaults
 
@@ -17,12 +18,39 @@ ItemSearchDB
   global
     schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (1)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
+    prices = { [npcID] = { [itemID] = { p, q, t } } }   -- recorded vendor prices; no default
+    learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
+  char
+    keyDefaulted = true          -- the Item Search key's one-time default was tried here; no default
   profiles.<name>
     enabled = true               -- Enable Ka0s Item Search; /is enable, /is disable
     scale   = 1                  -- Master scale (0.5 .. 2)
     alpha   = 1                  -- Master opacity (0 .. 1)
-    locked  = false              -- Lock frame; /is lock, /is unlock
-    window  = { point = false }  -- drop point, written only by modules/Window.lua
+    locked  = false              -- Lock frame (the window's lock mark); /is lock, /is unlock
+    window = {
+      enabled = true,            -- Enable the Item Search window
+      barFromSkin = true, barColor = { r = 0.90, g = 0.75, b = 0.30 },   -- DROPS FROM's bars
+      pins = true,               -- Waypoint pins
+      -- drag-, resize- and pick-only state, no default (see Writers): point, size, tab
+    }
+    myProfessionsOnly = true     -- Only professions you know (tooltip and window)
+    hideOtherFaction  = true     -- Hide the other faction's vendors (tooltip and window)
+    tooltip = {
+      enabled = true, shiftOnly = false, header = true, hint = true, comparison = false,
+      rows = 3,                  -- 1 .. 20 rows per section
+      hideCompleted = true, craftSkill = true, badge = true, reasons = true,
+      sections = { drops, gathered, vendors, quests, crafting, skinned = true, also = false },
+      order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },
+    }
+    recordPrices = true          -- Record vendor prices
+    fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"
+    auction = { enabled = true, duration = 8, cut = 5, margin = 10 }   -- 2 / 8 / 24 h; 0..50 %; 0..200 %
+    waypoints = "auto"           -- "auto" | "tomtom" | "arrow"
+    arrow = { ... }              -- LibKa0s-WaypointArrow-1.0's settings at its own key names (its DEFAULTS)
+    comparison = {               -- the verdict's six (LibKa0s-Verdict-1.0's Settings.DEFAULTS, R10)
+      scorer = "auto", weights = {}, sidegradeBand = 0, compareOwned = false,
+      heirloomProtect = true, undesired = {},
+    }
     skin = {
       source = "ka0s", skin = <library default: WoW Forever>,
       ignorePanel = true, ignoreFonts = false,
@@ -34,11 +62,24 @@ ItemSearchDB
 Session-only rows (never stored): `state.debugConsole` (the console checkbox) and `state.testMode`.
 The Minimap button row's path is `global.minimap.shown`; its get/set invert onto `global.minimap.hide`.
 
+The verdict engine reads the six `comparison.*` values on every judgment (`NS.VerdictConfig`,
+`core/VerdictSetup.lua`); no verdict mode is stored, so the library's Forever default (scoreFirst)
+stands.
+
 ## Writers
 
 Every row goes through `NS.SetByPath` (`settings/Schema.lua`). The named non-setting state and its
-writers: `profile.window.point`, owned by `modules/Window.lua` (`savePoint` on drag stop,
-`W.ResetPosition`); `global.minimap.minimapPos`, LibDBIcon's own.
+writers (architecture-§5):
+
+| State | Owner | Writers |
+|---|---|---|
+| `profile.window.point` | `modules/ItemSearchWindow.lua` | `savePoint` (a title-bar drag's end, a resize's end), `ISW.ResetPosition` (Master controls' Reset position) |
+| `profile.window.size` | `modules/ItemSearchWindow.lua` | `onResizeStop` (the corner grip) |
+| `profile.window.tab` | `modules/ItemSearchWindow.lua` | `ISW.SelectTab` (a tab pick) |
+| `global.prices` | `modules/ItemSearchPrices.lua` | the merchant window's read (MERCHANT_SHOW, a debounced MERCHANT_UPDATE); the cap's prune |
+| `global.learnedRecipes` | `modules/ItemSearchLearn.lua` (store made by `modules/ItemSearch.lua`'s `IS.Learned`) | the profession window's read; the session's first `IS.Learned` prunes entries the shipped table covers |
+| `char.keyDefaulted` | `modules/ItemSearchKey.lua` | `IK.TryDefaultKey`, once per character |
+| `global.minimap.minimapPos` | LibDBIcon | LibDBIcon's own drag |
 
 ## Migrations
 
@@ -47,4 +88,5 @@ writers: `profile.window.point`, owned by `modules/Window.lua` (`savePoint` on d
 | 0 → 1 | pre-versioning | nothing to reshape; the stamp itself |
 
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
-raised to `N` in the same change. A profile-scoped step sets `perProfile = true`.
+raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's
+Item Search schema steps (16 to 18) are not carried: this addon's first build has nothing to reshape.

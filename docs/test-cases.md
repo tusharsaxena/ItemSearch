@@ -26,6 +26,14 @@ Total.
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 
+### test_locale.lua (5)
+
+- locale: the TOC loads one enUS file, locales/enUS.lua
+- locale: every enUS key is written once
+- locale: the scan finds routed literals in the addon's files
+- locale: enUS carries every string routed through NS.L
+- locale: every enUS key is still read by the addon's or the library's files
+
 ### test_database.lua (4)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
@@ -48,16 +56,395 @@ Total.
 - slash: the stub's one library string is pinned to the live major
 - slash: on a library-absent load, /is enable still lands through writeThrough
 
-### test_window.lua (8)
+### test_window.lua (9)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the title-bar marks are lock, settings, close, left to right (standalone-windows)
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
-- window: a drag's end stores the drop point, and Reset position clears it
-- window: test mode opens the window with the strip, and turning it off takes both down
+- window: a title-bar drag's end stores the drop point, and Reset position clears it
+- window: a locked window does not start a drag
+- window: test mode opens the window on the canned set with the strip, and off takes both down
 - window: combat ends test mode (preview-mode)
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
+
+### test_item_search.lua (37)
+
+- item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
+- item search: a race or class mask lets in its bits, and nil or 0 means any
+- item search: SF-DW-01's percent and source merge moved here, and the retired chip's module is gone
+- item search: crafting rows are the table's recipes in its order, then the learned ones it lacks
+- item search: the static facts read ForeverDB's drops, vendors, quests and also-rows when loaded
+- item search: before the load (or without ForeverDB) the reader is never asked; crafting still answers
+- item search: the live half adds quest states, known marks, ranks, colors and the drops past the shown
+- item search: the learner keeps only recipes the table lacks, and counts what it changed
+- item search: an entry the shipped table now covers is dropped from the learned store
+- compat search: a quest's log and completion reads, nil for no API or a secret
+- compat search: QuestReady tries ReadyForTurnIn, then IsComplete, then the log title's flag; each guarded
+- item search: a quest's state is done, then ready, then in the log, else not picked up
+- compat search: the skill-line ranks answer a child line under its parent, else the professions
+- compat search: a known spell reads IsPlayerSpell, then C_SpellBook, then IsSpellKnown
+- compat search: a cached item by id, the build, and the player's race and class ids
+- compat search: the profession window's recipes and their basic reagents
+- item search: nothing loads ForeverDB at login, not the file load, OnEnable, PLAYER_ENTERING_WORLD or a timer after (clients-§11)
+- item search: the first ask loads ForeverDB, once; a second ask loads nothing
+- item search: a deferred ask loads the next frame, not this one, and twice in a frame is one load
+- item search: an ask in combat waits for PLAYER_REGEN_ENABLED
+- item search: a read before the load never loads, and shows no ForeverDB facts
+- item search: switched off entirely, an ask loads nothing; switched back on, a switch alone loads nothing
+- item search: test mode's canned reader stands in, so an ask under it loads nothing
+- item search: without ForeverDB the state says so, nothing loads, and crafting still answers
+- item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing
+- item search: the facts read the fake: drops, vendors, each vendor's price, the quest it rewards
+- item search: the quests are filtered by the player's race and class, each with its live state
+- item search: an item's facts are kept for the session; a repeat read asks ForeverDB nothing
+- item search: crafting from the shipped table, known through IsPlayerSpell, colored by the rank
+- item search: the profession window teaches a recipe the table lacks, out of combat, after the burst
+- item search: a profession read in combat waits for its end; switched off, nothing is read
+- item search: the first read of a session drops learned entries the shipped table covers
+- item search: same-named objects merge into one row: the highest chance, every id, creatures untouched
+- item search: an object with no name is dropped and counted, never an Object <id> row
+- item search: the fake's strongboxes are one row at the higher chance; the husk and the scrap go
+- item search: an item's unnamed objects are logged once, when its facts are kept
+- item search: a merged object's window row unions its parts' spots and counts its kinds
+
+### test_recipe_reagents.lua (5)
+
+- recipe reagents: the table is built on the first ask, once, with its build
+- recipe reagents: every recipe has its ranks and reagents, and byReagent indexes each one exactly
+- recipe reagents: a recipe two professions teach lists both lines; the rest list none
+- recipe reagents: a recipe's teaching item is a number; taughtBy, when set, lists it first with the others
+- recipe reagents: the gathering lines' recipes are in the table with their breakpoints (round 4)
+
+### test_item_search_rank.lua (14)
+
+- item search rank: the level band is [level - 5, level + 3], a range overlapping it is in
+- item search rank: drops: your zone first, then band creatures with objects and containers, then the rest
+- item search rank: drops: within a tier the higher chance first, an unknown chance last, then the name
+- item search rank: a source's spots are read once, whatever the zone, until ForgetSpots
+- item search rank: vendors: your zone, your continent, elsewhere, and last the other side's
+- item search rank: quests: in your log, can pick up, too high, completed; the lower level first
+- item search rank: quests: ready to turn in shares the log's tier and comes first in it
+- item search rank: crafting: known skill-ups orange, yellow, green, then gray, then not known, then other professions
+- item search rank: crafting: a row with no known mark asks the context, and its color comes from the rank
+- item search rank: skinned: your zone, then your band, then the rest; the higher chance first
+- item search rank: only the professions you know: the others counted; off, or skills unread, everything passes
+- item search rank: Ranked filters crafting before ranking it and ranks every section
+- item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
+- item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
+
+### test_item_search_sources.lua (21)
+
+- item search sources: a test or dev name is caught, and a word that only contains "test" is not
+- item search sources: a quest's giver skips a test-named one for the next
+- item search sources: one giver helper for the tooltip and the window: the first named, non-test giver (R4-DW-09)
+- item search sources: the static facts resolve each quest's giver once (R4-DW-09)
+- item search sources: a quest's giver is read from ForeverDB once, until its state moves (R4-REV)
+- item search sources: a test-named creature, object, vendor and skinned creature are left out and counted
+- item search sources: the test-named count reaches the debug log once per item
+- item search sources: GatherKind files fishing, then mining, then herbalism, else a drop
+- item search sources: the curated nodes name a herb and a vein with their skill; fishing has none
+- item search sources: the gathering nodes leave the drops, one row per name, each with its profession and skill
+- item search sources: Gathered from ranks a profession you have at your skill, then above it, then one you lack
+- item search sources: the Gathered from tab sits after Drops from with its columns and filters
+- item search sources: Gathered from's rows: the node, its profession, its skill against yours, zone and chance
+- item search sources: an unknown rate's Chance cell is a muted ?, its hover says the rate is unknown (R6-DW-04)
+- item search sources: every profession has its own fixed tone, clear of the skill-up hues, red and the Type tones
+- item search sources: the window's Crafting and Gathered from Profession cells carry the profession's tone
+- item search sources: the tooltip's crafting row names its profession in that profession's tone
+- item search sources: every Type has its own fixed tone; a source's name is plain everywhere
+- item search sources: the tooltip's Gathered from section, after Drops from, capped by Rows per section
+- item search sources: the tooltip draws every source's name plain, an unnamed one muted
+- item search sources: on WoW Forever a hovered herb's Gathered from section comes from the kit fake
+
+### test_item_search_prices.lua (14)
+
+- item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
+- item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
+- item search prices: MERCHANT_SHOW records each slot's price, quantity and time, account-wide
+- item search prices: MERCHANT_UPDATE is debounced while open; a nil GUID, the setting off or a close records nothing
+- item search prices: a merchant opened in combat records at combat's end, if still open
+- item search prices: past the cap the oldest tenth goes, and an emptied vendor with it
+- item search prices: a row's price: seen, else vendx, else vp, else the dash, each with its note
+- item search prices: the tooltip's vendor rows carry each one's price, and the other side's in red
+- item search prices: hiding the other faction's vendors: counted on one dim line, the unknown side kept (R4-DW-08)
+- item search prices: a source with no spot anywhere says No known spawn on its row tooltip
+- item search prices: the window's first open loads ForeverDB_Full once, empties the caches and the footer says Full
+- item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
+- item search prices: the window's first open loads the base, and Full follows the frame after
+- item search prices: the diagnostics name ForeverDB_Full's state and its cost
+
+### test_item_search_auction.lua (15)
+
+- auction: the deposit is the vendor price's share by the auction's length, at least 1 silver a full stack
+- auction: Auction when the net beats the vendor by over the margin; else Vendor; bound, off or no price is Vendor
+- auction: the rule reads the settings, bounded; the words and the reason line
+- auction: the seam asks Auctionator's public API by link, then by id, as ItemSearch; nil without it or on an error
+- auction: a Sell keeps its key and says Auction or Vendor, with the prices; the reason names both
+- auction: no vendor price but an auction price: Auction where it was Toss, at any confidence (R6-DW-06)
+- auction: the hover reads Auctionator's price and the settings; the switch, a bind and the house closing move it
+- auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber
+- auction: the (?) help explains Auction and Vendor from the live settings
+- auction: the verdict panel shows the vendor's price, Auctionator's and the net, after the word's line
+- auction settings: four rows under Auction prices, dimmed without Auctionator, the client's lengths, a change re-judges
+- auction: a profile switch, copy or reset makes every kept verdict stale (its auction settings came with it)
+- auction settings: the Auction prices block follows the whole Tooltip block (no subgroup drawn twice)
+- auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
+- auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
+
+### test_item_search_tip.lua (35)
+
+- item search tip: one Item post call is registered at OnEnable, once a session
+- item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
+- item search tip: a hover asks only for the block it would draw: switch off, Shift-only without Shift, or test mode ask nothing
+- item search tip: without ForeverDB (or a failed load) no block, not even Crafting
+- item search tip: separator, label line, Drops from and Sold by, in order; Also off; no hint unbound
+- item search tip: an unknown drop rate reads a ? on the right, never "rate unknown" (R6-DW-04)
+- item search tip: a Horde player's Sold by hides the Alliance trainer by default and counts it (R4-DW-08)
+- item search tip: the hint names the bound key as the client writes it, and its switch hides it
+- item search tip: the separator stays one physical pixel when the UI scale moves between two shows (R4-REV)
+- item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, is.tipRule
+- item search tip: a refill of the same item keeps the separator up: no one-frame gap
+- item search tip: a refill never draws the separator at a second height: no ghost line
+- item search tip: the post call never shows the tooltip mid-fill; a paint outside a fill does
+- item search tip: Separator line off: no spacer and no hairline; the label line stays
+- item search tip: sections follow their switches and the stored order; Also lists the rewarding quest
+- item search tip: the drop count setting caps the rows, the rest is "and N more"
+- item search tip: a quest row reads mark, Title (Level) in its tone on the left, Giver - Zone on the right (R4-DW-09)
+- item search tip: quest marks in the game's style: yellow !, dim !, gray ?, green ?, a green check; completed hidden by default
+- item search tip: the window's quest marks are the tooltip's, at MARK_SIZE
+- item search tip: crafting glyphs: a fat up arrow for a skill-up, a thick gray dash for none, a dark gray lock for not known
+- item search tip: recipe rows show their skill breakpoints in their hues, memoized per recipe and emptied by a skin switch
+- item search tip: an item with nothing to show gets no block, title and hint included
+- item search tip: never twice per show; the client's refresh, a hide and another item write it again
+- item search tip: every item tooltip, comparison tooltips only with their setting
+- item search tip: Shift-only writes the block only while Shift is held
+- item search tip: the tooltip switch, a stand-down and a forbidden tooltip write nothing
+- item search tip: a fill nested in the post call (Pawn's private scan tooltip) is skipped, never recursed (R5-DW-00)
+- item search tip: an error inside the post call releases the guard (R5-DW-00)
+- item search tip: it reads only data.id and data.hyperlink, and a secret id writes nothing
+- item search tip: the rows follow the player: the level band and the zone move a creature up
+- item search tip: every section stops at Rows per section, the rest one "and N more" line
+- item search tip: only the professions you know: the rest counted on one dim line, or that line alone
+- item search tip: crafting rows are a table: glyph and name left, skill levels and profession right in fixed columns (R5-DW-09, R5-DW-10)
+- item search tip: a larger tooltip font widens the crafting profession column instead of cutting the name short (R5-REV)
+- item search tip: the options are one table, refilled from the settings on every call (review F-003)
+
+### test_item_search_verdict.lua (33)
+
+- verdict: quest parts: +60 in the log or ready, +35 one you can pick up, +50 a quest it starts, 80 in all
+- verdict: crafting parts: known orange 30, yellow 20, green 8, gray 0; learnable +10; 50 in all; others +3 to 9
+- verdict: gear: +70 an upgrade, +20 a sidegrade, nothing for an item you cannot wear
+- verdict: dampers: -20 easy to buy again (3 vendors, or 500 copper a unit), -15 every use gray or done
+- verdict: a poor item stays at 15 unless a quest wants it; a quest item is floored at 20
+- verdict: the bars: 19 sells, 20 and 49 hold, 50 keeps; Sell, Toss or Hold under 20 by the sell price
+- verdict: a new collectible is a Keep at 100, nothing else worked out
+- verdict: confidence tiers: High at 80, Medium from 50 to 79, Low under 50
+- verdict: each confidence input is needed only when the score needs it, and counts when answered
+- verdict: under High the hint names the heaviest unanswered input's fix
+- verdict: a Low confidence never says Toss: it holds
+- verdict: gear whose gear verdict has not answered never says Toss, at any confidence
+- verdict: the reasons are the top two by points; Sell and Toss name the price first
+- compat: money reads in gold, silver and copper coins on both clients, never a bare number (R5-DW-11)
+- verdict: the scoring help's collectible number is the scorer's own constant (R5-REV)
+- verdict: the scoring help reads in sections: gold headers, bulleted entries, a blank line between (R6-DW-03)
+- verdict: the reasons always carry the largest negative part, so the shown parts explain the score
+- verdict score: the use value picks the word, unclamped; the score is how sure (R6-DW-07)
+- verdict score: the design's worked examples (R6-DW-07)
+- verdict score: each word's evidence, edges 0.5 and clear calls 1 (R6-DW-07)
+- verdict score: the money part for Auction, Vendor and Toss (R6-DW-07, IAU.Money)
+- verdict score: Toss, Auction for no vendor, and a Low hold read their money and data known (R6-DW-07)
+- verdict score: the breakdown's lines add up to the use value; its score is the badge's (R6-DW-07)
+- verdict breakdown: How sure says each evidence part, the data known and the score (R6-DW-08)
+- verdict: the badge is one pill: icon and <Verdict> <score> in dark ink on the verdict's tone; no tier (R5-DW-02)
+- verdict: on the tooltip the pill hangs on the tooltip's right side, smooth, never measured, never over the label (R5-DW-01, R5-DW-02)
+- verdict: the client's sell price and bind type reach the verdict; a cached item answers the item info
+- verdict: the memo keeps one answer per item until a quest, skill, level or cache event, or its retry
+- verdict breakdown: the score's parts in the order the score adds them, adding up to the score (R4-DW-11)
+- verdict breakdown: a zero part is left out; the dampers, the poor cap and the quest-item floor are listed
+- verdict breakdown: the word's line for each bar, a plain hint for a missing input, never the tier
+- verdict breakdown: the tooltip's verdict is unchanged by it, and builds no breakdown
+- verdict score: the memo keeps a new answer when the use value moves under the same score (R6-DW-07)
+
+### test_item_search_key.lua (14)
+
+- item search key: the press's decision follows the owner's table
+- item search key: a pinned chat link's tooltip is not a hover; only GameTooltip and its comparisons are read
+- item search key: with no item tooltip a press opens the window empty, and the next press closes it
+- item search key: over an item tooltip it opens that item; over another it switches, over the same one it stays
+- item search key: a comparison tooltip counts; a hidden one and a pinned chat link's do not
+- item search key: with the window open on an item and a chat link pinned, a press with no hover closes it
+- item search key: stood down, a press refuses with the one line and opens nothing
+- item search key: Ctrl-Alt-S (ALT-CTRL-S) is bound at the first PLAYER_ENTERING_WORLD on a free key, saved to the set in force
+- item search key: a bound ALT-CTRL-S that is not ours is left alone, and the hint is omitted until a key is bound
+- item search key: a binding that already has a key keeps it
+- item search key: once per character: a key the player clears is not put back
+- item search key: in combat the default waits for the combat's end
+- item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
+- item search key: every key constant the addon binds is in the client's canonical modifier order
+
+### test_tip_marks.lua (3)
+
+- tip marks: the escape is the whole 64x64 canvas at the text's height, tinted as 0..255
+- tip marks: a non-wrapping line and its text; names in quality colors
+- tip marks: a row is `• Label: value`, the bullet and label muted gold, the value plain or in its tone
+
+### test_row_tooltip.lua (17)
+
+- row tooltip: it opens beside the window, TOPLEFT a TIP_GAP right of its edge, level with the row
+- row tooltip: with no room on the right it opens left of the window, TOPRIGHT a TIP_GAP left
+- row tooltip: the room is measured at each frame's effective scale
+- row tooltip: unreadable geometry places nothing; the fallback attaches it above the row
+- row tooltip: a window row's tooltip goes beside the docked Offer panel, not over it
+- row tooltip: the docked Rolls panel is part of the window group; an Offer row prefers its own side
+- row tooltip: a window row below a short Rolls panel opens flush beside the window (AF-DW-TIP)
+- row tooltip: flush on the left too, beyond a left Rolls panel only where it overlaps (AF-DW-TIP)
+- row tooltip: a hidden panel or a panel's own row keeps today's rule; an unmeasured flush keeps the group
+- row tooltip: a docked panel's row never opens over the window; a hidden or floating panel is ignored
+- row tooltip: GroupOf is the outermost frame and its docked panels, in name order
+- row tooltip: a cell, a button or an icon in a marked row opens at the row's top, not its own
+- row tooltip: a group as wide as the screen falls back above the row, centered (body rule 4)
+- chrome tooltip: centered TIP_GAP above the control, below only without room above
+- row tooltip: a match row's and a table row's item tooltips open beside the window, level with the row
+- row tooltip: with no room on the right a row tooltip opens left of the window
+- row tooltip: a tab is attached above itself (the chrome rule)
+
+### test_tooltip_placement.lua (4)
+
+- tooltip placement: every hooked widget is classified by the file that built it
+- tooltip placement: the grid's section marks and chip are chrome, its rows and column labels body
+- tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
+- tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
+
+### test_item_search_window.lua (44)
+
+- item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
+- item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
+- item search view: a name searches ForeverDB only once it is loaded; before it says loading, without it the spec line
+- item search view: a source's map is the one with the most spots (the lower id on a tie), its first spot the pin
+- item search view: the item line names quality, class, subclass, level and id; the footer names ForeverDB's state
+- item search view: the matches sort by Best match (SearchItems' order), Name or Item id
+- item search window: the Show window key opens it, with the search box focused, and closes it
+- item search window: `/is search <id>` shows the item, `/is search <name>` lists the matches, bare opens it
+- item search window: the search runs 0.25 s after the last key, and Enter shows the first match
+- item search window: without ForeverDB an id still shows the item, with Crafting and the spec §1 line
+- item search window: ForeverDB installed but not loading: the matches note agrees with the notice
+- item search window: the first open loads ForeverDB; opened in combat, a search says loading until combat's end
+- item search window: the title is the brand, the footer ForeverDB alone, and the lock holds the title-bar drag
+- item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size
+- item search window: a wider window gives the tables' flex columns the room
+- item search window: every text takes the table font and the one row height
+- item search window: recent searches are gone: no list and no store
+- item search window: the matches' header counts them and sorts them; Clear's label is centered
+- item search window: the selected match wears the selection look; hover is its tooltip; shift-click links it
+- item search window: the header's icon and name show the item's tooltip and shift-click link it
+- item search window: the blade has a tab per section with rows, its count in the label, and remembers the pick
+- item search window: the Quests tab's marks are the tooltip's, game-style at MARK_SIZE: ready, in the log, can pick up
+- item search window: the section header counts the rows, names the sort and shows Reset only off the default
+- item search window: a column's title sorts the table, and a second click flips it
+- item search window: a column title lights under the pointer and shows the triangle its click would give
+- item search window: every row has a tooltip under the Ka0s rules, a stripe on every other one and the hover wash
+- item search window: Linen's Crafting tab: the glyphs, the My professions chip and the filtered count
+- item search window: a known recipe with no skill-up draws the tooltip's thick gray dash (R4-DW-02)
+- item search window: not-known recipes say Trainer or name their recipe item, and a click opens it (ISR3-DW-08)
+- item search window: Sold by's Only my faction starts at Hide the other faction's vendors, and Reset returns to it (R4-DW-08)
+- item search window: the Crafting tab's filter follows Only professions you know when the setting moves
+- item search window: a corner drag, a sort click or a tab pick re-lays the table without building it again
+- item search waypoints: who draws the way, by the setting and what is loaded (pure)
+- item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's
+- item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom
+- item search window: a pin is a dim map pin, lit on its row's hover, and its tooltip names the arrow
+- item search window: a stand-down takes Item Search's arrow down
+- item search window: the arrow's tooltip opens beside the arrow, owned at ANCHOR_NONE
+- item search settings: the arrow's rows are LibKa0s's, dimmed while TomTom draws the way
+- item search window: a stand-down closes it
+- item search tooltips: the chrome opens attached to its control, every body tooltip beside the window
+- item search tooltips: the Makes cell's item tooltip opens right of the window, level with its row
+- item search tooltips: an item tooltip that grows or is moved after Show is placed beside the window again
+- item search window: a close ends the retry chain and the search debounce (review F-008)
+
+### test_item_search_tabs.lua (20)
+
+- item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
+- item search tabs: each tab draws exactly the spec's columns, less the two with no client data
+- item search tabs: fixed columns keep their width, the flex ones share the rest, a narrow table scales the fixed
+- item search tabs: the columns start TABS.INSET in and end TABS.INSET short; glyphs and marks are centered
+- item search tabs: a column's click sorts by it, a second flips it; Best for you is the default
+- item search tabs: the view sorts by a column with unknowns last, ties by the ranking, the World drop row last
+- item search tabs: each tab's filters narrow its view; the funnel fills and Reset shows while one moved
+- item search cells: a level's difficulty color against yours, the game's quest colors
+- item search cells: DROPS FROM's rows: the type from its rank, the colored level, the zone, the container's tooltip
+- item search cells: SOLD BY's rows: the faction (Horde only for the other side), each row's own price
+- item search cells: QUESTS' rows join the objectives, the rewards and the one it starts, with a Role
+- item search cells: a Rewards it row with no level in the facts ranks by its quest row's level
+- item search cells: the leather's quests from the fake carry their giver and their zone
+- item search cells: CRAFTING's rows: the breakpoints, the uses, what it makes and the status
+- item search cells: a not-known recipe's Status says where it is learned: a trainer, a vendor, a quest, a drop (ISR3-DW-08)
+- item search cells: a recipe source's tooltip caps each kind, and of several recipe items the best source wins
+- item search cells: Known, Learn at N and No <profession> keep their Status; the last two still open the recipe item
+- item search cells: the Skill cue: the orange start always, your band bracketed and bright, the rest dimmed
+- item search cells: a gathering line names its profession; a learned-only recipe's Skill is ? with a tip
+- item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank
+
+### test_item_search_panel.lua (15)
+
+- verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
+- verdict panel: shown when the item is only in your bank (the client's cached count, bank closed)
+- verdict panel: hidden when you hold none, the Matches list down to the footer
+- verdict panel: its lines are the verdict module's breakdown, in order, adding up to the score
+- verdict panel: + points green, - points red, the word's line in plain words, then How sure (R5-DW-04..06, R6-DW-08)
+- verdict panel: a (?) beside the badge explains the score from the scorer's own numbers (R5-DW-07)
+- verdict panel: the tooltip's pill, the panel's pill and its (?) are one size, within a tooltip line (R6-DW-02)
+- verdict panel: a bag change for the item repaints it, throttled, and its hiding restores the Matches height
+- verdict panel: the Matches list keeps its 5 rows; the panel takes every other pixel, so a resize moves the panel alone (R6-DW-05)
+- verdict panel: a corner drag re-lays it without working the breakdown out again
+- verdict panel: while the item's info is still loading it is worked out again on its own, four times at most
+- verdict panel: an item you only wear is not held; one worn, one in the bags and two banked reads You have 3
+- verdict panel: a gear change works the breakdown out again, so it and the tooltip's badge agree
+- verdict panel: still loading after its retries, a repaint or coming back to the item works it out again
+- verdict panel: the auction house closing repaints it, as the verdict reads Auctionator's prices again (R6-REV)
+
+### test_item_search_round7.lua (5)
+
+- item search window: a corner drag moves the columns and the panel, painting nothing until the mouse comes up (R7-DW-01)
+- verdict panel: its first header reads Why this verdict (R7-DW-03)
+- verdict panel: every line but the blank one explains itself on hover (R7-DW-02)
+- verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
+- verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
+
+### test_item_search_settings.lua (14)
+
+- item search settings: every spec §4.7 row is on the page, in order, with its default
+- item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
+- item search settings: the seam refuses an out-of-range count, a fractional size and a bad order
+- item search settings: a dimmed knob names what it needs; the block's switch dims its sub-rows
+- item search settings: the switches reach the load, and the window's switch closes an open window
+- item search settings: the section order is a drag list in the stored order; a move writes it whole
+- item search settings: Moved is a pure splice, and an index outside the list changes nothing
+- item search settings: a render parks the list first; its host never rides a released placeholder
+- item search settings: the Keybindings tab shows and changes the Item Search key alone
+- item search settings: the Item Search window's gear opens the settings panel
+- comparison: the six rows are the library's, at comparison.*, on their own page, defaulted from defaults/Profile.lua
+- comparison: a write through the seam reaches the verdict engine and makes every kept badge stale
+- comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
+- comparison: the noStats import line names no addon (the library's string, in this addon's locale)
+
+### test_no_foreverdb.lua (4)
+
+- no foreverdb: absent, an item tooltip carries no Item Search block and nothing raises
+- no foreverdb: absent, the window says ForeverDB is missing, and a name search says why it has no match
+- no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
+- no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
+
+### test_test_mode.lua (7)
+
+- test mode: without ForeverDB the window shows the canned set and the strip
+- test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
+- test mode: off clears the window and hands ForeverDB's own state back; the cache holds nothing canned
+- test mode: the canned reader answers the ForeverDB reader's shapes
+- test mode: three surfaces, one handler; combat and a stand-down end it
+- test mode: the tooltip block carries its test-data marker only while test mode is on
+- test mode: a stand-down with the window switched off leaves no canned fact in the cache (review F-001)
 
 ### test_launcher.lua (4)
 
@@ -68,7 +455,7 @@ Total.
 
 ### test_keybinds.lua (4)
 
-- keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+- keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default
 - keybinds: the bound button is plain and runs the window's one toggle handler
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
@@ -81,11 +468,12 @@ Total.
 - skin: /is skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (1)
+### test_perf.lua (2)
 
 - perf: windowRender is noted while a capture is on, and nothing is noted while off
+- perf: tooltipBlock, gear.rebuild and evaluate are each reached by a real bracket
 
-### test_surface_parity.lua (10)
+### test_surface_parity.lua (12)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -96,6 +484,8 @@ Total.
 - parity: the Bus stub carries the library's whole surface
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf and Widgets stubs carry every member the addon reaches
+- parity: the ForeverDB stub carries the library's whole surface (review F-002)
+- parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)
 - parity: the degraded load completes: options, slash, launcher and the window answer
 
 ### test_vendor_sync.lua (3)
@@ -116,10 +506,11 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (2)
+### test_diagnostics.lua (3)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
+- diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
 
 ### test_diagnostics_contract.lua (9)
 
@@ -212,18 +603,38 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 6 |
+| test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
-| test_window.lua | 8 |
+| test_window.lua | 9 |
+| test_item_search.lua | 37 |
+| test_recipe_reagents.lua | 5 |
+| test_item_search_rank.lua | 14 |
+| test_item_search_sources.lua | 21 |
+| test_item_search_prices.lua | 14 |
+| test_item_search_auction.lua | 15 |
+| test_item_search_tip.lua | 35 |
+| test_item_search_verdict.lua | 33 |
+| test_item_search_key.lua | 14 |
+| test_tip_marks.lua | 3 |
+| test_row_tooltip.lua | 17 |
+| test_tooltip_placement.lua | 4 |
+| test_item_search_window.lua | 44 |
+| test_item_search_tabs.lua | 20 |
+| test_item_search_panel.lua | 15 |
+| test_item_search_round7.lua | 5 |
+| test_item_search_settings.lua | 14 |
+| test_no_foreverdb.lua | 4 |
+| test_test_mode.lua | 7 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 1 |
-| test_surface_parity.lua | 10 |
+| test_perf.lua | 2 |
+| test_surface_parity.lua | 12 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
-| test_diagnostics.lua | 2 |
+| test_diagnostics.lua | 3 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -233,4 +644,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **131** |
+| **Total** | **462** |

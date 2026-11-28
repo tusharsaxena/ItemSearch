@@ -36,13 +36,129 @@ Kit.setSurfaceSource{
     ["LibKa0s-Lifecycle-1.0"] = NS.Lifecycle,
     ["LibKa0s-Bus-1.0"]       = mocks.LibStub("LibKa0s-Bus-1.0", true),
     ["LibKa0s-Schema-1.0"]    = mocks.LibStub("LibKa0s-Schema-1.0", true),
+    ["LibKa0s-ForeverDB-1.0"] = mocks.LibStub("LibKa0s-ForeverDB-1.0", true),
 }
+
+-- ---------------------------------------------------------------------------------------------
+-- FRESH INSTANCES (the Item Search suites, moved from Ka0s Drop Watcher): every case that drives the
+-- search, the tooltip, the window or the verdict builds its own addon in its own mock
+-- (tests/loader.lua over tests/wow_mock_search.lua), so no file-local state leaks between cases.
+-- Each factory returns (NS, env, mock), env and mock the same table, and takes the loader's opts.
+-- ---------------------------------------------------------------------------------------------
+local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+
+-- Every file loaded; nothing run.
+local function newAddon(opts) return loadAddon(opts) end
+
+-- ... plus OnInitialize (ADDON_LOADED), then the one login event LibKa0s-Skin-1.0's EllesmereUI
+-- retry frame hears on its own, so it is not left standing in a registration survey.
+local function bootAddon(opts)
+    local iNS, env, m = newAddon(opts)
+    iNS.addon:OnInitialize()
+    local skin = m.LibStub("LibKa0s-Skin-1.0", true)
+    local retry = skin and skin.__euiEventFrame
+    if retry then retry:__fire("OnEvent", "PLAYER_LOGIN") end
+    return iNS, env, m
+end
+
+-- ... plus OnEnable (PLAYER_LOGIN): events registered, the tooltip hook installed, the latch taken
+-- from the stored `enabled` path. The first-run skin picker is marked seen first (its preview is
+-- test mode, which a case would otherwise find on).
+local function enableAddon(opts)
+    local iNS, env, m = bootAddon(opts)
+    iNS.db.profile.skin.pickerSeen = true
+    iNS.addon:OnEnable()
+    return iNS, env, m
+end
+
+-- A text's inline texture escapes (NS.TipMarks) as `[icon]`: `[arrow-fat-up] 12`.
+local function marks(s)
+    return (tostring(s):gsub("|T[^:|]-([^\\:|]+):[^|]*|t", "[%1]"))
+end
+
+-- A tooltip line as plain text (NS.TipMarks.Text's reading, without an instance).
+local function tipText(line)
+    if type(line) ~= "table" then return tostring(line) end
+    return tostring(line.text)
+end
+
+local function tipJoined(tip, sep)
+    local out = {}
+    for i, l in ipairs(tip or {}) do out[i] = tipText(l) end
+    return table.concat(out, sep or " | ")
+end
+
+-- A tooltip line as the player reads it: tipText with its color codes taken out.
+local function tipPlain(line)
+    return (tipText(line):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+local function tipPlainJoined(tip, sep)
+    local out = {}
+    for i, l in ipairs(tip or {}) do out[i] = tipPlain(l) end
+    return table.concat(out, sep or " | ")
+end
+
+-- WHERE A TOOLTIP OPENS (standalone-windows, *Tooltip placement*): the kit's fake screen on `m`'s
+-- UIParent, `opts` its width, height and scale (1920 x 1080 at 1 by default), with the game tooltip
+-- `opts.tipW` x `opts.tipH` (320 x 100) at `opts.tipScale` (1). Answers the screen.
+local function tipScreen(m, opts)
+    opts = opts or {}
+    local scr = dofile("tests/_kit/mock_screen.lua")(m, opts)
+    local tip = m.GameTooltip
+    tip.GetWidth = function() return opts.tipW or 320 end
+    tip.GetHeight = function() return opts.tipH or 100 end
+    tip.GetEffectiveScale = function() return opts.tipScale or 1 end
+    return scr
+end
+
+-- Give a built frame a rect in its own units: `left`, `bottom`, `right`, `top`, at `scale` (1).
+local function tipRect(f, left, bottom, right, top, scale)
+    f.GetLeft = function() return left end
+    f.GetBottom = function() return bottom end
+    f.GetRight = function() return right end
+    f.GetTop = function() return top end
+    f.GetEffectiveScale = function() return scale or 1 end
+    return f
+end
+
+-- Every call the addon makes to LibKa0s-Tooltip-1.0's two placers on `m`'s copy, the real placer
+-- still running: `spy.calls[i]` is `{ fn, el, group }`, `spy.first()` the first since `spy.reset()`.
+local function tipSpy(m)
+    local spy = { calls = {} }
+    local Tip = m.LibStub("LibKa0s-Tooltip-1.0")
+    for _, fn in ipairs({ "PlaceBeside", "PlaceAttached" }) do
+        local real = Tip[fn]
+        Tip[fn] = function(tip, el, a, b)
+            spy.calls[#spy.calls + 1] = { fn = fn, el = el, group = fn == "PlaceBeside" and a or nil }
+            return real(tip, el, a, b)
+        end
+    end
+    function spy.reset() spy.calls = {} end
+    function spy.first() return spy.calls[1] end
+    return spy
+end
+
+-- The game tooltip's first point as `point>relPoint`, then the frame, x and y.
+local function tipPoint(m)
+    local point, rel, relPoint, x, y = m.GameTooltip:GetPoint(1)
+    return tostring(point) .. ">" .. tostring(relPoint), rel, x, y
+end
 
 _G.IS_TEST = Kit.expose{
     NS = NS, mocks = mocks, Loader = Loader,
     kit = Kit,
     loadedAddonFiles = ADDON_FILES,
     loadedLibFiles   = LIB_FILES,
+    -- the fresh-instance factories and the tooltip readers (the Item Search suites)
+    newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon, loadAddon = loadAddon,
+    marks = marks, tipText = tipText, tipJoined = tipJoined, tipPlain = tipPlain,
+    tipPlainJoined = tipPlainJoined, tipScreen = tipScreen, tipRect = tipRect, tipSpy = tipSpy,
+    tipPoint = tipPoint,
+    -- Item Search runs on WoW Forever alone (clients-§9): every case is a Forever case.
+    forever = true,
+    root = ".",
+    secret = Kit.secret, isSecret = Kit.isSecret,
 }
 
 -- The diagnostics contract's facts (tests/_kit/test_diagnostics_contract.lua).
@@ -55,8 +171,71 @@ Kit.diagnostics = {
     reset       = function() NS.DebugLog:Clear() end,
 }
 
--- The typed-value gate (skinning-§1): no typed color or texture needs a row today.
-Kit.skinValues = { rows = {} }
+-- The typed-value gate (skinning-§1): the meaning colors (skinning-§9) and the game's own art,
+-- each with why it stays a value.
+Kit.skinValues = {
+    calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
+    rows  = {
+        { file = "core/Constants.lua", substring = "skillOrange = {",
+          why = "a recipe's orange (optimal) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "skillYellow = {",
+          why = "a recipe's yellow (medium) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "skillGreen  = {",
+          why = "a recipe's green (easy) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "skillGray   = {",
+          why = "a recipe's gray (trivial) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "skillOrangeDim = {",
+          why = "a recipe's orange start dimmed while your rank is in another band, the client's hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "skillYellowDim = {",
+          why = "a recipe's yellow start dimmed while your rank is in another band, the client's hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "skillGreenDim  = {",
+          why = "a recipe's green start dimmed while your rank is in another band, the client's hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "skillGrayDim   = {",
+          why = "a recipe's gray start dimmed while your rank is in another band, the client's hue", cause = "MC" },
+        { file = "core/Constants.lua", substring = "typeCreature  = {",
+          why = "the Creature Type on Item Search's Drops from tab, white by the owner's rule", cause = "MC" },
+        { file = "core/Constants.lua", substring = "typeElite     = {",
+          why = "the Elite Type on Item Search's Drops from tab, the game's elite gold", cause = "MC" },
+        { file = "core/Constants.lua", substring = "typeRare      = {",
+          why = "the Rare Type on Item Search's Drops from tab, a teal apart from white", cause = "MC" },
+        { file = "core/Constants.lua", substring = "typeRareElite = {",
+          why = "the Rare Elite Type on Item Search's Drops from tab, apart from rare and elite", cause = "MC" },
+        { file = "core/Constants.lua", substring = "typeBoss      = {",
+          why = "the Boss Type on Item Search's Drops from tab, apart from epic purple and the skill-up orange", cause = "MC" },
+        { file = "core/Constants.lua", substring = "typeObject    = {",
+          why = "the Object Type on Item Search's Drops from tab", cause = "MC" },
+        { file = "core/Constants.lua", substring = "typeContainer = {",
+          why = "the Container Type on Item Search's Drops from tab", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profAlchemy        = {",
+          why = "Alchemy's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profBlacksmithing  = {",
+          why = "Blacksmithing's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profEngineering    = {",
+          why = "Engineering's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profEnchanting     = {",
+          why = "Enchanting's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profJewelcrafting  = {",
+          why = "Jewelcrafting's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profTailoring      = {",
+          why = "Tailoring's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profCooking        = {",
+          why = "Cooking's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profFirstAid       = {",
+          why = "First Aid's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profLeatherworking = {",
+          why = "Leatherworking's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profSkinning       = {",
+          why = "Skinning's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profHerbalism      = {",
+          why = "Herbalism's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profMining         = {",
+          why = "Mining's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "core/Constants.lua", substring = "profFishing        = {",
+          why = "Fishing's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+        { file = "modules/ItemSearchTip.lua", substring = "local QUEST_ICON =",
+          why = "Item Search's quest marks, the game's own gossip ! and ? players know, the same under every skin", cause = "A6" },
+    },
+}
 
 -- The skin-switch test (skinning-§1): every surface this addon paints.
 Kit.skinSwitch = {
@@ -86,10 +265,31 @@ Kit.run{
     suites = {
         "test_loadorder",
         "test_schema",
+        "test_locale",
         "test_database",
         "test_bus",
         "test_slash",
         "test_window",
+        -- Item Search (moved from Ka0s Drop Watcher, DropWatcher#19), each case on a fresh instance
+        "test_item_search",
+        "test_recipe_reagents",
+        "test_item_search_rank",
+        "test_item_search_sources",
+        "test_item_search_prices",
+        "test_item_search_auction",
+        "test_item_search_tip",
+        "test_item_search_verdict",
+        "test_item_search_key",
+        "test_tip_marks",
+        "test_row_tooltip",
+        "test_tooltip_placement",
+        "test_item_search_window",
+        "test_item_search_tabs",
+        "test_item_search_panel",
+        "test_item_search_round7",
+        "test_item_search_settings",
+        "test_no_foreverdb",
+        "test_test_mode",
         "test_launcher",
         "test_keybinds",
         "test_skinsetup",

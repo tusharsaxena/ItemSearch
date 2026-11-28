@@ -16,14 +16,27 @@ globals = {
 
 read_globals = {
   "_G", "LibStub",
-  "CreateFrame", "UIParent",
+  "CreateFrame", "CreateFont", "UIParent", "tinsert", "date", "time",
   "InCombatLockdown",
   "C_AddOns",
   "debugprofilestop",            -- the perf bracket's clock (performance-§2)
   "Settings", "StaticPopup_Show", "YES", "NO",
+  -- Item Search's reads (core/Compat.lua, core/CompatSearch.lua) and the window and tooltip they feed
+  "GameTooltip", "GameTooltipText", "TooltipDataProcessor", "Enum", "C_Timer", "GetTime",
+  "STANDARD_TEXT_FONT", "ITEM_QUALITY_COLORS", "issecretvalue",
+  "C_Item", "C_Map", "C_QuestLog", "C_SkillInfo", "C_SpellBook", "C_TradeSkillUI",
+  "C_MerchantFrame", "C_CurrencyInfo",
+  "UnitRace", "UnitLevel", "UnitGUID", "UnitFactionGroup", "UnitClass",
+  "GetInventoryItemID", "GetProfessions", "GetProfessionInfo", "IsSpellKnown", "IsPlayerSpell",
+  "GetQuestLogTitle", "GetQuestLogIndexByID", "GetBuildInfo", "GetCoinTextureString",
+  "GetMerchantNumItems", "GetMerchantItemInfo", "GetMerchantItemID", "IsShiftKeyDown",
+  "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
+  "ChatFrameUtil", "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
+  -- the optional addons, each presence-guarded at its one read (core/CompatSearch.lua)
+  "Auctionator", "TomTom",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).
 files["tests/"] = {
-  globals = { "_G.IS_TEST" },
+  globals = { "_G.IS_TEST", "_G.ItemSearchDB", "_G.ItemSearchPerfDB" },
 }

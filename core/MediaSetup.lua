@@ -26,6 +26,15 @@ function NS.MediaFont(name)
     return Media.Font(addonName, name)
 end
 
+--- The path of one shipped background (the tooltip block's separator texture, "Ka0s Glass"), or nil
+--- when the library or the member is absent.
+--- @param name string
+--- @return string|nil
+function NS.MediaBackground(name)
+    if not Media or type(Media.Background) ~= "function" then return nil end
+    return Media.Background(addonName, name)
+end
+
 -- At FILE LOAD, not PLAYER_LOGIN: LibSharedMedia is vendored and has already run, and a shipped
 -- default naming a face LSM has not heard of would otherwise resolve to nothing.
 if Media then Media.RegisterLSM(addonName) end

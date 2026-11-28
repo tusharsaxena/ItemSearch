@@ -6,8 +6,10 @@ LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/is debug` toggles t
 `/is debug on` and `/is debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window, so a
 bug can be reproduced with the console closed and read afterwards. Lines are tag-first:
-`[Set]` (the write seam), `[Test]` (test mode), `[Window]` (a render), `[Migrate]`, `[Bus]`, plus the
-library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.
+`[Set]` (the write seam), `[Test]` (test mode), `[SEARCH]` (ForeverDB's load and ForeverDB_Full's,
+the item facts' counts, the default key, the profession window's learner), `[Init]` (a dispatcher
+handler that raised), `[Migrate]`, `[Bus]`, the verdict engine's own lines (through `host.debug`),
+plus the library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.
 
 ## The diagnostics report
 
@@ -30,6 +32,8 @@ section. This addon writes the sections, in `modules/Diagnostics.lua`:
 | `identity` | stored and code schema version, the profile, `enabled` and stood-down, the latch's holds |
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
 | `state` | whether the window is shown, test mode is on and the window is locked; or "stood down: runtime state released" |
+| `search` | ForeverDB's state for Item Search (never a load), its fail reason, a first-use ask waiting for the next frame and the combat wait; ForeverDB_Full's state, the policy and what its load cost; the recipe table's build; the Item Search key (as the hint writes it) and whether its default was tried here |
+| `integrations` | the launcher; the verdict engine (LibKa0s-Verdict-1.0 or absent), the scorer configured and in use; Auctionator and TomTom, by presence |
 | `skin` | the skin engine's minor, the stored and the applied choice |
 | `rejected` | the events `SafeRegisterEvent` refused this session |
 

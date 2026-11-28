@@ -3,16 +3,19 @@ local T = _G.IS_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 
-test("keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default", function()
+test("keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default", function()
     local list = T.assertBindingsXml("Bindings.xml", {
         category = "BINDING_HEADER_ITEMSEARCH",
         commands = NS.BINDINGS,
         brand    = NS.Constants.BRAND,
         env      = M,
     })
-    assertEqual(#list, 1)
+    assertEqual(#list, 2)
     assertEqual(NS.BINDINGS[1].command, "CLICK ItemSearchToggleWindow:LeftButton", "Show window is first")
     assertEqual(_G["BINDING_NAME_CLICK ItemSearchToggleWindow:LeftButton"], "Toggle Item Search window")
+    -- owner ruling R11: the Item Search key's row, labeled "Item Search"
+    assertEqual(NS.BINDINGS[2].command, "CLICK ItemSearchKey:LeftButton", "the Item Search key is second")
+    assertEqual(_G["BINDING_NAME_CLICK ItemSearchKey:LeftButton"], "Item Search")
 end)
 
 test("keybinds: the bound button is plain and runs the window's one toggle handler", function()

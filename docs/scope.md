@@ -6,15 +6,20 @@ Item Search answers two questions about any item on WoW Forever: where does it c
 I keep it?
 
 - an item-tooltip block: a Keep / Hold / Auction / Vendor / Toss badge, how sure it is, and the
-  item's sources at a glance;
+  item's sources at a glance (drops, gathering nodes, vendors, quests, recipes, skinning), ranked for
+  you and capped per section, with the Item Search key's hint;
 - the Item Search window: search by name or item ID; where the item drops, how it is crafted or
-  gathered, who sells it, which quests reward it; recorded vendor prices and Auctionator prices; map
-  waypoints to a source;
-- your upgrade verdict on gear, from `LibKa0s-Verdict-1.0`, the same engine Drop Watcher judges loot
-  with, configured on the addon's own Comparison page.
+  gathered, who sells it, which quests want or reward it, in sortable, filterable tabs; recorded
+  vendor prices and Auctionator prices; map waypoints to a source (TomTom, or Item Search's own arrow);
+  and, for an item you hold, the verdict panel explaining the badge's score;
+- your upgrade verdict on gear and a new collectible's, from `LibKa0s-Verdict-1.0`, the same engine
+  Drop Watcher judges loot with, configured on the addon's own Comparison page;
+- the profession window's recipes the shipped table lacks, learned as you open it, and the vendor
+  prices you see, recorded;
+- test mode, which shows a canned item set without ForeverDB.
 
-The first commits ship the scaffold those features plug into: the window, test mode, skins,
-settings, the launcher and the key binding. The features are ported from Drop Watcher next.
+Everything Drop Watcher's Item Search did at the split (DropWatcher#19) is here; Drop Watcher keeps
+none of it.
 
 ## What it deliberately does not do
 
@@ -27,3 +32,8 @@ settings, the launcher and the key binding. The features are ported from Drop Wa
   optional dependency read through `LibKa0s-ForeverDB-1.0`; without it the addon says so and stays
   quiet.
 - **A simulator.** Test mode is the preview; there is no Sim mode (design ruling R7).
+- **Move or delete items.** The badge is advice: Item Search never moves, sells or deletes an item,
+  and when it is not sure it never says Toss.
+- **Load ForeverDB at login.** ForeverDB loads once, on first use (clients-§11): the first item hover
+  asks for it and the load runs the next frame, never inside the tooltip's post call; the window's
+  first open loads it at once. Never in combat, and never while Item Search is off or in test mode.

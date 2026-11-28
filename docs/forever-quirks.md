@@ -195,6 +195,19 @@ Each needs an in-game probe, recorded with the build, or a second repo, before i
 
 ## ItemSearch-specific quirks
 
-None yet. The scaffold makes no client call of its own beyond the window, the key binding and the
-library seams; read the catalog above before writing any Forever workaround, and file a finding here
-with the client version and build it was measured on.
+None measured yet. Item Search's own client calls go through `core/Compat.lua` and
+`core/CompatSearch.lua` (`docs/compat-layer.md`); three of the readings they rest on are open probes,
+not findings, until someone measures them in game:
+
+- WoW Forever's auction deposits (5%, 20% and 60% of the vendor price by length) are taken from the
+  Classic house's rule. `GetAuctionDeposit` needs an item in the sell slot, so the addon never asks
+  it. *Measured:* not yet.
+- The gathering nodes are keyed by their English names, so a localized client reads "?" for a
+  node's skill (smoke IS-16). *Measured:* not yet.
+- ForeverDB's first-use load (clients-§11, audit IS-01) runs from a `C_Timer.After(0)` callback the
+  first item hover schedules, or from the window's open: that the library's `LoadAddOn` of some 12 MB
+  there raises no `ADDON_ACTION_BLOCKED`, and how long the one frame it takes is, are assumed from
+  the Retail behavior of an out-of-combat `LoadAddOn` (smoke IS-4). *Measured:* not yet.
+
+Read the catalog above before writing any Forever workaround, and file a finding here with the
+client version and build it was measured on.

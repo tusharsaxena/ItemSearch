@@ -39,12 +39,53 @@ local function rejected(out)
     out:list(TAG, "rejected events", NS.rejectedEvents or {})
 end
 
+-- A read that never raises: its answer, "unreadable" on an error, "unavailable" with no function.
+local function read(fn, ...)
+    if type(fn) ~= "function" then return "unavailable" end
+    local ok, v = pcall(fn, ...)
+    if not ok then return "unreadable" end
+    return v
+end
+
+-- Item Search's data: ForeverDB's state for Item Search (never a load), a pending ask, ForeverDB_Full's
+-- state (the library's FullStatus) and what its load cost, the policy, the recipe table's build and
+-- the per-character key default.
+local function search(out)
+    local IS, FDB = NS.ItemSearch, NS.ForeverDB
+    local pending, waiting = IS.LoadPending()
+    local cost = read(FDB.FullCost)
+    cost = type(cost) == "table" and cost or {}
+    local mb = type(cost.kb) == "number" and math.floor(cost.kb / 102.4 + 0.5) / 10 or nil
+    local ms = type(cost.ms) == "number" and math.floor(cost.ms + 0.5) or nil
+    out:add(TAG, "foreverDB: state=%s reason=%s pending=%s waitingForCombat=%s", read(IS.PeekState),
+        IS.FailReason(), pending, waiting)
+    out:add(TAG, "foreverDB: full=%s fullDB=%s fullMB=%s fullMs=%s", read(FDB.FullStatus), read(IS.FullPolicy), mb, ms)
+    local RR = NS.RecipeReagents
+    local recipes = RR and read(RR.Get)
+    out:add(TAG, "recipes: build=%s", type(recipes) == "table" and recipes.build or "none")
+    local c = NS.db and NS.db.char
+    out:add(TAG, "key: bound=%s defaulted=%s", read(NS.Compat.BindingKeyText, NS.Constants.ITEM_SEARCH.BINDING),
+        type(c) == "table" and c.keyDefaulted == true)
+end
+
+-- The verdict engine and the optional addons it and the window read, each by presence alone.
+local function integrations(out)
+    local Lc = NS.Launcher
+    out:add(TAG, "launcher: registered=%s shown=%s", Lc and read(Lc.IsRegistered, Lc), Lc and read(Lc.IsShown, Lc))
+    local V = NS.VerdictEngine
+    out:add(TAG, "verdict: engine=%s scorer=%s inUse=%s", NS.Verdict.MISSING and "absent" or "LibKa0s-Verdict-1.0",
+        NS.GetSetting("comparison.scorer"), V and V.ScorerInUse and read(V.ScorerInUse, V) or "none")
+    out:add(TAG, "optional: Auctionator=%s TomTom=%s", read(NS.Compat.AuctionatorLoaded), read(NS.Compat.TomTomLoaded))
+end
+
 --- The sections, in report order (read at RUN time by core/DebugLogSetup.lua's descriptor).
 function NS.Diagnostics.Sections()
     return {
         { "identity", identity },
         { "settings", settings },
         { "state", state },
+        { "search", search },
+        { "integrations", integrations },
         { "skin", skin },
         { "rejected", rejected },
     }

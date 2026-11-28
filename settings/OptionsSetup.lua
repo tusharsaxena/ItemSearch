@@ -111,4 +111,4 @@ NS.Helpers = lib:New(descriptor)
 local H = NS.Helpers
 NS.RegisterOptionsPage = function(key, name, builder) H.RegisterOptionsPage(key, name, builder) end
 NS.CreateOptionsPanel  = function() H.CreateOptionsPanel() end
-NS.OpenOptionsPanel    = function() H.OpenOptionsPanel() end   -- the `config` verb and left-click
+NS.OpenOptionsPanel    = function(pageKey) H.OpenOptionsPanel(pageKey) end   -- `config`, left-click, a page's gear

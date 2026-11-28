@@ -47,33 +47,53 @@ test("window: the lock mark writes `locked` through the seam, and the lock holds
     assertTrue(movable, "unlocked, it moves")
 end)
 
-test("window: a drag's end stores the drop point, and Reset position clears it", function()
+test("window: a title-bar drag's end stores the drop point, and Reset position clears it", function()
     fresh()
     NS.Window.Show()
     local f = NS.Window.Frame()
     local realGetPoint = f.GetPoint
     f.GetPoint = function() return "TOPLEFT", M.UIParent, "TOPLEFT", 40, -50 end
-    f:GetScript("OnDragStop")(f)
+    f.titleBar:GetScript("OnDragStop")(f.titleBar)
     f.GetPoint = realGetPoint
     local p = NS.db.profile.window.point
     NS.Window.ResetPosition()
     NS.Window.Hide()
-    assertEqual(p and p.point, "TOPLEFT")
-    assertEqual(p and p.x, 40)
-    assertEqual(NS.db.profile.window.point, false)
+    assertEqual(p and p[1], "TOPLEFT")
+    assertEqual(p and p[3], 40)
+    assertEqual(NS.db.profile.window.point, nil, "Reset position puts the window back at the center")
 end)
 
-test("window: test mode opens the window with the strip, and turning it off takes both down", function()
-    -- red under: a Render that never shows the strip, or a ToggleTestMode that leaves the window up
+test("window: a locked window does not start a drag", function()
+    fresh()
+    NS.Window.Show()
+    local f = NS.Window.Frame()
+    local realStart, started = f.StartMoving, 0
+    f.StartMoving = function() started = started + 1 end
+    NS.SetByPath("locked", true)
+    f.titleBar:GetScript("OnDragStart")(f.titleBar)
+    NS.SetByPath("locked", false)
+    f.titleBar:GetScript("OnDragStart")(f.titleBar)
+    f.StartMoving = realStart
+    NS.Window.Hide()
+    assertEqual(started, 1, "only the unlocked drag moved the window")
+end)
+
+test("window: test mode opens the window on the canned set with the strip, and off takes both down", function()
+    -- red under: a Refresh that never shows the strip, a test mode that shows no canned item, or a
+    -- ToggleTestMode that leaves the window up
     fresh()
     NS.ToggleTestMode()
     local f = NS.Window.Frame()
     assertTrue(NS.Window.IsShown(), "test mode showed the window")
     assertTrue(f.strip ~= nil and f.strip:IsShown(), "the test strip shows under the title bar")
-    assertTrue(f.body:GetText():find("Sample", 1, true) ~= nil, "the sample line: " .. tostring(f.body:GetText()))
+    assertEqual(NS.ItemSearchWindow.ShownItem(), NS.TestMode.FIRST, "the first canned item is shown")
+    assertEqual(#NS.ItemSearchWindow.Matches().rows, #NS.TestMode.ITEMS, "every canned item is listed")
+    assertEqual(NS.ItemSearch.State(), "loaded", "the canned reader stands in for ForeverDB")
     NS.ToggleTestMode()
     assertFalse(NS.Window.IsShown(), "test mode took down the window it opened")
     assertFalse(f.strip:IsShown(), "the strip hides with test mode")
+    assertEqual(NS.ItemSearchWindow.ShownItem(), nil, "no canned item stays on screen")
+    assertTrue(NS.ItemSearch.State() ~= "loaded", "ForeverDB's own state is back")
 end)
 
 test("window: combat ends test mode (preview-mode)", function()

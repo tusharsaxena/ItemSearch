@@ -27,3 +27,22 @@ test("diagnostics: stood down, the state section says so and reads nothing else"
     assertTrue(text:find("stood down: runtime state released", 1, true) ~= nil, text)
     assertTrue(text:find("window shown=", 1, true) == nil, "the state section read the window while stood down")
 end)
+
+test("diagnostics: the search section reads ForeverDB's state without moving it (review F-007)", function()
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local NS2 = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    local IS = NS2.ItemSearch
+    assertTrue(IS.State() == "loading", "precondition: wanted, not loaded yet")
+    -- the state moves with nothing reading it yet: both switches off, written under the seam
+    local p = NS2.db.profile
+    p.tooltip.enabled, p.window.enabled = false, false
+    local emptied, real = 0, IS.Invalidate
+    IS.Invalidate = function() emptied = emptied + 1; real() end
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("foreverDB: state=off", 1, true) ~= nil, "the state now:\n" .. text)
+    -- red under: a report that empties the per-item cache because the state moved since the last read
+    assertTrue(emptied == 0, "the report emptied the cache " .. emptied .. " time(s)")
+    IS.State()
+    assertTrue(emptied == 1, "the acting read still keeps the books")
+    IS.Invalidate = real
+end)

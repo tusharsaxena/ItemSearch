@@ -19,10 +19,13 @@ Retail. The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelo
 `## ExcludeLoadGameType: standard`. Retail support is tracked in ItemSearch#1 (transferred from
 DropWatcher#18).
 
-v0.1.0's first commits are the born-compliant scaffold: the Ace3 substrate, the LibKa0s setup files
-(one descriptor and one degradation stub each), the Item Search window with its test mode, title-bar
-marks and key binding, skins, the settings panel, the launcher and the diagnostics dump. The Item
-Search feature itself (the tooltip block, the search, the verdict) is ported onto this scaffold next.
+v0.1.0 is the born-compliant scaffold (the Ace3 substrate, the LibKa0s setup files, one descriptor
+and one degradation stub each) with Drop Watcher's Item Search ported onto it whole (plan task C3):
+the tooltip block and its badge, the Item Search window, ForeverDB's load and ForeverDB_Full,
+recorded vendor prices, Auctionator prices, waypoints, the profession window's learner, the Item
+Search key, test mode's canned set, and the Comparison page from `LibKa0s-Verdict-1.0`'s drop-in
+settings section (R10). The verdict's gear and collection parts come from this addon's own
+`client = "forever"` instance of the major (`core/VerdictSetup.lua`).
 
 No data is migrated from Drop Watcher: `library-stack-§6` forbids reading another addon's
 SavedVariables, so players start fresh (design ruling R5).
@@ -31,17 +34,21 @@ SavedVariables, so players start fresh (design ruling R5).
 
 Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
 In short: `core/` holds the identity, the constants, the one setup file per LibKa0s major (Media,
-Env, Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher), the AceAddon entry
-(`core/ItemSearch.lua`) and the store (`core/Database.lua`); `defaults/Profile.lua` is the defaults
-tree; `modules/` holds the Item Search window and the diagnostics sections; `settings/` holds the
-schema, the slash table and the settings pages.
+Env, Core, Skin, Bus, Widgets, Pool, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Verdict), the
+AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`core/Database.lua`), the
+compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and the two data files (the generated recipe
+table, the hand-curated gathering nodes); `defaults/Profile.lua` is the defaults tree; `modules/`
+holds the model, the tooltip block, the badge, the window and its pure halves, the UI helpers, test
+mode and the diagnostics sections; `settings/` holds the schema, the slash table, the row makers and
+the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
 LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.119.0, whole apart from the declared
-icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Lifecycle, Perf, DebugLog,
-Slash, Options and Launcher; the other majors (`LibKa0s-Verdict-1.0` and `LibKa0s-ForeverDB-1.0` among
-them) are vendored, not yet wired.
+icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
+DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers) and
+WaypointArrow (Item Search's arrow). Optional addons, each presence-guarded at its one read
+([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom.
 
 ### Per-client features
 
@@ -55,55 +62,87 @@ single write seam is `NS.SetByPath`. Profile rows live under `ItemSearchDB.profi
 installation's rows under `ItemSearchDB.global`. Every row, default and migration:
 [schema.md](schema.md).
 
-Named non-setting state (architecture-§5): `profile.window.point`, the Item Search window's drop
-point, is geometry only a drag sets. Its one owner is `modules/Window.lua`; its writers are
-`savePoint` (on `OnDragStop`) and `W.ResetPosition` (the Master-controls Reset position button).
+Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size` and `.tab`
+(owner `modules/ItemSearchWindow.lua`), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
+the learned `global.learnedRecipes` (`modules/ItemSearchLearn.lua`) and `char.keyDefaulted`
+(`modules/ItemSearchKey.lua`); each owner and writer is in [schema.md](schema.md)'s Writers table.
 LibDBIcon also writes its own `minimapPos` into `global.minimap`, the table the Minimap button row
 shares.
 
-No structural registry exists yet.
+Structural registries: `NS.FEATURE_EVENTS` (every game event, `{ event, method }` rows appended at
+load, registered once each by the dispatcher in `core/ItemSearch.lua`) and `NS.STAND_DOWN` /
+`NS.STAND_UP` (each module's teardown and rebuild step, run by the latch's two callbacks).
 
 ## Message Bus
 
-One message, declared once in `core/Bus.lua` as `NS.MSG.<KEY>` through LibKa0s-Bus-1.0's strict
+Two messages, declared once in `core/Bus.lua` as `NS.MSG.<KEY>` through LibKa0s-Bus-1.0's strict
 catalog, so a misspelled constant raises.
 
 | Constant | Wire name | Sender | Payload | Consumers |
 |---|---|---|---|---|
-| `TEST_MODE_CHANGED` | `Ka0s_ItemSearch_TestModeChanged` | `core/ItemSearch.lua` (`NS.ToggleTestMode`, `OnEnterCombat`) | on (boolean) | `modules/Window.lua` (re-renders the body and the strip) |
+| `TEST_MODE_CHANGED` | `Ka0s_ItemSearch_TestModeChanged` | `core/ItemSearch.lua` (`NS.ToggleTestMode`, `OnEnterCombat`) | on (boolean) | `modules/TestMode.lua` (the canned set and the sample tooltip, or their end) |
+| `GEAR_CHANGED` | `Ka0s_ItemSearch_GearChanged` | `core/VerdictSetup.lua` (the verdict engine's `onChange("gear")`) | none | `modules/ItemSearchVerdictPanel.lua` (works the breakdown out again) |
 
 ## Slash Commands
 
 `/is` and `/itemsearch`, one LibKa0s-Slash-1.0 dispatcher over `NS.COMMANDS` (`settings/Slash.lua`):
-`help`, `config`, `skin`, `show`, `hide`, `toggle`, `lock`, `unlock`, `test`, `enable`, `disable`,
-`list`, `get`, `set`, `reset`, `resetall`, `debug`, `diagnostics`, `perf`, `version`. The bare
+`help`, `config`, `skin`, `show`, `hide`, `toggle`, `search`, `lock`, `unlock`, `test`, `enable`,
+`disable`, `list`, `get`, `set`, `reset`, `resetall`, `debug`, `diagnostics`, `perf`, `version`. The bare
 command opens the settings panel. While disabled, every verb but the library's live set refuses on
 one line. The table with each verb's handler and refusal: [slash-dispatch.md](slash-dispatch.md).
 
 ## Event Subscriptions
 
-| Event | Registered by | Handler | Why |
-|---|---|---|---|
-| `PLAYER_REGEN_DISABLED` | `NS.RegisterRuntime` (`core/ItemSearch.lua`) | `addon:OnEnterCombat` | combat ends test mode (preview-mode) |
+Every event is a `NS.FEATURE_EVENTS` row; `NS.RegisterRuntime` (`core/ItemSearch.lua`) registers each
+event once, its one handler directly or, for an event two rows share, the dispatcher
+(`OnSharedFeatureEvent`, each handler under pcall).
 
-Every registration goes through `NS.SafeRegisterEvent` (events-frames-taint-§1); a refused name
-lands in `NS.rejectedEvents`, which the `[Init]` summary and the diagnostics report print. The stand-
+| Event | Declared in | Handler | Why |
+|---|---|---|---|
+| `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
+| `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Item Search key's one-time default (it loads nothing: ForeverDB loads on first use, clients-§11) |
+| `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the engine's held bag read |
+| `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
+| `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
+| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale |
+| `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
+| `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own (LibKa0s-Verdict-1.0's instance events on WoW Forever) |
+
+The tooltip block is one `TooltipDataProcessor` post call for the Item type (installed OnEnable,
+once a session), not an event. Every registration goes through `NS.SafeRegisterEvent`
+(events-frames-taint-§1); a refused name lands in `NS.rejectedEvents`, which the `[Init]` summary and
+the diagnostics report print. The stand-
 down unregisters every event and message and cancels every timer; the stand-up re-registers from
 current state.
 
 ## Taint Notes
 
-Nothing in the scaffold touches a protected function or a secure frame. The window is a plain frame
-and the key binding clicks a plain, non-secure button. The settings panel never opens in combat (the
-library refuses, options-ui-§2).
+Nothing touches a protected function or a secure frame. The window and its rows are plain frames;
+both key bindings click plain, non-secure buttons. The tooltip block writes into the game's tooltip
+from a TooltipDataProcessor post call (no hooksecurefunc on a secure method) and skips a forbidden or
+non-writable tooltip (`Compat.TooltipWritable`); its own work is never re-entered. The one-time
+default key calls SetBinding only out of combat (it is #nocombat; in combat the try waits for
+`PLAYER_REGEN_ENABLED`). ForeverDB's and ForeverDB_Full's loads run only out of combat, and never
+inside a tooltip post call: the first item hover's ask loads ForeverDB the next frame (`IS.Ask`,
+deferred), and the window's first open loads it from the open itself, a plain frame's script. The settings
+panel never opens in combat (the library refuses, options-ui-§2).
 
 ## Known Limitations
 
 - WoW Forever only: Retail does not list the addon (ItemSearch#1 tracks a Retail data source).
 - No settings, recorded prices or key binding carry over from Drop Watcher's Item Search: the
   addon starts fresh (library-stack-§6).
-- The scaffold's window shows only an empty state (and test mode's sample line): the search, the
-  tooltip block and the verdict arrive with the Item Search port.
+- Without ForeverDB the tooltip block is absent and the window searches by item id alone (with the
+  shipped recipe table's Crafting tab); ForeverDB_Full adds map spots and is some 80 MB while loaded.
+- ForeverDB loads on first use (clients-§11), so the first item hover of a session shows no block:
+  that hover asks for the load, which runs the next frame, and the block shows from the next hover
+  on. The window's first open loads it at once (a one-time hitch of the 12 MB load).
+- The gathering nodes' skills are typed in from the classic values and keyed by the English node
+  names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1).
+- WoW Forever's auction deposits (5%, 20%, 60% by length) are assumed from the Classic house's rule,
+  never measured: the client's GetAuctionDeposit needs an item in the sell slot.
+- The badge's gear part waits for Pawn to score an item when the scorer is Pawn; until then the badge
+  carries no gear part and is worked out again a second on (Review Focus 2).
 
 ## Documentation map
 
@@ -123,14 +162,14 @@ library refuses, options-ui-§2).
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | 20 commands in `NS.COMMANDS` |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 as measured on 2026-11-28) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
 | `debug.md` | Present | The diagnostics dump is a debug surface beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail, and the name is retired in a Forever addon |
-| `compat-layer.md` | Not applicable | No `core/Compat.lua`: the scaffold makes no deprecated or version-variant client call outside LibKa0s's majors (compat's applicability condition) |
-| `message-bus.md` | Not applicable | One message, not more than ten |
+| `compat-layer.md` | Present | `core/Compat.lua` and `core/CompatSearch.lua` hold the client calls made outside LibKa0s's majors |
+| `message-bus.md` | Not applicable | Two messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 
@@ -147,18 +186,33 @@ library refuses, options-ui-§2).
 
 ### Addon-specific (documentation-§3, Tier 3)
 
-None yet.
+| Doc | Covers |
+|---|---|
+| `validate-seeds.md` | The seed-validation contract: the generated recipe-reagent table and the hand-curated gathering nodes, their tools, bundles and gate |
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
-`docs/revendor/<date>-v<tag>/`, `docs/superpowers/` and `docs/investigations/`. Only
-`docs/automated-tests/<run>/` exists today; the split's design, plan and research live in
-Drop Watcher's `docs/superpowers/`.
+`docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
+`docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen). `docs/automated-tests/<run>/`,
+`docs/seed-research/`, `docs/audits/` and `docs/reviews/` exist today; the split's design, plan and research live in Drop Watcher's
+`docs/superpowers/`.
 
 ## Documented deviations
 
-None.
+| Rule | What differs | Why | Decided | Re-check trigger |
+|---|---|---|---|---|
+| launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
+
+Closed since a frozen bundle (bundles are never edited, audit-review-history): the 2026-11-28 audit's
+IS-01 (ForeverDB loaded from a login-event path, `clients-§11`) and its dependent IS-01.1 (the docs
+that described the login load) are **fixed** in IS-F1.11 by conforming, the owner's choice of the
+audit's Option A: ForeverDB loads on a feature's first ask (the first item hover, deferred a frame,
+or the window's first open), never at login, so the register carries no `clients-§11` row.
+`docs/audits/2026-11-28/06_FIX_PASS.md` still reads "open for the owner": it is frozen as written.
 
 ### Files over the 1500-line cap
 
-Nothing is over the cap today.
+Nothing is over the cap. The files in the 1000-1500 band, each with its disposition, are
+`docs/automated-tests/RESULTS.md`'s *Files by `layout-§1` band* table, regenerated with every
+automated-test record; this hub does not restate their line counts. The generated
+`core/RecipeReagentsForever.lua` stays under the cap because its generator packs rows.

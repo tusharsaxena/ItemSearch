@@ -1,23 +1,50 @@
 # Data flow — Ka0s Item Search
 
-What runs, and when, in the scaffold. The Item Search pipeline (a hovered or searched item read
-through ForeverDB and the client, judged by `LibKa0s-Verdict-1.0`, drawn in the tooltip block and
-the window) is added by the port and documented here then.
+What runs, and when.
 
 ```
-login ──► OnInitialize ──► OnEnable ──► (player) /is toggle, the key, the launcher ──► the window
-                                 │
-PLAYER_REGEN_DISABLED ───────────┴──► OnEnterCombat ──► test mode ends ──► TEST_MODE_CHANGED ──► window re-renders
+login ──► OnInitialize ──► OnEnable ──► dispatcher registers NS.FEATURE_EVENTS; NS.STAND_UP runs
+                              │            (the verdict engine stands up and reads your gear)
+                              └──► the tooltip block's post call is installed (once a session)
+
+PLAYER_ENTERING_WORLD (first) ──► the Item Search key's one-time Ctrl-Alt-S default (out of combat);
+                                  ForeverDB is not loaded here (clients-§11)
+
+first use ──► IS.Ask ──► out of combat: ForeverDB loads (the library's Available()); in combat: waits
+              │          for PLAYER_REGEN_ENABLED; then the two session indexes, one per frame
+              ├── the first item hover (no block yet): deferred to the next frame
+              └── the window's first open (`/is search`, the key, the launcher): at once
+
+item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (cached static facts + live reads)
+           ──► IVD.For: the badge (its memo; the gear part from NS.VerdictEngine:Judge)
+           ──► the block's lines and the pill, written into the tooltip
+
+/is toggle, the keys, the launcher ──► NS.Window ──► the Item Search window
+    search box ──► 0.25 s debounce ──► ForeverDB's SearchItems (only once loaded) ──► matches
+    a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel if you hold it
+    first open of a session ──► ForeverDB_Full may load (its setting, out of combat)
+
+MERCHANT_SHOW / MERCHANT_UPDATE ──► the prices it shows recorded (global.prices)
+TRADE_SKILL_SHOW ──► the profession window's recipes the shipped table lacks, learned
+gear, bags, talents ──► NS.VerdictEngine (0.5 s throttle) ──► onChange("gear") ──► GEAR_CHANGED
+                                                         ──► the verdict panel repaints
+quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bump)
 ```
 
-- `OnInitialize` builds the store, runs migrations, applies the skin, registers the slash commands
-  and the settings category.
-- `OnEnable` registers the launcher, moves the `disabled` hold to match `enabled`, registers
-  `PLAYER_REGEN_DISABLED` (combat ends test mode) and shows the first-run skin picker once per profile.
-- The window renders its empty state, or test mode's sample line under the test strip, on show and
-  on every `TEST_MODE_CHANGED`.
-- `enabled = false` (or a perf capture) stands the addon down through the one latch: the window
-  hides, every event and message is unregistered and every timer canceled; standing up re-registers
-  from current state.
+- **The reads never load.** Every ForeverDB read goes through `NS.ItemSearch.Get` or the reader only
+  while `NS.ItemSearch.State()` is `loaded`; a tooltip or a window never asks for the 12 MB load.
+- **Test mode** swaps the reader (`IS.Reader`) for modules/TestMode.lua's canned one and answers
+  `loaded`: the window opens on the canned set, the sample tooltip shows the canned block, and its end
+  (or combat, or a stand-down) clears both and empties the cache. While it is on, every tooltip block
+  (the sample and any item hovered, all answered from the canned reader) carries the line *Test data:
+  these sources are made up* under its label, the block's own marker (preview-mode, v2.86.0), since
+  the window's strip does not reach a tooltip.
+- **The verdict engine** is LibKa0s-Verdict-1.0's instance (`core/VerdictSetup.lua`, `client =
+  "forever"`): its events are rows of the one dispatcher, its config the six `comparison.*` values
+  read per judgment.
+- `enabled = false` (or a perf capture) stands the addon down through the one latch: every
+  `NS.STAND_DOWN` step runs (the window closes, a load waiting for combat is dropped, the engine drops its
+  timers and caches, test mode ends), every event and message is unregistered and every timer
+  canceled; standing up re-registers from current state and runs `NS.STAND_UP`.
 
 The README's `## How it works` is the player-facing version of this page.

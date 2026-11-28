@@ -36,6 +36,8 @@ NS.COMMANDS = {
     {"hide",        L["Hide the Item Search window"],             function() NS.Window.Hide() end},
     -- The one toggle handler the launcher's Show window entry and the key binding share (launcher-§6).
     {"toggle",      L["Show or hide the Item Search window"],     function() NS.Window.Toggle() end},
+    {"search",      L["Search an item by name or id \226\128\148 `/is search <name or id>`"],
+                                                                  function(rest) NS.ItemSearchWindow.SlashSearch(rest) end},
     {"lock",        L["Lock the window in place"],                function() setAndEcho("locked", true) end},
     {"unlock",      L["Unlock the window so it can be dragged"],  function() setAndEcho("locked", false) end},
     {"test",        L["Turn test mode on or off"],                function() NS.ToggleTestMode() end},

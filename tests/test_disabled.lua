@@ -138,6 +138,7 @@ test("disabled 6: firing every baseline event writes nothing, says nothing, show
         assertTrue(reached >= 1, event .. " reached no handler, so step 6 proved nothing")
     end
     assertEqual(#M.__printed(), 0, "lines printed by a handler fired after the stand-down")
+    assertEqual(#M.__svWrites(), 0, "SavedVariables writes by a handler fired after the stand-down")
     assertEqual(joined(newShows(shown, shownTop())), "", "frames shown by a handler fired after the stand-down")
     enable()
 end)
@@ -250,8 +251,10 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     assertEqual(checks, 4, "the menu lists Enabled, Locked, Test mode and Show window")
     assertEqual(#M.__svWrites(), 0, "opening the menu wrote SavedVariables")
     assertEqual(joined(newShows(shown, shownTop())), "", "opening the menu showed a frame")
-    -- The binding refuses on one line, toggles nothing, writes nothing.
-    for _, button in ipairs({ NS.Window.__toggleButton }) do
+    -- Each binding (Show window, and the Item Search key) refuses on one line, toggles nothing,
+    -- writes nothing (audit IS-07).
+    assertTrue(NS.Window.__keyButton ~= nil, "the Item Search key's button is built at load")
+    for _, button in ipairs({ NS.Window.__toggleButton, NS.Window.__keyButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")
         assertFalse(NS.Window.IsShown(), "a binding showed the window while disabled")
@@ -263,7 +266,7 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     -- Enabled, under the perf hold alone: no toggle, the capture line, never the disabled one.
     enable()
     NS.Lifecycle:Hold(NS.HOLD_PERF)
-    for _, button in ipairs({ NS.Window.__toggleButton }) do
+    for _, button in ipairs({ NS.Window.__toggleButton, NS.Window.__keyButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")
         local out = M.__printed()

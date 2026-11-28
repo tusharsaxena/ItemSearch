@@ -27,7 +27,10 @@ NS.Perf = lib:New({
     sv        = addonName .. "PerfDB",
     -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua):
     buckets = {
-        { key = "windowRender" },   -- modules/Window.lua Render, one pass over the window body
+        { key = "windowRender" },   -- modules/ItemSearchWindow.lua Refresh, one repaint of the window
+        { key = "tooltipBlock" },   -- modules/ItemSearchTip.lua OnTooltip, the block added to one tooltip
+        { key = "gear.rebuild" },   -- the verdict engine's gear snapshot rebuild (core/VerdictSetup.lua)
+        { key = "evaluate" },       -- the verdict engine's judge of one item for you
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

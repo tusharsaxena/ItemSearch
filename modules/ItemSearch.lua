@@ -1,0 +1,423 @@
+local _, NS = ...
+-- modules/ItemSearch.lua — Item Search's gate, ForeverDB's first-use load and the cached model
+-- (moved from Ka0s Drop Watcher, DropWatcher#17 and #19; Item Search spec §1, §2, §4.3).
+--
+-- THE LOAD (clients-§11: on first use, never at login; audit IS-01). Nothing at file load,
+-- OnInitialize, OnEnable or a login event loads ForeverDB, and no timer does. A feature's first ask
+-- does: IS.Ask, called by the window's open (modules/ItemSearchWindow.lua, which a search, `/is
+-- search` and the key all go through) at once, and by the tooltip's post call on the first item
+-- hover (modules/ItemSearchTip.lua) deferred to the next frame, so the tooltip itself never waits on
+-- the load. Out of combat IS.TryLoad then calls the adapter's Available(), the one call that loads
+-- ForeverDB (some 12 MB); in combat it waits for PLAYER_REGEN_ENABLED and tries then. Straight after
+-- a load the adapter's two session indexes (the item -> quests index and the name index) are built,
+-- one per frame, so no hover pays for them (spec §4.4), and an open window repaints. Nothing loads
+-- while Item Search is switched off entirely (its tooltip block and its window both off), the addon
+-- stands down, or test mode is on (its canned reader stands in); a switch moving is not an ask.
+--
+-- THE READS NEVER LOAD. IS.State answers where ForeverDB stands without loading anything (the
+-- adapter's Status() is a diagnostics read): "loaded" once this file's load answered true,
+-- "failed" when it answered false (disabled, or a reshaped database), "missing" when the client
+-- does not know the addon, "off" while Item Search is off, and "loading" before the load; "loaded"
+-- too while test mode is on (its canned reader, modules/TestMode.lua, IS.Reader). IS.Get reads
+-- ForeverDB only in "loaded".
+--
+-- THE CACHE (spec §4.3). IS.Get(itemID) keeps IS.Static's answer per item for the session and adds
+-- the live reads (quest states, known recipes, ranks) on every call. The cache is emptied when
+-- ForeverDB's state moves and when the profession window learns a recipe; an item the client has
+-- not cached yet (no name) is not kept, so it is read again once it is.
+--
+-- FOREVERDB_FULL (round 3 spec §4.6). The uncapped companion addon holds the map spots the base
+-- slice leaves out. LibKa0s's LoadFull() is its one loader; WHEN is this file's policy, the
+-- `fullDB` setting: "window" (the default) loads it on the Item Search window's first
+-- open of a session (IS.WantFull, from modules/ItemSearchWindow.lua), "never" never does. It loads
+-- only once ForeverDB itself is loaded (LoadFull would otherwise load the base), and never in
+-- combat: an open in combat waits for one PLAYER_REGEN_ENABLED, then tries once. The tooltip never
+-- asks for it (its perf ceilings). After the load the per-item cache and the spot memo are emptied,
+-- the debug log names its cost, and the open window repaints. When another addon already loaded
+-- Full, the same reset runs once, with no load of ours.
+--
+-- THE LEARNED RECIPES (spec §4.2 B) live account-wide in `db.global.learnedRecipes`
+-- (modules/ItemSearchLearn.lua writes them). IS.Learned() answers that table, made on first use on
+-- WoW Forever alone, and drops, once a session, every entry the shipped table covers.
+
+NS.ItemSearch = NS.ItemSearch or {}
+local IS = NS.ItemSearch
+
+local cache = {}
+local load = { deferred = false, waitCombat = false, done = false, ok = false, reason = nil }
+local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
+local lastState
+local pruned = false
+
+-- ── the gate ────────────────────────────────────────────────────────────────────────────────
+
+--- Whether Item Search runs on this client: always (the addon loads on WoW Forever alone,
+--- clients-§9); kept so a caller reads one gate.
+--- @return boolean
+function IS.Enabled()
+    return true
+end
+
+--- Whether the player wants Item Search now: the addon stands up, and its tooltip block or its
+--- window is switched on.
+--- @return boolean
+function IS.Wanted()
+    if NS.IsStoodDown and NS.IsStoodDown() then return false end
+    return NS.GetSetting("tooltip.enabled") == true or NS.GetSetting("window.enabled") == true
+end
+
+--- Empty the per-item cache (a recipe learned, ForeverDB's state moved, ForeverDB_Full loaded, a
+--- vendor's price recorded), and with it the tooltip badge's verdicts (round 3 spec §4.5), which read
+--- those facts.
+function IS.Invalidate()
+    cache = {}
+    local verdicts = NS.ItemSearchVerdict
+    if verdicts and verdicts.Bump then verdicts.Bump() end
+end
+
+--- The ForeverDB reader the views read: LibKa0s-ForeverDB-1.0's (NS.ForeverDB), or while test mode
+--- is on the canned one (modules/TestMode.lua).
+--- @return table
+function IS.Reader()
+    if NS.IsTestMode and NS.IsTestMode() and NS.TestMode then return NS.TestMode.Reader end
+    return NS.ForeverDB
+end
+
+-- ForeverDB's state for Item Search, outside test mode, computed and nothing more.
+local function stateNow()
+    if load.done then return load.ok and "loaded" or "failed" end
+    if NS.ForeverDB.Status().present ~= true then return "missing" end
+    if not IS.Wanted() then return "off" end
+    return "loading"
+end
+
+--- IS.State's answer, read without acting on it: a state that moved since the last IS.State keeps
+--- the per-item cache (the diagnostics report reads this one; review F-007).
+--- @return string
+function IS.PeekState()
+    if NS.IsTestMode and NS.IsTestMode() then return "loaded" end
+    return stateNow()
+end
+
+--- Where ForeverDB stands for Item Search, never loading it: "loaded", "failed", "missing", "off" or
+--- "loading" (see the header). While test mode is on, "loaded": the canned reader is. A state that
+--- moved since the last call empties the per-item cache and the remembered spots.
+--- @return string
+function IS.State()
+    if NS.IsTestMode and NS.IsTestMode() then return "loaded" end
+    local state = stateNow()
+    if state ~= lastState then
+        lastState = state
+        IS.Invalidate()
+        if IS.ForgetSpots then IS.ForgetSpots() end
+    end
+    return state
+end
+
+--- The adapter's answer to "why not loaded", after a failed load ("disabled", "missing", ...), or nil.
+--- @return string|nil
+function IS.FailReason()
+    return load.done and not load.ok and load.reason or nil
+end
+
+-- ── the load ────────────────────────────────────────────────────────────────────────────────
+
+-- The adapter's session indexes, built now rather than on a hover: one per frame.
+local function warmIndexes()
+    local FDB = NS.ForeverDB
+    C_Timer.After(0, function()
+        FDB.QuestsForItem(1)
+        C_Timer.After(0, function() FDB.SearchItems("zz", 1) end)
+    end)
+end
+
+--- Load ForeverDB now if Item Search wants it, it is not loaded yet and the player is out of
+--- combat; in combat the load waits for the combat's end. True when this call loaded it.
+--- @return boolean
+function IS.TryLoad()
+    if load.done or not IS.Wanted() then return false end
+    if NS.Compat.InCombatLockdown() then
+        load.waitCombat = true
+        return false
+    end
+    load.waitCombat = false
+    local ok, reason = NS.ForeverDB.Available()
+    load.done, load.ok, load.reason = true, ok == true, reason
+    NS.Debug("SEARCH", "ForeverDB load: %s (%s)", tostring(ok == true), tostring(reason))
+    IS.State()
+    if load.ok then
+        warmIndexes()
+        -- A window opened before this load asked for ForeverDB_Full: the next frame, not this one.
+        if full.asked then C_Timer.After(0, IS.TryFull) end
+    end
+    return load.ok
+end
+
+-- ── ForeverDB_Full (round 3 spec §4.6) ──────────────────────────────────────────────────────
+
+--- The `fullDB` setting: "window" (load ForeverDB_Full on the window's first open) or
+--- "never".
+--- @return string
+function IS.FullPolicy()
+    return NS.GetSetting("fullDB") == "never" and "never" or "window"
+end
+
+-- ForeverDB_Full is in: what was read without it is read again, and an open window repaints.
+local function onFull(measured)
+    full.done, full.ok = true, true
+    IS.Invalidate()
+    if IS.ForgetSpots then IS.ForgetSpots() end
+    local cost = measured and NS.ForeverDB.FullCost() or nil
+    if type(cost) == "table" and type(cost.kb) == "number" then
+        NS.Debug("SEARCH", "ForeverDB_Full loaded: %.1f MB, %s ms", cost.kb / 1024,
+            type(cost.ms) == "number" and ("%d"):format(math.floor(cost.ms + 0.5)) or "?")
+    else
+        NS.Debug("SEARCH", "ForeverDB_Full already loaded by another addon")
+    end
+    local W = NS.ItemSearchWindow
+    if W and W.Refresh then W.Refresh() end
+end
+
+--- Load ForeverDB_Full now if the window asked for it this session, the setting allows it,
+--- ForeverDB itself is loaded, Full is installed and loadable, and the player is out of combat (in
+--- combat it waits for the combat's end, once). Answers whether Full is in after this call.
+--- @return boolean
+function IS.TryFull()
+    if full.done then return full.ok end
+    if not full.asked or IS.FullPolicy() ~= "window" or not (load.done and load.ok) then return false end
+    local FDB = NS.ForeverDB
+    local status = FDB.FullStatus()
+    if status == "loaded" then onFull(false); return true end
+    if status ~= "available" then return false end
+    if NS.Compat.InCombatLockdown() then
+        full.waitCombat = true
+        return false
+    end
+    full.waitCombat = false
+    local ok, reason = FDB.LoadFull()
+    if ok then onFull(true); return true end
+    full.done, full.reason = reason ~= "combat", reason
+    NS.Debug("SEARCH", "ForeverDB_Full load refused: %s", tostring(reason))
+    return false
+end
+
+--- The Item Search window opened: the session's ForeverDB_Full load may happen now (IS.TryFull).
+--- @return boolean
+function IS.WantFull()
+    full.asked = true
+    return IS.TryFull()
+end
+
+--- Where ForeverDB_Full stands for Item Search: `{ asked, waitingForCombat, done, ok, reason }`, a
+--- new table (the diagnostics and the tests).
+--- @return table
+function IS.FullState()
+    return { asked = full.asked, waitingForCombat = full.waitCombat, done = full.done, ok = full.ok,
+        reason = full.reason }
+end
+
+-- A load that did not happen inside the asking call (the next frame's, or combat's end) is in:
+-- an open window repaints with ForeverDB's facts.
+local function repaintWindow()
+    local W = NS.ItemSearchWindow
+    if W and W.IsShown and W.IsShown() and W.Refresh then W.Refresh() end
+end
+
+-- The next frame's load, one at a time.
+local function deferredLoad()
+    load.deferred = false
+    if IS.TryLoad() then repaintWindow() end
+end
+
+--- A feature's first ask for ForeverDB (clients-§11): the window's open, or `defer` true the
+--- tooltip's first item hover, which loads it the next frame instead of inside the post call. Once
+--- the load answered, an ask does nothing more. Nothing is asked while Item Search is not wanted
+--- or test mode is on. Answers whether ForeverDB is loaded after this call.
+--- @param defer boolean|nil
+--- @return boolean
+function IS.Ask(defer)
+    if load.done then return load.ok end
+    if not IS.Wanted() or (NS.IsTestMode and NS.IsTestMode()) then return false end
+    if not defer then return IS.TryLoad() end
+    if not load.deferred then
+        load.deferred = true
+        C_Timer.After(0, deferredLoad)
+    end
+    return false
+end
+
+--- A switch moved: the state is read again (the cache follows it). Never a load: a switch is not
+--- a feature asking (clients-§11).
+function IS.Refresh()
+    IS.State()
+end
+
+--- Whether an ask waits for the next frame; whether a load waits for combat's end. For the
+--- diagnostics and the tests.
+--- @return boolean pending, boolean waitingForCombat
+function IS.LoadPending()
+    return load.deferred == true, load.waitCombat == true
+end
+
+-- ── the model, cached ───────────────────────────────────────────────────────────────────────
+
+local function shippedRecipes()
+    local RR = NS.RecipeReagents
+    return RR and RR.Get() or nil
+end
+
+--- The profession window's learned recipes, `{ [spell] = { skillLine, reagents, made, name, build } }`,
+--- account-wide; nil before the database exists. The first call of a session drops every entry the
+--- shipped table now covers.
+--- @return table|nil
+function IS.Learned()
+    local db = NS.db
+    local g = db and db.global
+    if type(g) ~= "table" then return nil end
+    local store = g
+    if type(store.learnedRecipes) ~= "table" then store.learnedRecipes = {} end
+    if not pruned then
+        pruned = true
+        local recipes = shippedRecipes()
+        IS.PruneLearned(store.learnedRecipes, recipes and recipes.recipes)
+    end
+    return store.learnedRecipes
+end
+
+--- Drop every learned entry `shipped` (the table's recipes) covers. Answers how many went.
+--- @param learned table
+--- @param shipped table|nil
+--- @return number
+function IS.PruneLearned(learned, shipped)
+    local n = 0
+    if type(learned) ~= "table" or type(shipped) ~= "table" then return 0 end
+    for spell in pairs(learned) do
+        if shipped[spell] ~= nil then learned[spell] = nil; n = n + 1 end
+    end
+    return n
+end
+
+local function staticContext(state)
+    local race, class = NS.Compat.PlayerRaceClassIDs()
+    return {
+        fdb = state, db = IS.Reader(), clientItem = NS.Compat.ItemInfoByID,
+        recipes = shippedRecipes(), learned = IS.Learned(), race = race, class = class,
+        seenPrice = NS.ItemSearchPrices and NS.ItemSearchPrices.Seen or nil,
+    }
+end
+
+-- A quest's state for the player (round 3 spec §4.2): turned in, then in the log and complete
+-- (waiting to be turned in), then in the log, else not picked up.
+local function questState(questID)
+    local Compat = NS.Compat
+    if Compat.QuestDone(questID) then return "done" end
+    if Compat.QuestInLog(questID) then
+        return Compat.QuestReady(questID) == true and "ready" or "log"
+    end
+    return "todo"
+end
+
+local function liveContext()
+    return { questState = questState, knows = NS.Compat.SpellKnown, ranks = NS.Compat.SkillLineRanks() }
+end
+
+--- The ranking's context for the player now (Item Search feedback spec §3, IS.Rank's `me`): level,
+--- zone and continent, side, ranks, the known-spell and quest-state reads, and ForeverDB's spots
+--- once it is loaded (never a load). `ranks`, when given (a facts table's, read by IS.Get this call),
+--- saves a second read of the skill list. `into`, when given, is filled and answered in place of a
+--- new table (the tooltip's hover reuses one: it runs on every post call and never keeps it).
+--- @param ranks table|nil
+--- @param into table|nil
+--- @return table
+function IS.Me(ranks, into)
+    local Compat = NS.Compat
+    local zone, continent = Compat.PlayerZone()
+    local db = IS.State() == "loaded" and IS.Reader() or nil
+    local me = into or {}
+    me.level, me.mapID, me.continentID, me.continentOf = Compat.UnitLevel("player"), zone, continent, Compat.ContinentOf
+    me.faction, me.ranks, me.known = Compat.PlayerFactionLetter(), ranks or Compat.SkillLineRanks(), Compat.SpellKnown
+    me.questState, me.spots = questState, db and db.Spots or nil
+    return me
+end
+
+--- Whether the views show only the professions the player knows (spec §4: one setting for the
+--- tooltip and the window's default, on by default).
+--- @return boolean
+function IS.MyProfessionsOnly()
+    return NS.GetSetting("myProfessionsOnly") ~= false
+end
+
+--- Whether the views leave out the vendors only the other faction can buy from (R4-DW-08: one
+--- setting for the tooltip and the window's default, on by default).
+--- @return boolean
+function IS.HideOtherFaction()
+    return NS.GetSetting("hideOtherFaction") ~= false
+end
+
+--- The window's view defaults the settings give (NS.ItemSearchTabs.DefaultState's `opts`): the
+--- Crafting tab's "Only my professions" and the Sold by tab's "Only my faction".
+--- @return table { mine, faction }
+function IS.ViewDefaults()
+    return { mine = IS.MyProfessionsOnly(), faction = IS.HideOtherFaction() }
+end
+
+-- The static facts' counts, written to the debug log once per item: the nameless objects and the
+-- test-named sources left out (round 3 spec §4.3), and the fishing nodes that yield a herb.
+local function logStatic(itemID, static)
+    if (static.unnamedObjects or 0) > 0 then
+        NS.Debug("SEARCH", "item %d: %d unnamed object source(s) left out", itemID, static.unnamedObjects)
+    end
+    if (static.testSources or 0) > 0 then
+        NS.Debug("SEARCH", "item %d: %d test-named source(s) left out", itemID, static.testSources)
+    end
+    if (static.fishingHerbs or 0) > 0 then
+        NS.Debug("SEARCH", "item %d: %d fishing node(s) yield this herb (ForeverDB's data)", itemID, static.fishingHerbs)
+    end
+end
+
+--- Everything Item Search knows about `itemID` (IS.Facts' shape), or nil for no item id. Reads
+--- ForeverDB only once it is loaded; never loads it.
+--- @param itemID number
+--- @return table|nil
+function IS.Get(itemID)
+    if type(itemID) ~= "number" then return nil end
+    local state = IS.State()
+    local static = cache[itemID]
+    if not static then
+        static = IS.Static(itemID, staticContext(state))
+        if not static then return nil end
+        -- Logged once, when the facts are kept: an item the client has not named yet misses the
+        -- cache on every hover, and would log on every tooltip show until its name arrives.
+        if static.item.name then
+            cache[itemID] = static
+            logStatic(itemID, static)
+        end
+    end
+    return IS.Live(static, liveContext())
+end
+
+-- ── events and the lifecycle ────────────────────────────────────────────────────────────────
+
+-- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher).
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_ENTERING_WORLD", "OnItemSearchWorld" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnItemSearchRegen" }
+
+-- The login event loads nothing (clients-§11); it is the key's one-time default.
+function NS.addon.OnItemSearchWorld()
+    if NS.ItemSearchKey then NS.ItemSearchKey.OnWorld() end
+end
+
+function NS.addon.OnItemSearchRegen()
+    if load.waitCombat and IS.TryLoad() then repaintWindow() end
+    if full.waitCombat then IS.TryFull() end
+    if NS.ItemSearchKey then NS.ItemSearchKey.OnRegen() end
+    if NS.ItemSearchPrices then NS.ItemSearchPrices.OnRegen() end
+end
+
+-- A stand-down drops a load that waits for combat's end and a next-frame ask (whose callback, if it
+-- still fires, finds the addon stood down, IS.Wanted, and loads nothing); the stand-up asks nothing:
+-- the next feature use does.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    load.waitCombat, load.deferred = false, false
+    full.waitCombat = false
+end

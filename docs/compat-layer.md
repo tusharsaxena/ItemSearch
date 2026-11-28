@@ -1,0 +1,30 @@
+# Compat layer — Ka0s Item Search
+
+Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat` (compat). The
+verdict engine's reads are LibKa0s-Verdict-1.0's (`VerdictReads.lua`, overridable per member through
+`host.reads`), ForeverDB's are LibKa0s-ForeverDB-1.0's, the tooltip placers LibKa0s-Tooltip-1.0's:
+none of those is repeated here.
+
+## The rules
+
+- Globals are read bare at call time, never cached at file load.
+- A value that may be a 12.0 secret meets nothing but `Compat.IsSecret` first (the library's
+  answer, else one `issecretvalue` rung: "the library is absent" is not "the client has no secrets").
+- A missing API answers its documented absent value and never raises.
+- WoW Forever only (clients-§9): nothing branches on the client. A read the kit's Forever API set
+  does not list keeps a second rung where one exists, and `docs/forever-quirks.md` marks it assumed
+  until probed.
+
+## The two files
+
+| File | Members |
+|---|---|
+| `core/Compat.lua` | `IsSecret`, `InCombatLockdown`, `UnitClass`, `UnitGUID`, `UnitLevel`, `ItemIcon`, `InventoryItemID`, `ItemCount` (bags and bank, the worn copy taken out), `TooltipHyperlink`, `TooltipLeftLine`, `TooltipRightLine`, `InsertChatLink`, `LinkInChat`, `SpellKnown` (IsPlayerSpell, then C_SpellBook.IsSpellKnown, then IsSpellKnown), `ProfessionRanks` |
+| `core/CompatSearch.lua` | Item Search's own, moved from Ka0s Drop Watcher: `PlayerRaceClassIDs`, `PlayerFactionLetter`, `ContinentOf`, `PlayerZone`, `QuestInLog`, `QuestDone`, `QuestReady`, `SkillLineRanks` (C_SkillInfo, then `ProfessionRanks`), `ItemInfoByID`, `ClientBuild`, `TradeSkillRecipes`, `HookItemTooltips` (one TooltipDataProcessor post call for the Item type), `TooltipItemID`, `TooltipWritable`, `IsComparisonTooltip`, `ChordText` and `BindingKeyText` (the bound key in Ctrl, Alt, Shift order, owner ruling R11), `ShiftDown`, `CoinText`, `DateText`, `MapName`, `TomTomLoaded`, `AddTomTomWaypoint`, `ShownTooltipItemID`, `ShownItemTooltipItemID`, `RequestItem`, `ItemClassNames`, `QualityName`, `BindingAction`, `HasBinding`, `BindKey` (SetBinding then SaveBindings, out of combat), `MerchantNpcID`, `MerchantItems`, `AuctionatorLoaded`, `AuctionPrice` (Auctionator's public API v1 under pcall) |
+
+## The optional addons
+
+Each is read only through its one member, and each is presence-guarded there: ForeverDB and
+ForeverDB_Full through LibKa0s-ForeverDB-1.0 (`core/ForeverDBSetup.lua`), Auctionator through
+`AuctionatorLoaded` / `AuctionPrice`, TomTom through `TomTomLoaded` / `AddTomTomWaypoint`, Pawn through
+LibKa0s-Verdict-1.0's Pawn reads. None is a `## Dependencies` line; all five are `## OptionalDeps`.

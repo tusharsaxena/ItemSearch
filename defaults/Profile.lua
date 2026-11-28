@@ -2,16 +2,77 @@ local _, NS = ...
 -- defaults/Profile.lua — the AceDB defaults tree, the only place a default is written
 -- (savedvariables-§2). Every schema row's `default` reads it.
 
+local AU = NS.Constants.ITEM_SEARCH.AUCTION
+
+-- The verdict's six Comparison values (owner ruling R10): LibKa0s-Verdict-1.0's DEFAULTS, Ka0s Drop
+-- Watcher's out-of-box values, so a fresh install judges as it does. A fresh copy, so this tree
+-- shares no table with the library. The literal six stand in when the library is absent.
+local V = LibStub and LibStub("LibKa0s-Verdict-1.0", true)
+local COMPARISON = V and V.Settings and V.Settings.Defaults() or {
+    scorer = "auto", weights = {}, sidegradeBand = 0, compareOwned = false, heirloomProtect = true,
+    undesired = {},
+}
+
 NS.defaults = {
     profile = {
         enabled = true,     -- the Enable Ka0s Item Search row (slash `enable` / `disable`)
         scale   = 1,        -- the Item Search window's scale (0.5 .. 2)
         alpha   = 1,        -- the Item Search window's opacity (0 .. 1)
         locked  = false,    -- the Item Search window cannot be dragged while true
-        -- The window's drop point, drag-only geometry no control sets, written by modules/Window.lua
-        -- alone (architecture-§5's named-owner rule; docs/ARCHITECTURE.md names the writer). false:
-        -- the screen's center.
-        window = { point = false },
+        -- The window (modules/ItemSearchWindow.lua): its switch, its bar color (the skin's accent,
+        -- or the custom one) and the waypoint pins. Its drop point, size and last tab are drag-,
+        -- resize- and pick-only state no control sets (`point`, `size`, `tab`), written by
+        -- modules/ItemSearchWindow.lua alone (architecture-§5's named-owner rule; docs/ARCHITECTURE.md
+        -- names the writer), with no default: it opens centered at C.ITEM_SEARCH.WINDOW's size on the
+        -- first tab.
+        window = {
+            enabled = true, barFromSkin = true, barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true,
+        },
+        -- Only the professions you know, in the tooltip and as the window's default.
+        myProfessionsOnly = true,
+        -- Leave the other faction's vendors out of the tooltip's Sold by (counted on one dim line)
+        -- and, to start with, out of the window's Sold by tab.
+        hideOtherFaction = true,
+        -- The tooltip block (modules/ItemSearchTip.lua): its switch, Shift-only, the separator, the
+        -- key hint, the comparison tooltips (off), the rows per section, completed quests hidden,
+        -- the recipe rows' skill levels, the Keep / Hold / Auction / Vendor / Toss badge and its
+        -- reasons, the sections and the order they are written in (the page's drag list writes it
+        -- whole).
+        tooltip = {
+            enabled = true, shiftOnly = false, header = true, hint = true, comparison = false,
+            rows = 3, hideCompleted = true, craftSkill = true, badge = true, reasons = true,
+            sections = { drops = true, gathered = true, vendors = true, quests = true, crafting = true,
+                skinned = true, also = false },
+            order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },
+        },
+        -- Record the prices the merchant window shows (into global.prices,
+        -- modules/ItemSearchPrices.lua), and when ForeverDB_Full loads: "window" (the window's first
+        -- open of a session) or "never".
+        recordPrices = true,
+        fullDB = "window",
+        -- A Sell verdict's Auction or Vendor answer (modules/ItemSearchAuction.lua): compare with
+        -- Auctionator's prices (read only while it is loaded), the auction's length in hours (2, 8
+        -- or 24), the house's cut in percent and how much more than the vendor, in percent, the
+        -- auction must bring after the cut and the deposit.
+        auction = { enabled = true, duration = AU.DURATION, cut = AU.CUT, margin = AU.MARGIN },
+        -- Who draws the way to a pin (modules/ItemSearchWaypoint.lua): "auto" (TomTom when it is
+        -- loaded, else Item Search's arrow), "tomtom" or "arrow".
+        waypoints = "auto",
+        -- Item Search's arrow (LibKa0s-WaypointArrow-1.0): its settings at the library's own key
+        -- names, seeded from its DEFAULTS: the look, the Text block and the Position block (offsets
+        -- from the screen's center, written by a drag, and the arrow's own lock).
+        arrow = {
+            style = "raised", useSkinColors = true,
+            farColor = { r = 1, g = 0.82, b = 0, a = 1 }, nearColor = { r = 0.35, g = 0.80, b = 0.45, a = 1 },
+            scale = 1,
+            font = "Ka0s Prototype", fontFromSkin = true, fontSize = 12,
+            fontColor = { r = 1, g = 1, b = 1, a = 1 }, fontColorFromSkin = true, useClassColorFont = false,
+            fontFlags = "@skin", fontShadow = true, fontShadowFromSkin = true,
+            textPosition = "BELOW", showLabel = false, distanceUnits = "yards",
+            x = 0, y = 200, lock = false,
+        },
+        -- The verdict's six (settings/Pages.lua's Comparison page).
+        comparison = COMPARISON,
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
             skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default: WoW Forever here
@@ -27,4 +88,7 @@ NS.defaults = {
     -- backfills it onto legacy accounts (savedvariables-§1). minimap is LibDBIcon's own table,
     -- shared with the Minimap button row (launcher-§3).
     global = { schemaVersion = 0, minimap = { hide = false } },
+    -- Per character: whether the Item Search key's one-time default was tried here
+    -- (modules/ItemSearchKey.lua). No default value is stored; the key is written on the try.
+    char = {},
 }

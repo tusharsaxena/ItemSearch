@@ -3,8 +3,10 @@
 ## Add a setting
 
 - Add its default to `defaults/Profile.lua`.
-- Add one row to the page file that owns it (`settings/General.lua` today) with `path`, `page`,
-  `group`, `type`, `label`, `desc`, `default` (read from `NS.defaults`) and `onChange`.
+- Add one row to the page file that owns it (`settings/General.lua` for General,
+  `settings/ItemSearchRows.lua` for the Item Search page, through `NS.Settings.RowMakers`) with
+  `path`, `page`, `group`, `type`, `label`, a desc or tooltip, `default` (read from `NS.defaults`) and
+  `onChange`. The Comparison page's six rows are LibKa0s-Verdict-1.0's: change them in LibKa0s.
 - Give the label and desc `enUS` keys in `locales/enUS.lua`.
 - Run the suite: `test_schema` checks the path resolves against the defaults and carries a group.
 
@@ -19,6 +21,18 @@
 - Add the constant to `NS.MSG` in `core/Bus.lua` with its sender and payload in a comment.
 - Send with `NS.bus:SendMessage(NS.MSG.X, ...)`; subscribe on a target from `NS.NewBusTarget()`.
 - Add its row to `ARCHITECTURE.md`'s Message Bus table and to `test_bus`.
+
+## Add a game event
+
+- Append a `{ "EVENT_NAME", "OnMyHandler" }` row to `NS.FEATURE_EVENTS` at your module's file scope
+  and define `function NS.addon.OnMyHandler(_, event, ...)`. The dispatcher (`core/ItemSearch.lua`)
+  registers it on enable and every stand-up, shares an event two rows declare, and the stand-down
+  takes it down. A teardown or rebuild step goes on `NS.STAND_DOWN` / `NS.STAND_UP`.
+
+## Refresh the recipe table
+
+- `/dev-copilot:validate-seeds ItemSearch forever`, following [validate-seeds.md](validate-seeds.md):
+  `seeds.py recipes status`, `derive` into a new dated bundle, `apply`, then the gate.
 
 ## Add a locale string
 

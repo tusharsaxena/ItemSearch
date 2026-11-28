@@ -126,10 +126,10 @@ local function auctionRows(base)
     M.pick("auction.duration", AD.duration, M.choices(list), L["Auction duration"],
         L["The auction length the deposit is worked out for: a share of the vendor price, larger for a longer auction. The deposit counts against the auction, as it is lost when the item does not sell."]
             .. " " .. needs, sub)
-    M.slider("auction.cut", AD.cut, 0, A.CUT_MAX, 1, L["Auction house cut %"],
+    M.slider("auction.cut", AD.cut, 0, A.CUT_MAX, 1, L["Auction house cut (%)"],
         L["The share of the sale price the auction house keeps, 5% on a faction auction house."] .. " " .. needs,
         M.with(sub, { validate = M.wholeIn(0, A.CUT_MAX) }))
-    M.slider("auction.margin", AD.margin, 0, A.MARGIN_MAX, 1, L["Auction must beat vendor by %"],
+    M.slider("auction.margin", AD.margin, 0, A.MARGIN_MAX, 1, L["Auction must beat vendor by (%)"],
         L["How much more than the vendor's price, in percent, an auction must bring after the cut and the deposit before the badge says Auction."]
             .. " " .. needs, M.with(sub, { validate = M.wholeIn(0, A.MARGIN_MAX) }))
 end

@@ -58,7 +58,7 @@
 | T3 | Deviation rows: new AP #107 row, R-2 widened | O-2, IS-17 | done | |
 | T4 | Test mode refuses while the window is off; +1 case | F-008 | done | |
 | — | **M1: push** | | pending | |
-| T5 | Settings vocabulary (`>` paths, `(%)` labels) | IS-19, IS-20 | pending | |
+| T5 | Settings vocabulary (`>` paths, `(%)` labels) | IS-19, IS-20 | done | |
 | T6 | Bar color's *Use class color* companion; cases; docs; smoke row | IS-18 | pending | |
 | T7 | Offline warm hover on the tooltip double, `tooltipFillOnly` row | F-005 | pending | |
 | T8 | Docs: testing.md vendor-sync paragraph, VerdictSetup header, revendor bundle, ARCHITECTURE hub sentence | F-006/IS-21, F-007, IS-22 | pending | |

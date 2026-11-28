@@ -157,7 +157,7 @@ local function menuItems(items)
     local combat = NS.Compat.InCombatLockdown()
     items[#items + 1] = { id = "settings", label = L["Arrow settings..."], disabled = combat,
         tooltip = combat and L["Not available in combat."]
-            or L["Open Settings › Item Search › Waypoints, where the arrow's look, text and position are set."],
+            or L["Open Item Search > Waypoints, where the arrow's look, text and position are set."],
         onClick = function() WP.OpenSettings() end }
     return items
 end

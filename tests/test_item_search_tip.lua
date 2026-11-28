@@ -27,7 +27,7 @@ local function enabled(opts)
     local tdp, fake
     local NS, _, m = T.enableAddon{ mock = function(mm)
         fake = FDB.install(mm, { preset = opts.preset or "present" })
-        tdp = TDP.install(mm)
+        tdp = TDP.install(mm, { fonts = true })
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         if opts.setup then opts.setup(mm) end
     end }
@@ -1204,6 +1204,55 @@ test("item search tip: a size setting shows on the next paint, kept lines or not
     assertEqual(ISTF.Sizes().body, 20, "clamped")
     tipSettings(NS).bodySize = "large"
     assertEqual(ISTF.Sizes().body, 11, "not a number: the default")
+end)
+
+test("item search tip: after a hover and a clear, a change to the tooltip font's size reaches every line (review F-002)", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local base = TDP.LINE_FONT   -- the double's GameTooltipText, shared by every case: put back below
+    local was = base.size
+    local ok, err = pcall(function()
+        local tip = tdp.tooltip("GameTooltip")
+        tdp.show(tip, IDS.blade)
+        local count = #tip.__lines
+        -- the lines are drawn through the block's role fonts: a size write repaints the shown lines
+        NS.SchemaRuntime.Set("tooltip.bodySize", 9)
+        assertEqual(sizeOf(m, 4), 9, "a body line follows the size row at once, no refill")
+        tip:ClearLines()
+        base.size = 15   -- the client's tooltip text grows (a font size or UI change)
+        -- red under: a restore by SetFont (today's), a font of the string's own that beats its
+        -- object, so the line keeps 12 for good and the client's change never reaches it
+        for n = 1, count do
+            local left, right = m["GameTooltipTextLeft" .. n], m["GameTooltipTextRight" .. n]
+            assertEqual(sizeOf(m, n), 15, "line " .. n .. " follows the tooltip font")
+            assertEqual(sizeOf(m, n, "Right"), 15, "line " .. n .. "'s right side too")
+            assertTrue(left.__face == nil and right.__face == nil, "line " .. n .. " never given a font of its own")
+            assertTrue(left:GetFontObject() == base, "line " .. n .. " back in the tooltip font")
+        end
+    end)
+    base.size = was
+    if not ok then error(err, 0) end
+end)
+
+test("item search tip: a line drawn in a role font keeps the tooltip font's shadow and justification (review T10, F1)", function()
+    -- red under: a role font made with CreateFont and given only SetFont, so a line pointed at it
+    -- draws flat beside the client's lines (GameTooltipText's shadow is 1,-1 in black)
+    local _, m, tdp = enabled({ badge = true })
+    local base = TDP.LINE_FONT
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    local checked = 0
+    for n = 1, #tip.__lines do
+        local obj = m["GameTooltipTextLeft" .. n]:GetFontObject()
+        if obj ~= base then
+            checked = checked + 1
+            local x, y = obj:GetShadowOffset()
+            local r, g, b, a = obj:GetShadowColor()
+            assertTrue(x == 1 and y == -1, "line " .. n .. " keeps the shadow offset: " .. tostring(x) .. "," .. tostring(y))
+            assertTrue(r == 0 and g == 0 and b == 0 and a == 1, "line " .. n .. " keeps the shadow color")
+            assertEqual(obj:GetJustifyH(), base:GetJustifyH(), "line " .. n .. " keeps the justification")
+        end
+    end
+    assertTrue(checked >= 1, "some block line is drawn in a role font")
 end)
 
 -- ── the lines cache (ItemSearch#4) ──────────────────────────────────────────────────────────

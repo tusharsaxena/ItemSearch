@@ -60,7 +60,7 @@ core\WidgetsSetup.lua
 core\PoolSetup.lua
 # LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
 core\LifecycleSetup.lua
-# LOAD-BEARING: NS.Perf, a FILE-SCOPE upvalue in modules\Window.lua.
+# LOAD-BEARING: NS.Perf and NS.PerfParent, file-scope upvalues in modules\ItemSearchTip.lua and modules\ItemSearchWindow.lua.
 core\PerfSetup.lua
 # LOAD-BEARING: after Constants (FONT_MONO), State (the flag) and CoreSetup (the printer); before any NS.Debug call.
 core\DebugLogSetup.lua

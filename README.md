@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-485%2F485_passing-green)
+![Tests](https://img.shields.io/badge/Tests-493%2F493_passing-green)
 
 WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only on WoW Forever, so there is nothing for it to read on Retail.
 
@@ -31,7 +31,7 @@ Item Search writes down the price of everything a vendor sells when you open one
 
 ### Test mode and skins
 
-Test mode shows sample items, without needing ForeverDB: turn it on with `/is test`, the Test mode checkbox on the General page, or the minimap menu. The window opens on four sample items with invented sources, a sample tooltip shows the block beside it, and an amber band under the title says you are looking at sample content. Turning it off, or entering combat, puts everything back.
+Test mode shows sample items, without needing ForeverDB: turn it on with `/is test`, the Test mode checkbox on the General page, or the minimap menu. The window opens on four sample items with invented sources, a sample tooltip shows the block beside it, and an amber band under the title says you are looking at sample content. Turning it off, or entering combat, puts everything back. With the Item Search window switched off, test mode does not start: you get the window's "switched off" line and the checkbox stays unticked.
 
 `/is skin` opens the skin picker. While it is up the window shows in test mode, so you can see each skin on it; Apply saves your pick.
 

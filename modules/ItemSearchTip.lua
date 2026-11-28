@@ -103,9 +103,10 @@ local _, NS = ...
 --
 -- THE SIZES (the owner, 2026-11-28; NS.ItemSearchTipFonts, modules/ItemSearchTipFonts.lua): IST.Paint
 -- draws every line it writes at its role's size, the label's, a heading's or the body's (rows,
--- reasons, hint; 1 smaller than the client's 12 by default), in the line's own face and flags, and
--- the tooltip's clear or hide puts back every font string it changed; the client's lines above the
--- block are never touched.
+-- reasons, hint; 1 smaller than the client's 12 by default), through a font object of the block's
+-- per role in the face and flags of the line's own (never a font set on the client's string, review
+-- F-002), and the tooltip's clear or hide points every font string it changed back at its own
+-- font object; the client's lines above the block are never touched.
 --
 -- THE MARKS are texture escapes, tinted through the escape: the tooltip's face draws no check mark,
 -- arrow or padlock (the glyph guard's safe set), as NS.TipMarks' verdict marks. The recipe glyphs
@@ -124,6 +125,7 @@ local TB  = NS.ItemSearchTipBadge
 local L   = NS.L
 
 local Compat = NS.Compat
+local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
 
 --- The sections' default order, and which are on by default (spec §4.7).
 IST.ORDER = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" }
@@ -185,6 +187,7 @@ local function forgetLooks()
     markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
     reasonCount, bulletText = 0, nil
     looksGeneration = looksGeneration + 1
+    F.Repaint()   -- the role fonts follow the skin's or the profile's sizes and face (F-002)
 end
 if NS.Skin and type(NS.Skin.OnLooksChanged) == "function" then NS.Skin.OnLooksChanged(forgetLooks) end
 
@@ -1199,11 +1202,11 @@ end
 -- heading's or the body's; its right font string too when it has a right side (the badge's room on
 -- the label line). The spacer keeps its font.
 local function sizeLine(tip, line, sizes)
-    local size = F.RoleSize(line, sizes)
-    local n = size and lineCount(tip)
+    local role = F.Role(line)
+    local n = role and lineCount(tip)
     if not n then return end
-    F.Apply(tip, Compat.TooltipLeftLine(tip, n), size)
-    if line.right or line.badge then F.Apply(tip, Compat.TooltipRightLine(tip, n), size) end
+    F.Apply(tip, Compat.TooltipLeftLine(tip, n), sizes[role], role)
+    if line.right or line.badge then F.Apply(tip, Compat.TooltipRightLine(tip, n), sizes[role], role) end
 end
 
 -- One line onto `tip`: its text (a badge line with its pill's room reserved), drawn at its role's
@@ -1324,10 +1327,12 @@ local busy = false
 function IST.OnTooltip(tip, data)
     if busy then return false end
     busy = true
-    local t0 = NS.Perf.on and debugprofilestop()
+    local t0 = Perf.on and debugprofilestop()
+    local prev = PerfParent.key   -- put back on exit: a post call can run inside another bracket
+    if t0 then PerfParent.key = "tooltipBlock" end
     local ok, wrote = pcall(onTooltip, tip, data)
     busy = false
-    if t0 then NS.Perf.Note("tooltipBlock", debugprofilestop() - t0) end
+    if t0 then PerfParent.key = prev; Perf.Note("tooltipBlock", debugprofilestop() - t0) end
     if not ok then error(wrote, 0) end
     return wrote
 end

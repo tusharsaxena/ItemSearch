@@ -388,8 +388,8 @@ test("auction settings: four rows under Auction prices, dimmed without Auctionat
     local values = {}
     for i, e in ipairs(length.values) do values[i] = e.value .. "=" .. e.text end
     assertEqual(table.concat(values, ","), "2=2 hours,8=8 hours,24=24 hours", "WoW Forever's lengths")
-    assertEqual(cut.label, "Auction house cut %"); assertEqual(cut.default, 5); assertEqual(cut.max, 50)
-    assertEqual(margin.label, "Auction must beat vendor by %"); assertEqual(margin.default, 10)
+    assertEqual(cut.label, "Auction house cut (%)"); assertEqual(cut.default, 5); assertEqual(cut.max, 50)
+    assertEqual(margin.label, "Auction must beat vendor by (%)"); assertEqual(margin.default, 10)
     assertFalse(cut.validate(2.5), "a whole percent"); assertFalse(length.validate(12), "Retail's 12 hours is not WoW Forever's")
     -- red under: the rows live without Auctionator (they would change nothing)
     for _, row in ipairs({ on, length, cut, margin }) do

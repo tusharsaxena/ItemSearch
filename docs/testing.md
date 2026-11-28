@@ -44,9 +44,10 @@ row) and the item tooltip through `tests/mock_tooltip_data.lua`, a TooltipDataPr
 Three suites are named by the
 rules that mandate them: `test_surface_parity` (testing-§8, every degradation stub against a real
 library-absent load from `tests/degraded_env.lua`), `test_vendor_sync` (testing-§11, delegating to the
-kit; its two cases are a declared skip, never a pass, while `../LibKa0s` cannot resolve the tag
-CLAUDE.md's provenance line names, kit revision 67, so before v1.120.0 is cut a run reads 470 passed
-and 3 skipped against the inventory's 472) and `test_disabled` (slash-commands-§7's ten steps).
+kit, which compares both payloads against the tag CLAUDE.md's provenance line names; a ref the sibling
+`../LibKa0s` cannot resolve, or a sibling that is absent, registers as a declared skip carrying its
+reason, never a pass, LibKa0s#110) and `test_disabled` (slash-commands-§7's ten steps). The counts
+live in [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
 
@@ -56,8 +57,8 @@ mock the framework exposed (`Kit.__exposedMock`, set once from the shared enviro
 `tests/test_item_search_settings.lua` drives a fresh instance, so it swaps that private field for
 its own mock around the press and restores it after. That ties the case to kit internals: a kit
 revision that renames the field breaks it. The fix belongs in the kit (an optional mock argument to
-`keybindThroughTab`); once a re-vendor brings it, the case passes its mock and drops the swap. No
-LibKa0s issue is filed for it yet.
+`keybindThroughTab`); once a re-vendor brings it, the case passes its mock and drops the swap.
+Filed upstream as LibKa0s#115 (audit 2026-11-28-2, IS-25).
 
 ## Seeds
 
@@ -94,7 +95,7 @@ python3 -m pytest -q tools/seeds                   # 0 failed
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
 | seeds | `python3 -m pytest -q tools/seeds` | gates every commit and the tag |
-| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, and the same fill with the block off) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 
 The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release

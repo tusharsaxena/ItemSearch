@@ -29,7 +29,9 @@ ItemSearchDB
     locked  = false              -- Lock frame (the window's lock mark); /is lock, /is unlock
     window = {
       enabled = true,            -- Enable the Item Search window
-      barFromSkin = true, barColor = { r = 0.90, g = 0.75, b = 0.30 },   -- DROPS FROM's bars
+      barClassColor = false,     -- DROPS FROM's bars: the class color, else the skin's accent,
+      barFromSkin = true,        -- else the swatch, its opacity kept (IS-18)
+      barColor = { r = 0.90, g = 0.75, b = 0.30 },
       pins = true,               -- Waypoint pins
       -- drag-, resize- and pick-only state, no default (see Writers): point, size, tab
     }

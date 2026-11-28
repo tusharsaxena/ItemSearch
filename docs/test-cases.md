@@ -194,7 +194,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (45)
+### test_item_search_tip.lua (47)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -237,6 +237,8 @@ Total.
 - item search tip: every font string the block sized is put back on a clear and on a hide
 - item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal
 - item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range
+- item search tip: after a hover and a clear, a change to the tooltip font's size reaches every line (review F-002)
+- item search tip: a line drawn in a role font keeps the tooltip font's shadow and justification (review T10, F1)
 - item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
 - item search tip: every input the lines read forces a rebuild (ItemSearch#4)
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
@@ -341,7 +343,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (44)
+### test_item_search_window.lua (46)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -387,6 +389,8 @@ Total.
 - item search tooltips: the Makes cell's item tooltip opens right of the window, level with its row
 - item search tooltips: an item tooltip that grows or is moved after Show is placed beside the window again
 - item search window: a close ends the retry chain and the search debounce (review F-008)
+- item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)
+- item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
 
 ### test_item_search_tabs.lua (20)
 
@@ -437,12 +441,13 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (14)
+### test_item_search_settings.lua (15)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
 - item search settings: the seam refuses an out-of-range count, a fractional size and a bad order
 - item search settings: a dimmed knob names what it needs; the block's switch dims its sub-rows
+- item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)
 - item search settings: the switches reach the load, and the window's switch closes an open window
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
@@ -461,7 +466,7 @@ Total.
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (8)
+### test_test_mode.lua (9)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
@@ -471,6 +476,7 @@ Total.
 - test mode: three surfaces, one handler; combat and a stand-down end it
 - test mode: the tooltip block carries its test-data marker only while test mode is on
 - test mode: a stand-down with the window switched off leaves no canned fact in the cache (review F-001)
+- test mode: with the window switched off every surface refuses, once, and stays off (review F-008)
 
 ### test_launcher.lua (4)
 
@@ -494,10 +500,12 @@ Total.
 - skin: /is skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (2)
+### test_perf.lua (4)
 
 - perf: windowRender is noted while a capture is on, and nothing is noted while off
 - perf: tooltipBlock, gear.rebuild and evaluate are each reached by a real bracket
+- perf: the verdict's buckets name the bracket they ran in, tooltipBlock on a hover and false on a gear event
+- perf: a bracket puts back the parent it found, inside another and on an error
 
 ### test_surface_parity.lua (12)
 
@@ -640,24 +648,24 @@ Total.
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 45 |
+| test_item_search_tip.lua | 47 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 17 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 44 |
+| test_item_search_window.lua | 46 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 14 |
+| test_item_search_settings.lua | 15 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 8 |
+| test_test_mode.lua | 9 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 2 |
+| test_perf.lua | 4 |
 | test_surface_parity.lua | 12 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
@@ -671,4 +679,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **485** |
+| **Total** | **493** |

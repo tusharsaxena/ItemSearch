@@ -37,6 +37,10 @@
 --     handle.textures(tip) lists them), where the base mock answers the frame itself; and
 --     CreateFontString a recording FontString (text, color, points, shown state, and a stand-in
 --     GetStringWidth: TDP.FONT_W a visible character, TDP.ICON_W a texture escape).
+--   * With `TDP.install(M, { fonts = true })`, CreateFont(name) a font object (SetFont, GetFont,
+--     SetFontObject, and the shadow and justification calls a painter makes, each with its getter;
+--     a fresh one is flat and centered, as the client's), a global by its name, as the client's.
+--     TDP.LINE_FONT answers GameTooltipText's shadow (1,-1, black) and justification (LEFT).
 -- Nothing else of a tooltip is modeled: neither reader reads a line's text, so none is offered.
 
 local TDP = {}
@@ -108,8 +112,12 @@ end
 
 -- The font object a tooltip line's font strings start in (the client's GameTooltipText): a stand-in
 -- that answers GetFont, face, size and flags.
-TDP.LINE_FONT = { face = "Fonts\\FRIZQT__.TTF", size = 12, flags = "" }
+TDP.LINE_FONT = { face = "Fonts\\FRIZQT__.TTF", size = 12, flags = "", shadow = { 1, -1 }, shadowColor = { 0, 0, 0, 1 },
+    justifyH = "LEFT" }
 function TDP.LINE_FONT.GetFont(self) return self.face, self.size, self.flags end
+function TDP.LINE_FONT.GetShadowOffset(self) return self.shadow[1], self.shadow[2] end
+function TDP.LINE_FONT.GetShadowColor(self) return unpack(self.shadowColor) end
+function TDP.LINE_FONT.GetJustifyH(self) return self.justifyH end
 
 -- A line font string's font, after the client (and the kit's FontString, revision 50): it starts in
 -- TDP.LINE_FONT; SetFont gives it a font of its own, which beats any font object, so GetFont answers
@@ -123,6 +131,23 @@ local function lineFont(fs)
     end
     function fs.SetFontObject(self, obj) self.__fontObject = obj end
     function fs.GetFontObject(self) return self.__fontObject end
+end
+
+-- A font object of the client's CreateFont(name): SetFont and GetFont its face, size and flags (none
+-- until set), SetFontObject copying another's, and the shadow and justification calls with getters.
+local function newFont(name)
+    local f = { __name = name }
+    function f.SetFont(self, path, size, flags) self.face, self.size, self.flags = path, size, flags end
+    function f.GetFont(self) return self.face, self.size, self.flags end
+    function f.GetName(self) return self.__name end
+    function f.SetFontObject(self, o) self.face, self.size, self.flags = o:GetFont() end
+    function f.SetShadowOffset(self, x, y) self.__shadow = { x, y } end
+    function f.GetShadowOffset(self) return unpack(self.__shadow or { 0, 0 }) end
+    function f.SetShadowColor(self, r, g, b, a) self.__shadowColor = { r, g, b, a } end
+    function f.GetShadowColor(self) return unpack(self.__shadowColor or { 0, 0, 0, 0 }) end
+    function f.SetJustifyH(self, v) self.__justifyH = v end
+    function f.GetJustifyH(self) return self.__justifyH or "CENTER" end
+    return f
 end
 
 -- Line n's left and right font strings, the client's globals for a named tooltip, made once, each
@@ -197,12 +222,23 @@ end
 
 --- Install the double on a finished mock; answers the handle (see the header).
 --- @param M table the mock
+--- @param opts table|nil `fonts`: install CreateFont too (see the header)
 --- @return table
-function TDP.install(M)
+function TDP.install(M, opts)
     M.Enum = M.Enum or {}
     M.Enum.TooltipDataType = M.Enum.TooltipDataType or { Item = ITEM }
     local itemType = M.Enum.TooltipDataType.Item
     local h = { postCalls = {} }
+    -- Opt-in (opts.fonts): the client's CreateFont, for the block's line fonts (modules/
+    -- ItemSearchTipFonts.lua). Off, the global stays unset, so every other font path (the verdict
+    -- badge's, the window's HUD strings) keeps the string-of-its-own path its suites assert.
+    if opts and opts.fonts then
+        M.CreateFont = function(name)
+            local f = newFont(name)
+            if name then M[name] = f end
+            return f
+        end
+    end
     M.TooltipDataProcessor = {
         AddTooltipPostCall = function(kind, fn)
             h.postCalls[kind] = h.postCalls[kind] or {}

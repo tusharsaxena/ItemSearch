@@ -60,6 +60,7 @@ local C    = NS.Constants
 local L    = NS.L
 
 local Compat = NS.Compat
+local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
 local WIN = C.ITEM_SEARCH.WINDOW
 local K   = C.WINDOW
 
@@ -93,10 +94,11 @@ local function setting(key, default)
 end
 
 --- The window's settings, read now (every key under window).
---- @return table { barFromSkin, barColor, pins }
+--- @return table { barFromSkin, barClassColor, barColor, pins }
 function ISW.Options()
     return {
-        barFromSkin = setting("barFromSkin", true) ~= false, barColor = setting("barColor"),
+        barFromSkin = setting("barFromSkin", true) ~= false, barClassColor = setting("barClassColor", false) == true,
+        barColor = setting("barColor"),
         pins = setting("pins", true) ~= false,
     }
 end
@@ -154,13 +156,13 @@ end
 
 -- ── colors ──────────────────────────────────────────────────────────────────────────────────
 
+-- The drop chance bars (IS-18, options-ui-§17): the player's class color while Use class color is on
+-- and it resolves, else the skin's accent while Use the skin's color is on, else the swatch; the
+-- swatch's opacity under every mode. One resolver, the library's (NS.FollowColor, core/CoreSetup.lua).
 local function barColor(o)
-    if o.barFromSkin then
-        local r, g, b = NS.SkinColor("text.accent")
-        if r then return r, g, b end
-    end
-    local c = type(o.barColor) == "table" and o.barColor or C.TONE.mutedGold
-    return c.r or c[1] or 1, c.g or c[2] or 1, c.b or c[3] or 1
+    local stored = type(o.barColor) == "table" and o.barColor or C.TONE.mutedGold
+    local r, g, b, a = NS.FollowColor(stored, o.barClassColor, "player", o.barFromSkin, NS.SkinColor, "text.accent")
+    return r, g, b, a
 end
 
 local function toneRGB(tone)
@@ -867,13 +869,8 @@ local function paintFooter()
     f.foot:SetRight("")
 end
 
---- Repaint the whole window from the current state (a no-op while it is closed).
-function ISW.Refresh()
-    local reuse = viewOnly
-    viewOnly = false
-    if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
-    if not (frame and frame:IsShown()) then return end
-    local t0 = NS.Perf.on and debugprofilestop()
+-- The window's paint, under ISW.Refresh's bracket.
+local function paint(reuse)
     local test = NS.IsTestMode()
     frame.title:SetText(test and not frame.strip and L["%s - %s"]:format(C.BRAND, L["Test mode"]) or C.BRAND)
     local m = NS.Rows.Metrics()
@@ -881,7 +878,23 @@ function ISW.Refresh()
     paintLeft(m)
     paintDetail(m, reuse)
     paintFooter()
-    if t0 then NS.Perf.Note("windowRender", debugprofilestop() - t0) end
+end
+
+--- Repaint the whole window from the current state (a no-op while it is closed).
+function ISW.Refresh()
+    local reuse = viewOnly
+    viewOnly = false
+    if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
+    if not (frame and frame:IsShown()) then return end
+    local t0 = Perf.on and debugprofilestop()
+    if not t0 then return paint(reuse) end
+    -- the bracket's key is put back to the one it found, on an error too (performance-§3)
+    local prev = PerfParent.key
+    PerfParent.key = "windowRender"
+    local ok, err = pcall(paint, reuse)
+    PerfParent.key = prev
+    Perf.Note("windowRender", debugprofilestop() - t0)
+    if not ok then error(err, 0) end
 end
 
 --- The table's rows on screen now (ISG rows: `_tip`, `cells`), for the tests.

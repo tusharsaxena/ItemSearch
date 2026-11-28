@@ -59,6 +59,7 @@ local ROWS = {
     { "recordPrices",              "Item Search window", "Window" },
     { "fullDB",                    "Item Search window", "Window" },
     { "window.barColor",           "Item Search window", "Bars" },
+    { "window.barClassColor",      "Item Search window", "Bars" },
     { "window.barFromSkin",        "Item Search window", "Bars" },
     { "waypoints",                 "Waypoints", "Waypoints" },
     { "window.pins",               "Waypoints", "Waypoints" },
@@ -215,6 +216,24 @@ test("item search settings: a dimmed knob names what it needs; the block's switc
     assertTrue(R("tooltip.rows").tooltip:find("Needs Add Item Search to item tooltips.", 1, true) ~= nil)
     -- anti-pattern #74: a color and its companion are never dimmed
     assertNil(R("window.barColor").disabledIf); assertNil(R("window.barFromSkin").disabledIf)
+    assertNil(R("window.barClassColor").disabledIf)
+end)
+
+test("item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)", function()
+    local NS = enabled()
+    local R = NS.SchemaRuntime.FindRow
+    -- red under: no class-color companion, or one placed off the swatch's line (options-ui-§17)
+    local at
+    for i, row in ipairs(NS.SchemaForPage("itemSearch")) do if row.path == "window.barColor" then at = i end end
+    local rows = NS.SchemaForPage("itemSearch")
+    assertEqual(rows[at + 1].path, "window.barClassColor", "the companion directly after the swatch")
+    assertEqual(rows[at + 2].path, "window.barFromSkin", "the skin's color after it")
+    assertEqual(R("window.barColor").classColorSource, "player", "the swatch names whose class it follows")
+    assertEqual(R("window.barClassColor").type, "bool")
+    assertEqual(R("window.barClassColor").label, "Use class color")
+    assertFalse(NS.GetSetting("window.barClassColor"), "off by default (options-ui-§17)")
+    assertTrue(R("window.barColor").tooltip:find("Use class color", 1, true) ~= nil, "the swatch's tooltip names it")
+    assertTrue(R("window.barColor").tooltip:find("opacity", 1, true) ~= nil, "and that its opacity is still read")
 end)
 
 test("item search settings: the switches reach the load, and the window's switch closes an open window", function()

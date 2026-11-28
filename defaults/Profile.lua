@@ -32,14 +32,15 @@ NS.defaults = {
         scale   = 1,        -- the Item Search window's scale (0.5 .. 2)
         alpha   = 1,        -- the Item Search window's opacity (0 .. 1)
         locked  = false,    -- the Item Search window cannot be dragged while true
-        -- The window (modules/ItemSearchWindow.lua): its switch, its bar color (the skin's accent,
-        -- or the custom one) and the waypoint pins. Its drop point, size and last tab are drag-,
+        -- The window (modules/ItemSearchWindow.lua): its switch, its bar color (the player's class
+        -- color, the skin's accent, or the custom one; IS-18) and the waypoint pins. Its drop point, size and last tab are drag-,
         -- resize- and pick-only state no control sets (`point`, `size`, `tab`), written by
         -- modules/ItemSearchWindow.lua alone (architecture-§5's named-owner rule; docs/ARCHITECTURE.md
         -- names the writer), with no default: it opens centered at C.ITEM_SEARCH.WINDOW's size on the
         -- first tab.
         window = {
-            enabled = true, barFromSkin = true, barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true,
+            enabled = true, barFromSkin = true, barClassColor = false,
+            barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true,
         },
         -- Only the professions you know, in the tooltip and as the window's default.
         myProfessionsOnly = true,

@@ -43,7 +43,11 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
   (or combat, or a stand-down) clears both and empties the cache. While it is on, every tooltip block
   (the sample and any item hovered, all answered from the canned reader) carries the line *Test data:
   these sources are made up* under its label, the block's own marker (preview-mode, v2.86.0), since
-  the window's strip does not reach a tooltip.
+  the window's strip does not reach a tooltip. With the window switched off (`window.enabled`) test
+  mode does not start: `NS.ToggleTestMode` prints the window's own refusal (*Item Search's window is
+  switched off.*) once and answers false before anything flips, so the `test` verb, the launcher's
+  Test mode entry and the Master-controls box refuse alike and the box re-reads unticked (review
+  F-008). Switching the window off while test mode is on leaves test mode on until it ends.
 - **The verdict engine** is LibKa0s-Verdict-1.0's instance (`core/VerdictSetup.lua`, `client =
   "forever"`): its events are rows of the one dispatcher, its config the six `comparison.*` values
   read per judgment.

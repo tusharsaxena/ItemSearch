@@ -19,7 +19,8 @@ local _, NS = ...
 -- outlives test mode. Turning it on (core/ItemSearch.lua's NS.ToggleTestMode) opens the window on the
 -- first canned item with the canned matches listed, and shows that item's game tooltip beside the
 -- window, so the tooltip block is on screen too; turning it off clears the window and hides the
--- tooltip it showed (a stand-down does the same). Nothing is stored.
+-- tooltip it showed (a stand-down does the same). With the window switched off it does not start
+-- (the window's refusal, printed once; review F-008). Nothing is stored.
 
 NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode

@@ -73,14 +73,22 @@ local function announceTestMode(on)
     if NS.Helpers and NS.Helpers.RefreshScalars then NS.Helpers.RefreshScalars() end
 end
 
---- Flip test mode. Refuses while stood down (the one refusal helper) and refuses to START in
---- combat. Answers the new state.
+--- Flip test mode. Refuses while stood down (the one refusal helper), refuses to START in
+--- combat, and refuses to START while the window is switched off: the window's own refusal,
+--- printed once, before anything flips, so the verb, the launcher entry and the Master-controls
+--- box refuse alike and the box re-reads unticked (preview-mode; review F-008). Answers the new
+--- state.
 function NS.ToggleTestMode()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return NS.IsTestMode() end
     if not NS.IsTestMode() and NS.Compat.InCombatLockdown() then
         NS.Print(NS.L["Test mode cannot start in combat."])
         NS.Debug("Test", "start refused (in combat)")
+        return false
+    end
+    if not NS.IsTestMode() and not NS.Window.IsShown() and not NS.ItemSearchWindow.Available() then
+        NS.Print(NS.L["Item Search's window is switched off."])
+        NS.Debug("Test", "start refused (window switched off)")
         return false
     end
     NS.State.testMode = not NS.IsTestMode()

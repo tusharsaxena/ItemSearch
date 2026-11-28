@@ -147,13 +147,56 @@ test("test mode: a stand-down with the window switched off leaves no canned fact
     local IS, TM = NS.ItemSearch, NS.TestMode
     assertTrue(fake.loads > 0, "precondition: ForeverDB loaded")
     local real = #IS.Get(TM.FIRST).drops
-    NS.SetByPath("window.enabled", false)
     NS.ToggleTestMode()
-    assertTrue(NS.IsTestMode(), "on, with no window to show the set")
+    NS.SetByPath("window.enabled", false)
+    assertTrue(NS.IsTestMode(), "on, the window switched off under it")
+    assertFalse(NS.ItemSearchWindow.IsShown(), "precondition: no window shows the set")
     assertEqual(#IS.Get(TM.FIRST).drops, 3, "a hover reads the canned drops")
     NS.SetByPath("enabled", false)
     NS.SetByPath("enabled", true)
     assertFalse(NS.IsTestMode(), "the stand-down ended test mode")
     -- red under: a stand-down that empties the cache only when the window showed the canned set
     assertEqual(#IS.Get(TM.FIRST).drops, real, "the item reads ForeverDB's facts again")
+end)
+
+test("test mode: with the window switched off every surface refuses, once, and stays off (review F-008)", function()
+    local NS, m = enabled()
+    NS.SetByPath("window.enabled", false)
+    local refusal = NS.L["Item Search's window is switched off."]
+    -- The launcher's Test mode entry, through its menu as a click reaches it.
+    local function launcherEntry()
+        local found
+        local root = {}
+        local function row(label, a, b) local e = { label = label, isSelected = a, onSelect = b or a }
+            function e.SetEnabled() end
+            if label == NS.L["Test mode"] then found = e end
+            return e
+        end
+        function root.CreateTitle(_, label) return row(label) end
+        function root.CreateCheckbox(_, label, isSelected, onSelect) return row(label, isSelected, onSelect) end
+        function root.CreateButton(_, label, onClick) return row(label, onClick) end
+        local realMU = m.MenuUtil
+        m.MenuUtil = { CreateContextMenu = function(owner, gen) gen(owner, root) end }
+        NS.Launcher:Object().OnClick(nil, "RightButton")
+        m.MenuUtil = realMU
+        return found
+    end
+    local box = NS.FindSchemaRow("state.testMode")
+    local surfaces = {
+        { "the handler", function() assertFalse(NS.ToggleTestMode(), "answers off") end },
+        { "the verb", function() NS.Slash:OnSlash("test") end },
+        { "the launcher entry", function() launcherEntry().onSelect() end },
+        { "the Master-controls box", function() NS.SetByPath("state.testMode", true) end },
+    }
+    for _, s in ipairs(surfaces) do
+        m.__resetPrinted()
+        s[2]()
+        -- red under: the flip before the refusal (the window's line printed, then test mode on)
+        assertFalse(NS.IsTestMode(), s[1] .. ": test mode stays off")
+        assertFalse(box.get(), s[1] .. ": the box re-reads unticked")
+        local out = m.__printed()
+        assertEqual(#out, 1, s[1] .. ": one line: " .. table.concat(out, " / "))
+        assertTrue(out[1]:find(refusal, 1, true) ~= nil, s[1] .. ": the window's own refusal: " .. out[1])
+    end
+    assertFalse(NS.ItemSearchWindow.IsShown(), "no window opened")
 end)

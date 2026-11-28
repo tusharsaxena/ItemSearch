@@ -57,8 +57,8 @@ mock the framework exposed (`Kit.__exposedMock`, set once from the shared enviro
 `tests/test_item_search_settings.lua` drives a fresh instance, so it swaps that private field for
 its own mock around the press and restores it after. That ties the case to kit internals: a kit
 revision that renames the field breaks it. The fix belongs in the kit (an optional mock argument to
-`keybindThroughTab`); once a re-vendor brings it, the case passes its mock and drops the swap. No
-LibKa0s issue is filed for it yet.
+`keybindThroughTab`); once a re-vendor brings it, the case passes its mock and drops the swap.
+Filed upstream as LibKa0s#115 (audit 2026-11-28-2, IS-25).
 
 ## Seeds
 

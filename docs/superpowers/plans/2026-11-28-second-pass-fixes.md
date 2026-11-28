@@ -40,13 +40,13 @@
 
 ## Upstream issues to file
 
-| Repo | Item | Subject |
-|---|---|---|
-| LibKa0s | F-003 / U-1 | `DebugLogDiagnostics.lua` `DIAG_MINOR = 13` shipped with two payloads (Item Search vs Loot History); Feed release at `DIAG_MINOR = 14` |
-| LibKa0s | IS-25 | `T.keybindThroughTab` optional mock argument (so consumers drop the `Kit.__exposedMock` swap) |
-| WowAddonStandards | IS-24 | options-ui-§5 "Slash Commands" heading vs options-ui-§21 sentence case |
-| WowAddonStandards | IS-17 + R-2 | options-ui-§16 has no name for a size-only font row drawn in another frame's face (harvest note) |
-| WowAddonStandards | O-2 | anti-patterns #107: does a reversible, size-only resize of GameTooltip's own lines count as "restyled"? |
+| Repo | Item | Subject | Issue |
+|---|---|---|---|
+| LibKa0s | F-003 / U-1 | `DebugLogDiagnostics.lua` `DIAG_MINOR = 13` shipped with two payloads (Item Search vs Loot History); Feed release at `DIAG_MINOR = 14` | [LibKa0s#113](https://github.com/tusharsaxena/LibKa0s/issues/113) (existing, reused) |
+| LibKa0s | IS-25 | `T.keybindThroughTab` optional mock argument (so consumers drop the `Kit.__exposedMock` swap) | [LibKa0s#115](https://github.com/tusharsaxena/LibKa0s/issues/115) |
+| WowAddonStandards | IS-24 | options-ui-§5 "Slash Commands" heading vs options-ui-§21 sentence case | [WowAddonStandards#23](https://github.com/tusharsaxena/WowAddonStandards/issues/23) |
+| WowAddonStandards | IS-17 + R-2 | options-ui-§16 has no name for a size-only font row drawn in another frame's face (harvest note) | [WowAddonStandards#24](https://github.com/tusharsaxena/WowAddonStandards/issues/24) |
+| WowAddonStandards | O-2 | anti-patterns #107: does a reversible, size-only resize of GameTooltip's own lines count as "restyled"? | [WowAddonStandards#25](https://github.com/tusharsaxena/WowAddonStandards/issues/25) |
 
 ## Ledger
 
@@ -63,7 +63,7 @@
 | T7 | Offline warm hover on the tooltip double, `tooltipFillOnly` row | F-005 | done | |
 | T8 | Docs: testing.md vendor-sync paragraph, VerdictSetup header, revendor bundle, ARCHITECTURE hub sentence | F-006/IS-21, F-007, IS-22 | done | |
 | — | **M2: push** | | pending | |
-| T9 | Upstream issues filed (table above); numbers cited in docs | F-003, IS-24, IS-25, O-2, IS-17 | pending | |
+| T9 | Upstream issues filed (table above); numbers cited in docs | F-003, IS-24, IS-25, O-2, IS-17 | done | |
 | T10 | Independent review of the branch diff; fix confirmed findings | — | pending | |
 | — | **M3: push; await owner go-ahead to merge** | | pending | |
 | T11 | After merge: delete branch (local + origin), stashes, worktrees from this run | — | pending | |

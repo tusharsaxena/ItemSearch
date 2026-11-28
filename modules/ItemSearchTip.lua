@@ -35,7 +35,11 @@ local _, NS = ...
 --     clear or a hide only marks the line stale; the next block claims it again, and a line no
 --     block claimed comes off on the next frame. Hiding it on every clear was the one-frame blink;
 --     measuring it up to three times a rebuild from half-finished layouts was the dim ghost line;
---   * the label line, always (item 14a): "Item Search" (owner ruling R11) in the tooltip label's muted gold, the
+--   * the label line, always (item 14a): "Item Search" (owner ruling R11) in the tooltip label's muted gold,
+--     C.ITEM_SEARCH.LABEL_FONT_DELTA (2) points larger than the tooltip line's own font, same face and
+--     flags (the owner, 2026-11-28). The client reuses the line's font string for every later
+--     tooltip, so the clear or the hide puts back the font it had (read before the change) and its
+--     font object (see "the label's size" below). The
 --     verdict badge on the line's right side (round 4, R4-DW-07; the "Show the Keep / Hold / Auction /
 --     Vendor / Toss badge" setting): one rounded pill since R5-DW-02, the verdict's icon and "<Verdict> <score>" in
 --     dark ink on its tone (Keep green, Hold yellow, Sell amber, Toss gray; NS.ItemSearchVerdict,
@@ -150,6 +154,7 @@ local watched = setmetatable({}, { __mode = "k" })   -- tooltips whose OnHide / 
 local rules = setmetatable({}, { __mode = "k" })     -- tooltip -> its separator { tex, edgeL, edgeR, line, ... }
 local badges = setmetatable({}, { __mode = "k" })    -- tooltip -> its verdict badge { icon, text, piece, regions, line, ... }
 local columns = setmetatable({}, { __mode = "k" })   -- tooltip -> its crafting rows' profession column { list, line, ... }
+local labels = setmetatable({}, { __mode = "k" })    -- tooltip -> its label line's font { fs, obj, face, size, flags }
 local installed = false
 local tipMe = {}   -- the hover's ranking context, refilled by IS.Me on each post call (never kept)
 
@@ -731,6 +736,7 @@ local function head(o, verdict)
     if o.header then out[1] = { text = " ", rule = true } end
     verdict = o.badge and verdict or nil
     add(out, L["Item Search"], "mutedGold")
+    out[#out].label = true
     if verdict then out[#out].badge = IST.Badge(verdict) end
     if o.test then add(out, L["Test data: these sources are made up"], "warn") end
     if verdict and o.reasons then addReasons(out, verdict) end
@@ -746,8 +752,9 @@ end
 --- @param keyText string|nil
 --- @param me table|nil
 --- @param verdict table|nil
---- @return table lines `{ { text, tone, right, rightTone, rule, badge } ... }` (`rule`: the separator's
---- spacer; `badge`: the label line's badge, IST.Badge's parts)
+--- @return table lines `{ { text, tone, right, rightTone, rule, badge, label } ... }` (`rule`: the
+--- separator's spacer; `badge`: the label line's badge, IST.Badge's parts; `label`: the label line,
+--- which IST.Paint draws C.ITEM_SEARCH.LABEL_FONT_DELTA larger)
 function IST.Lines(facts, o, keyText, me, verdict)
     local ranked = IS.Ranked(facts, me or {}, o.mine)
     local body = {}
@@ -1243,6 +1250,40 @@ local function settleColumns(tip, k)
     for i = k + 1, #st.list do st.list[i]:Hide() end
 end
 
+-- ── the label's size (the owner, 2026-11-28: "Increase the size of the Item Search text by 2px") ──
+-- The label line's left font string is the client's own (`<name>TextLeft<n>`), reused by every later
+-- tooltip on that line, so the larger font is put back when the tooltip clears or hides: the font the
+-- string had (face, size and flags, read before the change) and its font object. Both, because the
+-- client lets a font set with SetFont beat a font object (the kit's FontString, revision 50), so the
+-- font object alone might not undo it. One record per tooltip, refilled: a hover allocates nothing.
+
+local function restoreLabel(tip)
+    local st = labels[tip]
+    if not (st and st.fs) then return end
+    local fs = st.fs
+    st.fs = nil
+    fs:SetFont(st.face, st.size, st.flags)
+    if st.obj and type(fs.SetFontObject) == "function" then fs:SetFontObject(st.obj) end
+end
+
+-- The label on line `n` of `tip`: its left font string LABEL_FONT_DELTA larger, in the same face and
+-- flags. Again on the same string is nothing (never twice larger); on another line the old one is
+-- put back first. A string with no plain font (or a secret one) is left as it is.
+local function enlargeLabel(tip, n)
+    local fs = n and Compat.TooltipLeftLine(tip, n)
+    local st = labels[tip]
+    if st and st.fs and st.fs == fs then return end
+    restoreLabel(tip)
+    if not (fs and type(fs.GetFont) == "function" and type(fs.SetFont) == "function") then return end
+    local face, size, flags = fs:GetFont()
+    if Compat.IsSecret(face) or Compat.IsSecret(size) or type(face) ~= "string" or type(size) ~= "number" then return end
+    if Compat.IsSecret(flags) or type(flags) ~= "string" then flags = "" end
+    if not st then st = {}; labels[tip] = st end
+    st.fs, st.face, st.size, st.flags = fs, face, size, flags
+    st.obj = type(fs.GetFontObject) == "function" and fs:GetFontObject() or nil
+    fs:SetFont(face, size + C.ITEM_SEARCH.LABEL_FONT_DELTA, flags)
+end
+
 -- ── painting and the hook ───────────────────────────────────────────────────────────────────
 
 -- Write one line: AddDoubleLine with a right side, else AddLine (no wrap), each in its tone; `text`
@@ -1285,6 +1326,7 @@ local function paintLine(tip, line, p)
     else
         addTo(tip, line)
     end
+    if line.label then enlargeLabel(tip, lineCount(tip)) end
     if line.rule then
         p.st = ruleOf(tip)
         if p.st then claimRule(tip, p.st, lineCount(tip)) end
@@ -1315,6 +1357,7 @@ end
 
 local function clearMark(tip)
     shownOn[tip] = nil
+    restoreLabel(tip)
     markStale(rules[tip])
     markStale(badges[tip])
     markStale(columns[tip])

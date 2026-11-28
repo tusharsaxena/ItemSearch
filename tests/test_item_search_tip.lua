@@ -984,3 +984,55 @@ test("item search tip: the options are one table, refilled from the settings on 
     assertTrue(IST.Options() == o, "the same table")
     assertFalse(o.hint, "refilled: the hint setting's new value")
 end)
+
+-- ── the label's size (the owner, 2026-11-28: "Increase the size of the Item Search text by 2px") ──
+
+-- Line n's left font string's face, size and flags on `tip` (the client's `<name>TextLeft<n>`).
+local function fontOf(m, n)
+    local face, size, flags = m["GameTooltipTextLeft" .. n]:GetFont()
+    return face, size, flags
+end
+
+test("item search tip: the label line is drawn LABEL_FONT_DELTA larger than the line font, restored on a clear", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local C, IST = NS.Constants, NS.ItemSearchTip
+    local base = TDP.LINE_FONT
+    assertEqual(C.ITEM_SEARCH.LABEL_FONT_DELTA, 2, "2px, the owner's")
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    -- line 1 the client's item name, 2 the separator's spacer, 3 the label
+    assertEqual(tip.__lines[3].text, "Item Search")
+    local face, size, flags = fontOf(m, 3)
+    -- red under: the label written in the line's own font
+    assertEqual(size, base.size + 2, "the label 2 larger")
+    assertEqual(face, base.face, "the same face"); assertEqual(flags, base.flags, "the same flags")
+    assertEqual(select(2, fontOf(m, 2)), base.size, "the spacer untouched")
+    assertEqual(select(2, fontOf(m, 4)), base.size, "the heading under it untouched")
+    assertEqual(select(2, m.GameTooltipTextRight3:GetFont()), base.size, "the label's right side untouched")
+    -- the badge still hangs from the label line's right side
+    local badge = IST.BadgeOf(tip)
+    local p = { badge.text:GetPoint(1) }
+    assertTrue(p[2] == m.GameTooltipTextRight3, "the badge on the label's line")
+    assertTrue(badge.text:IsShown(), "and shown")
+    -- a post call again without a clear (another addon's) and the client's refill never grow it twice
+    tdp.repost(tip, IDS.blade)
+    assertEqual(select(2, fontOf(m, 3)), base.size + 2, "never 4 larger")
+    tip:ClearLines()
+    -- red under: the enlarged font kept on the client's reused font string
+    assertEqual(select(2, fontOf(m, 3)), base.size, "back to the line font on the clear")
+    assertTrue(m.GameTooltipTextLeft3:GetFontObject() == base, "and its font object put back")
+    tdp.show(tip, IDS.blade)
+    assertEqual(select(2, fontOf(m, 3)), base.size + 2, "the refill draws it larger again, not 4 larger")
+    -- the next tooltip on the same font strings, the label on another line: line 3 is a plain line again
+    NS.db.profile.tooltip.header = false
+    tdp.hide(tip); tdp.show(tip, IDS.blade)
+    assertEqual(tip.__lines[2].text, "Item Search", "the label on line 2 without the separator")
+    assertEqual(select(2, fontOf(m, 2)), base.size + 2)
+    assertEqual(select(2, fontOf(m, 3)), base.size, "the old label line back to normal")
+    assertTrue(IST.BadgeOf(tip).text:GetPoint(1) ~= nil)
+    p = { IST.BadgeOf(tip).text:GetPoint(1) }
+    assertTrue(p[2] == m.GameTooltipTextRight2, "the badge follows the label")
+    -- a hide restores it too
+    tdp.hide(tip)
+    assertEqual(select(2, fontOf(m, 2)), base.size, "back on the hide")
+end)

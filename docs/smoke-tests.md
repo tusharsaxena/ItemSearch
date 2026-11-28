@@ -73,10 +73,13 @@ free number in its theme, and a retired number is never reused.
 
 - **IS-1. The block on every item tooltip.** `/reload`, hover any item once (that hover loads
   ForeverDB and shows no block), then hover an item with drop sources (a cloth, an ore) in your bags → under the game's lines: a thin dim-gold line, the
-  label line *Item Search* with the badge on its right (a pill: an icon, Keep / Hold / Auction /
-  Vendor / Toss and a score), up to two reason lines, then Drops from, Gathered from, Sold by,
+  label line *Item Search*, its text 2 points larger than the tooltip's other lines, with the badge on
+  its right, centered on the label (a pill: an icon, Keep / Hold / Auction / Vendor / Toss and a
+  score), up to two reason lines, then Drops from, Gathered from, Sold by,
   Quests, Crafting, Skinned from, each at most three rows and "and N more", and last the hint
-  *Ctrl-Alt-S: open in Item Search*. No Drop Watcher wording anywhere. Result:
+  *Ctrl-Alt-S: open in Item Search*. No Drop Watcher wording anywhere. Then hover an item with no
+  block (a gray item) and a spell or a unit → none of their lines is drawn larger: the label's
+  size went back with the tooltip's clear. Result:
 - **IS-2. The Item Search key (R11).** On a fresh character, Options → Keybindings → Ka0s Item Search →
   *Item Search* shows Ctrl-Alt-S. Hover an item and press it → the window opens on that item; press it
   with nothing hovered → the window toggles. Bind Ctrl-Alt-S to something else on a second fresh

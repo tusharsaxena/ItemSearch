@@ -1,30 +1,32 @@
 local _, NS = ...
--- settings/ItemSearchRows.lua — the Item Search page's schema rows (Item Search spec §4.7, mockup
+-- settings/ItemSearchRows.lua — the Item Search page's schema rows, and the Keep or Sell page's Prices rows (Item Search spec §4.7, mockup
 -- board 3; moved from Ka0s Drop Watcher, DropWatcher#19). The addon loads on WoW Forever alone, so
 -- no row carries a `clients` declaration (clients-§9).
 --
--- The page (`itemSearch`, settings/Pages.lua) draws three schema tabs and the library's Keybindings
--- host tab (settings/ItemSearchPage.lua), its rows in the Settings artboard's order (Item Search
--- feedback spec §9):
---   * Item tooltip: Add Item Search to item tooltips (the block's switch; with Item Search's
---     window switch it decides whether ForeverDB loads at all, spec §2), Comparison tooltips too,
---     Rows per section, Show the key hint, Only while holding Shift, Separator line, Show the Keep /
---     Hold / Auction / Vendor / Toss badge, Explain the badge (dimmed with the badge off, the page's way of
---     setting it under the badge), Show recipe skill levels (round 3 spec §4.2, §4.5, §5); then,
---     under Tooltip and window, Only professions you know (one switch for both, feedback spec §4)
---     and Hide the other faction's vendors (the same, R4-DW-08);
---     then the sections' switches and Hide completed quests; then the section order, a drag list
---     (LibKa0s-Widgets-1.0 ReorderList, the widget set's reorder control) drawn by the page's
---     afterGroup over the `tooltip.order` map row (skipRender, written whole).
---   * Item Search window: its switch, Record vendor prices and Load ForeverDB (Full) (round 3 spec
---     §4.4, §4.6), and the bar color (Use class color, else Use the skin's color, else the swatch;
---     IS-18). Density, Font size, Zone and level columns and Remember recent searches went in
---     ISF-DW-05 (feedback spec §5.1, §5.2, §5.4; schema step 17): the window's rows take the main
---     window's table font and row height, and every tab draws all its columns. The window
---     remembers its size and last tab with no setting; its lock is the Master controls' Lock row.
+-- The Item Search page (`itemSearch`, settings/Pages.lua) draws five schema tabs, in this order
+-- (the settings reorg of 2026-11-29, docs/superpowers/plans/2026-11-29-settings-reorg.md):
+--   * Item tooltip: Add Item Search to item tooltips, unheaded (the block's switch; with Item
+--     Search's window switch it decides whether ForeverDB loads at all, spec §2); Display
+--     (Comparison tooltips too, Rows per section, Show the key hint, Only while holding Shift,
+--     Separator line, Show recipe skill levels; round 3 spec §4.2, §5); Text size.
+--   * Sections: Sections shown (the sections' switches, Hide completed quests, then the section
+--     order, a drag list, LibKa0s-Widgets-1.0 ReorderList, drawn by the page's afterSubgroup hook
+--     over the `tooltip.order` map row, skipRender, written whole); Filters and data (Only
+--     professions you know, one switch for the tooltip and the window, feedback spec §4; Hide the
+--     other faction's vendors, the same, R4-DW-08; Record vendor prices, round 3 spec §4.4).
+--   * Badge: In the tooltip (Show the Keep / Hold / Auction / Vendor / Toss badge, Explain the
+--     badge, dimmed with the badge off; round 3 spec §4.5); Look (the badge's size, flags, colors).
+--   * Item Search window: its switch and Load ForeverDB (Full) (round 3 spec §4.6), and the bar
+--     color (Use class color, else Use the skin's color, else the swatch; IS-18). Density, Font
+--     size, Zone and level columns and Remember recent searches went in ISF-DW-05 (feedback spec
+--     §5.1, §5.2, §5.4; schema step 17). The window remembers its size and last tab with no
+--     setting; its lock is the Master controls' Lock row.
 --   * Waypoints (ISF-DW-07, feedback spec §6): Waypoints (Automatic, TomTom or Item Search's
 --     arrow) and Waypoint pins; then Item Search's arrow's own blocks, LibKa0s's
 --     WaypointArrowSettings rows (settings/ItemSearchArrowRows.lua, after the Options instance).
+-- The Item Search key is set on General > Keybindings alone.
+-- The Keep or Sell page's Prices tab (the Auctionator comparison, R5-DW-13..16) is declared here
+-- too, ahead of the verdict's own tabs (settings/Pages.lua).
 -- Every `default` references defaults/Profile.lua (savedvariables-§2). The makers and checks are
 -- settings/RowMakers.lua's (NS.Settings.RowMakers), so a row here is shaped like every other row.
 
@@ -35,6 +37,12 @@ local M        = Settings.RowMakers
 local D        = NS.defaults.profile
 
 local PAGE = "itemSearch"
+-- The Keep or Sell page (settings/Pages.lua); its key stays the verdict section's "comparison".
+Settings.KEEP_OR_SELL_PAGE = "comparison"
+
+-- A dependent row's tail when its parent, Add Item Search to item tooltips, is on another tab
+-- (options-ui-§21, Dependent rows).
+local NEEDS_BLOCK = " " .. L["Needs Add Item Search to item tooltips (Item Search > Item tooltip)."]
 
 -- The tooltip block's sections, in their default order (NS.ItemSearchTip.ORDER), each with its
 -- switch's label and tooltip. The section order list names them the same way.
@@ -96,7 +104,7 @@ local function followFaction()
     if W and W.FollowFactionSetting then W.FollowFactionSetting() else repaintSearchWindow() end
 end
 
--- ── Item tooltip ────────────────────────────────────────────────────────────────────────────
+-- ── the Keep or Sell page's Prices tab, and the Item Search page's tooltip tabs ──────────
 
 -- A Sell verdict's Auction or Vendor answer (R5-DW-13..16): its comparison with Auctionator's prices,
 -- under its own heading. Each row is dimmed while Auctionator is not loaded, and the length and the
@@ -108,10 +116,13 @@ local function auctionChanged()
     repaintSearchWindow()
 end
 
-local function auctionRows(base)
+-- On the Keep or Sell page's Prices tab (settings reorg 2026-11-29): the tab holds this one subject,
+-- so it draws no subsection heading (options-ui-§7).
+local function auctionRows()
     local A, AD = K.ITEM_SEARCH.AUCTION, D.auction
     local missing = function() return not NS.Compat.AuctionatorLoaded() end
-    local at = M.with(base, { subgroup = L["Auction prices"], disabledIf = missing, onChange = auctionChanged })
+    local at = { page = Settings.KEEP_OR_SELL_PAGE, group = L["Prices"], disabledIf = missing,
+        onChange = auctionChanged }
     local needs = L["Needs the Auctionator addon: while it is not loaded, every sale says Vendor."]
     M.bool("auction.enabled", AD.enabled, L["Compare with Auctionator prices"],
         L["When the badge says to sell an item, compare the price Auctionator last saw on the auction house with the vendor's: Auction when an auction brings more, after the house's cut and the deposit, by the margin below; else Vendor. A bound item, or one Auctionator has no price for, always says Vendor."]
@@ -134,7 +145,7 @@ local function auctionRows(base)
             .. " " .. needs, M.with(sub, { validate = M.wholeIn(0, A.MARGIN_MAX) }))
 end
 
--- The block's text sizes (the owner, 2026-11-28), under their own heading after the Tooltip block:
+-- The block's text sizes (the owner, 2026-11-28), under their own heading after Display:
 -- whole points from C.ITEM_SEARCH.TIP_FONT.MIN to MAX, drawn on the next paint
 -- (modules/ItemSearchTipFonts.lua); a write repaints the role fonts, so the lines on screen follow
 -- at once (ISTF.Repaint, review F-002).
@@ -159,8 +170,8 @@ local function textSizes(sub)
 end
 
 -- The verdict badge's look (the owner, 2026-11-28: "give it an outline (make this text configurable -
--- font color, font flags, background colors per verdict type, etc)"), under its own heading after
--- Text size: the text's size and flags, then Use the skin's colors and each look's text and
+-- font color, font flags, background colors per verdict type, etc)"), under Look on the Badge tab,
+-- after In the tooltip: the text's size and flags, then Use the skin's colors and each look's text and
 -- background swatches on one line (modules/ItemSearchTipBadge.lua). The tooltip's pill and the
 -- window's verdict panel's read them both, so no row dims with the tooltip block's switch. Each
 -- look's pair is a palette (one color per verdict, options-ui-§17's exemption: no class color), and
@@ -193,9 +204,20 @@ local function badgeColorRows(at)
     end
 end
 
-local function badgeRows(base)
+-- The Badge tab (settings reorg 2026-11-29): In the tooltip (the badge's switch and its reasons, which
+-- need the tooltip block on the Item tooltip tab), then Look (the rows above, read by the tooltip's
+-- pill and the window's verdict panel alike).
+local function badgeTab()
     local T, S = D.tooltip, K.ITEM_SEARCH.BADGE.SIZE
-    local at = { page = base.page, group = base.group, subgroup = L["Badge"], onChange = badgeChanged }
+    local inTip = { page = PAGE, group = L["Badge"], subgroup = L["In the tooltip"] }
+    local off = M.unless("tooltip.enabled", true)
+    M.bool("tooltip.badge", T.badge, L["Show the Keep / Hold / Auction / Vendor / Toss badge"],
+        L["On the block's Item Search label line, on the tooltip's right side, show a badge that says what to do with the item: Keep, Hold, Auction, Vendor or Toss, with a score from 0 to 100 of how sure it is of that word. The word comes from what the item is still good for to this character (its quests, your recipes, an upgrade, a new collectible). Advice only: Item Search never moves or deletes an item, and when it isn't sure it never says Toss."]
+            .. NEEDS_BLOCK, M.with(inTip, { disabledIf = off }))
+    M.bool("tooltip.reasons", T.reasons, L["Explain the badge"],
+        L["Under the badge, name the two things that weigh most in it and the largest thing that pulls it down, then, when Item Search isn't sure, what would make it surer (open your profession window, wait for the item info). Needs Show the Keep / Hold / Auction / Vendor / Toss badge."],
+        M.with(inTip, { disabledIf = function() return off() or NS.GetSetting("tooltip.badge") ~= true end }))
+    local at = { page = PAGE, group = L["Badge"], subgroup = L["Look"], onChange = badgeChanged }
     local both = " " .. L["Used by the tooltip's badge and the Item Search window's verdict panel."]
     M.slider("tooltip.badgeSize", T.badgeSize, S.MIN, S.MAX, 1, L["Font size"],
         L["The size, in points, of the Keep / Hold / Auction / Vendor / Toss badge's text. The pill grows with it."] .. both,
@@ -206,17 +228,16 @@ local function badgeRows(base)
     badgeColorRows(at)
 end
 
-local function tooltip()
+-- The Item tooltip tab: the block's switch leads unheaded (options-ui-§7's master switch), then
+-- Display (what the block draws and when) and Text size.
+local function itemTooltipTab()
     local T = D.tooltip
-    local at = { page = PAGE, group = L["Item tooltip"], subgroup = L["Tooltip block"] }
+    local at = { page = PAGE, group = L["Item tooltip"] }
     local off = M.unless("tooltip.enabled", true)
     M.bool("tooltip.enabled", T.enabled, L["Add Item Search to item tooltips"],
         L["Under every item tooltip (your bags, chat links, the loot window, other addons' tooltips), say where the item drops, who sells it, its quests and its recipes. Needs the ForeverDB addon: without it the tooltip shows nothing of Item Search. ForeverDB loads the first time you hover an item or open the Item Search window, out of combat, never at login."],
         M.with(at, { solo = true, onChange = refreshSearch }))
-    local sub = M.with(at, { disabledIf = off })
-    -- The block's rows in the Settings artboard's order (Item Search feedback spec §9): Comparison
-    -- tooltips, Rows per section and Show the key hint, then Shift-only, the separator line, the
-    -- badge and its reasons, and the recipe skill levels (round 3 spec §5).
+    local sub = M.with(at, { subgroup = L["Display"], disabledIf = off })
     M.bool("tooltip.comparison", T.comparison, L["Comparison tooltips too"],
         L["Add the block to the comparison tooltips beside the item tooltip as well. Needs Add Item Search to item tooltips."], sub)
     M.slider("tooltip.rows", T.rows, NS.ItemSearch.TIP_ROWS_MIN, NS.ItemSearch.TIP_ROWS_MAX, 1,
@@ -229,31 +250,23 @@ local function tooltip()
         L["Add the block only while you hold Shift as the tooltip opens. Needs Add Item Search to item tooltips."], sub)
     M.bool("tooltip.header", T.header, L["Separator line"],
         L["Draw a thin line across the tooltip above Item Search's block. Needs Add Item Search to item tooltips."], sub)
-    -- The verdict badge and its reasons (round 3 spec §4.5, §5): the reasons need the badge.
-    M.bool("tooltip.badge", T.badge, L["Show the Keep / Hold / Auction / Vendor / Toss badge"],
-        L["On the block's Item Search label line, on the tooltip's right side, show a badge that says what to do with the item: Keep, Hold, Auction, Vendor or Toss, with a score from 0 to 100 of how sure it is of that word. The word comes from what the item is still good for to this character (its quests, your recipes, an upgrade, a new collectible). Advice only: Item Search never moves or deletes an item, and when it isn't sure it never says Toss. Needs Add Item Search to item tooltips."], sub)
-    M.bool("tooltip.reasons", T.reasons, L["Explain the badge"],
-        L["Under the badge, name the two things that weigh most in it and the largest thing that pulls it down, then, when Item Search isn't sure, what would make it surer (open your profession window, wait for the item info). Needs Show the Keep / Hold / Auction / Vendor / Toss badge."],
-        M.with(sub, { disabledIf = function() return off() or NS.GetSetting("tooltip.badge") ~= true end }))
     M.bool("tooltip.craftSkill", T.craftSkill, L["Show recipe skill levels"],
         L["On each recipe row of the Crafting section, show the skill levels where the recipe's orange, yellow, green and gray start, each in its color, the band your rank is in bracketed, in place of the profession's name. Needs Add Item Search to item tooltips."], sub)
     textSizes(sub)
-    badgeRows(at)
-    -- After the whole Tooltip block: the page heads each run of one subgroup, so rows of the block
-    -- after these would draw its heading a second time (R5-REV).
-    auctionRows(at)
-    -- One switch for the tooltip and the window's Crafting tab (spec §4), under its own heading.
-    M.bool("myProfessionsOnly", D.myProfessionsOnly, L["Only professions you know"],
-        L["Show only the recipes of professions you have, in the tooltip and, to start with, in the Item Search window's Crafting tab. The tooltip counts the rest on one line. Until your skills are read, every recipe shows."],
-        M.with(at, { subgroup = L["Tooltip and window"], onChange = followProfessions }))
-    M.bool("hideOtherFaction", D.hideOtherFaction, L["Hide the other faction's vendors"],
-        L["Leave out the vendors only the other faction can buy from, in the tooltip's Sold by and, to start with, in the Item Search window's Sold by tab (its Only my faction filter). The tooltip counts them on one line. A vendor ForeverDB names no faction for always shows."],
-        M.with(at, { subgroup = L["Tooltip and window"], onChange = followFaction }))
+end
 
-    local sections = M.with(sub, { subgroup = L["Sections"] })
+-- The Sections tab: Sections shown (the switches, Hide completed quests and the section order, a
+-- drag list drawn after the subsection by settings/Pages.lua's afterSubgroup hook), then Filters and
+-- data (the rows that shape the tooltip and the window alike).
+Settings.ITEM_SEARCH_SECTIONS_SHOWN = L["Sections shown"]
+
+local function sectionsTab()
+    local T = D.tooltip
+    local off = M.unless("tooltip.enabled", true)
+    local sections = { page = PAGE, group = L["Sections"], subgroup = Settings.ITEM_SEARCH_SECTIONS_SHOWN,
+        disabledIf = off }
     for _, s in ipairs(SECTIONS) do
-        M.bool("tooltip.sections." .. s.key, T.sections[s.key], s.label,
-            s.tip .. " " .. L["Needs Add Item Search to item tooltips."], sections)
+        M.bool("tooltip.sections." .. s.key, T.sections[s.key], s.label, s.tip .. NEEDS_BLOCK, sections)
     end
     M.bool("tooltip.hideCompleted", T.hideCompleted, L["Hide completed quests"],
         L["Leave the quests you have completed out of the tooltip. The Item Search window still lists them. Needs Quests."],
@@ -263,6 +276,18 @@ local function tooltip()
     -- written whole through the seam.
     M.map("tooltip.order", T.order, validOrder, L["Section order"],
         L["The order the tooltip writes its sections in. Drag a section by its handle to move it."], sections)
+    local data = { page = PAGE, group = L["Sections"], subgroup = L["Filters and data"] }
+    -- One switch for the tooltip and the window's Crafting tab (spec §4).
+    M.bool("myProfessionsOnly", D.myProfessionsOnly, L["Only professions you know"],
+        L["Show only the recipes of professions you have, in the tooltip and, to start with, in the Item Search window's Crafting tab. The tooltip counts the rest on one line. Until your skills are read, every recipe shows."],
+        M.with(data, { onChange = followProfessions }))
+    M.bool("hideOtherFaction", D.hideOtherFaction, L["Hide the other faction's vendors"],
+        L["Leave out the vendors only the other faction can buy from, in the tooltip's Sold by and, to start with, in the Item Search window's Sold by tab (its Only my faction filter). The tooltip counts them on one line. A vendor ForeverDB names no faction for always shows."],
+        M.with(data, { onChange = followFaction }))
+    -- Round 3 spec §4.4: the prices the merchant window shows, recorded.
+    M.bool("recordPrices", D.recordPrices, L["Record vendor prices"],
+        L["When you open a vendor, write down the price of everything it sells, so the Sold by tab and the tooltip show it the next time you look the item up. Kept for every character on this account; a later visit updates it."],
+        M.with(data, { onChange = repaintSearchWindow }))
 end
 
 -- ── Item Search window ──────────────────────────────────────────────────────────────────────
@@ -274,12 +299,8 @@ local function window()
     M.bool("window.enabled", W.enabled, L["Enable the Item Search window"],
         L["The Item Search window: search an item by name or id and see every source, quest and recipe. Opened by the Item Search key, the Show window key, the minimap button's menu or /is search. Off, it does not open, and with the tooltip block off too ForeverDB is never loaded."],
         M.with(at, { solo = true, onChange = windowSwitch }))
-    -- Round 3 spec §4.4, §4.6: the prices the merchant window shows, recorded; and when
-    -- ForeverDB_Full (the uncapped companion addon, its map spots) loads, if ever.
+    -- Round 3 spec §4.6: when ForeverDB_Full (the uncapped companion addon, its map spots) loads, if ever.
     local on = M.unless("window.enabled", true)
-    M.bool("recordPrices", D.recordPrices, L["Record vendor prices"],
-        L["When you open a vendor, write down the price of everything it sells, so the Sold by tab and the tooltip show it the next time you look the item up. Kept for every character on this account; a later visit updates it."],
-        at)
     M.pick("fullDB", D.fullDB, M.choices({
         "window", L["When the Item Search window opens"], "never", L["Never"],
     }), L["Load ForeverDB (Full)"],
@@ -325,8 +346,14 @@ local function waypoints()
         M.with(at, { onChange = repaintSearchWindow }))
 end
 
+-- The Item Search page's tabs in strip order (the strip partitions by group in declaration order),
+-- then the Keep or Sell page's Prices tab, declared before settings/Pages.lua registers the
+-- verdict's rows so it leads that page's strip.
 NS.SchemaRuntime.AddRows(M.Collect(function()
-    tooltip()
+    itemTooltipTab()
+    sectionsTab()
+    badgeTab()
     window()
     waypoints()
+    auctionRows()
 end))

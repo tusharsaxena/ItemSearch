@@ -23,8 +23,8 @@ v0.1.0 is the born-compliant scaffold (the Ace3 substrate, the LibKa0s setup fil
 and one degradation stub each) with Drop Watcher's Item Search ported onto it whole (plan task C3):
 the tooltip block and its badge, the Item Search window, ForeverDB's load and ForeverDB_Full,
 recorded vendor prices, Auctionator prices, waypoints, the profession window's learner, the Item
-Search key, test mode's canned set, and the Comparison page from `LibKa0s-Verdict-1.0`'s drop-in
-settings section (R10). The verdict's gear and collection parts come from this addon's own
+Search key, test mode's canned set, and the verdict's settings from `LibKa0s-Verdict-1.0`'s drop-in
+section (R10), on the page the 2026-11-29 settings reorg renamed from Comparison to Keep or Sell. The verdict's gear and collection parts come from this addon's own
 `client = "forever"` instance of the major (`core/VerdictSetup.lua`).
 
 No data is migrated from Drop Watcher: `library-stack-§6` forbids reading another addon's

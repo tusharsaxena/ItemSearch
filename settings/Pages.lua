@@ -1,17 +1,21 @@
 local addonName, NS = ...
--- settings/Pages.lua — the Item Search page and the Comparison page (options-ui-§1, §13), between
--- General (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last).
+-- settings/Pages.lua — the Item Search page and the Keep or Sell page (options-ui-§1, §13), between
+-- General (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last). Their
+-- layout is the settings reorg of 2026-11-29 (docs/superpowers/plans/2026-11-29-settings-reorg.md).
 --
---   Item Search  the rows of settings/ItemSearchRows.lua and settings/ItemSearchArrowRows.lua on
---                three schema tabs (Item tooltip, Item Search window, Waypoints) and the library's
---                Keybindings host tab over the Item Search key (settings/ItemSearchPage.lua), the
---                section order's drag list after Item tooltip's rows and the arrow's Reset position
---                after its Position block.
---   Comparison   the verdict's six settings, LibKa0s-Verdict-1.0's drop-in section (owner ruling
---                R10, `NS.Verdict.Settings`): its four scalar rows on the Scoring tab and its two
---                editors (Weights, Unwanted types) as host tabs, every value stored at this addon's
---                `comparison.*` (defaults/Profile.lua), so a fresh install judges as Ka0s Drop
---                Watcher does out of the box. Without the library major there is no row and no page.
+--   Item Search   the rows of settings/ItemSearchRows.lua and settings/ItemSearchArrowRows.lua on
+--                 five schema tabs (Item tooltip, Sections, Badge, Item Search window, Waypoints),
+--                 the section order's drag list after Sections shown (settings/ItemSearchPage.lua)
+--                 and the arrow's Reset position after its Position block. The Item Search key is
+--                 General > Keybindings' alone.
+--   Keep or Sell  every input that decides the badge's word: the Prices tab (the Auctionator
+--                 comparison, settings/ItemSearchRows.lua), then the verdict's six settings,
+--                 LibKa0s-Verdict-1.0's drop-in section (owner ruling R10, `NS.Verdict.Settings`):
+--                 its four scalar rows on the Scoring tab and its two editors (Weights, Unwanted
+--                 types) as host tabs, every value stored at this addon's `comparison.*`
+--                 (defaults/Profile.lua), so a fresh install judges as Ka0s Drop Watcher does out of
+--                 the box. The page key stays "comparison". Without the library major the page
+--                 draws the Prices tab alone.
 --
 -- Each page's Defaults button resets that page's rows; the global reset is General's.
 
@@ -21,22 +25,25 @@ local ISP = NS.Settings.ItemSearchPage
 
 local PAGES = {
     { key = "itemSearch", title = L["Item Search"],
-      tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections and their order, the Item Search window, the waypoints and Item Search's arrow) to their defaults. The Item Search key is not changed."],
-      afterGroup = { [L["Item tooltip"]] = function(ctx) ISP.SectionOrder(ctx) end },
+      tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections, filters and their order, the badge, the Item Search window, the waypoints and Item Search's arrow) to their defaults."],
       beforeClear = function(ctx) ISP.Park(ctx) end,
-      -- The Waypoints tab's arrow Position block's Reset position (settings/ItemSearchArrowRows.lua).
-      afterSubgroup = NS.Settings.ITEM_SEARCH_ARROW_HOOKS,
-      keybinds = function() return ISP.KeybindTab() end },
+      -- The Sections tab's drag list after Sections shown, and the Waypoints tab's arrow Position
+      -- block's Reset position (settings/ItemSearchArrowRows.lua).
+      afterSubgroup = (function()
+          local hooks = { [NS.Settings.ITEM_SEARCH_SECTIONS_SHOWN] = function(ctx) ISP.SectionOrder(ctx) end }
+          for name, fn in pairs(NS.Settings.ITEM_SEARCH_ARROW_HOOKS or {}) do hooks[name] = fn end
+          return hooks
+      end)() },
 }
 
--- ── the Comparison section (owner ruling R10) ───────────────────────────────────────────────
+-- ── the Keep or Sell page: Prices, then the verdict's section (owner ruling R10) ─────────────
 
 local VS = NS.Verdict and NS.Verdict.Settings
 
 --- The section's spec: the six values at `comparison.*`, read and written through this addon's
 --- schema seam, the class list WoW Forever's.
 NS.COMPARISON_SPEC = {
-    root = "comparison", L = NS.L, client = "forever", page = "comparison",
+    root = "comparison", L = NS.L, client = "forever", page = NS.Settings.KEEP_OR_SELL_PAGE,
     get = function(path) return NS.GetSetting(path) end,
     set = function(path, value) return NS.SetByPath(path, value) end,
     print = function(line) NS.Print(line) end,
@@ -57,10 +64,11 @@ if VS then
         end
     end
     NS.RegisterSchemaRows(rows)
-    PAGES[#PAGES + 1] = { key = "comparison", title = L["Comparison"],
-        tip = L["Reset the Comparison page's settings (scoring, every spec's weights and unwanted types) to their defaults."],
-        tabs = VS.Tabs(H, NS.COMPARISON_SPEC) }
 end
+-- The page draws without the library too: its Prices tab is this addon's own.
+PAGES[#PAGES + 1] = { key = NS.Settings.KEEP_OR_SELL_PAGE, title = L["Keep or Sell"],
+    tip = L["Reset the Keep or Sell page's settings (auction prices, scoring, every spec's weights and unwanted types) to their defaults."],
+    tabs = VS and VS.Tabs(H, NS.COMPARISON_SPEC) or nil }
 
 -- ── the builder ─────────────────────────────────────────────────────────────────────────────
 
@@ -74,15 +82,7 @@ local function builder(page)
         local function render(c)
             if page.beforeClear then page.beforeClear(c) end
             H.ClearScroll(c)
-            -- A page with a key editor takes its Keybindings tab fresh each render, after its own
-            -- tabs; the stub's KeybindingsTab answers nil, so no tab.
-            if page.keybinds then
-                local tabs = {}
-                for i, t in ipairs(page.tabs or {}) do tabs[i] = t end
-                tabs[#tabs + 1] = page.keybinds()
-                opts.tabs = tabs
-            end
-            H.RenderTabbedSchema(c, page.key, page.afterGroup, nil, opts)
+            H.RenderTabbedSchema(c, page.key, nil, nil, opts)
         end
         -- A tab click renders the same way, its park included (`rerender`).
         if page.beforeClear then opts.rerender = render end

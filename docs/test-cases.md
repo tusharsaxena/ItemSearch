@@ -188,9 +188,9 @@ Total.
 - auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber
 - auction: the (?) help explains Auction and Vendor from the live settings
 - auction: the verdict panel shows Vendor: and Auction: ~<net>, one price a line, after the word's line
-- auction settings: four rows under Auction prices, dimmed without Auctionator, the client's lengths, a change re-judges
+- auction settings: four rows on Keep or Sell > Prices, dimmed without Auctionator, the client's lengths, a change re-judges
 - auction: a profile switch, copy or reset makes every kept verdict stale (its auction settings came with it)
-- auction settings: the Auction prices block follows the whole Tooltip block (no subgroup drawn twice)
+- auction settings: the Prices tab leads Keep or Sell, and no subgroup is drawn twice on either page
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
@@ -287,7 +287,7 @@ Total.
 
 ### test_item_search_badge.lua (5)
 
-- badge look: the Badge rows on the Item tooltip tab, their ranges and values
+- badge look: the Look rows on the Badge tab, their ranges and values
 - badge look: the defaults draw today's colors, the swatches hold them; flags default none
 - badge look: each look's own colors, the skin's off, on the tooltip's pill and the panel's
 - badge look: a size or flags change resizes the pill and the room the tooltip keeps for it
@@ -452,9 +452,9 @@ Total.
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
 - item search settings: a render parks the list first; its host never rides a released placeholder
-- item search settings: the Keybindings tab shows and changes the Item Search key alone
+- item search settings: the strip is Item tooltip, Sections, Badge, Item Search window, Waypoints; no Keybindings tab
 - item search settings: the Item Search window's gear opens the settings panel
-- comparison: the six rows are the library's, at comparison.*, on their own page, defaulted from defaults/Profile.lua
+- keep or sell: the Prices rows lead, then the library's six at comparison.*, defaulted from defaults/Profile.lua
 - comparison: a write through the seam reaches the verdict engine and makes every kept badge stale
 - comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
 - comparison: the noStats import line names no addon (the library's string, in this addon's locale)

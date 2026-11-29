@@ -1,8 +1,8 @@
 -- tests/test_item_search_settings.lua — Item Search's settings page (DropWatcher#17, Item Search
 -- spec §4.7, mockup board 3), WoW Forever's alone: its rows (settings/ItemSearchRows.lua), their
--- defaults (defaults/Profile.lua) and reactions, the Item tooltip tab's section order drag list and
--- the page's Keybindings tab over the Item Search key alone (settings/ItemSearchPage.lua), and the
--- window's gear opening the settings panel.
+-- defaults (defaults/Profile.lua) and reactions, the page's five tabs, the Sections tab's section
+-- order drag list (settings/ItemSearchPage.lua), the Keep or Sell page, and the window's gear
+-- opening the settings panel.
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertFalse, assertNil =
@@ -11,52 +11,49 @@ local test, assertEqual, assertTrue, assertFalse, assertNil =
 local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 
 
--- The page's rows in declaration order: path, tab, subsection (spec §4.7's table, every row; the
--- Item Search feedback spec §9's order and its Waypoints tab, ISF-DW-07 and ISF-DW-08). The arrow's
--- rows are LibKa0s-WaypointArrow-1.0's WaypointArrowSettings, in the library's order.
+-- The page's rows in declaration order: path, tab, subsection ("" for the unheaded master switch).
+-- Spec §4.7's rows, in the settings reorg's layout (2026-11-29); the Waypoints tab is the feedback
+-- spec's (ISF-DW-07, ISF-DW-08). The arrow's rows are LibKa0s-WaypointArrow-1.0's
+-- WaypointArrowSettings, in the library's order. The auction rows are the Keep or Sell page's.
 local ROWS = {
-    { "tooltip.enabled",           "Item tooltip", "Tooltip block" },
-    { "tooltip.comparison",        "Item tooltip", "Tooltip block" },
-    { "tooltip.rows",              "Item tooltip", "Tooltip block" },
-    { "tooltip.hint",              "Item tooltip", "Tooltip block" },
-    { "tooltip.shiftOnly",         "Item tooltip", "Tooltip block" },
-    { "tooltip.header",            "Item tooltip", "Tooltip block" },
-    { "tooltip.badge",             "Item tooltip", "Tooltip block" },
-    { "tooltip.reasons",           "Item tooltip", "Tooltip block" },
-    { "tooltip.craftSkill",        "Item tooltip", "Tooltip block" },
+    { "tooltip.enabled",           "Item tooltip", "" },
+    { "tooltip.comparison",        "Item tooltip", "Display" },
+    { "tooltip.rows",              "Item tooltip", "Display" },
+    { "tooltip.hint",              "Item tooltip", "Display" },
+    { "tooltip.shiftOnly",         "Item tooltip", "Display" },
+    { "tooltip.header",            "Item tooltip", "Display" },
+    { "tooltip.craftSkill",        "Item tooltip", "Display" },
     { "tooltip.labelSize",         "Item tooltip", "Text size" },
     { "tooltip.headingSize",       "Item tooltip", "Text size" },
     { "tooltip.bodySize",          "Item tooltip", "Text size" },
-    { "tooltip.badgeSize",           "Item tooltip", "Badge" },
-    { "tooltip.badgeFlags",          "Item tooltip", "Badge" },
-    { "tooltip.badgeColorsFromSkin", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.keep.text", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.keep.background", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.hold.text", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.hold.background", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.auction.text", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.auction.background", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.vendor.text", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.vendor.background", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.toss.text", "Item tooltip", "Badge" },
-    { "tooltip.badgeColors.toss.background", "Item tooltip", "Badge" },
-    { "auction.enabled",           "Item tooltip", "Auction prices" },
-    { "auction.duration",          "Item tooltip", "Auction prices" },
-    { "auction.cut",               "Item tooltip", "Auction prices" },
-    { "auction.margin",            "Item tooltip", "Auction prices" },
-    { "myProfessionsOnly",         "Item tooltip", "Tooltip and window" },
-    { "hideOtherFaction",          "Item tooltip", "Tooltip and window" },
-    { "tooltip.sections.drops",    "Item tooltip", "Sections" },
-    { "tooltip.sections.gathered", "Item tooltip", "Sections" },
-    { "tooltip.sections.vendors",  "Item tooltip", "Sections" },
-    { "tooltip.sections.quests",   "Item tooltip", "Sections" },
-    { "tooltip.sections.crafting", "Item tooltip", "Sections" },
-    { "tooltip.sections.skinned",  "Item tooltip", "Sections" },
-    { "tooltip.sections.also",     "Item tooltip", "Sections" },
-    { "tooltip.hideCompleted",     "Item tooltip", "Sections" },
-    { "tooltip.order",             "Item tooltip", "Sections" },
+    { "tooltip.sections.drops",    "Sections", "Sections shown" },
+    { "tooltip.sections.gathered", "Sections", "Sections shown" },
+    { "tooltip.sections.vendors",  "Sections", "Sections shown" },
+    { "tooltip.sections.quests",   "Sections", "Sections shown" },
+    { "tooltip.sections.crafting", "Sections", "Sections shown" },
+    { "tooltip.sections.skinned",  "Sections", "Sections shown" },
+    { "tooltip.sections.also",     "Sections", "Sections shown" },
+    { "tooltip.hideCompleted",     "Sections", "Sections shown" },
+    { "tooltip.order",             "Sections", "Sections shown" },
+    { "myProfessionsOnly",         "Sections", "Filters and data" },
+    { "hideOtherFaction",          "Sections", "Filters and data" },
+    { "recordPrices",              "Sections", "Filters and data" },
+    { "tooltip.badge",             "Badge", "In the tooltip" },
+    { "tooltip.reasons",           "Badge", "In the tooltip" },
+    { "tooltip.badgeSize",           "Badge", "Look" },
+    { "tooltip.badgeFlags",          "Badge", "Look" },
+    { "tooltip.badgeColorsFromSkin", "Badge", "Look" },
+    { "tooltip.badgeColors.keep.text", "Badge", "Look" },
+    { "tooltip.badgeColors.keep.background", "Badge", "Look" },
+    { "tooltip.badgeColors.hold.text", "Badge", "Look" },
+    { "tooltip.badgeColors.hold.background", "Badge", "Look" },
+    { "tooltip.badgeColors.auction.text", "Badge", "Look" },
+    { "tooltip.badgeColors.auction.background", "Badge", "Look" },
+    { "tooltip.badgeColors.vendor.text", "Badge", "Look" },
+    { "tooltip.badgeColors.vendor.background", "Badge", "Look" },
+    { "tooltip.badgeColors.toss.text", "Badge", "Look" },
+    { "tooltip.badgeColors.toss.background", "Badge", "Look" },
     { "window.enabled",            "Item Search window", "Window" },
-    { "recordPrices",              "Item Search window", "Window" },
     { "fullDB",                    "Item Search window", "Window" },
     { "window.barColor",           "Item Search window", "Bars" },
     { "window.barClassColor",      "Item Search window", "Bars" },
@@ -106,14 +103,19 @@ local function enabled(opts)
     return NS, m, fake
 end
 
--- Show the Item Search page; answer its ctx (its first tab, Item tooltip, is drawn). The panel is
+-- Show the Item Search page; answer its ctx (its first tab, Item tooltip, is drawn, or `tab`). The panel is
 -- marked as the window's tree, so the mock records the list's raw text (tests/wow_mock.lua).
-local function openPage(NS)
+local function openPage(NS, tab)
     local ctx = NS.Helpers.__panelFor("itemSearch")
     assertTrue(ctx ~= nil, "the Item Search page was built")
     ctx.panel.__isTree = true
     ctx.panel:Show()
     ctx.panel:__fire("OnShow")
+    if tab then
+        ctx.activeTab = tab
+        NS.Helpers.RefreshPanel(ctx, true)
+        assertEqual(ctx.activeTab, tab)
+    end
     return ctx
 end
 
@@ -133,7 +135,7 @@ test("item search settings: every spec §4.7 row is on the page, in order, with 
     for i, want in ipairs(ROWS) do
         local row = rows[i]
         assertEqual(row.path, want[1], "row " .. i)
-        assertEqual(row.group .. ">" .. row.subgroup, want[2] .. ">" .. want[3], want[1])
+        assertEqual(row.group .. ">" .. (row.subgroup or ""), want[2] .. ">" .. want[3], want[1])
         assertNil(row.clients, want[1] .. ": no client gate (the addon loads on WoW Forever alone)")
         assertTrue(row.default ~= nil, want[1] .. " has a default")
         assertTrue(row.default == profileDefault(NS, want[1]), want[1] .. ": the default is defaults/Profile.lua's")
@@ -261,9 +263,8 @@ end)
 test("item search settings: the section order is a drag list in the stored order; a move writes it whole", function()
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
-    local ctx = openPage(NS)
-    assertEqual(ctx.activeTab, "Item tooltip")
-    -- red under: no afterGroup (no list), or a list in a fixed order
+    local ctx = openPage(NS, "Sections")
+    -- red under: no afterSubgroup hook (no list), or a list in a fixed order
     assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from,Reward from / starts quest")
     assertTrue(ctx.isSectionList ~= nil, "a ReorderList controller for this render")
     assertTrue(ISP.Move(1, 3))
@@ -290,7 +291,7 @@ end)
 test("item search settings: a render parks the list first; its host never rides a released placeholder", function()
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
-    local ctx = openPage(NS)
+    local ctx = openPage(NS, "Sections")
     local host = ctx.isSectionOrder.host
     assertTrue(host:IsShown())
     ISP.Park(ctx)
@@ -302,30 +303,16 @@ test("item search settings: a render parks the list first; its host never rides 
     assertTrue(ctx.isSectionOrder.host == host, "built once")
 end)
 
-test("item search settings: the Keybindings tab shows and changes the Item Search key alone", function()
-    local NS, m = enabled()
+test("item search settings: the strip is Item tooltip, Sections, Badge, Item Search window, Waypoints; no Keybindings tab", function()
+    local NS = enabled()
     local ctx = openPage(NS)
-    local buttons = ctx.__tabLayout.buttons
-    buttons[#buttons]:__fire("OnClick")
-    assertEqual(ctx.activeTab, "Keybindings")
-    local lib = m.LibStub("LibKa0s-Options-1.0")
-    local rows = {}
-    for row, owner in pairs(lib.__keybindLive) do
-        if owner == ctx then rows[#rows + 1] = row end
-    end
-    -- red under: the tab over NS.BINDINGS whole (the window toggle is General > Keybindings')
-    assertEqual(#rows, 1)
-    assertEqual(rows[1].command, NS.Constants.ITEM_SEARCH.BINDING)
-    assertEqual(rows[1].label.text, "Item Search")
-    -- the kit presses the key into the instance's own Options library (its exposed mock is the
-    -- shared environment's, tests/run.lua): this case's mock stands in for the press
-    local saved = rawget(T.kit, "__exposedMock")
-    rawset(T.kit, "__exposedMock", m)
-    local ok, line = pcall(T.keybindThroughTab, rows[1], 1, "F8")
-    rawset(T.kit, "__exposedMock", saved)
-    assertTrue(ok, tostring(line))
-    assertEqual(line, m.KEY_BOUND)
-    assertEqual(m.GetBindingKey(NS.Constants.ITEM_SEARCH.BINDING), "F8")
+    -- red under: the old three tabs and the page's own Keybindings tab (the key is General's alone)
+    assertEqual(#ctx.__tabLayout.buttons, 5, "five tabs")
+    local groups = NS.Helpers.RenderTabbedSchema(ctx, "itemSearch", nil, nil, {})
+    assertEqual(table.concat(groups, ","), "Item tooltip,Sections,Badge,Item Search window,Waypoints")
+    local saw = false
+    for _, b in ipairs(NS.BINDINGS) do saw = saw or b.command == NS.Constants.ITEM_SEARCH.BINDING end
+    assertTrue(saw, "the Item Search key is still bound through General > Keybindings")
 end)
 
 test("item search settings: the Item Search window's gear opens the settings panel", function()
@@ -341,16 +328,21 @@ end)
 
 -- ── the Comparison page (owner ruling R10: LibKa0s-Verdict-1.0's drop-in section) ────────────
 
-test("comparison: the six rows are the library's, at comparison.*, on their own page, defaulted from defaults/Profile.lua", function()
+test("keep or sell: the Prices rows lead, then the library's six at comparison.*, defaulted from defaults/Profile.lua", function()
     local NS = enabled()
     local VS = NS.Verdict.Settings
     local rows = NS.SchemaForPage("comparison")
-    -- red under: no Comparison page, or rows of this addon's own instead of the library's section
-    assertEqual(#rows, #VS.KEYS, "the six")
+    -- The Keep or Sell page: the four Prices rows lead (this addon's), then the library's six.
+    -- red under: no page, rows of this addon's own instead of the library's section, or Prices after them
+    local PRICES = { "auction.enabled", "auction.duration", "auction.cut", "auction.margin" }
+    assertEqual(#rows, #PRICES + #VS.KEYS, "the four and the six")
+    for i, path in ipairs(PRICES) do
+        assertEqual(rows[i].path, path, "row " .. i); assertEqual(rows[i].group, "Prices", path)
+    end
     local D = NS.defaults.profile.comparison
     for i, key in ipairs(VS.KEYS) do
-        assertEqual(rows[i].path, "comparison." .. key, "row " .. i)
-        assertTrue(rows[i].default == D[key], key .. ": the default is defaults/Profile.lua's")
+        assertEqual(rows[#PRICES + i].path, "comparison." .. key, "row " .. (#PRICES + i))
+        assertTrue(rows[#PRICES + i].default == D[key], key .. ": the default is defaults/Profile.lua's")
     end
     -- a fresh install judges as Ka0s Drop Watcher does out of the box: the library's DEFAULTS
     for key, v in pairs(VS.DEFAULTS) do

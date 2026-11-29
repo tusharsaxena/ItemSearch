@@ -8,13 +8,13 @@ local _, NS = ...
 -- for the badge's gear part and its new-collectible part (modules/ItemSearchVerdict.lua) and for the
 -- window's verdict panel (modules/ItemSearchVerdictPanel.lua, on NS.MSG.GEAR_CHANGED).
 --
--- NS.Verdict is the major (Item Search reads its Settings, for the Comparison page, and nothing
+-- NS.Verdict is the major (Item Search reads its Settings, for the Keep or Sell page, and nothing
 -- else of its kernel). NS.VerdictEngine is this addon's one instance, `V:New(host)`, which keeps the
 -- item facts cache, your gear snapshot, the scorer and the collection re-read. The host:
 --
 --   client     "forever": Item Search is WoW Forever's alone (clients-§9), so the class list, the
 --              slots, the gates, the default verdict mode (scoreFirst) and the events are Forever's.
---   config     the six Comparison settings (`comparison.*`, settings/Pages.lua's Comparison page),
+--   config     the six verdict settings (`comparison.*`, settings/Pages.lua's Keep or Sell page),
 --              read per judgment; no verdict mode, so the library's Forever default stands.
 --   reads      none: Item Search has no simulator and no role store, so every read the instance
 --              makes is the library's own (lib.Reads; LibKa0s#111).

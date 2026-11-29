@@ -13,7 +13,7 @@ I keep it?
   vendor prices and Auctionator prices; map waypoints to a source (TomTom, or Item Search's own arrow);
   and, for an item you hold, the verdict panel explaining the badge's score;
 - your upgrade verdict on gear and a new collectible's, from `LibKa0s-Verdict-1.0`, the same engine
-  Drop Watcher judges loot with, configured on the addon's own Comparison page;
+  Drop Watcher judges loot with, configured on the addon's own Keep or Sell page;
 - the profession window's recipes the shipped table lacks, learned as you open it, and the vendor
   prices you see, recorded;
 - test mode, which shows a canned item set without ForeverDB.

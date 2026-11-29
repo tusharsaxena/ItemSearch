@@ -224,7 +224,7 @@ OTHER.net = function(t)
     end
     lines[#lines + 1] = L["What one brings after the house's %d%% cut and the %d-hour deposit (%d%% of the vendor price, %s a listing at least)."]
         :format(r.cut, r.duration, rate, coin(A.MIN_DEPOSIT))
-    lines[#lines + 1] = L["Auction when this beats the vendor price by over %d%%. Item Search > Item tooltip > Auction prices changes these."]
+    lines[#lines + 1] = L["Auction when this beats the vendor price by over %d%%. Keep or Sell > Prices changes these."]
         :format(r.margin)
     return L["Auction after the cut and deposit"], lines
 end

@@ -376,10 +376,10 @@ end)
 
 -- ── the settings (R5-DW-16) ─────────────────────────────────────────────────────────────────
 
-test("auction settings: four rows under Auction prices, dimmed without Auctionator, the client's lengths, a change re-judges", function()
+test("auction settings: four rows on Keep or Sell > Prices, dimmed without Auctionator, the client's lengths, a change re-judges", function()
     local NS, m = enabled()
     local byPath = {}
-    for _, row in ipairs(NS.SchemaForPage("itemSearch")) do byPath[row.path] = row end
+    for _, row in ipairs(NS.SchemaForPage("comparison")) do byPath[row.path] = row end
     local on, length = byPath["auction.enabled"], byPath["auction.duration"]
     local cut, margin = byPath["auction.cut"], byPath["auction.margin"]
     assertTrue(on and length and cut and margin, "the four rows")
@@ -425,21 +425,29 @@ test("auction: a profile switch, copy or reset makes every kept verdict stale (i
     assertEqual(IVD.For(ITEM, f, ME).sellVia, "auction", "the fresh profile's defaults")
 end)
 
-test("auction settings: the Auction prices block follows the whole Tooltip block (no subgroup drawn twice)", function()
+test("auction settings: the Prices tab leads Keep or Sell, and no subgroup is drawn twice on either page", function()
     local NS = enabled()
     -- The page draws a heading each time a row's subgroup differs from the row before it, so a
     -- subgroup that comes back after another one draws its heading again.
-    local seen, last = {}, nil
-    for _, row in ipairs(NS.SchemaForPage("itemSearch")) do
-        local key = tostring(row.group) .. " / " .. tostring(row.subgroup)
-        if row.subgroup and key ~= last then
-            -- red under: Show recipe skill levels after the Auction prices rows, a second Tooltip block
-            assertNil(seen[key], key .. " drawn twice (at " .. tostring(row.path) .. ")")
-            seen[key] = true
+    local seen = {}
+    for _, page in ipairs({ "itemSearch", "comparison" }) do
+        local last
+        for _, row in ipairs(NS.SchemaForPage(page)) do
+            local key = page .. " / " .. tostring(row.group) .. " / " .. tostring(row.subgroup)
+            if row.subgroup and key ~= last then
+                -- red under: a subsection split by another one, its heading drawn a second time
+                assertNil(seen[key], key .. " drawn twice (at " .. tostring(row.path) .. ")")
+                seen[key] = true
+            end
+            last = row.subgroup and key or last
         end
-        last = row.subgroup and key or last
     end
-    assertTrue(seen["Item tooltip / Auction prices"] == true, "the Auction prices block")
+    -- red under: the auction rows back on the Item Search page, or after the verdict's own rows
+    local first = NS.SchemaForPage("comparison")[1]
+    assertEqual(first.path, "auction.enabled"); assertEqual(first.group, "Prices")
+    for _, row in ipairs(NS.SchemaForPage("itemSearch")) do
+        assertTrue(row.path:find("^auction%.") == nil, row.path .. " is Keep or Sell's")
+    end
 end)
 
 test("auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)", function()

@@ -612,7 +612,7 @@ L["Where the skin outlines this addon's text: all of it, its HUD text only, or n
 L["Where this addon's look comes from: the Ka0s skin chosen below, or EllesmereUI."] = true
 L["Whether the first-run skin picker was closed on this profile."] = true
 L["While on, the arrow cannot be dragged. Its right-click menu still opens."] = true
-L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead."] = true
+L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."] = true
 L["Why this verdict"] = true
 L["Window"] = true
 L["World drop"] = true

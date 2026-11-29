@@ -217,7 +217,7 @@ free number in its theme, and a retired number is never reused.
   slash commands; General has the Master controls, Skin and Keybindings tabs, and Keybindings lists
   Toggle Item Search window and Item Search under the line about Ctrl-Alt-S; Item Search has Item
   tooltip, Sections, Badge, Item Search window and Waypoints (no Keybindings tab), each tab's
-  headings as `docs/settings-panel.md` lists them, the Section order drag list under Sections shown;
+  headings as `docs/settings-panel.md` lists them, the Section order drag list under its own heading;
   Keep or Sell has Prices, Scoring, Weights and Unwanted types, and Prices dims while Auctionator is
   not loaded; Profiles works. On Badge, untick Add Item Search to item tooltips first (on Item
   tooltip) → Show the badge and Explain the badge dim, Look's rows do not. Each page's Defaults resets

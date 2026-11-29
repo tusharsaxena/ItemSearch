@@ -9,9 +9,9 @@ local _, NS = ...
 --     Search's window switch it decides whether ForeverDB loads at all, spec §2); Display
 --     (Comparison tooltips too, Rows per section, Show the key hint, Only while holding Shift,
 --     Separator line, Show recipe skill levels; round 3 spec §4.2, §5); Text size.
---   * Sections: Sections shown (the sections' switches, Hide completed quests, then the section
---     order, a drag list, LibKa0s-Widgets-1.0 ReorderList, drawn by the page's afterSubgroup hook
---     over the `tooltip.order` map row, skipRender, written whole); Filters and data (Only
+--   * Sections: Sections shown (the sections' switches, Hide completed quests); Section order (a
+--     drag list, LibKa0s-Widgets-1.0 ReorderList, drawn by the page's afterSubgroup hook over the
+--     `tooltip.order` map row, skipRender, written whole); Filters and data (Only
 --     professions you know, one switch for the tooltip and the window, feedback spec §4; Hide the
 --     other faction's vendors, the same, R4-DW-08; Record vendor prices, round 3 spec §4.4).
 --   * Badge: In the tooltip (Show the Keep / Hold / Auction / Vendor / Toss badge, Explain the
@@ -255,16 +255,16 @@ local function itemTooltipTab()
     textSizes(sub)
 end
 
--- The Sections tab: Sections shown (the switches, Hide completed quests and the section order, a
--- drag list drawn after the subsection by settings/Pages.lua's afterSubgroup hook), then Filters and
--- data (the rows that shape the tooltip and the window alike).
-Settings.ITEM_SEARCH_SECTIONS_SHOWN = L["Sections shown"]
+-- The Sections tab: Sections shown (the switches and Hide completed quests), Section order (the
+-- `tooltip.order` map row alone, skipRender; its heading heads the drag list settings/Pages.lua's
+-- afterSubgroup hook draws after it, options-ui-§7's editor heading), then Filters and data (the
+-- rows that shape the tooltip and the window alike).
+Settings.ITEM_SEARCH_SECTION_ORDER = L["Section order"]
 
 local function sectionsTab()
     local T = D.tooltip
     local off = M.unless("tooltip.enabled", true)
-    local sections = { page = PAGE, group = L["Sections"], subgroup = Settings.ITEM_SEARCH_SECTIONS_SHOWN,
-        disabledIf = off }
+    local sections = { page = PAGE, group = L["Sections"], subgroup = L["Sections shown"], disabledIf = off }
     for _, s in ipairs(SECTIONS) do
         M.bool("tooltip.sections." .. s.key, T.sections[s.key], s.label, s.tip .. NEEDS_BLOCK, sections)
     end
@@ -275,7 +275,8 @@ local function sectionsTab()
     -- The order the sections are written in: drawn by the page's drag list (settings/ItemSearchPage.lua),
     -- written whole through the seam.
     M.map("tooltip.order", T.order, validOrder, L["Section order"],
-        L["The order the tooltip writes its sections in. Drag a section by its handle to move it."], sections)
+        L["The order the tooltip writes its sections in. Drag a section by its handle to move it."],
+        M.with(sections, { subgroup = Settings.ITEM_SEARCH_SECTION_ORDER }))
     local data = { page = PAGE, group = L["Sections"], subgroup = L["Filters and data"] }
     -- One switch for the tooltip and the window's Crafting tab (spec §4).
     M.bool("myProfessionsOnly", D.myProfessionsOnly, L["Only professions you know"],

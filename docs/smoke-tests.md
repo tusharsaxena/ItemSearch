@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..5 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips |
-| IS-1..26 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Comparison page |
+| IS-1..27 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -205,6 +205,11 @@ free number in its theme, and a retired number is never reused.
   still green. Give Bar color a red at half opacity → the bars stay green but are drawn at half
   opacity; untick Use class color → red at half opacity; tick Use the skin's color → the skin's accent,
   still at half opacity. Reset the Bars rows. Result:
+- **IS-27. The arrow's settings follow the Waypoints choice (options-ui-§22).** Settings → Item
+  Search → Waypoints, without TomTom loaded: Waypoints Automatic → Waypoint arrow, Arrow text and
+  Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
+  disappear at once, Waypoints and Waypoint pins stay. Pick Item Search's arrow → they come back,
+  live. With TomTom loaded and Waypoints Automatic → the blocks show, dimmed. Result:
 
 ## Panel
 
@@ -268,3 +273,4 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |

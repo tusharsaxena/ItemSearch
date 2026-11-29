@@ -99,8 +99,10 @@ The page has no Keybindings tab: the Item Search key is General > Keybindings'.
 
 Waypoints (`waypoints`: Automatic, TomTom, Item Search's arrow) and Waypoint pins (`window.pins`);
 then the arrow's own blocks, LibKa0s-WaypointArrow-1.0's WaypointArrowSettings at `arrow.*` (Waypoint
-arrow, Arrow text, Arrow position with its Reset position button), every row dimmed while Waypoints
-resolves to TomTom.
+arrow, Arrow text, Arrow position with its Reset position button). The arrow's blocks show while
+Waypoints is Automatic or Item Search's arrow, the choices that can pick the arrow, and are hidden
+while it is TomTom, Reset position with them (`shownWhen`, options-ui-§22). Under Automatic they
+are dimmed while TomTom is loaded, since TomTom then draws the way.
 
 ## Keep or Sell
 

@@ -441,7 +441,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (15)
+### test_item_search_settings.lua (16)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -453,6 +453,7 @@ Total.
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
 - item search settings: a render parks the list first; its host never rides a released placeholder
 - item search settings: the strip is Item tooltip, Sections, Badge, Item Search window, Waypoints; no Keybindings tab
+- item search settings: the arrow's blocks show while Waypoints can pick the arrow, hidden under TomTom (options-ui-§22)
 - item search settings: the Item Search window's gear opens the settings panel
 - keep or sell: the Prices rows lead, then the library's six at comparison.*, defaulted from defaults/Profile.lua
 - comparison: a write through the seam reaches the verdict engine and makes every kept badge stale
@@ -659,7 +660,7 @@ Total.
 | test_item_search_tabs.lua | 20 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 15 |
+| test_item_search_settings.lua | 16 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 9 |
 | test_launcher.lua | 4 |
@@ -679,4 +680,4 @@ Total.
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
 | Skipped | 1 |
-| **Total** | **493** |
+| **Total** | **494** |

@@ -14,9 +14,14 @@ local _, NS = ...
 -- `arrow` (the library's DEFAULTS), and takes settings/RowMakers.lua's checks here (the
 -- library emits none).
 --
--- SHOWN WHEN DROP WATCHER'S ARROW CAN BE THE ONE USED (spec §9): every row is drawn disabled while
--- Waypoints resolves to TomTom (Automatic with TomTom loaded, or TomTom), on top of the library's own
--- dimming (the swatches while the skin's colors are drawn, the font picker while the skin's font is).
+-- SHOWN WHILE THE CHOICE CAN PICK THE ARROW (options-ui-§22; spec §9): every row carries
+-- `shownWhen = { path = "waypoints", equals = { "auto", "arrow" } }`, so choosing TomTom hides the
+-- arrow's blocks, Reset position included (a hidden block's afterSubgroup hook does not fire).
+-- Automatic picks the arrow too, so its rows show there, drawn disabled while Automatic resolves to
+-- TomTom (TomTom loaded): a group the selector picks whose feature is not in use, which §22 grays.
+-- That dimming rides on top of the library's own (the swatches while the skin's colors are drawn,
+-- the font picker while the skin's font is). The library's selector watch re-renders the page once
+-- when Waypoints changes.
 --
 -- Without the library major there is no arrow and no row.
 
@@ -59,6 +64,9 @@ local WORDS = {
     LOCK_TIP = L["While on, the arrow cannot be dragged. Its right-click menu still opens."],
     RESET_POSITION = L["Reset position"], RESET_POSITION_TIP = L["Put the arrow back at its default position."],
 }
+
+-- The choices whose rows these are: the ones that can resolve to Item Search's arrow.
+local SHOWN_WHEN = { path = WP.SETTING, equals = { "auto", "arrow" } }
 
 --- Whether Item Search's arrow is not the one a pin would use now (Waypoints resolves to TomTom).
 --- @return boolean
@@ -115,6 +123,7 @@ for _, row in ipairs(rows) do
     row.validate = row.validate or checkOf(row)
     row.tooltip = row.tooltip or row.desc
     row.disabledIf = dimmed(row.disabledIf)
+    row.shownWhen = SHOWN_WHEN
 end
 NS.SchemaRuntime.AddRows(rows)
 

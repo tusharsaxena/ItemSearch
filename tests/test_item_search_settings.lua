@@ -315,6 +315,45 @@ test("item search settings: the strip is Item tooltip, Sections, Badge, Item Sea
     assertTrue(saw, "the Item Search key is still bound through General > Keybindings")
 end)
 
+-- Every label and text a rendered page put in its scroll, depth first.
+local function drawnWords(NS, ctx)
+    local seen = {}
+    local function walk(w)
+        if type(w) ~= "table" then return end
+        if type(w.labelText) == "string" then seen[w.labelText] = true end
+        if type(w.text) == "string" then seen[w.text] = true end
+        for _, c in ipairs(w.children or {}) do walk(c) end
+    end
+    walk(NS.Helpers.EnsureScroll(ctx))
+    return seen
+end
+
+test("item search settings: the arrow's blocks show while Waypoints can pick the arrow, hidden under TomTom (options-ui-§22)", function()
+    local NS = enabled()
+    for _, row in ipairs(NS.SchemaForPage("itemSearch")) do
+        if row.path:find("^arrow%.") then
+            local sw = row.shownWhen
+            assertTrue(sw ~= nil and sw.path == "waypoints", row.path .. " is switched by Waypoints")
+            assertEqual(table.concat(sw.equals, ","), "auto,arrow", row.path)
+        elseif row.group == "Waypoints" then
+            assertNil(row.shownWhen, row.path .. ": the selector and the pins always show")
+        end
+    end
+    local ctx = openPage(NS, "Waypoints")
+    local words = drawnWords(NS, ctx)
+    assertTrue(words["Arrow style"] and words["Reset position"], "Automatic: the arrow's blocks and Reset position")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
+    NS.Helpers.RefreshPanel(ctx, true)
+    words = drawnWords(NS, ctx)
+    -- red under: the arrow's rows drawn (dimmed) while TomTom is the choice
+    assertNil(words["Arrow style"], "TomTom: the arrow's rows are hidden")
+    assertNil(words["Reset position"], "and its Reset position with its block")
+    assertTrue(words["Waypoint pins"] ~= nil, "the pins' row stays")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "arrow")))
+    NS.Helpers.RefreshPanel(ctx, true)
+    assertTrue(drawnWords(NS, ctx)["Arrow style"], "Item Search's arrow: shown again")
+end)
+
 test("item search settings: the Item Search window's gear opens the settings panel", function()
     local NS = enabled()
     local opened = 0

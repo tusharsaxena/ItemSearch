@@ -34,7 +34,7 @@ local ROWS = {
     { "tooltip.sections.skinned",  "Sections", "Sections shown" },
     { "tooltip.sections.also",     "Sections", "Sections shown" },
     { "tooltip.hideCompleted",     "Sections", "Sections shown" },
-    { "tooltip.order",             "Sections", "Sections shown" },
+    { "tooltip.order",             "Sections", "Section order" },
     { "myProfessionsOnly",         "Sections", "Filters and data" },
     { "hideOtherFaction",          "Sections", "Filters and data" },
     { "recordPrices",              "Sections", "Filters and data" },
@@ -265,6 +265,16 @@ test("item search settings: the section order is a drag list in the stored order
     local ISP = NS.addon.Settings.ItemSearchPage
     local ctx = openPage(NS, "Sections")
     -- red under: no afterSubgroup hook (no list), or a list in a fixed order
+    -- The list sits under its own Section order subsection heading, drawn once, as a Heading.
+    local found = {}
+    local function walk(w)
+        if type(w) ~= "table" then return end
+        if w.text == "Section order" then found[#found + 1] = w.type end
+        for _, c in ipairs(w.children or {}) do walk(c) end
+    end
+    walk(NS.Helpers.EnsureScroll(ctx))
+    -- red under: the list's own plain label beside (or instead of) the subsection heading
+    assertEqual(table.concat(found, ","), "Heading", "one Section order heading")
     assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from,Reward from / starts quest")
     assertTrue(ctx.isSectionList ~= nil, "a ReorderList controller for this render")
     assertTrue(ISP.Move(1, 3))

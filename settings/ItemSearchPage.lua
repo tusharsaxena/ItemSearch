@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- mockup board 3; moved from Ka0s Drop Watcher, DropWatcher#19): settings/Pages.lua registers the
 -- page and takes these.
 --
---   Settings.ItemSearchPage.SectionOrder  Sections shown's afterSubgroup: the section order as a drag
+--   Settings.ItemSearchPage.SectionOrder  Section order's afterSubgroup: the section order as a drag
 --                                         list (LibKa0s-Widgets-1.0 ReorderList, the widget set's
 --                                         reorder control, options-ui-§18), a row per section in
 --                                         the stored order. A drop writes the whole order through
@@ -149,15 +149,14 @@ function ISP.Park(ctx)
     t.host:ClearAllPoints()
 end
 
---- Item tooltip's afterGroup: the Section order heading line, then the drag list on a placeholder
---- the height of its rows. Repainted on every render and after every write (Defaults, a profile
+--- Section order's afterSubgroup (its heading is the subsection's, drawn by the flow engine): the
+--- one-line help, then the drag list on a placeholder the height of its rows. Repainted on every render and after every write (Defaults, a profile
 --- switch, `/is set`), through the page's refreshers.
 --- @param ctx table
 function ISP.SectionOrder(ctx)
     local h = H()
     local scroll = h.EnsureScroll(ctx)
     if not scroll then return end
-    h.TextRow(ctx, L["Section order"], { fontObject = "GameFontNormal" })
     h.TextRow(ctx, L["The order the tooltip writes its sections in. Drag a section by its handle to move it."],
         { fontObject = "GameFontHighlightSmall" })
     local holder = H().AceGUI:Create("SimpleGroup")

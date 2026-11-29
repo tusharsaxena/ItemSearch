@@ -5,7 +5,7 @@ local addonName, NS = ...
 --
 --   Item Search   the rows of settings/ItemSearchRows.lua and settings/ItemSearchArrowRows.lua on
 --                 five schema tabs (Item tooltip, Sections, Badge, Item Search window, Waypoints),
---                 the section order's drag list after Sections shown (settings/ItemSearchPage.lua)
+--                 the section order's drag list under its Section order heading (settings/ItemSearchPage.lua)
 --                 and the arrow's Reset position after its Position block. The Item Search key is
 --                 General > Keybindings' alone.
 --   Keep or Sell  every input that decides the badge's word: the Prices tab (the Auctionator
@@ -27,10 +27,10 @@ local PAGES = {
     { key = "itemSearch", title = L["Item Search"],
       tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections, filters and their order, the badge, the Item Search window, the waypoints and Item Search's arrow) to their defaults."],
       beforeClear = function(ctx) ISP.Park(ctx) end,
-      -- The Sections tab's drag list after Sections shown, and the Waypoints tab's arrow Position
+      -- The Sections tab's drag list under Section order, and the Waypoints tab's arrow Position
       -- block's Reset position (settings/ItemSearchArrowRows.lua).
       afterSubgroup = (function()
-          local hooks = { [NS.Settings.ITEM_SEARCH_SECTIONS_SHOWN] = function(ctx) ISP.SectionOrder(ctx) end }
+          local hooks = { [NS.Settings.ITEM_SEARCH_SECTION_ORDER] = function(ctx) ISP.SectionOrder(ctx) end }
           for name, fn in pairs(NS.Settings.ITEM_SEARCH_ARROW_HOOKS or {}) do hooks[name] = fn end
           return hooks
       end)() },

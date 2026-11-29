@@ -6,7 +6,9 @@
 - Add one row to the page file that owns it (`settings/General.lua` for General,
   `settings/ItemSearchRows.lua` for the Item Search page, through `NS.Settings.RowMakers`) with
   `path`, `page`, `group`, `type`, `label`, a desc or tooltip, `default` (read from `NS.defaults`) and
-  `onChange`. The Comparison page's six rows are LibKa0s-Verdict-1.0's: change them in LibKa0s.
+  `onChange`. Its `group` is its tab and its `subgroup` the heading inside that tab; keep a subgroup's
+  rows together (`docs/settings-panel.md` lists every tab). The Keep or Sell page's Prices rows are
+  `settings/ItemSearchRows.lua`'s; its other six rows are LibKa0s-Verdict-1.0's: change them in LibKa0s.
 - Give the label and desc `enUS` keys in `locales/enUS.lua`.
 - Run the suite: `test_schema` checks the path resolves against the defaults and carries a group.
 

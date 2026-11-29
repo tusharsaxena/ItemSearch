@@ -62,9 +62,9 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/RowMakers.lua` | `NS.Settings`: the row makers and checks | before every page file |
 | `settings/General.lua` | landing spec, Master controls, Skin and Keybindings tabs | first page registered |
 | `settings/ItemSearchRows.lua` | the Item Search page's rows | before the page and the arrow rows |
-| `settings/ItemSearchPage.lua` | the section order drag list, the Item Search key's Keybindings tab | before Pages |
+| `settings/ItemSearchPage.lua` | the Sections tab's section order drag list | before Pages |
 | `settings/ItemSearchArrowRows.lua` | the arrow's rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) | after OptionsSetup |
-| `settings/Pages.lua` | registers the Item Search page and the Comparison page (LibKa0s-Verdict-1.0's settings section) | after General, before Profiles |
+| `settings/Pages.lua` | registers the Item Search page and the Keep or Sell page (the Prices tab, then LibKa0s-Verdict-1.0's settings section) | after General, before Profiles |
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6). `tools/seeds/`

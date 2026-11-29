@@ -128,7 +128,7 @@ free number in its theme, and a retired number is never reused.
 - **IS-14. The profession window.** Open a profession window (out of combat) → its recipes the shipped
   table lacks are learned (`/is debug on` shows the SEARCH line); a reagent of one then lists it in
   Crafting. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
-- **IS-15. The Comparison page.** Settings → Comparison → Scoring, Weights and Unwanted types tabs;
+- **IS-15. The Keep or Sell page.** Settings → Keep or Sell → Scoring, Weights and Unwanted types tabs;
   import a Pawn scale on Weights → chat names the import; mark an item type unwanted → a matching gear
   item's badge drops its upgrade part. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-16. The gathering nodes.** Hover Copper Ore and Peacebloom → Gathered from names Mining 1 and
@@ -180,7 +180,7 @@ free number in its theme, and a retired number is never reused.
   sure's money line says nothing of the cut and deposit. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-24. The badge's font flags and colors.** Hover items that draw each verdict (Keep, Hold, Auction,
   Vendor, Toss; `/is test` has them) → the badge's word and score are drawn without an outline (the
-  default) and readable on every pill. Settings → Item Search → Item tooltip → Badge: Font flags None, Outline, Thick outline in turn →
+  default) and readable on every pill. Settings → Item Search → Badge → Look: Font flags None, Outline, Thick outline in turn →
   the text follows and the pill widens with the thicker outline, the word never clipped; Font size 16 →
   the pill grows taller and the tooltip makes room for it. Untick Use the skin's colors → the per-verdict
   text and background swatches undim; give Vendor a white text and a red background → the Vendor pill
@@ -209,9 +209,15 @@ free number in its theme, and a retired number is never reused.
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
-  slash commands; General has the Master controls, Skin and Keybindings tabs; Item Search has Item
-  tooltip, Item Search window, Waypoints and Keybindings; Comparison has Scoring, Weights and
-  Unwanted types; Profiles works. Result:
+  slash commands; General has the Master controls, Skin and Keybindings tabs, and Keybindings lists
+  Toggle Item Search window and Item Search under the line about Ctrl-Alt-S; Item Search has Item
+  tooltip, Sections, Badge, Item Search window and Waypoints (no Keybindings tab), each tab's
+  headings as `docs/settings-panel.md` lists them, the Section order drag list under Sections shown;
+  Keep or Sell has Prices, Scoring, Weights and Unwanted types, and Prices dims while Auctionator is
+  not loaded; Profiles works. On Badge, untick Add Item Search to item tooltips first (on Item
+  tooltip) → Show the badge and Explain the badge dim, Look's rows do not. Each page's Defaults resets
+  its own tabs only: Keep or Sell's puts the auction prices back, Item Search's does not touch
+  them. Result:
 - **PANEL-2. Minimap button.** Uncheck Minimap button → the button hides; Reset all settings does not
   bring it back. Hovering the button (checked again) shows the status tooltip; right-click shows
   Enabled, Locked, Test mode, Show window. Result:

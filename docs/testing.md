@@ -36,7 +36,7 @@ row) and the item tooltip through `tests/mock_tooltip_data.lua`, a TooltipDataPr
 | `test_item_search_key` | the key's press; Ctrl-Alt-S once per character on a free key (R11); a key that runs something else left alone (Review Focus 3); the hint's Ctrl, Alt, Shift order |
 | `test_tip_marks`, `test_row_tooltip`, `test_tooltip_placement` | a tooltip line's shapes; where each tooltip opens; the placement sweep over the window |
 | `test_item_search_window`, `test_item_search_tabs`, `test_item_search_panel`, `test_item_search_round7` | the window, its tabs and cells, the verdict panel, the round 7 fixes |
-| `test_item_search_settings` | the Item Search page, its section order list and Keybindings tab; the Comparison page from LibKa0s-Verdict-1.0's section (R10) |
+| `test_item_search_settings` | the Item Search page, its five tabs and its section order list; the Keep or Sell page, its Prices rows and LibKa0s-Verdict-1.0's section (R10) |
 | `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
 | `test_test_mode` | test mode's canned set, sample tooltip and edges; every canned creature an invented "Sample" name (ItemSearch#2) |
 | `test_locale` | localization-§3 both ways: every routed `L[...]` key is in `locales/enUS.lua`, and every key there is read by the addon's or the library's files (LibKa0s-Verdict-1.0 labels through the host's `L`) |

@@ -1,9 +1,9 @@
 local addonName, NS = ...
--- settings/ItemSearchPage.lua — the Item Search page's two host pieces (Item Search spec §4.7,
+-- settings/ItemSearchPage.lua — the Item Search page's host pieces (Item Search spec §4.7,
 -- mockup board 3; moved from Ka0s Drop Watcher, DropWatcher#19): settings/Pages.lua registers the
 -- page and takes these.
 --
---   Settings.ItemSearchPage.SectionOrder  Item tooltip's afterGroup: the section order as a drag
+--   Settings.ItemSearchPage.SectionOrder  Sections shown's afterSubgroup: the section order as a drag
 --                                         list (LibKa0s-Widgets-1.0 ReorderList, the widget set's
 --                                         reorder control, options-ui-§18), a row per section in
 --                                         the stored order. A drop writes the whole order through
@@ -11,11 +11,9 @@ local addonName, NS = ...
 --   Settings.ItemSearchPage.Park          the page's beforeClear: stops a drag in flight and hands
 --                                         the list's handles and row boxes back (the controller's
 --                                         Cancel), then parks the list's host off its placeholder.
---   Settings.ItemSearchPage.KeybindTab    the Keybindings host tab: the library's key editor
---                                         (O.KeybindingsTab, options-ui-§20) over the Item Search
---                                         row of NS.BINDINGS alone, the same row General >
---                                         Keybindings draws, so the key is shown and changed the
---                                         way the window toggle's is.
+--
+-- The page has no Keybindings tab: the Item Search key is set on General > Keybindings (the
+-- settings reorg of 2026-11-29).
 --
 -- THE HOST IS BUILT ONCE and re-parented to a fresh AceGUI placeholder on each render, as Drops ›
 -- Situations' table is (settings/PageEditors.lua): its rows are raw frames, and a raw frame left on
@@ -24,7 +22,6 @@ local addonName, NS = ...
 -- too. The ReorderList controller lives for one render: Park cancels it BEFORE the page clears,
 -- because the controller's handles and boxes sit on the host's row frames.
 
-local K = NS.Constants
 local Settings = NS.Settings
 local L        = NS.L
 
@@ -181,18 +178,4 @@ function ISP.SectionOrder(ctx)
     paintRows(t)
     ctx.isSectionList = attachList(t)
     ctx.refreshers[#ctx.refreshers + 1] = function() paintRows(t) end
-end
-
--- ── the key ─────────────────────────────────────────────────────────────────────────────────
-
---- The Keybindings host tab over the Item Search binding alone (NS.BINDINGS' row of
---- C.ITEM_SEARCH.BINDING); nil without the library (the stub's KeybindingsTab answers nil).
---- @return table|nil
-function ISP.KeybindTab()
-    local rows = {}
-    for _, b in ipairs(NS.BINDINGS or {}) do
-        if b.command == K.ITEM_SEARCH.BINDING then rows[#rows + 1] = b end
-    end
-    return H().KeybindingsTab({ bindings = rows,
-        intro = L["The Item Search key opens Item Search on the item under the pointer, or closes it. Ctrl-Alt-S is set for you once, only when that key runs nothing else."] })
 end

@@ -142,7 +142,10 @@ NS.RegisterSchemaRows({
 
 local TABS = { tabs = {
     H.AppearanceTab({ owner = addonName, get = NS.SkinChoice, set = NS.WriteSkinChoice }),
-    H.KeybindingsTab({ bindings = NS.BINDINGS }),
+    -- The one line options-ui-§20 lets a host add under the library's intro: the Item Search key's
+    -- run-time default (owner ruling R11, docs/ARCHITECTURE.md register row).
+    H.KeybindingsTab({ bindings = NS.BINDINGS,
+        intro = L["The Item Search key opens Item Search on the item under the pointer, or closes it. Ctrl-Alt-S is set for you once, only when that key runs nothing else."] }),
 } }
 
 local function build(mainCategory)

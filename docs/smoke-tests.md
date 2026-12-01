@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
-| IS-1..34 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..35 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -269,6 +269,13 @@ free number in its theme, and a retired number is never reused.
   shows, then `/is disable` → its thin line, badge and profession column go at once and its text drops
   back to the client's size (the words themselves stay until the tooltip is shown again); hover any bag
   item → no block. `/is enable` → hover the cloth → the block is back. No Lua error. Result:
+- **IS-35. Text sizes across two tooltips (TB-IS review).** Click a Linen Cloth link in chat so its
+  tooltip stays pinned, then hover the same cloth in your bags and move off it. Settings → Item Search
+  → Item tooltip → Text size → Item Search label to 16 → the pinned tooltip's label grows at once.
+  Now hover a weapon in your bags and move off, then set Section headings to 13 → the pinned
+  tooltip's headings grow; hover a few unrelated items with no block (a gray vendor item, a quest
+  item) → their lines read at the client's own size, none at 13. Put both sizes back (14 and 12).
+  No Lua error. Result:
 
 ## Panel
 
@@ -335,4 +342,4 @@ free number in its theme, and a retired number is never reused.
 | IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
-| IS-30 .. IS-34 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
+| IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |

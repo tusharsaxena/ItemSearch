@@ -207,3 +207,80 @@ test("tip block: the key reads an item tooltip that answers only its tooltip dat
     tdp.hide(tip)
     assertTrue(NS.ItemSearchKey.HoveredItem() == nil, "hidden: no hover")
 end)
+
+-- The two cases of the TB-IS review (2026-12-01): the size rows' repaint draws only the block's own
+-- lines, on the tooltips that still show their item, and every one of them follows.
+
+-- How many of `tip`'s lines, left or right, are drawn at `size` points.
+local function atSize(m, tip, size)
+    local n = 0
+    for i = 1, #tip.__lines do
+        for _, side in ipairs({ "TextLeft", "TextRight" }) do
+            local fs = m[tip.__name .. side .. i]
+            if fs and fs:GetFontObject() ~= TDP.LINE_FONT and select(2, fs:GetFont()) == size then n = n + 1 end
+        end
+    end
+    return n
+end
+
+-- Every line font string of `tip`'s, left and right, drawn in another object than the client's: every
+-- one the client made, shown or not (a cleared tooltip still owns its font strings).
+local function sizedBoth(m, tip)
+    local n = 0
+    for i = 1, 60 do
+        for _, side in ipairs({ "TextLeft", "TextRight" }) do
+            local fs = m[tip.__name .. side .. i]
+            if fs and fs:GetFontObject() ~= TDP.LINE_FONT then n = n + 1 end
+        end
+    end
+    return n
+end
+
+test("tip block: a repaint after a hover on one tooltip and a block on another never touches the first one's lines", function()
+    local NS, m, tdp = enabled()
+    local IST, block, T2 = NS.ItemSearchTip, NS.ItemSearchTip.Block, NS.db.profile.tooltip
+    T2.headingSize = 13
+    local gt = tdp.tooltip("GameTooltip")
+    tdp.show(gt, IDS.blade)
+    T2.headingSize = 12
+    IST.RepaintFonts()
+    gt:ClearLines(); tdp.hide(gt)
+    assertEqual(sizedBoth(m, gt), 0, "the clear put GameTooltip's lines back")
+    local ir = tdp.tooltip("ItemRefTooltip")
+    tdp.show(ir, IDS.blade)
+    T2.headingSize = 13
+    IST.RepaintFonts()
+    -- red under: one shared last tooltip and key for every role (the heading's string on GameTooltip)
+    assertEqual(sizedBoth(m, gt), 0, "the hidden GameTooltip's lines keep the client's font")
+    assertEqual(block:Held(ir), sizedBoth(m, ir), "ItemRefTooltip holds only its own lines")
+    assertTrue(atSize(m, ir, 13) >= 1, "ItemRefTooltip's heading follows the size row")
+end)
+
+test("tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared", function()
+    local NS, m, tdp = enabled()
+    local IST = NS.ItemSearchTip
+    local ir = tdp.tooltip("ItemRefTooltip")
+    tdp.show(ir, IDS.blade)
+    local gt = tdp.tooltip("GameTooltip")
+    tdp.show(gt, IDS.blade)
+    gt:ClearLines(); tdp.hide(gt)
+    NS.db.profile.tooltip.labelSize = 16
+    IST.RepaintFonts()
+    -- red under: a repaint that returns unless the last tooltip drawn still shows its item
+    assertEqual(select(2, m.ItemRefTooltipTextLeft3:GetFont()), 16, "the pinned label grows at once")
+    assertEqual(sizedBoth(m, gt), 0, "the cleared GameTooltip stays put back")
+end)
+
+test("tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)", function()
+    local NS, _, tdp = enabled({ badge = true, setup = function(mm) skills(mm, { [197] = 50, [129] = 1 }) end })
+    NS.db.profile.tooltip.rows = 20
+    local block = NS.ItemSearchTip.Block
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, LINEN)
+    assertTrue(block:Hung(tip) > 1, "the badge and the columns hung")
+    tip:ClearLines(); tdp.hide(tip)
+    NS.db.profile.tooltip.badge = false
+    tdp.show(tip, IDS.blade)
+    -- red under: a column or the badge the host hid but still counted as claimed
+    assertEqual(block:Hung(tip), 0, "the blade hangs nothing with the badge off")
+end)

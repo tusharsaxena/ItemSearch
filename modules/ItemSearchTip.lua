@@ -1048,7 +1048,11 @@ local function claimColumn(tip, list, k, n, line, size)
     if fs._size ~= size then F.SizeOwn(fs, size); fs._size = size end
 end
 
--- After a paint that claimed `k` columns: the rest come down now.
+-- After a paint that claimed `k` columns: the rest come down now, rather than at the next frame's
+-- sweep. The client clears a tooltip before it fills it again and onTooltip's mark gate refuses the
+-- item already marked, so a paint follows a clear, which unclaimed every hung region: the columns
+-- hidden here are ones the library's record already counts out (block:Hung stays exact; the badge's
+-- hide in IST.Paint likewise).
 local function settleColumns(tip, k)
     local list = columns[tip]
     if not list then return end
@@ -1073,17 +1077,36 @@ local function addTo(tip, line, text, right)
     return type(n) == "number" and n or nil
 end
 
--- The last line font the block drew per role, on which tooltip and for which item: a size row's
--- write and a skin switch draw that string again at the role's new size, which repaints the role's
--- one font object, so every line on screen in that role follows at once (review F-002).
-local drew = {}
-local drewTip, drewKey
+-- Per tooltip, the line font strings the block's last paint on it sized and their roles, with the
+-- item it marked the tooltip with: `{ key, n, fs = {}, role = {} }`, refilled by each paint (a hover
+-- allocates nothing for it once the tooltip has one). A size row's write and a skin switch draw those
+-- strings again at their role's new size (IST.RepaintFonts), which repaints the role's one font
+-- object, so every line on screen in that role follows at once (review F-002). The record is per
+-- tooltip, never one shared "last drawn": a string is only ever handed back to LineFont with the
+-- tooltip it was drawn on, and only while that tooltip still carries the mark (no clear since), so
+-- the repaint never reaches a line the client has since given to someone else's tooltip, and every
+-- tooltip still showing its block follows, not only the last one painted (TB-IS review, 2026-12-01).
+local drewOn = setmetatable({}, { __mode = "k" })
 
--- Line `n`'s font string `fs` drawn in `role` at `size` (the block's LineFont), remembered for
--- IST.RepaintFonts when `key` names the item the tooltip is marked with.
-local function lineFont(tip, fs, role, size, key)
-    if block:LineFont(tip, fs, role, size) and key then
-        drew[role], drewTip, drewKey = fs, tip, key
+-- `tip`'s record, emptied for a paint marked `key`.
+local function drawRecord(tip, key)
+    local rec = drewOn[tip]
+    if not rec then
+        rec = { n = 0, fs = {}, role = {} }
+        drewOn[tip] = rec
+    end
+    rec.key, rec.n = key, 0
+    return rec
+end
+
+-- Line `n`'s font string `fs` drawn in `role` at `size` (the block's LineFont), recorded on the paint's
+-- record `rec` for IST.RepaintFonts. Recorded whether drawn or not: a string at its own size now is
+-- left in its own font, and a later size write draws it in the role's.
+local function lineFont(tip, fs, role, size, rec)
+    block:LineFont(tip, fs, role, size)
+    if rec and fs then
+        local k = rec.n + 1
+        rec.n, rec.fs[k], rec.role[k] = k, fs, role
     end
 end
 
@@ -1094,23 +1117,30 @@ local function sizeLine(tip, line, p, n)
     local role = F.Role(line)
     if not (role and n) then return end
     local size = p.sizes[role]
-    lineFont(tip, TipBlock.LeftLine(tip, n), role, size, p.key)
-    if line.right or line.badge then lineFont(tip, TipBlock.RightLine(tip, n), role, size, p.key) end
+    lineFont(tip, TipBlock.LeftLine(tip, n), role, size, p.rec)
+    if line.right or line.badge then lineFont(tip, TipBlock.RightLine(tip, n), role, size, p.rec) end
 end
 
---- Draw the last line drawn in each role again at its size setting now, while its tooltip still shows
---- the item it was drawn for: the role's font object is repainted, so every line on screen in that
---- role follows at once. The size rows' writes (settings/ItemSearchRows.lua) and IST.ForgetLooks call it.
+--- Draw the block's lines again at their role's size setting now, on every tooltip that still shows the
+--- item its last paint was for (block:Marked: no clear since): each role's font object is repainted,
+--- so every line on screen in that role follows at once, and a line drawn at its own size takes the
+--- role's font when the size moves off it. A tooltip cleared since keeps the client's fonts. The size
+--- rows' writes (settings/ItemSearchRows.lua) and IST.ForgetLooks call it.
 function IST.RepaintFonts()
-    if not (block and drewTip and block:Marked(drewTip, drewKey)) then return end
+    if not block then return end
     local s = F.Sizes()
-    for role, fs in pairs(drew) do block:LineFont(drewTip, fs, role, s[role]) end
+    for tip, rec in pairs(drewOn) do
+        if block:Marked(tip, rec.key) then
+            for k = 1, rec.n do block:LineFont(tip, rec.fs[k], rec.role[k], s[rec.role[k]]) end
+        end
+    end
 end
 
 -- One line onto `tip`: its text (a badge line with its pill's room reserved), drawn at its role's
 -- size, and the separator, the badge or a crafting column claimed for it. `p` carries the pass's
 -- state: the badge `bt`, whether a rule was claimed `rule`, the columns `ct`, the columns claimed so
--- far `k`, the item `key` and the sizes (NS.ItemSearchTipFonts.Sizes).
+-- far `k`, the item `key`, the sizes (NS.ItemSearchTipFonts.Sizes) and the tooltip's font record `rec`
+-- (IST.RepaintFonts'; its key nil for a paint with no item).
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
     local n
@@ -1147,6 +1177,7 @@ function IST.Paint(tip, lines, filling, key)
     if not block then return end
     local p = pass
     p.bt, p.rule, p.ct, p.k, p.key, p.sizes = nil, false, nil, 0, key, F.Sizes()
+    p.rec = drawRecord(tip, key)
     for _, line in ipairs(lines) do paintLine(tip, line, p) end
     settleColumns(tip, p.k)
     if not p.rule then block:Separator(tip, nil) end

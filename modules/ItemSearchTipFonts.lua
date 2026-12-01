@@ -19,8 +19,9 @@ local _, NS = ...
 -- flags, shadow and justification of the object the string came in and at the role's size, records
 -- the string's own object and puts it back on the tooltip's clear or hide; modules/ItemSearchTip.lua
 -- passes it the role (ISTF.Role) and the size (ISTF.Sizes). A size row's write and a skin or profile
--- change draw the last line of each role again at its new size (IST.RepaintFonts), which repaints the
--- role's one font object, so the lines on screen follow at once.
+-- change draw the block's lines again at their role's new size on every tooltip still showing its item
+-- (IST.RepaintFonts, per tooltip), which repaints the role's one font object, so the lines on screen
+-- follow at once.
 --
 -- The sizes are read per paint (ISTF.Sizes, one table refilled), after the lines cache
 -- (modules/ItemSearchTipCache.lua), so a size change shows on the next paint whether the lines are

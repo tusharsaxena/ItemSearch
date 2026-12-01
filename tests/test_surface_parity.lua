@@ -30,6 +30,9 @@ test("parity: the Options stub carries every helper the degraded build can reach
         "BuildLandingPage", "TextRow", "AceGUI", "RefreshPanel", "Drawer", "CLASS_COLOR_NOTE",
         "FONT_FLAGS", "FONT_FLAGS_SORT", "VISIBILITY_SORT", "VISIBILITY_VALUES", "PageBanner",
         "SubTabStrip", "MASTER_GROUP",
+        -- Options 39 (LibKa0s v1.124.0): the icon chooser row and its shared lease; no page file reaches them.
+        "IconChooser", "IconChooserLease", "IconChooserStandDown", "IconChooserStandUp",
+        "IconChooserIsStoodDown",
     })
 end)
 

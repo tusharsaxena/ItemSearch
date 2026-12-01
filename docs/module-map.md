@@ -70,4 +70,4 @@ position says so beside its TOC line (toc-file-§5).
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6). `tools/seeds/`
 holds the recipe table's generator and its tests ([validate-seeds.md](validate-seeds.md)), outside
 the package (`.pkgmeta`).
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.120.0 and never edited.
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.124.0 and never edited.

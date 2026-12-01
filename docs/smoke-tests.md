@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
-| IS-1..28 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..29 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -224,6 +224,17 @@ free number in its theme, and a retired number is never reused.
   Item Search's arrow → its tooltip opens beside it and goes on leave. Close the window with an item
   tooltip open → it goes too. With `/is test` on, move the pointer over a bag item before `/is test`
   again → turning test mode off leaves the bag item's tooltip up. No Lua error throughout. Result:
+- **IS-29. The section headers' marks are the library's strip (HB-IS).** Show Linen Cloth and select
+  Drops → the DROPS FROM header's marks read Filter · Sort at its right edge, spaced as the title
+  bar's lock · settings · close are (6 px in from the edge, 6 px apart), the "sorted: …" note just
+  left of the funnel; no Reset. Untick a source kind in the Filter menu → the funnel sits on a filled
+  square in the skin's accent, drawn in the window's background color and a little smaller than the
+  plain marks; Reset appears at the right and Filter, Sort and the note move left with no gap. Hover
+  each mark → it lights in the skin's link color (the badged square lights instead), and its
+  tooltip opens attached above it with its rows and hints, as before. Switch the skin (`/is skin`,
+  then another skin) with the filter still narrowing → the square follows the new skin's accent and
+  stays. Click Reset → the square goes, Reset hides and the marks close up to the edge again. The
+  Matches header's Sort mark sits at the same 6 px inset. No Lua error throughout. Result:
 
 ## Panel
 
@@ -269,7 +280,7 @@ free number in its theme, and a retired number is never reused.
 
 - **DEGRADED-1. No LibKa0s.** Rename `libs/LibKa0s` and `/reload` → one line names the missing
   library; `/is help` still answers, `/is toggle` still opens a plain window (no badge's gear part, no
-  ForeverDB), no Lua error. Restore the folder. Result:
+  ForeverDB, no marks on the section headers: HB-IS), no Lua error. Restore the folder. Result:
 
 ## Non-English client
 
@@ -289,3 +300,4 @@ free number in its theme, and a retired number is never reused.
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
+| IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |

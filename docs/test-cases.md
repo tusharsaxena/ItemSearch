@@ -421,6 +421,15 @@ Total.
 - item search cells: a gathering line names its profession; a learned-only recipe's Skill is ? with a tip
 - item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank
 
+### test_item_search_header_marks.lua (6)
+
+- header marks: Filter · Sort read left to right, packed right, a hidden Reset leaving no hole
+- header marks: the marks are the library's strip, at its pad and gap
+- header marks: with the library absent the section header draws no marks and still paints
+- header marks: the matches' header carries Sort alone, the verdict panel's none
+- header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
+- header marks: each mark keeps its chrome tooltip and its click
+
 ### test_item_search_panel.lua (15)
 
 - verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
@@ -670,6 +679,7 @@ Total.
 | test_tooltip_placement.lua | 4 |
 | test_item_search_window.lua | 49 |
 | test_item_search_tabs.lua | 20 |
+| test_item_search_header_marks.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 16 |
@@ -693,4 +703,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **503** |
+| **Total** | **509** |

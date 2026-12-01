@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/ItemSearchGrid.lua — the Item Search window's blocks and tables, the frame edge over the
 -- pure rows of modules/ItemSearchCells.lua and the columns of modules/ItemSearchTabs.lua (Item Search
 -- feedback spec §5.2, §5.4 to §5.6; mockups V2Window and V2Tabs). modules/ItemSearchWindow.lua builds
@@ -7,13 +7,16 @@ local _, NS = ...
 -- THE SECTION HEADER (spec §5.5, Skill Master's block header the model): a band in the skin's
 -- `list.header.bg` (Ka0s Default black .35, the band Skill Master's blocks draw), the title in `list.header.text` (Ka0s Default gold), the count after it and
 -- the sort in force at the right, dim; then its marks, right-aligned, left to right Filter · Sort ·
--- Reset, each with a tooltip. A mark rests in `icon.tint` and lights `text.link` under the pointer
--- (the title bar's marks, the library's HeaderButtons). The filter mark while a filter narrows the rows wears
--- Skill Master's filled badge (its R8-2): a square in the accent, `text.accent`, the funnel on it in
--- the window's own fill, `win.bg`. Skill Master's header is Skill Master's own code (modules/Blocks.lua,
--- NS.Chrome.HeaderMark and SetBadge), not a LibKa0s widget, so the look is redrawn here from the
--- same tokens rather than shared (own call). Crafting's header carries one chip besides: My
--- professions / All professions (spec §4).
+-- Reset, each with a tooltip: the library's HeaderButtons strip on the header (WidgetsHeader 3, HB-IS,
+-- the owner's option A), a companion strip with no close and no settings mark, at the strip's own pad
+-- and gap (HEADER.PAD 6 from the edge, HEADER.GAP 6 apart, as every Ka0s window's title bar). A mark
+-- rests in `icon.tint` and lights `text.link` under the pointer. The filter mark while a filter
+-- narrows the rows wears the mark's own badge (`btn:SetBadge`): a square in the accent,
+-- `text.accent`, the funnel on it in the window's own fill, `win.bg`, kept across a skin switch.
+-- Reset shows only off the default (`btn:SetShownState`; a hidden mark takes no slot and the strip
+-- re-lays), and the note sits left of the leftmost shown mark (the strip's `onLayout`). With no
+-- library the header draws no marks, as the title bar keeps no lock (core/WidgetsSetup.lua).
+-- Crafting's header carries one chip besides: My professions / All professions (spec §4).
 --
 -- THE TABLE (spec §5.4): the column labels on the skin's sort-header band (NS.Skin.SortHeaderBar,
 -- as every Ka0s table's), each a button that sorts (a second click flips; the arrow shows which),
@@ -45,11 +48,12 @@ local Compat = NS.Compat
 local K = C.WINDOW
 
 ISG.HEADER_H = 22
-ISG.MARK = 18
 ISG.CELLS = 8          -- a row's most text cells (Quests has eight columns)
 ISG.SEL_ALPHA = 0.26   -- the selected row's wash over the selection color (Ka0s Default's list.sel)
 ISG.SEL_EDGE = 2       -- the selected row's left edge, in pixels
 ISG.MARK_REST, ISG.MARK_HOT = "icon.tint", "text.link"
+ISG.BADGE = "text.accent"   -- the filter mark's badge while a filter narrows the rows
+ISG.NOTE_GAP = 6             -- the note's gap left of the leftmost shown mark
 ISG.HEADER_BG, ISG.HEADER_TEXT = "list.header.bg", "list.header.text"
 ISG.ARROW_HINT_ALPHA = 0.5   -- the next-sort triangle's alpha on a hovered label that is not the sort
 ISG.ARROW_SIZE = 10          -- the triangle's size when the label's line height is not measured yet
@@ -118,60 +122,46 @@ local function partsText(parts)
     return table.concat(out, " ")
 end
 
--- ── a header mark ───────────────────────────────────────────────────────────────────────────
-
-local function paintMark(b)
-    local badge = b._badge == true
-    if badge then
-        b.badge:SetColorTexture(NS.SkinColor(b._hot and ISG.MARK_HOT or "text.accent"))
-        b.art:SetVertexColor(NS.SkinColor("win.bg"))
-    else
-        b.art:SetVertexColor(NS.SkinColor(b._hot and ISG.MARK_HOT or ISG.MARK_REST))
-    end
-    b.badge:SetShown(badge)
-    b.glyph:SetTextColor(NS.SkinColor(b._hot and ISG.MARK_HOT or ISG.MARK_REST))
-end
-
---- A header mark: the catalog's `icon` (its `glyph` without the media library), ISG.MARK square,
---- resting in `icon.tint` and lit `text.link` under the pointer, with a tooltip (`tip()`, chrome).
---- @return table
-function ISG.Mark(parent, icon, glyph, onClick, tip)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(ISG.MARK, ISG.MARK)
-    b.badge = b:CreateTexture(nil, "BACKGROUND")
-    b.badge:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
-    b.badge:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
-    b.art = b:CreateTexture(nil, "ARTWORK")
-    b.art:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -3)
-    b.art:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 3)
-    local path = NS.Icon(icon)
-    b.art:SetTexture(path)
-    b.art:SetShown(path ~= nil)
-    b.glyph = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.glyph:SetPoint("CENTER", b, "CENTER", 0, 0)
-    b.glyph:SetText(glyph or "")
-    b.glyph:SetShown(path == nil)
-    NS.SkinPaint(b, paintMark)
-    b:HookScript("OnEnter", function(self) self._hot = true; paintMark(self) end)
-    b:HookScript("OnLeave", function(self) self._hot = false; paintMark(self) end)
-    b:SetScript("OnClick", onClick)
-    if tip then NS.Chrome.AttachTooltip(b, tip, "chrome") end
-    return b
-end
-
---- The filled badge on a mark (a filter that narrows), or none.
---- @param b table ISG.Mark's
---- @param on boolean
-function ISG.SetBadge(b, on)
-    b._badge = on == true
-    paintMark(b)
-end
-
 -- ── the section header ──────────────────────────────────────────────────────────────────────
 
+-- The note: right of it the leftmost shown mark (the strip's `right` is outermost first), else the
+-- header's own edge. The strip's `onLayout` calls this after each re-lay.
+local function placeNote(h)
+    local right = h.headerButtons and h.headerButtons.right
+    local inner = right and right[#right]
+    h.note:ClearAllPoints()
+    if inner then
+        h.note:SetPoint("RIGHT", inner.frame, "LEFT", -ISG.NOTE_GAP, 0)
+    else
+        h.note:SetPoint("RIGHT", h, "RIGHT", -ISG.NOTE_GAP, 0)
+    end
+end
+
+-- The marks: the library's HeaderButtons strip on `h` (a companion: no close, no settings mark), each
+-- extra with its chrome tooltip (`tip()`, title, rows and hints, hooked so the mark keeps the
+-- library's hover tint). No strip without the library (NS.Widgets' stub answers nil).
+local function buildMarks(h, marks)
+    h.marks = {}
+    if #marks == 0 then return end
+    local extras = {}
+    for i, m in ipairs(marks) do
+        extras[i] = { key = m.key, icon = m.icon, glyph = m.glyph, onClick = m.onClick }
+    end
+    local hb = NS.Widgets.HeaderButtons(h, { owner = addonName, close = false, companion = true,
+        extras = extras, onLayout = function() placeNote(h) end })
+    if not hb then return end
+    for _, m in ipairs(marks) do
+        local b = hb.extras[m.key]
+        if b then
+            h.marks[m.key] = b
+            if m.tip then NS.Chrome.AttachTooltip(b, m.tip, "chrome") end
+        end
+    end
+end
+
 --- A section header: `h.title`, `h.count`, `h.note`, `h.chip` and `h.marks[key]` for each of
---- `marks` (`{ { key, icon, glyph, onClick, tip } }`, laid right to left from the header's right
---- edge in reverse, so the list reads left to right). ISG.PaintHeader fills it.
+--- `marks` (`{ { key, icon, glyph, onClick, tip } }`, left to right), the library's HeaderButtons
+--- extras (`h.headerButtons`, the strip). ISG.PaintHeader fills it.
 --- @param parent table
 --- @param marks table
 --- @return table
@@ -187,20 +177,11 @@ function ISG.Header(parent, marks)
     h.count = cellText(h)
     h.count:SetPoint("LEFT", h.title, "RIGHT", 4, 0)
     NS.Skin.Text(h.count, "text.muted")
-    h.marks, h.order = {}, {}
-    local anchor, point, x = h, "RIGHT", -4
-    for i = #marks, 1, -1 do
-        local m = marks[i]
-        local b = ISG.Mark(h, m.icon, m.glyph, m.onClick, m.tip)
-        b:SetPoint("RIGHT", anchor, point, x, 0)
-        anchor, point, x = b, "LEFT", -2
-        h.marks[m.key] = b
-        table.insert(h.order, 1, b)
-    end
     h.note = cellText(h)
-    h.note:SetPoint("RIGHT", anchor, anchor == h and "RIGHT" or "LEFT", -6, 0)
     h.note:SetJustifyH("RIGHT")
     NS.Skin.Text(h.note, "text.muted")
+    buildMarks(h, marks)
+    placeNote(h)
     h.chip = NS.Chrome.TextButton(h, 110, nil, "", function() if h.onChip then h.onChip() end end)
     NS.Chrome.SetButtonMark(h.chip, "", nil)
     h.chip:SetHeight(ISG.HEADER_H - 4)
@@ -211,7 +192,8 @@ function ISG.Header(parent, marks)
 end
 
 --- Fill a section header: `spec` `{ title, count, note, marks = { [key] = { shown, badge } },
---- chip = { text, tip, onClick } | nil }`.
+--- chip = { text, tip, onClick } | nil }`. A mark's shown flag re-lays the strip (a hidden Reset
+--- leaves no hole) and its badge is the mark's own, ISG.BADGE.
 --- @param h table ISG.Header's
 --- @param spec table
 function ISG.PaintHeader(h, spec)
@@ -220,21 +202,9 @@ function ISG.PaintHeader(h, spec)
     h.note:SetText(spec.note or "")
     for key, b in pairs(h.marks) do
         local m = spec.marks and spec.marks[key]
-        b:SetShown(m ~= nil and m.shown ~= false)
-        ISG.SetBadge(b, m ~= nil and m.badge == true)
+        b:SetShownState(m ~= nil and m.shown ~= false)
+        b:SetBadge(m ~= nil and m.badge == true and ISG.BADGE or false)
     end
-    -- The marks shown, packed to the right (a hidden Reset leaves no hole).
-    local anchor, point, x = h, "RIGHT", -4
-    for i = #h.order, 1, -1 do
-        local b = h.order[i]
-        if b:IsShown() then
-            b:ClearAllPoints()
-            b:SetPoint("RIGHT", anchor, point, x, 0)
-            anchor, point, x = b, "LEFT", -2
-        end
-    end
-    h.note:ClearAllPoints()
-    h.note:SetPoint("RIGHT", anchor, anchor == h and "RIGHT" or "LEFT", -6, 0)
     local chip = spec.chip
     h.chip:SetShown(chip ~= nil)
     if chip then

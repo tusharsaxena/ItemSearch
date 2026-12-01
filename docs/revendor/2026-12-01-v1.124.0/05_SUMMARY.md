@@ -39,6 +39,16 @@
     `ka0s-bounded luacheck .` 0 / 0 in 103 files; `python3 -m pytest -q tools/seeds` 12 passed; no Lua file outside
     `libs/` past 1,500 lines (largest `tests/test_item_search_tip.lua`, 1,382). `docs/test-cases.md` regenerated
     (Total 503), the README badge at 503/503. Smoke owed: WINDOW-6, IS-28.
-  - **HB-IS** (header mark badges, option A) and **TB-IS** (TooltipBlock full port): the owner's rulings, next in
-    the chain.
+  - **HB-IS** (header mark badges, option A): the section headers' Filter, Sort and Reset marks are the library's
+    `W.HeaderButtons` strip on each header (a companion strip, `close = false`, no settings mark), at its pad and gap
+    (6 and 6, where the host spent 4 and 2); the filter's badge is the mark's own `SetBadge('text.accent')`, which a
+    skin switch keeps; Reset's visibility is `SetShownState`, which re-lays the strip; the note is anchored left of
+    the leftmost shown mark from the strip's `onLayout`. `ISG.Mark`, `paintMark`, `ISG.SetBadge`, `ISG.MARK` and the
+    host repack retired, with the header comment's own-call note. With no library the headers draw no marks, as the
+    title bar keeps no lock. New suite `tests/test_item_search_header_marks.lua` (six cases: four characterization,
+    the strip, the degraded header). Gate: `KA0S_KIT_CLIENT=forever ka0s-bounded lua tests/run.lua` 509 passed,
+    0 failed, 1 skipped (510 total); `ka0s-bounded luacheck .` 0 / 0 in 104 files; `python3 -m pytest -q
+    tools/seeds` 12 passed; `docs/test-cases.md` regenerated (Total 509), the README badge at 509/509. Smoke owed:
+    IS-29.
+  - **TB-IS** (TooltipBlock full port): the owner's ruling, next in the chain.
   - **Declined:** `showlines` (not chosen by the owner); no issue filed.

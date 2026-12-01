@@ -511,13 +511,13 @@ test("item search window: the section header counts the rows, names the sort and
     assertEqual(h.note:GetText(), "sorted: Best for you")
     -- red under: a Reset with nothing to reset (spec §5.5)
     assertFalse(h.marks.reset:IsShown()); assertTrue(h.marks.filter:IsShown()); assertTrue(h.marks.sort:IsShown())
-    assertFalse(h.marks.filter._badge == true, "no filter narrows: no badge")
+    assertNil(h.marks.filter:GetBadge(), "no filter narrows: no badge")
     for _, key in ipairs({ "filter", "sort" }) do
         assertTrue(#NS.Chrome.TooltipOf(h.marks[key]) >= 2, key .. " has a tooltip")
     end
     W.SetFilter("drops", "npc", false)
     assertEqual(h.count:GetText(), "· 2 of 4 sources", "the creatures went")
-    assertTrue(h.marks.filter._badge, "a narrowing filter fills the funnel")
+    assertEqual(h.marks.filter:GetBadge(), "text.accent", "a narrowing filter fills the funnel")
     assertTrue(h.marks.reset:IsShown())
     assertEqual(NS.Chrome.TooltipOf(h.marks.reset)[1], "Reset")
     h.marks.reset:__fire("OnClick", "LeftButton")

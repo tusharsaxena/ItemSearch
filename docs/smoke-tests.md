@@ -12,8 +12,8 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..5 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips |
-| IS-1..27 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
+| IS-1..28 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -68,6 +68,10 @@ free number in its theme, and a retired number is never reused.
 - **WINDOW-5. Title-bar tooltips.** Move the window to each screen edge in turn and hover the lock,
   settings and close marks → each tooltip opens attached and centered above its mark (below it only
   where the top edge leaves no room), never on the cursor. Result:
+- **WINDOW-6. The lock mark's face (RV124A-IS).** `/is unlock` → the lock mark at the top right shows
+  the open padlock. Click it → the closed padlock, at the same size and color as the settings and close
+  marks beside it; click again → the open padlock. Switch the skin (General → Skin) with the window
+  open → the mark keeps the padlock of the lock's state. Result:
 
 ## Item Search
 
@@ -210,6 +214,16 @@ free number in its theme, and a retired number is never reused.
   Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
   disappear at once, Waypoints and Waypoint pins stay. Pick Item Search's arrow → they come back,
   live. With TomTom loaded and Waypoints Automatic → the blocks show, dimmed. Result:
+- **IS-28. Item tooltips grow in place and a leave hides only Item Search's own tooltip (RV124A-IS).**
+  Open Item Search on an item whose recipe makes something you have never seen, select Crafting and
+  hover its Makes cell → the item's tooltip opens beside the window, level with the row, and stays
+  there as the client fills it ("Retrieving item information" first): it never ends up over the window
+  or at the screen's top right. Hover a match row, a table row, the header's icon and name, the Clear
+  button and a section mark in turn → each tooltip opens where it did before (beside the window, or
+  attached above a control) and goes when the pointer leaves. Set a waypoint with a pin and hover
+  Item Search's arrow → its tooltip opens beside it and goes on leave. Close the window with an item
+  tooltip open → it goes too. With `/is test` on, move the pointer over a bag item before `/is test`
+  again → turning test mode off leaves the bag item's tooltip up. No Lua error throughout. Result:
 
 ## Panel
 
@@ -274,3 +288,4 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |
+| WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |

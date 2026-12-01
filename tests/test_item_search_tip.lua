@@ -239,6 +239,21 @@ test("item search tip: the separator stays one physical pixel when the UI scale 
     m.PixelUtil = nil
 end)
 
+-- RV124A-IS (LibKa0s v1.124.0, CorePixel minor 2): the pixel is Core's public PixelSize.
+test("item search tip: the separator's pixel is LibKa0s-Core's public PixelSize", function()
+    local NS, m, tdp = enabled()
+    local core = m.LibStub("LibKa0s-Core-1.0")
+    local pub, priv = core.PixelSize, core.__PixelSize
+    core.PixelSize = function(_, n) return 0.25 * (n or 1) end
+    core.__PixelSize = nil
+    local tip = tdp.tooltip("GameTooltip")
+    local ok, err = pcall(tdp.show, tip, IDS.blade)
+    core.PixelSize, core.__PixelSize = pub, priv
+    assertTrue(ok, tostring(err))
+    -- red under: the private __PixelSize read (1 without it)
+    assertEqual(NS.ItemSearchTip.RuleOf(tip):GetHeight(), 0.25, "the public reader's pixel")
+end)
+
 test("item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, is.tipRule", function()
     local NS, m, tdp = enabled()
     local IST, C = NS.ItemSearchTip, NS.Constants

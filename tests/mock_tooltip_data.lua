@@ -24,7 +24,8 @@
 --     last handle.show, nil while hidden (the Item Search key's read, modules/ItemSearchKey.lua).
 --   * A stand-in tooltip (handle.tooltip(name)) is a tracked mock frame with a name, AddLine and
 --     AddDoubleLine recording `__lines` ({ text, right, r, g, b }), NumLines, ClearLines, Show and
---     Hide, and IsForbidden answering `forbidden`.
+--     Hide, IsForbidden answering `forbidden`, and SetOwner recording the owner that GetOwner and
+--     IsOwned answer.
 --   * ITS GEOMETRY, for the block's separator (Item Search round 3 spec §4.2): GetTop answers
 --     `__top` (500; nil before layout), and line n's left font string is the client's global
 --     `<name>TextLeft<n>` (and `<name>TextRight<n>`, R5-DW-10), made on the line's first write, its GetTop / GetBottom
@@ -176,6 +177,11 @@ local function decorate(M, tip, name)
     tip.GetName = function(self) return self.__name end
     tip.GetTop = function(self) return self.__top end
     tip.IsForbidden = function(self) return self.forbidden == true end
+    -- the client's owner: SetOwner records it, GetOwner and IsOwned answer it (test mode's sample
+    -- tooltip is hidden only while its window still owns it, LibKa0s-Tooltip-1.0's HideFor)
+    tip.SetOwner = function(self, owner, anchor) self.__owner, self.__anchor = owner, anchor end
+    tip.GetOwner = function(self) return self.__owner end
+    tip.IsOwned = function(self, owner) return owner ~= nil and self.__owner == owner end
     tip.CreateTexture = function(self, _, layer)
         local t = newTexture(self, layer)
         self.__textures[#self.__textures + 1] = t

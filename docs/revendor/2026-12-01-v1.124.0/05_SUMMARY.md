@@ -27,6 +27,18 @@
   / 0 errors in 103 files. `python3 -m pytest -q tools/seeds` 12 passed. No Lua file outside `libs/` passes
   1,500 lines (largest `tests/test_item_search_tip.lua`, 1,367). `docs/test-cases.md` regenerated (Total
   496) and the README badge moved to 496/496.
-- **Adoptions:** none in this commit. Milestone M2 of the collection run adds `02_CANDIDATES.md`,
-  `03_DECISIONS.md` and `04_EXECUTION_PLAN.md` to this bundle, with the owner's rulings TB-IS (TooltipBlock)
-  and HB-IS (header mark badges).
+- **Adoptions:** none in the re-vendor commit. Milestone M2 of the collection run adds `02_CANDIDATES.md`
+  (seven candidates), `03_DECISIONS.md` (six adopted, one declined) and `04_EXECUTION_PLAN.md` (three items),
+  landed with RV124A-IS.
+  - **RV124A-IS** (the clear wins): `Core.PixelSize` for the separator's pixel (`pixelsize`); both tooltip rules
+    through the library's `PlaceOr` and item tooltips kept placed by `FollowGrowth`, the host's growth-follow
+    machinery retired (`placeor-followgrowth`); every leave hides the game tooltip only while the control left still
+    owns it, through `RT.HideFor` on the library's `HideFor`, the window's close still unconditional (`hidefor`); the
+    lock mark's face through its own `SetArt` (`lockmark-setart`). Seven new cases. Gate:
+    `KA0S_KIT_CLIENT=forever ka0s-bounded lua tests/run.lua` 503 passed, 0 failed, 1 skipped (504 total);
+    `ka0s-bounded luacheck .` 0 / 0 in 103 files; `python3 -m pytest -q tools/seeds` 12 passed; no Lua file outside
+    `libs/` past 1,500 lines (largest `tests/test_item_search_tip.lua`, 1,382). `docs/test-cases.md` regenerated
+    (Total 503), the README badge at 503/503. Smoke owed: WINDOW-6, IS-28.
+  - **HB-IS** (header mark badges, option A) and **TB-IS** (TooltipBlock full port): the owner's rulings, next in
+    the chain.
+  - **Declined:** `showlines` (not chosen by the owner); no issue filed.

@@ -139,7 +139,7 @@ local function onEnter(f)
 end
 
 local function onLeave(f)
-    if GameTooltip and GameTooltip:IsOwned(f) then GameTooltip:Hide() end
+    NS.RowTooltip.HideFor(GameTooltip, f)
 end
 
 -- The library's words, keyed as its STRINGS: the distance, the sample's label and the menu.

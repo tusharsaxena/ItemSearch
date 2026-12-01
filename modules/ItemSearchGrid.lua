@@ -75,8 +75,11 @@ function ISG.ItemTip(owner, id)
     NS.RowTooltip.PlaceItemTip(GameTooltip, owner)
 end
 
-function ISG.HideTip()
-    if GameTooltip then GameTooltip:Hide() end
+--- Hide the game tooltip on a leave of `owner`, only while `owner` still owns it; with no `owner`
+--- (the window's close), whoever owns it (NS.RowTooltip.HideFor).
+--- @param owner table|nil
+function ISG.HideTip(owner)
+    NS.RowTooltip.HideFor(GameTooltip, owner)
 end
 
 --- Put `id`'s link in the chat box (the client's shift-click): answers whether it went. An item the
@@ -332,7 +335,7 @@ function ISG.NewRow(parent)
     row:HookScript("OnEnter", onRowEnter)
     row:HookScript("OnEnter", function(self) ISG.PinHot(self, true) end)
     row:HookScript("OnLeave", function(self) ISG.PinHot(self, false) end)
-    row:HookScript("OnLeave", function(self) if type(self._tip) == "table" and self._tip.item then ISG.HideTip() end end)
+    row:HookScript("OnLeave", function(self) if type(self._tip) == "table" and self._tip.item then ISG.HideTip(self) end end)
     row:SetScript("OnClick", onRowClick)
     return row
 end

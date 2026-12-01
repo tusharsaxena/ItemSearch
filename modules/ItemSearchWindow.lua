@@ -623,7 +623,12 @@ local function applyLook()
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
     local lock = frame.lockButton
-    if lock and lock.icon then lock.icon:SetTexture(NS.Icon(locked and "lock" or "unlock")) end
+    local face = locked and "lock" or "unlock"
+    if lock and type(lock.SetArt) == "function" then
+        lock:SetArt(face)   -- the mark's own face swap (WidgetsHeader minor 3)
+    elseif lock and lock.icon then
+        lock.icon:SetTexture(NS.Icon(face))
+    end
 end
 
 local function build()

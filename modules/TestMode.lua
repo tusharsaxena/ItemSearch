@@ -124,7 +124,7 @@ end
 
 -- ── the edges ───────────────────────────────────────────────────────────────────────────────
 
-local shownTip = false   -- the sample tooltip test mode put up, so turning it off takes it down
+local shownTip = nil     -- the window the sample tooltip was put up for, so turning it off takes it down
 local active = false     -- the window shows the canned set, so the end of test mode clears it
 
 -- The sample tooltip block: the first canned item's game tooltip beside the window (the tooltip
@@ -137,13 +137,15 @@ local function showSampleTip()
     if not NS.Compat.TooltipHyperlink(GameTooltip, "item:" .. TMODE.FIRST) then return end
     GameTooltip:Show()
     NS.RowTooltip.PlaceItemTip(GameTooltip, f)
-    shownTip = true
+    shownTip = f
 end
 
+-- Down only while the window still owns it: a tooltip another frame took since stays up.
 local function hideSampleTip()
     if not shownTip then return end
-    shownTip = false
-    if GameTooltip then GameTooltip:Hide() end
+    local owner = shownTip
+    shownTip = nil
+    NS.RowTooltip.HideFor(GameTooltip, owner)
 end
 
 --- Test mode moved (`on`): the cache emptied, then on, the window on the canned set and the sample

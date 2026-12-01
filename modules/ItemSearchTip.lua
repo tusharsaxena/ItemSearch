@@ -30,7 +30,7 @@ local _, NS = ...
 --   * the separator (round 3 spec §4.2, item 14b; the "Separator line" setting): one blank spacer
 --     line with a hairline lying across its middle, a Texture of the tooltip's own (one per
 --     tooltip, made on first use), C.ITEM_SEARCH.RULE_INSET in from each edge, one physical pixel
---     tall (LibKa0s-Core's __PixelSize) and tinted the owner token `is.tipRule`. It never sets the
+--     tall (LibKa0s-Core's PixelSize) and tinted the owner token `is.tipRule`. It never sets the
 --     tooltip's width. It is ANCHORED, never measured (round 4, R4-DW-06): two zero-alpha edge
 --     textures hang from the tooltip's top corners down to the spacer's left middle, and the line
 --     hangs from their bottom corners, so the client places it in the same layout pass as the line
@@ -935,11 +935,11 @@ end
 
 -- ── the separator (round 3 spec §4.2, item 14b; anchored since R4-DW-06) ───────────────────
 
--- One physical pixel in `tip`'s units: LibKa0s-Core's __PixelSize (the library's one mechanism for
--- a 1 px edge), 1 without it.
+-- One physical pixel in `tip`'s units: LibKa0s-Core's public PixelSize (CorePixel minor 2; the
+-- library's one mechanism for a 1 px edge), 1 without it.
 local function onePixel(tip)
     local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
-    local px = core and type(core.__PixelSize) == "function" and core.__PixelSize(tip, 1) or nil
+    local px = core and type(core.PixelSize) == "function" and core.PixelSize(tip, 1) or nil
     if type(px) ~= "number" or px <= 0 then return 1 end
     return px
 end

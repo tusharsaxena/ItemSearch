@@ -274,6 +274,24 @@ test("chrome tooltip: centered TIP_GAP above the control, below only without roo
     assertEqual(p, "BOTTOM>TOP", "unreadable: attached above it, never the cursor")
 end)
 
+-- RV124A-IS (LibKa0s v1.124.0, Tooltip minor 2): both rules go through the library's PlaceOr,
+-- remembered as one call, so its Replace runs the whole chain again.
+test("row tooltip: the chrome and the body rules are the library's PlaceOr, remembered as one call", function()
+    local NS, _, scr, tip = setup()
+    local ctl = box(scr, 1000, 500, 1100, 520)
+    NS.RowTooltip.PlaceChrome(tip, ctl)
+    local last = rawget(tip, "__ka0sTip")
+    -- red under: the host calling PlaceAttached itself (remembered as PlaceAttached)
+    assertTrue(last.kind == "PlaceOr" and last.a == ctl and last.b == "chrome", "the chrome kind")
+    local win = box(scr, 400, 200, 1400, 900)
+    local row = box(scr, 400, 680, 1400, 700, { parent = win, tipRow = true })
+    local cell = box(scr, 500, 680, 600, 700, { parent = row })
+    assertEqual(NS.RowTooltip.PlaceOrFallback(tip, cell), "right")
+    last = rawget(tip, "__ka0sTip")
+    assertTrue(last.kind == "PlaceOr" and last.a == row and last.b == NS.RowTooltip.Place,
+        "the body rule for the row the cell sits in")
+end)
+
 -- ── every row tooltip on the two tabs and the Offer panel ───────────────────────────────────
 
 -- The window at 200..1200 (bottom 100, top 800) on a 1920 x 1080 screen; a 320 x 100 tooltip.

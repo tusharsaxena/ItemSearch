@@ -50,5 +50,16 @@
     0 failed, 1 skipped (510 total); `ka0s-bounded luacheck .` 0 / 0 in 104 files; `python3 -m pytest -q
     tools/seeds` 12 passed; `docs/test-cases.md` regenerated (Total 509), the README badge at 509/509. Smoke owed:
     IS-29.
-  - **TB-IS** (TooltipBlock full port): the owner's ruling, next in the chain.
+  - **TB-IS** (TooltipBlock full port): the post call is the library's `HookType` (unhooked by a stand-down, hooked
+    again by a stand-up), the reads are the major's (`ItemID`, `Writable`, `IsComparison`, `ShownItemID`,
+    `LeftLine` / `RightLine`), and one `NewBlock{ name = 'ItemSearch' }` supplies `Guard`, `Mark`, `Separator`,
+    `LineFont`, `AppendRows`, `Hang` (the badge, now one frame of the tooltip's own, and each crafting column),
+    `Repaint` and `ReleaseAll`. Eight Compat members, the host's mark, clear hooks, kept-record sweep, separator,
+    busy flag and role font objects retired (`03_DECISIONS.md`, *Notes on TB-IS*); `MinWidth` skipped (the block
+    sets no width). New suite `tests/test_item_search_tip_block.lua` (seven cases: four characterization, three for
+    the port); the tip and verdict suites read `Block:RuleOf` / `Held`, the pill's frame, and the dispatcher's
+    error handler. Gate: `KA0S_KIT_CLIENT=forever ka0s-bounded lua tests/run.lua` 516 passed, 0 failed, 1 skipped
+    (517 total); `ka0s-bounded luacheck .` 0 / 0 in 105 files; `python3 -m pytest -q tools/seeds` 12 passed; no Lua
+    file outside `libs/` past 1,500 lines; `docs/test-cases.md` regenerated (Total 516), the README badge at
+    516/516; `tests/perf.lua` re-measured (`docs/performance.md`). Smoke owed: IS-30 .. IS-34.
   - **Declined:** `showlines` (not chosen by the owner); no issue filed.

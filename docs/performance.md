@@ -50,6 +50,15 @@ before it, and 17113 / 6089 at the move from Ka0s Drop Watcher) were taken on a 
 the client refills a held item's tooltip has no recorded numbers yet: smoke IS-20 passed
 (ItemSearch#5, 2026-11-28), but its `tooltipBlock` capture is not recorded in the repo.
 
+Re-measured at TB-IS (2026-12-01), when the block's kept content moved onto LibKa0s-TooltipBlock-1.0
+(the hook, mark, separator, line fonts, hung badge and columns, guard), the tree before and after
+the port in the same run: bytes an iteration did not move (COLD 22297 to 22300, WARM 7257 to 7260,
+FILL ONLY 545 and ASK 449 unchanged); the time of a warm hover rose from about 0.12 to about 0.21 ms
+on the double (COLD 0.23 to 0.33 ms), FILL ONLY and ASK level. A probe put the added time in the
+library's `LineFont`, which on each refill's first touch of a line reads the string's and its
+object's font more times than the host's own helper did; it is the library's to trim, and an
+in-game `tooltipBlock` capture still decides whether it matters.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more, and measured 449 bytes an
 iteration (2026-11-28). The load it asks for is the data addon's own cost and is not measured

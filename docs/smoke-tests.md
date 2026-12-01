@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
-| IS-1..29 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..34 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -193,7 +193,8 @@ free number in its theme, and a retired number is never reused.
   Badge rows. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-25. A client font change still reaches the lines the block sized (review F-002).** The block
   draws its lines through three font objects of its own and, on a clear, points each line back at the
-  font object it came in, never giving it a font of its own (`modules/ItemSearchTipFonts.lua`). Hover
+  font object it came in, never giving it a font of its own (LibKa0s-TooltipBlock-1.0's LineFont since
+  TB-IS; the roles and sizes in `modules/ItemSearchTipFonts.lua`). Hover
   a cloth and a piece of armor in turn so the block's lines have been resized, then move off. Change
   the client's tooltip text: Interface (or System) options' UI scale, or an addon or `/console` setting
   that changes the game's tooltip font size, then hover a spell, a unit and a long armor tooltip →
@@ -235,6 +236,39 @@ free number in its theme, and a retired number is never reused.
   then another skin) with the filter still narrowing → the square follows the new skin's accent and
   stays. Click Reset → the square goes, Reset hides and the marks close up to the edge again. The
   Matches header's Sort mark sits at the same 6 px inset. No Lua error throughout. Result:
+- **IS-30. Bags and bank on the library's block (TB-IS).** The block's separator, line fonts, badge,
+  crafting columns, mark, clear and re-entry guard are LibKa0s-TooltipBlock-1.0's now. Hover a cloth
+  (Linen Cloth) and a weapon in your bags, then the same at the bank → the block reads as before: the
+  thin line under the item's own lines, the "Item Search" label at its size with the badge flush at
+  the tooltip's right edge, the rows a point smaller with their bullets, and on the cloth the Crafting
+  rows' professions lined up in their own right-hand column. The item's own lines above the block keep
+  their size and face. Hold the pointer still on each for five seconds (the client refills the tooltip
+  several times a second) → no blink of the line, the badge or the columns, no second fainter line, the
+  badge never drifts. Move straight to an item with no block (a gray vendor item) → the line, the badge
+  and the columns are gone from it, nothing left over. With Pawn loaded, hover a weapon → no Lua error
+  and no freeze (Pawn's scan tooltip inside the block, R5-DW-00). Result:
+- **IS-31. Links in chat (TB-IS).** Shift-click Linen Cloth into chat and click the link → the pinned
+  chat tooltip carries the whole block (line, label, badge, Crafting columns). Click a link to an item
+  with no block → the pinned tooltip shows no line, badge or column from the last one. With a cloth link
+  pinned, `/is skin` and pick another skin → the thin line takes the new skin's tooltip rule color at
+  once. Settings → Item Search → Item tooltip → Text size → Rows and reasons to 16 with the link pinned
+  → its rows grow at once; put it back to 11. Result:
+- **IS-32. Comparison tooltips (TB-IS).** Hover an equippable item you could wear, so the comparison
+  tooltips open beside it → by default only the hovered item carries the block, the comparison
+  tooltips none. Settings → Item Search → Item tooltip: tick Comparison tooltips → hover again → each
+  comparison tooltip has its own block (line, label, rows), each line in place, no line or badge
+  borrowed from the hovered tooltip; move off and on a few times → nothing doubles. Untick it again.
+  Result:
+- **IS-33. A refill on an item the client has not cached (TB-IS).** After `/reload`, hover or link an
+  item you have not seen this session (a chat link from another player, or `/is search` a rare drop and
+  hover its row) → the tooltip first reads "Retrieving item information", then fills; the block shows
+  once on that fill (one line, one label, one badge, which may move from Hold to its verdict as the
+  item's info arrives), never twice, and the line sits under the item's own lines with no gap and no
+  second line. Result:
+- **IS-34. A stand-down takes the block down at once (TB-IS).** Pin a cloth link from chat so its block
+  shows, then `/is disable` → its thin line, badge and profession column go at once and its text drops
+  back to the client's size (the words themselves stay until the tooltip is shown again); hover any bag
+  item → no block. `/is enable` → hover the cloth → the block is back. No Lua error. Result:
 
 ## Panel
 
@@ -301,3 +335,4 @@ free number in its theme, and a retired number is never reused.
 | IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
+| IS-30 .. IS-34 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |

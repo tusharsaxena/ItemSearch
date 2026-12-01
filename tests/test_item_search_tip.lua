@@ -220,7 +220,7 @@ test("item search tip: the separator stays one physical pixel when the UI scale 
     local tip = tdp.tooltip("GameTooltip")
     tip.GetEffectiveScale = function() return 1 end
     tdp.show(tip, IDS.blade)
-    local tex = NS.ItemSearchTip.RuleOf(tip)
+    local tex = NS.ItemSearchTip.Block:RuleOf(tip)
     assertEqual(tex:GetHeight(), 0.5, "one physical pixel at the first scale")
     tdp.hide(tip)
     m.advance(0)
@@ -251,16 +251,16 @@ test("item search tip: the separator's pixel is LibKa0s-Core's public PixelSize"
     core.PixelSize, core.__PixelSize = pub, priv
     assertTrue(ok, tostring(err))
     -- red under: the private __PixelSize read (1 without it)
-    assertEqual(NS.ItemSearchTip.RuleOf(tip):GetHeight(), 0.25, "the public reader's pixel")
+    assertEqual(NS.ItemSearchTip.Block:RuleOf(tip):GetHeight(), 0.25, "the public reader's pixel")
 end)
 
 test("item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, is.tipRule", function()
     local NS, m, tdp = enabled()
     local IST, C = NS.ItemSearchTip, NS.Constants
     local tip = tdp.tooltip("GameTooltip")
-    assertNil(IST.RuleOf(tip), "no texture before the first block")
+    assertNil(IST.Block:RuleOf(tip), "no texture before the first block")
     tdp.show(tip, IDS.blade)
-    local tex = IST.RuleOf(tip)
+    local tex = IST.Block:RuleOf(tip)
     assertTrue(tex ~= nil and tex.__owner == tip, "a texture of the tooltip's own")
     -- red under: a measured line (R4-DW-06: two zero-alpha edge textures carry it, no geometry read)
     assertEqual(#tdp.textures(tip), 3, "the line and its two edges")
@@ -316,7 +316,7 @@ test("item search tip: a refill of the same item keeps the separator up: no one-
     local NS, m, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
-    local tex = NS.ItemSearchTip.RuleOf(tip)
+    local tex = NS.ItemSearchTip.Block:RuleOf(tip)
     local hides, hide = 0, tex.Hide
     tex.Hide = function(self) hides = hides + 1; return hide(self) end
     refill(m, tdp, tip, IDS.blade)
@@ -336,7 +336,7 @@ test("item search tip: a refill never draws the separator at a second height: no
     local NS, m, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
-    local tex = NS.ItemSearchTip.RuleOf(tip)
+    local tex = NS.ItemSearchTip.Block:RuleOf(tip)
     -- the spacer's font string answers the previous pass's rect while the tooltip's top moves, and a
     -- later post call (another addon's) adds a line and shows the tooltip again, which resizes it
     local spacer = m.GameTooltipTextLeft2
@@ -380,7 +380,7 @@ test("item search tip: Separator line off: no spacer and no hairline; the label 
     local NS, _, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
-    local tex = NS.ItemSearchTip.RuleOf(tip)
+    local tex = NS.ItemSearchTip.Block:RuleOf(tip)
     tipSettings(NS).header = false
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
@@ -802,14 +802,24 @@ test("item search tip: a fill nested in the post call (Pawn's private scan toolt
 end)
 
 test("item search tip: an error inside the post call releases the guard (R5-DW-00)", function()
-    local NS, _, tdp = enabled({ badge = true })
+    local NS, m, tdp = enabled({ badge = true })
     local tip = tdp.tooltip("GameTooltip")
     local For = NS.ItemSearchVerdict.For
     NS.ItemSearchVerdict.For = function() error("boom") end
-    local ok, err = pcall(tdp.show, tip, IDS.blade)
+    -- the post call raises it again; the library's dispatcher hands it to the error handler, and the
+    -- next addon's post call still runs (LibKa0s-TooltipBlock-1.0 rule 1)
+    local handled = {}
+    local handler = m.geterrorhandler
+    m.geterrorhandler = function() return function(e) handled[#handled + 1] = tostring(e) end end
+    local ok, err = pcall(NS.ItemSearchTip.OnTooltip, tip, { id = IDS.blade })
+    tdp.hide(tip)
+    local shown = pcall(tdp.show, tip, IDS.blade)
+    m.geterrorhandler = handler
     NS.ItemSearchVerdict.For = For
     assertFalse(ok, "the error is raised again")
     assertTrue(tostring(err):find("boom", 1, true) ~= nil, tostring(err))
+    assertTrue(shown, "a client fill never sees it")
+    assertTrue(handled[1] ~= nil and handled[1]:find("boom", 1, true) ~= nil, "the error handler has it")
     tdp.hide(tip)
     tdp.show(tip, IDS.blade)
     -- red under: the guard left set by the error (no block ever again this session)
@@ -1119,9 +1129,9 @@ test("item search tip: each line is drawn at its role's size: label 14, headings
     assertEqual(sizeOf(m, 4), 11, "drawn at the body size")
     -- the badge still hangs from the label line's right side
     local badge = IST.BadgeOf(tip)
-    local p = { badge.text:GetPoint(1) }
+    local p = { badge.frame:GetPoint(1) }
     assertTrue(p[2] == m.GameTooltipTextRight3, "the badge on the label's line")
-    assertTrue(badge.text:IsShown(), "and shown")
+    assertTrue(badge.frame:IsShown() and badge.text:IsShown(), "and shown")
 end)
 
 test("item search tip: the client's own lines above the block are never touched", function()
@@ -1145,12 +1155,12 @@ end)
 
 test("item search tip: every font string the block sized is put back on a clear and on a hide", function()
     local NS, m, tdp = enabled({ badge = true })
-    local F = NS.ItemSearchTipFonts
+    local F = NS.ItemSearchTip.Block
     local base = TDP.LINE_FONT
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
     local count = #tip.__lines
-    assertTrue(F.Held(tip) > 0, "the block changed font strings")
+    assertTrue(F:Held(tip) > 0, "the block changed font strings")
     tip:ClearLines()
     -- red under: only the label put back (the old restore), the rows kept at 11 for the next tooltip
     for n = 1, count do
@@ -1158,7 +1168,7 @@ test("item search tip: every font string the block sized is put back on a clear 
         assertEqual(sizeOf(m, n, "Right"), base.size, "line " .. n .. "'s right side too")
         assertTrue(m["GameTooltipTextLeft" .. n]:GetFontObject() == base, "line " .. n .. "'s font object put back")
     end
-    assertEqual(F.Held(tip), 0, "nothing held after the restore")
+    assertEqual(F:Held(tip), 0, "nothing held after the restore")
     tdp.show(tip, IDS.blade)
     assertEqual(sizeOf(m, 3), 14); assertEqual(sizeOf(m, 4), 11)
     tdp.hide(tip)
@@ -1176,9 +1186,9 @@ test("item search tip: a repost or a refill never compounds a size; a moved labe
     tdp.repost(tip, IDS.blade)
     assertEqual(sizes(m, tip), first, "the repost")
     -- red under: a size read from the already-sized string (the restore would keep 11 for good)
-    NS.ItemSearchTipFonts.Apply(tip, m.GameTooltipTextLeft5, 11)
-    NS.ItemSearchTipFonts.Apply(tip, m.GameTooltipTextLeft5, 9)
-    NS.ItemSearchTipFonts.Apply(tip, m.GameTooltipTextLeft5, 11)
+    IST.Block:LineFont(tip, m.GameTooltipTextLeft5, "body", 11)
+    IST.Block:LineFont(tip, m.GameTooltipTextLeft5, "body", 9)
+    IST.Block:LineFont(tip, m.GameTooltipTextLeft5, "body", 11)
     tip:ClearLines()
     assertEqual(sizeOf(m, 5), base.size, "put back to the client's, not to a size the block set")
     for _ = 1, 3 do
@@ -1191,7 +1201,7 @@ test("item search tip: a repost or a refill never compounds a size; a moved labe
     assertEqual(tip.__lines[2].text, "Item Search", "the label on line 2 without the separator")
     assertEqual(sizeOf(m, 2), 14)
     assertEqual(sizeOf(m, 3), 11, "line 3 a reason now: the body size, never the label's")
-    local p = { IST.BadgeOf(tip).text:GetPoint(1) }
+    local p = { IST.BadgeOf(tip).frame:GetPoint(1) }
     assertTrue(p[2] == m.GameTooltipTextRight2, "the badge follows the label")
 end)
 
@@ -1296,7 +1306,7 @@ test("item search tip: a held item's refill reuses its lines and still paints th
     -- red under: the never-twice mark reset by the clear rebuilt the block on every refill
     assertEqual(n.builds, 1, "five refills, no rebuild")
     assertTrue(NS.ItemSearchTipCache.Of(tip) == kept, "the same lines")
-    assertTrue(IST.BadgeOf(tip).text:IsShown(), "the badge claimed again")
+    assertTrue(IST.BadgeOf(tip).frame:IsShown(), "the badge claimed again")
     assertEqual(sizeOf(m, 3), NS.defaults.profile.tooltip.labelSize, "the label drawn at its size from the kept lines too")
     assertEqual(sizeOf(m, 4), NS.defaults.profile.tooltip.bodySize, "and the body lines at theirs")
 end)

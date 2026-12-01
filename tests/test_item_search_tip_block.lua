@@ -145,3 +145,65 @@ test("tip block: stood down, a fill draws nothing; stood up again, the next fill
     assertTrue(#tip.__lines > 3, "the block after the stand-up")
     assertTrue(ruleDrawn(tip) ~= nil)
 end)
+
+-- ── the port: LibKa0s-TooltipBlock-1.0 (TB-IS) ──────────────────────────────────────────────
+
+test("tip block: the block is LibKa0s-TooltipBlock-1.0's, one hook in its Item list, read through RuleOf, Held and Hung", function()
+    local NS, m, tdp = enabled({ badge = true, setup = function(mm) skills(mm, { [197] = 50, [129] = 1 }) end })
+    NS.db.profile.tooltip.rows = 20
+    local TBL = m.LibStub("LibKa0s-TooltipBlock-1.0")
+    local block = NS.ItemSearchTip.Block
+    -- red under: the host's own post call, separator, fonts and kept regions (before the port)
+    assertTrue(block ~= nil and TBL.__blocks.ItemSearch == block, "the library's block, named after the addon")
+    assertEqual(#(TBL.__hooks.Item or {}), 1, "one hook in the library's Item list")
+    assertEqual(tdp.count(), 1, "one trampoline with the client")
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, LINEN)
+    assertTrue(block:RuleOf(tip) ~= nil and block:RuleOf(tip) == ruleDrawn(tip), "the drawn rule is the block's")
+    assertEqual(block:Held(tip), sized(m, tip) + (function()
+        local n = 0
+        for i = 1, #tip.__lines do
+            local fs = m["GameTooltipTextRight" .. i]
+            if fs and fs:GetFontObject() ~= TDP.LINE_FONT then n = n + 1 end
+        end
+        return n
+    end)(), "every line font the block drew is held")
+    local cols = 0
+    for _, fs in ipairs(tip.__strings) do
+        if fs.__justify == "RIGHT" and drawn(fs) then cols = cols + 1 end
+    end
+    assertTrue(cols > 0, "crafting columns drawn")
+    assertEqual(block:Hung(tip), cols + 1, "the badge and every column hung")
+    tip:ClearLines()
+    assertEqual(block:Held(tip), 0, "the clear put every font back")
+    assertEqual(block:Hung(tip), 0, "and unclaimed every hung region")
+end)
+
+test("tip block: a stand-down takes the block down at once and unhooks it; a stand-up hooks it again", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local TBL = m.LibStub("LibKa0s-TooltipBlock-1.0")
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    assertTrue(ruleDrawn(tip) ~= nil and badgeDrawn(NS, tip) and sized(m, tip) > 0)
+    NS.SchemaRuntime.Set("enabled", false)
+    -- red under: a stand-down that leaves the rule, the badge and the line fonts up until the next clear
+    assertTrue(ruleDrawn(tip) == nil, "the rule down now")
+    assertFalse(badgeDrawn(NS, tip), "the badge down now")
+    assertEqual(sized(m, tip), 0, "every line font put back now")
+    assertEqual(#(TBL.__hooks.Item or {}), 0, "unhooked: a stood-down addon runs nothing on a hover")
+    NS.SchemaRuntime.Set("enabled", true)
+    assertEqual(#(TBL.__hooks.Item or {}), 1, "hooked again")
+    assertEqual(tdp.count(), 1, "still one trampoline with the client")
+end)
+
+test("tip block: the key reads an item tooltip that answers only its tooltip data", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    tip.GetItem = nil
+    tip.GetTooltipData = function() return { type = 0, id = IDS.blade } end
+    -- red under: the host's GetItem-only read
+    assertEqual(NS.ItemSearchKey.HoveredItem(), IDS.blade)
+    tdp.hide(tip)
+    assertTrue(NS.ItemSearchKey.HoveredItem() == nil, "hidden: no hover")
+end)

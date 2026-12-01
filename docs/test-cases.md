@@ -246,6 +246,16 @@ Total.
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
 - item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
+### test_item_search_tip_block.lua (7)
+
+- tip block: a fill draws the rule, the label and rows in role fonts, and the badge on the label line
+- tip block: the badge and the crafting column survive a refill of the same item and are swept after another
+- tip block: a comparison tooltip draws nothing by default, the whole block with its setting
+- tip block: stood down, a fill draws nothing; stood up again, the next fill draws the block
+- tip block: the block is LibKa0s-TooltipBlock-1.0's, one hook in its Item list, read through RuleOf, Held and Hung
+- tip block: a stand-down takes the block down at once and unhooks it; a stand-up hooks it again
+- tip block: the key reads an item tooltip that answers only its tooltip data
+
 ### test_item_search_verdict.lua (38)
 
 - verdict: quest parts: +60 in the log or ready, +35 one you can pick up, +50 a quest it starts, 80 in all
@@ -671,6 +681,7 @@ Total.
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
 | test_item_search_tip.lua | 48 |
+| test_item_search_tip_block.lua | 7 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -703,4 +714,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **509** |
+| **Total** | **516** |

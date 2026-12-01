@@ -339,57 +339,6 @@ function Compat.TradeSkillRecipes()
     return out
 end
 
--- ── the item tooltip ────────────────────────────────────────────────────────────────────────
-
---- Register `fn(tooltip, data)` as a post call of every item tooltip:
---- TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn). The client keeps it
---- for the session (there is no removal), so the caller registers once. False when the client has
---- no TooltipDataProcessor or no item data type.
---- @param fn function
---- @return boolean
-function Compat.HookItemTooltips(fn)
-    local tdp = TooltipDataProcessor
-    local types = Enum and Enum.TooltipDataType
-    local item = type(types) == "table" and plainNumber(types.Item)
-    if not (type(fn) == "function" and type(tdp) == "table" and type(tdp.AddTooltipPostCall) == "function"
-        and item) then
-        return false
-    end
-    tdp.AddTooltipPostCall(item, fn)
-    return true
-end
-
---- The item a tooltip post call's data names: its `id`, else the id in its `hyperlink`. Only those
---- two fields are read (a tooltip's line texts can be secret); nil for a secret or anything else.
---- @param data table|nil
---- @return number|nil
-function Compat.TooltipItemID(data)
-    data = plainTable(data)
-    if not data then return nil end
-    local id = plainId(data.id)
-    if id then return id end
-    local link = plainString(data.hyperlink)
-    return link and plainId(tonumber(link:match("item:(%d+)")))
-end
-
---- Whether a tooltip may be written to: a table, not forbidden.
---- @param tip table|nil
---- @return boolean
-function Compat.TooltipWritable(tip)
-    if not plainTable(tip) or type(tip.AddLine) ~= "function" then return false end
-    if type(tip.IsForbidden) == "function" and tip:IsForbidden() == true then return false end
-    return true
-end
-
---- Whether a tooltip is one of the client's comparison tooltips (ShoppingTooltip1 / 2,
---- ItemRefShoppingTooltip1 / 2), by its frame name.
---- @param tip table
---- @return boolean
-function Compat.IsComparisonTooltip(tip)
-    local name = type(tip.GetName) == "function" and plainString(tip:GetName())
-    return name ~= nil and name:find("ShoppingTooltip%d$") ~= nil
-end
-
 -- The modifiers a key chord can carry, in the order the hint writes them (owner ruling R11: Ctrl,
 -- Alt, Shift, never the client's GetBindingText order, which reads `ALT-CTRL-S` as `Alt-Ctrl-S`).
 local MODIFIERS = {
@@ -536,34 +485,6 @@ function Compat.AddTomTomWaypoint(mapID, x, y, title)
     if not (tt and plainId(mapID) and x and y) then return false end
     local ok = pcall(tt.AddWaypoint, tt, mapID, x, y, { title = title, from = NS.Constants.BRAND })
     return ok == true
-end
-
---- The item a shown tooltip holds now (its GetItem: name, link, id), else nil: hidden, forbidden,
---- no item, or a secret answer. Only the item fields are read, never a line's text.
---- @param tip table|nil
---- @return number|nil
-function Compat.ShownTooltipItemID(tip)
-    tip = plainTable(tip)
-    if not (tip and type(tip.IsShown) == "function" and tip:IsShown() == true) then return nil end
-    if type(tip.IsForbidden) == "function" and tip:IsForbidden() == true then return nil end
-    if type(tip.GetItem) ~= "function" then return nil end
-    local _, link, id = tip:GetItem()
-    id = plainId(id)
-    if id then return id end
-    link = plainString(link)
-    return link and plainId(tonumber(link:match("item:(%d+)"))) or nil
-end
-
---- The item the first shown item tooltip among the named ones holds (`names`, global frame names
---- in order), or nil: the key's "is an item tooltip showing" read.
---- @param names table
---- @return number|nil
-function Compat.ShownItemTooltipItemID(names)
-    for _, name in ipairs(type(names) == "table" and names or {}) do
-        local id = Compat.ShownTooltipItemID(_G[name])
-        if id then return id end
-    end
-    return nil
 end
 
 --- Ask the client to load an item's data (C_Item.RequestLoadItemDataByID). True when asked.

@@ -32,6 +32,10 @@ local C  = NS.Constants
 
 local Compat = NS.Compat
 
+-- LibKa0s-TooltipBlock-1.0's shown-item read (a shown, readable tooltip's GetItem link, else its own
+-- item tooltip data), or nil without the library.
+local TipBlock = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
+
 --- The tooltips a press reads, in order: the hovered one, then its comparisons. A chat link's
 --- pinned ItemRefTooltip (and ItemRefShoppingTooltip1/2) is left out: it is not a hover (round 3
 --- spec §4.7).
@@ -43,7 +47,13 @@ local waitCombat = false
 --- one), or nil.
 --- @return number|nil
 function IK.HoveredItem()
-    return Compat.ShownItemTooltipItemID(IK.TOOLTIPS)
+    if not TipBlock then return nil end
+    for _, name in ipairs(IK.TOOLTIPS) do
+        local tip = _G[name]
+        local id = tip ~= nil and TipBlock.ShownItemID(tip) or nil
+        if id then return id end
+    end
+    return nil
 end
 
 --- What a press does, from the window's state and the hovered item (pure): "show" (the hovered

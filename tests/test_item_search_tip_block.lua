@@ -1,0 +1,147 @@
+-- tests/test_item_search_tip_block.lua — the item tooltip block's kept content, end to end (TB-IS,
+-- LibKa0s v1.124.0 re-vendor run): what the block draws on a tooltip someone else owns, and what it
+-- keeps across the client's refills. Characterization first (what is drawn: the rows, the rule, the
+-- line fonts, the hung badge and crafting column, their survival through a refill and their sweep,
+-- the comparison tooltips, the stand-down), then the port onto LibKa0s-TooltipBlock-1.0. Every case
+-- reads what a player would see (a region drawn, a line's font), so it holds on either side of the
+-- port. The tooltip is tests/mock_tooltip_data.lua's double; ForeverDB is the kit's fake.
+
+local T = _G.IS_TEST
+local test, assertEqual, assertTrue, assertFalse =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local TDP = dofile("tests/mock_tooltip_data.lua")
+local IDS = FDB.IDS
+
+local LINEN = 2589   -- Linen Cloth: a First Aid and Tailoring reagent in the shipped table
+
+local function enabled(opts)
+    opts = opts or {}
+    local tdp
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present" })
+        tdp = TDP.install(mm, { fonts = true })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
+        if opts.setup then opts.setup(mm) end
+    end }
+    NS.db.profile.tooltip.badge = opts.badge == true
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ItemSearch.Ask()
+    return NS, m, tdp
+end
+
+-- Whether `region` is drawn: shown, and every frame it hangs in shown, up to the tooltip itself
+-- (whose own hide is the client's, not the block's).
+local function drawn(region)
+    local r = region
+    while r and not r.__lines do
+        if type(r.IsShown) == "function" and not r:IsShown() then return false end
+        r = r.__owner or r.__parent
+    end
+    return region ~= nil
+end
+
+-- The separator the block drew on `tip`: its shown, visible rule texture (WHITE8X8, not an invisible
+-- edge), or nil.
+local function ruleDrawn(tip)
+    for _, t in ipairs(tip.__textures) do
+        if t.__texture == "Interface\\Buttons\\WHITE8X8" and t:GetAlpha() ~= 0 and t:IsShown() then return t end
+    end
+    return nil
+end
+
+local function badgeDrawn(NS, tip)
+    local st = NS.ItemSearchTip.BadgeOf(tip)
+    return st ~= nil and drawn(st.text)
+end
+
+-- How many of the block's lines on `tip` are drawn in another font object than the client's line font.
+local function sized(m, tip)
+    local n = 0
+    for i = 1, #tip.__lines do
+        local fs = m[tip.__name .. "TextLeft" .. i]
+        if fs and fs:GetFontObject() ~= TDP.LINE_FONT then n = n + 1 end
+    end
+    return n
+end
+
+local function skills(mm, ranks)
+    mm.C_SkillInfo = { GetSkillLineInfo = function(id)
+        local r = ranks[id]
+        if r then return { skillLineRank = r, skillLineMaxRank = 300 } end
+        return nil
+    end }
+end
+
+-- ── characterization: what the block draws today ────────────────────────────────────────────
+
+test("tip block: a fill draws the rule, the label and rows in role fonts, and the badge on the label line", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    assertEqual(tip.__lines[3].text, "Item Search", "item name, spacer, label")
+    local rule = ruleDrawn(tip)
+    assertTrue(rule ~= nil, "the separator drawn")
+    assertEqual(select(2, rule:GetPoint(1)):GetAlpha(), 0, "hung from an invisible edge")
+    assertTrue(sized(m, tip) >= 3, "the label and the rows drawn in role fonts")
+    assertTrue(m.GameTooltipTextLeft1:GetFontObject() == TDP.LINE_FONT, "the client's line untouched")
+    assertTrue(m.GameTooltipTextLeft2:GetFontObject() == TDP.LINE_FONT, "the spacer untouched")
+    assertTrue(badgeDrawn(NS, tip), "the badge drawn")
+    assertEqual(select(2, m.GameTooltipTextLeft3:GetFont()), 14, "the label at its size")
+end)
+
+test("tip block: the badge and the crafting column survive a refill of the same item and are swept after another", function()
+    local NS, m, tdp = enabled({ badge = true, setup = function(mm) skills(mm, { [197] = 50, [129] = 1 }) end })
+    NS.db.profile.tooltip.header, NS.db.profile.tooltip.rows = false, 20
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, LINEN)
+    local col
+    for _, fs in ipairs(tip.__strings) do
+        if fs.__justify == "RIGHT" and drawn(fs) then col = fs; break end
+    end
+    assertTrue(col ~= nil, "a crafting column drawn")
+    assertTrue(badgeDrawn(NS, tip), "the badge drawn")
+    -- the client's refill: clear, hide, fill again
+    tip:ClearLines(); tdp.hide(tip); tdp.show(tip, LINEN)
+    assertTrue(drawn(col) and badgeDrawn(NS, tip), "through the refill, before the next frame")
+    m.advance(0)
+    -- red under: hidden by the clear (the one-frame blink, R4-DW-06) or never claimed again
+    assertTrue(drawn(col) and badgeDrawn(NS, tip), "claimed again: up after the next frame")
+    -- an item with no block: the clear leaves them up for one frame, the sweep takes them down
+    tip:ClearLines(); tdp.hide(tip); tdp.show(tip, IDS.pebble)
+    m.advance(0)
+    -- red under: a badge or column left on a tooltip that shows something else
+    assertFalse(drawn(col), "the column swept")
+    assertFalse(badgeDrawn(NS, tip), "the badge swept")
+    assertTrue(ruleDrawn(tip) == nil, "no rule")
+end)
+
+test("tip block: a comparison tooltip draws nothing by default, the whole block with its setting", function()
+    local NS, m, tdp = enabled()
+    local shop = tdp.tooltip("ShoppingTooltip1")
+    tdp.show(shop, IDS.blade)
+    -- red under: the comparison tooltips on by default (the owner: off)
+    assertEqual(#shop.__lines, 1, "the client's line alone")
+    assertTrue(ruleDrawn(shop) == nil, "no rule")
+    NS.db.profile.tooltip.comparison = true
+    shop:ClearLines(); tdp.show(shop, IDS.blade)
+    assertTrue(#shop.__lines > 3, "the block")
+    assertTrue(ruleDrawn(shop) ~= nil, "its rule")
+    assertTrue(sized(m, shop) >= 2, "its fonts")
+    shop:ClearLines()
+    assertEqual(sized(m, shop), 0, "every font put back on the clear")
+end)
+
+test("tip block: stood down, a fill draws nothing; stood up again, the next fill draws the block", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    NS.SchemaRuntime.Set("enabled", false)
+    tdp.show(tip, IDS.blade)
+    assertEqual(#tip.__lines, 1, "nothing written while stood down")
+    NS.SchemaRuntime.Set("enabled", true)
+    tdp.hide(tip); tdp.show(tip, IDS.blade)
+    -- red under: a stand-up that never puts the post call back
+    assertTrue(#tip.__lines > 3, "the block after the stand-up")
+    assertTrue(ruleDrawn(tip) ~= nil)
+end)

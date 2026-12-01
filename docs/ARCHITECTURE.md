@@ -50,8 +50,12 @@ Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEven
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
 LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.124.0, whole apart from the declared
 icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
-DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers) and
-WaypointArrow (Item Search's arrow). Optional addons, each presence-guarded at its one read
+DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers,
+`PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
+tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`) and
+WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
+marks on Widgets' `HeaderButtons` strip (`modules/ItemSearchGrid.lua`), and the block's `Separator` takes its
+pixel from Core's `PixelSize`. Optional addons, each presence-guarded at its one read
 ([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom.
 
 ### Per-client features
@@ -119,8 +123,9 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
 
-The tooltip block is one `TooltipDataProcessor` post call for the Item type (installed OnEnable,
-once a session), not an event. Every registration goes through `NS.SafeRegisterEvent`
+The tooltip block is one `TooltipDataProcessor` post call for the Item type, not an event: hooked
+through LibKa0s-TooltipBlock-1.0's `HookType` on the first OnEnable, unhooked by a stand-down (which
+also releases everything the block hung) and hooked again by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 (events-frames-taint-§1); a refused name lands in `NS.rejectedEvents`, which the `[Init]` summary and
 the diagnostics report print. The stand-
 down unregisters every event and message and cancels every timer; the stand-up re-registers from
@@ -158,10 +163,6 @@ panel never opens in combat (the library refuses, options-ui-§2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
   tooltip was measured. Smoke IS-20 passed (ItemSearch#5, 2026-11-28), but no `tooltipBlock` capture
   numbers are recorded in the repo yet; a `/is perf` run recorded as a perf-analysis bundle would add them.
-- Item Search and Loot History ship `DebugLogDiagnostics.lua` at one minor (`DIAG_MINOR = 13`) with
-  different bytes, so the copy that loads first (Item Search's) answers for both and Loot History's
-  diagnostics header names Verdict, not Feed (review 2026-11-28-2, F-003). The fix is upstream, a
-  LibKa0s release at `DIAG_MINOR = 14` (LibKa0s#113); the re-vendor here waits for that tag.
 
 ## Documentation map
 

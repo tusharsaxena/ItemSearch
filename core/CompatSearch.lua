@@ -17,8 +17,8 @@ local _, NS = ...
 --   * a profession's rank: C_SkillInfo's skill list (the set lists it, and not 1.12's
 --     GetSkillLineInfo; Skill Master measured its struct on 1.60.1: name, isHeader, rank, skillID,
 --     parentSkillLineID), then the professions' ranks (Compat.ProfessionRanks in
---     core/CompatCollect.lua, the one reader of GetProfessions; both clients' sets list it);
---   * a known spell: Compat.SpellKnown (core/CompatCollect.lua, the one reader of the spell
+--     core/Compat.lua, the one reader of GetProfessions; both clients' sets list it);
+--   * a known spell: Compat.SpellKnown (core/Compat.lua, the one reader of the spell
 --     namespaces): IsPlayerSpell, then C_SpellBook.IsSpellKnown, then IsSpellKnown;
 --   * the profession window: C_TradeSkillUI (WoW Forever draws Retail's ProfessionsFrame), its
 --     GetAllRecipeIDs, GetRecipeInfo, GetRecipeSchematic and GetTradeSkillLineForRecipe. A recipe's
@@ -232,7 +232,7 @@ end
 --- The player's rank in each skill line: `{ [skillLineID] = rank }`. A WoW Forever child line also
 --- answers under its parent (Leatherworking's child line under 165), so the shipped table's
 --- vanilla ids find it. From C_SkillInfo's skill list, else the professions' ranks
---- (Compat.ProfessionRanks, core/CompatCollect.lua's GetProfessions reader); nil for neither.
+--- (Compat.ProfessionRanks, core/Compat.lua's GetProfessions reader); nil for neither.
 --- @return table|nil
 function Compat.SkillLineRanks()
     local ns = C_SkillInfo

@@ -7,7 +7,7 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `ItemSe
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
 | `windowRender` | `modules/ItemSearchWindow.lua` `ISW.Refresh` | — | one repaint of the window |
-| `tooltipBlock` | `modules/ItemSearchTip.lua` `IST.OnTooltip` | — | the block added to one item tooltip |
+| `tooltipBlock` | `modules/ItemSearchTip.lua` `IST.OnTooltip`, around the block's `Guard` | — | the block added to one item tooltip |
 | `gear.rebuild` | LibKa0s-Verdict-1.0's gear rebuild (`host.perf`, `core/VerdictSetup.lua`) | `tooltipBlock` | your gear snapshot, rebuilt |
 | `evaluate` | LibKa0s-Verdict-1.0's judge of one item for you | `tooltipBlock` | one verdict |
 

@@ -48,7 +48,7 @@ line says so, toc-file-§1), and the README carries no published-version badge.
 | `lua5.1` (+ `luac`) | **5.1 exactly** | the headless suite, `KA0S_KIT_CLIENT=forever lua tests/run.lua` | `tests/_kit/loader.lua` uses `setfenv` |
 | `luacheck` | any recent | `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .`, part of the green gate | `.luacheckrc` at the repo root |
 | `lizard` | any recent | the `complexity` suite of `tests/_kit/run-automated-tests.sh`, which runs it over a sanitized shadow (automated-tests-§3) | `lizard --version` |
-| `git` | any recent | vendoring; the kit's eol, prose, layout-cap, skin-values, client-globals and vendor-sync suites read `git ls-files` or the LibKa0s checkout's tags | `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
+| `git` | any recent | vendoring; the kit's eol, prose, layout-cap, skin-values, client-globals, toc-paths and vendor-sync suites read `git ls-files` or the LibKa0s checkout's tags | `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
 | `ka0s-bounded` (dev-copilot plugin, `~/.claude/dev-copilot/bin/`) | the plugin's | runs `luacheck .` and `tests/_kit/run-automated-tests.sh` with bounds, as the green gate requires (testing-§15) | the CLAUDE.md gate line; `docs/testing.md` |
 | `python3` (3.9+) and `pytest` | any recent | `python3 -m pytest -q tools/seeds`, part of the green gate (the recipe table's generator and its gate test; no network); a new seed run (`tools/seeds/seeds.py recipes derive`) also needs network access to wago.tools | `tools/seeds/test_recipes.py`; `docs/validate-seeds.md` |
 | POSIX shell | any | the commands in this file and in `docs/testing.md` | — |

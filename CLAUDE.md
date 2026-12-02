@@ -43,5 +43,5 @@ seed contract's own tests, as `docs/validate-seeds.md` -> `## Gate` writes them;
 `tests/_kit/` (vendored; re-vendor instead). Never auto-stage/commit/push and never bump the version
 without an explicit instruction.
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.124.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.124.1 (MIT).
 LibKa0s icons: chevron-down, chevron-up, clear, close, confirm, copy, dash, gi:help, info, lock, move, ph:arrow-fat-up, ph:arrows-down-up, ph:check-fat, ph:coins, ph:funnel, ph:gavel, ph:hourglass, ph:lock, ph:map-pin, ph:question, ph:trash, reset, settings, sort-down, sort-up, unlock, volume-high.

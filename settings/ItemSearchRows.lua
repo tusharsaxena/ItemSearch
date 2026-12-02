@@ -148,10 +148,10 @@ end
 -- The block's text sizes (the owner, 2026-11-28), under their own heading after Display:
 -- whole points from C.ITEM_SEARCH.TIP_FONT.MIN to MAX, drawn on the next paint
 -- (modules/ItemSearchTipFonts.lua); a write repaints the role fonts, so the lines on screen follow
--- at once (ISTF.Repaint, review F-002).
+-- at once (IST.RepaintFonts, review F-002).
 local function repaintTipFonts()
-    local ISTF = NS.ItemSearchTipFonts
-    if ISTF and ISTF.Repaint then ISTF.Repaint() end
+    local IST = NS.ItemSearchTip
+    if IST and IST.RepaintFonts then IST.RepaintFonts() end
 end
 
 local function textSizes(sub)

@@ -278,6 +278,7 @@ Kit.run{
         "test_item_search_prices",
         "test_item_search_auction",
         "test_item_search_tip",
+        "test_item_search_tip_block",
         "test_item_search_verdict",
         "test_item_search_badge",
         "test_item_search_key",
@@ -286,6 +287,7 @@ Kit.run{
         "test_tooltip_placement",
         "test_item_search_window",
         "test_item_search_tabs",
+        "test_item_search_header_marks",
         "test_item_search_panel",
         "test_item_search_round7",
         "test_item_search_settings",
@@ -309,5 +311,6 @@ Kit.run{
         { name = "test_skin_values", dir = "tests/_kit/" },
         { name = "test_skin_switch", dir = "tests/_kit/" },
         { name = "test_client_globals", dir = "tests/_kit/" },
+        { name = "test_toc_paths", dir = "tests/_kit/" },
     },
 }

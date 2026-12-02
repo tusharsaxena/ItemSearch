@@ -2,20 +2,21 @@ local _, NS = ...
 -- modules/ItemSearchTip.lua — Item Search's block on every item tooltip (DropWatcher#17, Item Search
 -- spec §4.4, mockup board 1; moved from Ka0s Drop Watcher, DropWatcher#19).
 --
--- THE HOOK. One TooltipDataProcessor post call for the Item data type (NS.Compat.HookItemTooltips),
--- registered once at OnEnable on WoW Forever whatever the latch says, so it covers every tooltip
+-- THE HOOK. One hook for the Item data type through LibKa0s-TooltipBlock-1.0 (TB.HookType, whose one
+-- trampoline per session is the client's post call; TB-IS), installed at OnEnable on WoW Forever,
+-- unhooked by a stand-down and hooked again by a stand-up, so it covers every tooltip
 -- the client fills with an item: the bags, chat links (ItemRefTooltip), the loot window, the
 -- comparison tooltips and other addons' GameTooltip uses. The client keeps a post call for the
--- session, so the call itself checks, cheapest first: the addon stands up, the tooltip switch is
+-- session, so the call itself checks too, cheapest first: the addon stands up, the tooltip switch is
 -- on, ForeverDB is LOADED (the owner: without ForeverDB, or before its load, no block at all, not
 -- even Crafting; spec §1), the tooltip may be written, the data names an item, a comparison
 -- tooltip only when that setting allows it (off by default, the owner), Shift held when the
 -- Shift-only setting is on, and the block not already on this tooltip for this item.
 --
--- NEVER TWICE, NEVER A LOAD. The block marks the tooltip with the item id it wrote and skips a
--- second post call for the same item; the mark goes on the tooltip's OnHide and OnTooltipCleared
--- (hooked once per tooltip), so the client's own refresh, which clears the tooltip first, writes it
--- again. The facts come from NS.ItemSearch.Get, which reads ForeverDB only once it is loaded and
+-- NEVER TWICE, NEVER A LOAD. The block marks the tooltip with the item id it wrote (block:Mark) and
+-- skips a second post call for the same item; the library drops the mark on the tooltip's OnHide and
+-- OnTooltipCleared (hooked once per tooltip), so the client's own refresh, which clears the tooltip
+-- first, writes it again. The facts come from NS.ItemSearch.Get, which reads ForeverDB only once it is loaded and
 -- never loads it (spec §2), and keeps each item's static facts for the session (spec §4.3), so a
 -- warm hover reads nothing from the database. The lines themselves are kept per tooltip
 -- (NS.ItemSearchTipCache, modules/ItemSearchTipCache.lua, ItemSearch#4): a refill of a held item
@@ -23,14 +24,15 @@ local _, NS = ...
 -- refill rate this saves on ("about five times a second", below) is unmeasured in the client:
 -- ItemSearch#5's in-game smoke owes the `/is perf` capture of the `tooltipBlock` bucket.
 --
--- SECRET-SAFE. The call reads the post call's data.id (else the id in data.hyperlink) and nothing
--- else of the tooltip: never another line's text (client-quirks: a tooltip's text can be secret).
+-- SECRET-SAFE. The call reads the post call's data.id (else the id in data.hyperlink; TB.ItemID) and
+-- nothing else of the tooltip: never another line's text (client-quirks: a tooltip's text can be
+-- secret).
 --
 -- WHAT IT WRITES (IST.Lines, pure; IST.Paint writes it):
 --   * the separator (round 3 spec §4.2, item 14b; the "Separator line" setting): one blank spacer
---     line with a hairline lying across its middle, a Texture of the tooltip's own (one per
---     tooltip, made on first use), C.ITEM_SEARCH.RULE_INSET in from each edge, one physical pixel
---     tall (LibKa0s-Core's __PixelSize) and tinted the owner token `is.tipRule`. It never sets the
+--     line with a hairline lying across its middle, the block's Separator (a texture of the
+--     tooltip's own, one per tooltip, made on first use), C.ITEM_SEARCH.RULE_INSET in from each edge,
+--     one physical pixel tall (LibKa0s-Core's PixelSize) and tinted the owner token `is.tipRule`. It never sets the
 --     tooltip's width. It is ANCHORED, never measured (round 4, R4-DW-06): two zero-alpha edge
 --     textures hang from the tooltip's top corners down to the spacer's left middle, and the line
 --     hangs from their bottom corners, so the client places it in the same layout pass as the line
@@ -45,10 +47,10 @@ local _, NS = ...
 --     verdict badge on the line's right side (round 4, R4-DW-07; the "Show the Keep / Hold / Auction /
 --     Vendor / Toss badge" setting): one rounded pill since R5-DW-02, the verdict's icon and "<Verdict> <score>" in
 --     dark ink on its tone (Keep green, Hold yellow, Sell amber, Toss gray; NS.ItemSearchVerdict,
---     IST.Badge; see "the verdict badge's frames" below). The pill is textures and font strings of
---     the tooltip's own, kept like the separator: hung by anchors flush with the tooltip's right
---     side (R5-DW-01, R5-DW-12), stale on a clear or a hide, claimed again by a refill, off on the next frame when
---     nothing claims them. The label line's right side is a transparent texture escape as wide as
+--     IST.Badge; see "the verdict badge's frames" below). The pill is textures and font strings on
+--     one frame of the tooltip's own, which the block hangs (block:Hang) and keeps like the
+--     separator: flush with the tooltip's right side (R5-DW-01, R5-DW-12), stale on a clear or a
+--     hide, claimed again by a refill, off on the next frame when nothing claims it. The label line's right side is a transparent texture escape as wide as
 --     the badge's estimate (IST.Blank), so the tooltip sizes itself to fit; nothing is measured.
 --     The confidence tier is never shown (the owner); it still keeps a Low from saying Toss;
 --   * the badge's reasons (the "Explain the badge" setting, under the badge): its top two and the
@@ -87,7 +89,7 @@ local _, NS = ...
 --                     skill-up hue (round 3 item 4, the window's Skill column's parts, memoized
 --                     per recipe; none with "Show recipe skill levels" off), then, on every row,
 --                     the profession in a column of its own: a font string of the tooltip's own,
---                     right-justified, hung from the right end of the row's right text, whose
+--                     right-justified, hung (block:Hang) from the right end of the row's right text, whose
 --                     blank room (IST.Blank) is as wide as the longest profession shown at
 --                     IST.CraftChar a character (C.ITEM_SEARCH.CRAFT_COL.CHAR, scaled by the
 --                     body text size), kept like the badge. With "Only professions
@@ -103,10 +105,10 @@ local _, NS = ...
 --
 -- THE SIZES (the owner, 2026-11-28; NS.ItemSearchTipFonts, modules/ItemSearchTipFonts.lua): IST.Paint
 -- draws every line it writes at its role's size, the label's, a heading's or the body's (rows,
--- reasons, hint; 1 smaller than the client's 12 by default), through a font object of the block's
--- per role in the face and flags of the line's own (never a font set on the client's string, review
--- F-002), and the tooltip's clear or hide points every font string it changed back at its own
--- font object; the client's lines above the block are never touched.
+-- reasons, hint; 1 smaller than the client's 12 by default), through the block's LineFont: a font
+-- object of the block's per role in the face and flags of the line's own (never a font set on the
+-- client's string, review F-002), and the tooltip's clear or hide points every font string it changed
+-- back at its own font object; the client's lines above the block are never touched.
 --
 -- THE MARKS are texture escapes, tinted through the escape: the tooltip's face draws no check mark,
 -- arrow or padlock (the glyph guard's safe set), as NS.TipMarks' verdict marks. The recipe glyphs
@@ -164,12 +166,18 @@ local INDENT = "  "
 -- the Item Search window's Chance column draws it; "rate unknown" was cut short there.
 local UNKNOWN_RATE = "?"
 
-local shownOn = setmetatable({}, { __mode = "k" })   -- tooltip -> the item id its block shows
-local watched = setmetatable({}, { __mode = "k" })   -- tooltips whose OnHide / OnTooltipCleared are hooked
-local rules = setmetatable({}, { __mode = "k" })     -- tooltip -> its separator { tex, edgeL, edgeR, line, ... }
-local badges = setmetatable({}, { __mode = "k" })    -- tooltip -> its verdict badge { icon, text, piece, regions, line, ... }
-local columns = setmetatable({}, { __mode = "k" })   -- tooltip -> its crafting rows' profession column { list, line, ... }
-local installed = false
+-- The block (LibKa0s-TooltipBlock-1.0, TB-IS): the post-call hook, the never-twice mark, the
+-- separator, the line fonts, the hung badge and columns, the clear and the re-entry guard. Its colors
+-- are the addon's skin facade's; its Guard notes the `tooltipBlock` perf bucket. Nil without the
+-- library (DEGRADED-1: ForeverDB is the library's too, so there is no block to draw then anyway).
+local TipBlock = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
+local block = TipBlock and TipBlock.NewBlock({
+    name = "ItemSearch", perf = Perf, colorOf = function(token) return NS.SkinColor(token) end,
+}) or nil
+IST.Block = block
+
+local badges = setmetatable({}, { __mode = "k" })    -- tooltip -> its verdict badge { icon, text, piece, regions, frame }
+local columns = setmetatable({}, { __mode = "k" })   -- tooltip -> its crafting rows' profession column strings
 local tipMe = {}   -- the hover's ranking context, refilled by IS.Me on each post call (never kept)
 
 -- The memos a hover reads instead of building strings (round 3 spec §4.2): the quest marks per
@@ -187,7 +195,8 @@ local function forgetLooks()
     markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
     reasonCount, bulletText = 0, nil
     looksGeneration = looksGeneration + 1
-    F.Repaint()   -- the role fonts follow the skin's or the profile's sizes and face (F-002)
+    if block then block:Repaint() end   -- the separator in the new skin's is.tipRule
+    if IST.RepaintFonts then IST.RepaintFonts() end   -- the role fonts follow the profile's sizes (F-002)
 end
 if NS.Skin and type(NS.Skin.OnLooksChanged) == "function" then NS.Skin.OnLooksChanged(forgetLooks) end
 
@@ -899,137 +908,30 @@ function IST.Options()
     return o
 end
 
--- ── kept regions: the separator and the badge (R4-DW-06, R4-DW-07) ─────────────────────────
--- Each is a record `st` with `line` (the tooltip line it hangs from, nil while down), `stale`, and
--- `hide(st)`. A clear or a hide marks it stale; a block claims it again; the next frame's sweep takes
--- down one that nothing claimed.
+-- ── the block's kept content (LibKa0s-TooltipBlock-1.0, TB-IS) ─────────────────────────────
+-- The separator, the line fonts, the hung badge and crafting columns, the never-twice mark, the
+-- clear hooks and the re-entry guard are the library block's (IST.Block): each is made once per
+-- tooltip, claimed again by every refill, and taken down only by the next frame's sweep when no
+-- refill claimed it (R4-DW-06). What stays here is the content: which lines, in which tones, which
+-- role each line's font takes, and the badge and columns themselves (regions of Item Search's own).
 
-local function keep(st, hide)
-    st.hide = hide
-    st.sweep = function()
-        st.sweeping = false
-        if st.stale then st.stale, st.line = false, nil; hide(st) end
-    end
-    return st
-end
-
-local function markStale(st)
-    if not (st and st.line) then return end
-    st.stale = true
-    if not st.sweeping then
-        st.sweeping = true
-        C_Timer.After(0, st.sweep)
-    end
-end
-
-local function dropKept(st)
-    if not st then return end
-    st.line, st.stale = nil, false
-    st.hide(st)
-end
-
-local function snapped(tex)
-    if type(tex.SetSnapToPixelGrid) == "function" then tex:SetSnapToPixelGrid(true) end
-    if type(tex.SetTexelSnappingBias) == "function" then tex:SetTexelSnappingBias(0) end
-end
-
--- ── the separator (round 3 spec §4.2, item 14b; anchored since R4-DW-06) ───────────────────
-
--- One physical pixel in `tip`'s units: LibKa0s-Core's __PixelSize (the library's one mechanism for
--- a 1 px edge), 1 without it.
-local function onePixel(tip)
-    local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
-    local px = core and type(core.__PixelSize) == "function" and core.__PixelSize(tip, 1) or nil
-    if type(px) ~= "number" or px <= 0 then return 1 end
-    return px
-end
-
-local function paintRule(tex)
-    tex:SetVertexColor(NS.SkinColor("is.tipRule"))
-end
-
--- An invisible texture of the tooltip's own, there only to carry an anchor.
-local function edgeOf(tip)
-    local e = tip:CreateTexture(nil, "BACKGROUND")
-    if type(e) ~= "table" then return nil end
-    e:SetTexture(IST.RULE_TEXTURE)
-    if type(e.SetAlpha) == "function" then e:SetAlpha(0) end
-    return e
-end
-
--- Hang the edges from the spacer line `n`: the left edge from the tooltip's top left to the line's
--- left middle, the right edge from the tooltip's top right to the same point; the line itself hangs
--- from their bottom corners. False when the tooltip has no such line (an unnamed tooltip).
-local function anchorRule(tip, st, n)
-    if st.anchored == n then return true end
-    local fs = Compat.TooltipLeftLine(tip, n)
-    if not fs then return false end
-    st.edgeL:ClearAllPoints()
-    st.edgeL:SetPoint("TOPLEFT", tip, "TOPLEFT", 0, 0)
-    st.edgeL:SetPoint("BOTTOMRIGHT", fs, "LEFT", 0, 0)
-    st.edgeR:ClearAllPoints()
-    st.edgeR:SetPoint("TOPRIGHT", tip, "TOPRIGHT", 0, 0)
-    st.edgeR:SetPoint("BOTTOMLEFT", fs, "LEFT", 0, 0)
-    st.anchored = n
-    return true
-end
-
--- The tooltip's separator, made on its first block: the line (pixel snapped: the client places it,
--- so the client rounds it) and its two edges, the line hung from the edges once and for all, painted
--- `is.tipRule` now and on every skin switch. Nil for a tooltip that makes no texture.
-local function ruleOf(tip)
-    local st = rules[tip]
-    if st then return st end
-    if type(tip.CreateTexture) ~= "function" then return nil end
-    local edgeL, edgeR = edgeOf(tip), edgeOf(tip)
-    local tex = tip:CreateTexture(nil, "ARTWORK")
-    if not (edgeL and edgeR and type(tex) == "table") then return nil end
-    tex:SetTexture(IST.RULE_TEXTURE)
-    snapped(tex)
-    NS.SkinPaint(tex, paintRule)
-    local inset = C.ITEM_SEARCH.RULE_INSET
-    tex:SetPoint("TOPLEFT", edgeL, "BOTTOMLEFT", inset, 0)
-    tex:SetPoint("TOPRIGHT", edgeR, "BOTTOMRIGHT", -inset, 0)
-    local px = onePixel(tip)
-    tex:SetHeight(px)
-    tex:Hide()
-    st = keep({ tex = tex, edgeL = edgeL, edgeR = edgeR, px = px }, function(r) r.tex:Hide() end)
-    rules[tip] = st
-    return st
-end
-
--- The block on `tip` claims its separator for spacer line `n`: anchored (again only when the line
--- moved), one physical pixel tall at the tooltip's scale now (set again only when a UI or tooltip
--- scale change moved it, `st.px`, so a warm hover sets nothing), shown, no longer stale.
-local function claimRule(tip, st, n)
-    st.stale = false
-    if not (n and anchorRule(tip, st, n)) then st.line = nil; st.tex:Hide(); return end
-    local px = onePixel(tip)
-    if px ~= st.px then st.tex:SetHeight(px); st.px = px end
-    st.line = n
-    st.tex:Show()
-end
-
-
---- The tooltip's separator texture, or nil before its first block (for the tests and diagnostics).
---- @param tip table
---- @return table|nil
-function IST.RuleOf(tip)
-    local st = rules[tip]
-    return st and st.tex or nil
-end
+-- The separator's look, one constant table (the block sets a part again only when it moved):
+-- WHITE8X8 tinted `is.tipRule`, C.ITEM_SEARCH.RULE_INSET in from each edge.
+local RULE = { token = "is.tipRule", inset = C.ITEM_SEARCH.RULE_INSET, texture = IST.RULE_TEXTURE }
+-- The badge's frame and each crafting column hang by their right edge from the line's right text.
+local ON_RIGHT = { side = "right", point = "RIGHT" }
 
 -- ── the verdict badge's frames (round 4 R4-DW-07; one rounded pill since R5-DW-02) ──────────
 -- The pill's look and regions are NS.ItemSearchTipBadge's (modules/ItemSearchTipBadge.lua), one
 -- builder for the tooltip and the window's verdict panel; IST.MakeBadge and its kin hand them on, so
--- a caller of the tooltip's names reads the same regions.
+-- a caller of the tooltip's names reads the same regions. On a tooltip the pill's regions live on one
+-- frame of the tooltip's own (`st.frame`), so the block hangs and sweeps the pill as one region.
 
 --- The pill's fill art (NS.ItemSearchTipBadge.Art): LibKa0s' `Ka0s Glass`, else the white square.
 --- @return string
 function IST.BadgeArt() return TB.Art() end
 
 local function showBadge(st, on) TB.Show(st, on) end
-local function hideBadge(st) TB.Show(st, false) end
 
 --- The verdict badge's regions on `parent` (NS.ItemSearchTipBadge.Make): `{ icon, text, piece,
 --- regions }`, hidden; nil for a parent that makes no texture or font string.
@@ -1060,13 +962,21 @@ function IST.ShowBadge(st, on)
     showBadge(st, on)
 end
 
--- The tooltip's badge, made on its first badge (IST.MakeBadge) and kept like the separator.
+-- The tooltip's badge, made on its first badge: a frame of the tooltip's own, one unit square, with
+-- the pill's regions on it, the text's right edge PAD inside the frame's right (IST.PlaceBadgeRight),
+-- so the frame hangs where the text's right edge hung before.
 local function badgeOf(tip)
     local st = badges[tip]
     if st then return st end
-    st = IST.MakeBadge(tip)
+    if type(CreateFrame) ~= "function" then return nil end
+    local frame = CreateFrame("Frame", nil, tip)
+    if type(frame) ~= "table" then return nil end
+    frame:SetSize(1, 1)
+    st = IST.MakeBadge(frame)
     if not st then return nil end
-    keep(st, hideBadge)
+    st.frame = frame
+    IST.PlaceBadgeRight(st, frame, "RIGHT", 0, 0)
+    frame:Hide()
     badges[tip] = st
     return st
 end
@@ -1083,24 +993,16 @@ function IST.FillBadge(st, badge)
     return fillBadge(st, badge)
 end
 
--- The block claims the badge for its label line `n`: the pill's right edge on the right edge of the
--- line's right text (the room reserved for it, which the tooltip lays out flush with its right side:
--- R5-DW-12, the owner's "move the badge to the right side of the tooltip"), hung again only when the
--- line moved, and shown.
+-- The block hangs the badge's frame on its label line `n`: the frame's right edge on the right edge of
+-- the line's right text (the room reserved for it, which the tooltip lays out flush with its right
+-- side: R5-DW-12), anchored again only when the line moved, and shown.
 local function claimBadge(tip, st, n)
-    st.stale = false
-    local fs = n and Compat.TooltipRightLine(tip, n)
-    if not fs then st.line = nil; hideBadge(st); return end
-    if st.anchored ~= n then
-        IST.PlaceBadgeRight(st, fs, "RIGHT", 0, 0)
-        st.anchored = n
-    end
-    st.line = n
     showBadge(st, true)
+    if not (n and block:Hang(tip, n, st.frame, ON_RIGHT)) then st.frame:Hide() end
 end
 
---- The tooltip's badge `{ icon, text, piece, regions }`, or nil before its first badge (for the tests
---- and diagnostics).
+--- The tooltip's badge `{ icon, text, piece, regions, frame }`, or nil before its first badge (for the
+--- tests and diagnostics).
 --- @param tip table
 --- @return table|nil
 function IST.BadgeOf(tip)
@@ -1109,162 +1011,179 @@ end
 
 -- ── the crafting rows' profession column (R5-DW-10) ────────────────────────────────────────
 -- One font string of the tooltip's own per crafting row, in the tooltip's own font, right-justified
--- and as wide as the column, hung from the right end of the row's right text (the blank room
--- craftRight reserved), so the professions line up on the right and the skill levels end where the
--- column starts. Kept like the badge: stale on a clear or a hide, claimed again by a refill, off on
--- the next frame when nothing claims them. Anchored, never measured.
-
-local function hideColumns(st)
-    for _, fs in ipairs(st.list) do fs:Hide() end
-end
+-- and as wide as the column, hung by the block from the right end of the row's right text (the
+-- blank room craftRight reserved), so the professions line up on the right and the skill levels end
+-- where the column starts. Anchored, never measured; kept and swept like the badge.
 
 local function columnsOf(tip)
-    local st = columns[tip]
-    if st then return st end
+    local list = columns[tip]
+    if list then return list end
     if type(tip.CreateFontString) ~= "function" then return nil end
-    st = keep({ list = {} }, hideColumns)
-    columns[tip] = st
-    return st
+    list = {}
+    columns[tip] = list
+    return list
 end
 
 -- The k-th column font string, made on first use.
-local function columnString(tip, st, k)
-    local fs = st.list[k]
+local function columnString(tip, list, k)
+    local fs = list[k]
     if fs then return fs end
     fs = tip:CreateFontString(nil, "OVERLAY", "GameTooltipText")
     if type(fs) ~= "table" then return nil end
     fs:SetJustifyH("RIGHT")
     if type(fs.SetWordWrap) == "function" then fs:SetWordWrap(false) end
-    st.list[k] = fs
+    list[k] = fs
     return fs
 end
 
--- Claim the k-th column for line `n` (its right text `rel`) at the body text's `size`: anchored,
--- sized and filled again only when that moved, so a warm hover sets nothing.
-local function claimColumn(tip, st, k, n, line, size)
-    local fs = columnString(tip, st, k)
+-- Claim the k-th column for line `n` at the body text's `size`: hung (again only when the line
+-- moved), sized and filled again only when that moved, so a warm hover sets nothing.
+local function claimColumn(tip, list, k, n, line, size)
+    local fs = columnString(tip, list, k)
     if not fs then return end
-    local rel = Compat.TooltipRightLine(tip, n)
-    if not rel then fs:Hide(); return end
-    if fs._rel ~= rel then
-        fs:ClearAllPoints()
-        fs:SetPoint("RIGHT", rel, "RIGHT", 0, 0)
-        fs._rel = rel
-    end
+    if not (n and block:Hang(tip, n, fs, ON_RIGHT)) then fs:Hide(); return end
     local w = line.colWidth - C.ITEM_SEARCH.CRAFT_COL.GAP
     if fs._width ~= w then fs:SetWidth(w); fs._width = w end
     if fs._text ~= line.col then fs:SetText(line.col); fs._text = line.col end
     if fs._size ~= size then F.SizeOwn(fs, size); fs._size = size end
-    fs:Show()
 end
 
--- After a paint that claimed `k` columns: the rest come down, and with none the record drops.
+-- After a paint that claimed `k` columns: the rest come down now, rather than at the next frame's
+-- sweep. The client clears a tooltip before it fills it again and onTooltip's mark gate refuses the
+-- item already marked, so a paint follows a clear, which unclaimed every hung region: the columns
+-- hidden here are ones the library's record already counts out (block:Hung stays exact; the badge's
+-- hide in IST.Paint likewise).
 local function settleColumns(tip, k)
-    local st = columns[tip]
-    if not st then return end
-    if k == 0 then dropKept(st); return end
-    st.stale, st.line = false, k
-    for i = k + 1, #st.list do st.list[i]:Hide() end
+    local list = columns[tip]
+    if not list then return end
+    for i = k + 1, #list do list[i]:Hide() end
 end
 
 -- ── painting and the hook ───────────────────────────────────────────────────────────────────
 
--- Write one line: AddDoubleLine with a right side, else AddLine (no wrap), each in its tone; `text`
--- and `right` in place of the line's own when given (the label's right side: the badge's room).
+-- One row, refilled per line (a hover allocates nothing for it), and the one-row list the block's
+-- AppendRows reads.
+local row, oneRow = {}, {}
+oneRow[1] = row
+
+-- Write one line through the block (AppendRows: AddDoubleLine with a right side, else AddLine, each
+-- in its tone); `text` and `right` in place of the line's own when given (the label's right side: the
+-- badge's room). Answers the line's index, or nil when the tooltip's line count is not a plain number.
 local function addTo(tip, line, text, right)
-    local r, g, b = rgb(line.tone)
-    right = right or line.right
-    if right and type(tip.AddDoubleLine) == "function" then
-        local rr, rg, rb = rgb(line.rightTone)
-        tip:AddDoubleLine(text or line.text, right, r, g, b, rr, rg, rb)
-    else
-        tip:AddLine(text or line.text, r, g, b, false)
+    row.left, row.right = text or line.text, right or line.right
+    row.lr, row.lg, row.lb = rgb(line.tone)
+    if row.right then row.rr, row.rg, row.rb = rgb(line.rightTone) else row.rr, row.rg, row.rb = nil, nil, nil end
+    local n = block:AppendRows(tip, oneRow, nil, 1)
+    return type(n) == "number" and n or nil
+end
+
+-- Per tooltip, the line font strings the block's last paint on it sized and their roles, with the
+-- item it marked the tooltip with: `{ key, n, fs = {}, role = {} }`, refilled by each paint (a hover
+-- allocates nothing for it once the tooltip has one). A size row's write and a skin switch draw those
+-- strings again at their role's new size (IST.RepaintFonts), which repaints the role's one font
+-- object, so every line on screen in that role follows at once (review F-002). The record is per
+-- tooltip, never one shared "last drawn": a string is only ever handed back to LineFont with the
+-- tooltip it was drawn on, and only while that tooltip still carries the mark (no clear since), so
+-- the repaint never reaches a line the client has since given to someone else's tooltip, and every
+-- tooltip still showing its block follows, not only the last one painted (TB-IS review, 2026-12-01).
+local drewOn = setmetatable({}, { __mode = "k" })
+
+-- `tip`'s record, emptied for a paint marked `key`.
+local function drawRecord(tip, key)
+    local rec = drewOn[tip]
+    if not rec then
+        rec = { n = 0, fs = {}, role = {} }
+        drewOn[tip] = rec
+    end
+    rec.key, rec.n = key, 0
+    return rec
+end
+
+-- Line `n`'s font string `fs` drawn in `role` at `size` (the block's LineFont), recorded on the paint's
+-- record `rec` for IST.RepaintFonts. Recorded whether drawn or not: a string at its own size now is
+-- left in its own font, and a later size write draws it in the role's.
+local function lineFont(tip, fs, role, size, rec)
+    block:LineFont(tip, fs, role, size)
+    if rec and fs then
+        local k = rec.n + 1
+        rec.n, rec.fs[k], rec.role[k] = k, fs, role
     end
 end
 
--- The spacer line's number on `tip` now, or nil.
-local function lineCount(tip)
-    if type(tip.NumLines) ~= "function" then return nil end
-    local n = tip:NumLines()
-    if Compat.IsSecret(n) or type(n) ~= "number" then return nil end
-    return n
-end
-
---- Write `lines` onto `tip`, each in its tone, the separator claimed for its spacer line (anchored,
---- so the client places it). `filling`: the client is filling the tooltip now (the post call), and
---- shows it itself once every post call has run (TooltipDataHandler); otherwise a shown tooltip is
---- shown again, so it lays itself out around the new lines. The post call never shows it mid-fill:
---- that resized the tooltip before later post calls added their lines (R4-DW-06).
---- @param tip table
---- @param lines table IST.Lines' answer
---- @param filling boolean|nil
--- The line just written on `tip` at its role's size (NS.ItemSearchTipFonts): the label's, a
+-- The line `n` just written on `tip` at its role's size (NS.ItemSearchTipFonts): the label's, a
 -- heading's or the body's; its right font string too when it has a right side (the badge's room on
 -- the label line). The spacer keeps its font.
-local function sizeLine(tip, line, sizes)
+local function sizeLine(tip, line, p, n)
     local role = F.Role(line)
-    local n = role and lineCount(tip)
-    if not n then return end
-    F.Apply(tip, Compat.TooltipLeftLine(tip, n), sizes[role], role)
-    if line.right or line.badge then F.Apply(tip, Compat.TooltipRightLine(tip, n), sizes[role], role) end
+    if not (role and n) then return end
+    local size = p.sizes[role]
+    lineFont(tip, TipBlock.LeftLine(tip, n), role, size, p.rec)
+    if line.right or line.badge then lineFont(tip, TipBlock.RightLine(tip, n), role, size, p.rec) end
+end
+
+--- Draw the block's lines again at their role's size setting now, on every tooltip that still shows the
+--- item its last paint was for (block:Marked: no clear since): each role's font object is repainted,
+--- so every line on screen in that role follows at once, and a line drawn at its own size takes the
+--- role's font when the size moves off it. A tooltip cleared since keeps the client's fonts. The size
+--- rows' writes (settings/ItemSearchRows.lua) and IST.ForgetLooks call it.
+function IST.RepaintFonts()
+    if not block then return end
+    local s = F.Sizes()
+    for tip, rec in pairs(drewOn) do
+        if block:Marked(tip, rec.key) then
+            for k = 1, rec.n do block:LineFont(tip, rec.fs[k], rec.role[k], s[rec.role[k]]) end
+        end
+    end
 end
 
 -- One line onto `tip`: its text (a badge line with its pill's room reserved), drawn at its role's
 -- size, and the separator, the badge or a crafting column claimed for it. `p` carries the pass's
--- state: the separator `st`, the badge `bt`, the columns `ct`, the columns claimed so far `k`, and
--- the sizes (NS.ItemSearchTipFonts.Sizes).
+-- state: the badge `bt`, whether a rule was claimed `rule`, the columns `ct`, the columns claimed so
+-- far `k`, the item `key`, the sizes (NS.ItemSearchTipFonts.Sizes) and the tooltip's font record `rec`
+-- (IST.RepaintFonts'; its key nil for a paint with no item).
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
+    local n
     if line.badge and p.bt then
-        addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
-        claimBadge(tip, p.bt, lineCount(tip))
+        n = addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
+        claimBadge(tip, p.bt, n)
     else
-        addTo(tip, line)
+        n = addTo(tip, line)
     end
-    sizeLine(tip, line, p.sizes)
-    if line.rule then
-        p.st = ruleOf(tip)
-        if p.st then claimRule(tip, p.st, lineCount(tip)) end
-    end
+    sizeLine(tip, line, p, n)
+    if line.rule then p.rule = block:Separator(tip, n, RULE) or p.rule end
     if not line.col then return end
     p.ct = p.ct or columnsOf(tip)
     if p.ct then
         p.k = p.k + 1
-        claimColumn(tip, p.ct, p.k, lineCount(tip), line, p.sizes.body)
+        claimColumn(tip, p.ct, p.k, n, line, p.sizes.body)
     end
 end
 
 -- The pass's state, one table refilled per paint (a hover allocates nothing for it).
 local pass = {}
 
-function IST.Paint(tip, lines, filling)
+--- Write `lines` onto `tip`, each in its tone, the separator claimed for its spacer line (anchored,
+--- so the client places it). `filling`: the client is filling the tooltip now (the post call), and
+--- shows it itself once every post call has run (TooltipDataHandler); otherwise a shown tooltip is
+--- shown again, so it lays itself out around the new lines. The post call never shows it mid-fill:
+--- that resized the tooltip before later post calls added their lines (R4-DW-06). `key`: the item
+--- the block marked the tooltip with (the post call's).
+--- @param tip table
+--- @param lines table IST.Lines' answer
+--- @param filling boolean|nil
+--- @param key number|nil
+function IST.Paint(tip, lines, filling, key)
+    if not block then return end
     local p = pass
-    p.st, p.bt, p.ct, p.k, p.sizes = nil, nil, nil, 0, F.Sizes()
+    p.bt, p.rule, p.ct, p.k, p.key, p.sizes = nil, false, nil, 0, key, F.Sizes()
+    p.rec = drawRecord(tip, key)
     for _, line in ipairs(lines) do paintLine(tip, line, p) end
-    local st, bt, k = p.st, p.bt, p.k
-    settleColumns(tip, k)
-    if not st then dropKept(rules[tip]) end
-    if not bt then dropKept(badges[tip]) end
+    settleColumns(tip, p.k)
+    if not p.rule then block:Separator(tip, nil) end
+    if not p.bt and badges[tip] then badges[tip].frame:Hide() end
     if not filling and type(tip.IsShown) == "function" and tip:IsShown() and type(tip.Show) == "function" then
         tip:Show()
-    end
-end
-
-local function clearMark(tip)
-    shownOn[tip] = nil
-    F.Restore(tip)
-    markStale(rules[tip])
-    markStale(badges[tip])
-    markStale(columns[tip])
-end
-
--- Hook the tooltip's OnHide and OnTooltipCleared once, so its mark goes when it hides or clears.
-local function watch(tip)
-    if watched[tip] or type(tip.HookScript) ~= "function" then return end
-    watched[tip] = true
-    tip:HookScript("OnHide", clearMark)
-    if type(tip.HasScript) ~= "function" or tip:HasScript("OnTooltipCleared") then
-        tip:HookScript("OnTooltipCleared", clearMark)
     end
 end
 
@@ -1283,10 +1202,10 @@ end
 -- has answered (or ForeverDB is missing), the first test returns.
 local function askOnHover(tip, data)
     if IS.PeekState() ~= "loading" or NS.GetSetting("tooltip.enabled") ~= true then return false end
-    if (NS.IsStoodDown and NS.IsStoodDown()) or not Compat.TooltipWritable(tip) then return false end
-    if not Compat.TooltipItemID(data) then return false end
+    if (NS.IsStoodDown and NS.IsStoodDown()) or not TipBlock.Writable(tip) then return false end
+    if not TipBlock.ItemID(data) then return false end
     local o = IST.Options()
-    if not o.comparison and Compat.IsComparisonTooltip(tip) then return false end
+    if not o.comparison and TipBlock.IsComparison(tip) then return false end
     if o.shiftOnly and not Compat.ShiftDown() then return false end
     IS.Ask(true)
     return false
@@ -1294,11 +1213,11 @@ end
 
 local function onTooltip(tip, data)
     if not IST.Active() then return askOnHover(tip, data) end
-    if not Compat.TooltipWritable(tip) then return false end
-    local itemID = Compat.TooltipItemID(data)
-    if not itemID or shownOn[tip] == itemID then return false end
+    if not TipBlock.Writable(tip) then return false end
+    local itemID = TipBlock.ItemID(data)
+    if not itemID or block:Marked(tip, itemID) then return false end
     local o = IST.Options()
-    if not o.comparison and Compat.IsComparisonTooltip(tip) then return false end
+    if not o.comparison and TipBlock.IsComparison(tip) then return false end
     if o.shiftOnly and not Compat.ShiftDown() then return false end
     local facts = IS.Get(itemID)
     if not facts then return false end
@@ -1306,18 +1225,18 @@ local function onTooltip(tip, data)
     local verdict = o.badge and NS.ItemSearchVerdict.For(itemID, facts, me) or nil
     local lines = NS.ItemSearchTipCache.Lines(tip, itemID, facts, o, me, verdict)
     if #lines == 0 then return false end
-    watch(tip)
-    shownOn[tip] = itemID
-    IST.Paint(tip, lines, true)
+    block:Mark(tip, itemID)
+    IST.Paint(tip, lines, true, itemID)
     return true
 end
 
 -- NEVER RE-ENTERED (R5-DW-00). The verdict reads Pawn (NS.Compat.PawnItemValue), and Pawn's
 -- PawnGetItemData fills its own hidden PawnPrivateTooltip1 with SetHyperlink. That fill runs every Item
--- post call, this one included, on that tooltip, which asked Pawn again: a C stack overflow. A post
--- call that arrives while one is running is another addon's scan inside ours, so it writes nothing.
--- The body runs in pcall, so an error releases the guard before it is raised again.
-local busy = false
+-- post call, this one included, on that tooltip, which asked Pawn again: a C stack overflow. The
+-- block's Guard refuses a post call that arrives while one is running (another addon's scan inside
+-- ours), releases itself before an error is raised again, and brackets the call into the
+-- `tooltipBlock` perf bucket. The observed parent (NS.PerfParent, performance-§3) is set around it and
+-- put back on the exit and on an error, so the verdict's notes inside name the hover.
 
 --- The item tooltip post call (see the header). Answers whether it wrote a block, for the tests.
 --- A call made while another runs (a scan tooltip filled from inside it) answers false.
@@ -1325,23 +1244,36 @@ local busy = false
 --- @param data table|nil the post call's tooltip data
 --- @return boolean
 function IST.OnTooltip(tip, data)
-    if busy then return false end
-    busy = true
-    local t0 = Perf.on and debugprofilestop()
-    local prev = PerfParent.key   -- put back on exit: a post call can run inside another bracket
-    if t0 then PerfParent.key = "tooltipBlock" end
-    local ok, wrote = pcall(onTooltip, tip, data)
-    busy = false
-    if t0 then PerfParent.key = prev; Perf.Note("tooltipBlock", debugprofilestop() - t0) end
+    if not block then return false end
+    local prev = PerfParent.key
+    if Perf.on then PerfParent.key = "tooltipBlock" end
+    local ok, wrote = pcall(block.Guard, block, onTooltip, tip, data)
+    PerfParent.key = prev
     if not ok then error(wrote, 0) end
     return wrote
 end
 
---- Register the post call, once a session (core/ItemSearch.lua's OnEnable). Answers whether the
---- hook is in.
+local function postCall(tip, data) IST.OnTooltip(tip, data) end
+local installed = false
+
+--- Register the post call (core/ItemSearch.lua's OnEnable): the library's one Item trampoline per
+--- session calls it while the addon stands up; a stand-down unhooks it and a stand-up hooks it again.
+--- Answers whether the hook is in (false without the library or without the client's post calls).
 --- @return boolean
 function IST.Install()
-    if installed then return installed end
-    installed = Compat.HookItemTooltips(function(tip, data) IST.OnTooltip(tip, data) end)
+    if installed or not TipBlock then return installed end
+    installed = TipBlock.HookType("Item", postCall)
+    if installed and NS.IsStoodDown and NS.IsStoodDown() then TipBlock.UnhookType("Item", postCall) end
     return installed
+end
+
+-- The stand-down (slash-commands-§7): the hook comes out and everything the block holds comes down now
+-- (every rule, badge and column hidden, every line font put back, every mark dropped).
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if not TipBlock then return end
+    TipBlock.UnhookType("Item", postCall)
+    block:ReleaseAll()
+end
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    if installed then TipBlock.HookType("Item", postCall) end
 end

@@ -60,6 +60,20 @@ test("test mode: the sample tooltip is the first canned item's, beside the windo
     assertFalse(tip:IsShown(), "off: the sample tooltip is down")
 end)
 
+-- RV124A-IS (Tooltip minor 2, HideFor): turning test mode off takes its sample tooltip down only
+-- while the window still owns it.
+test("test mode: off leaves up a tooltip another frame took from the sample", function()
+    local NS, m = enabled()
+    NS.ToggleTestMode()
+    local tip = m.GameTooltip
+    assertTrue(tip:GetOwner() == NS.ItemSearchWindow.Frame(), "the sample is the window's")
+    tip:SetOwner(m.CreateFrame("Frame"), "ANCHOR_NONE")
+    tip:Show()
+    NS.ToggleTestMode()
+    -- red under: an unconditional Hide of whatever the game tooltip shows
+    assertTrue(tip:IsShown(), "another frame's tooltip stays up")
+end)
+
 test("test mode: off clears the window and hands ForeverDB's own state back; the cache holds nothing canned", function()
     local NS = enabled()
     local W, IS, TM = NS.ItemSearchWindow, NS.ItemSearch, NS.TestMode

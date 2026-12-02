@@ -2,8 +2,10 @@
 
 Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat` (compat). The
 verdict engine's reads are LibKa0s-Verdict-1.0's (`VerdictReads.lua`; a host may override the members
-it names through `host.reads`, and Item Search names none, LibKa0s#111), ForeverDB's are LibKa0s-ForeverDB-1.0's, the tooltip placers LibKa0s-Tooltip-1.0's:
-none of those is repeated here.
+it names through `host.reads`, and Item Search names none, LibKa0s#111), ForeverDB's are LibKa0s-ForeverDB-1.0's, the tooltip placers LibKa0s-Tooltip-1.0's, and the
+item tooltip's post-call hook and reads (the item a post call names, a writable or comparison tooltip,
+the shown item, a line's font strings) LibKa0s-TooltipBlock-1.0's since TB-IS: none of those is
+repeated here.
 
 ## The rules
 
@@ -19,8 +21,8 @@ none of those is repeated here.
 
 | File | Members |
 |---|---|
-| `core/Compat.lua` | `IsSecret`, `InCombatLockdown`, `UnitClass`, `UnitGUID`, `UnitLevel`, `ItemIcon`, `InventoryItemID`, `ItemCount` (bags and bank, the worn copy taken out), `TooltipHyperlink`, `TooltipLeftLine`, `TooltipRightLine`, `InsertChatLink`, `LinkInChat`, `SpellKnown` (IsPlayerSpell, then C_SpellBook.IsSpellKnown, then IsSpellKnown), `ProfessionRanks` |
-| `core/CompatSearch.lua` | Item Search's own, moved from Ka0s Drop Watcher: `PlayerRaceClassIDs`, `PlayerFactionLetter`, `ContinentOf`, `PlayerZone`, `QuestInLog`, `QuestDone`, `QuestReady`, `SkillLineRanks` (C_SkillInfo, then `ProfessionRanks`), `ItemInfoByID`, `ClientBuild`, `TradeSkillRecipes`, `HookItemTooltips` (one TooltipDataProcessor post call for the Item type), `TooltipItemID`, `TooltipWritable`, `IsComparisonTooltip`, `ChordText` and `BindingKeyText` (the bound key in Ctrl, Alt, Shift order, owner ruling R11), `ShiftDown`, `CoinText`, `DateText`, `MapName`, `TomTomLoaded`, `AddTomTomWaypoint`, `ShownTooltipItemID`, `ShownItemTooltipItemID`, `RequestItem`, `ItemClassNames`, `QualityName`, `BindingAction`, `HasBinding`, `BindKey` (SetBinding then SaveBindings, out of combat), `MerchantNpcID`, `MerchantItems`, `AuctionatorLoaded`, `AuctionPrice` (Auctionator's public API v1 under pcall) |
+| `core/Compat.lua` | `IsSecret`, `InCombatLockdown`, `UnitClass`, `UnitGUID`, `UnitLevel`, `ItemIcon`, `InventoryItemID`, `ItemCount` (bags and bank, the worn copy taken out), `TooltipHyperlink`, `InsertChatLink`, `LinkInChat`, `SpellKnown` (IsPlayerSpell, then C_SpellBook.IsSpellKnown, then IsSpellKnown), `ProfessionRanks` |
+| `core/CompatSearch.lua` | Item Search's own, moved from Ka0s Drop Watcher: `PlayerRaceClassIDs`, `PlayerFactionLetter`, `ContinentOf`, `PlayerZone`, `QuestInLog`, `QuestDone`, `QuestReady`, `SkillLineRanks` (C_SkillInfo, then `ProfessionRanks`), `ItemInfoByID`, `ClientBuild`, `TradeSkillRecipes`, `ChordText` and `BindingKeyText` (the bound key in Ctrl, Alt, Shift order, owner ruling R11), `ShiftDown`, `CoinText`, `DateText`, `MapName`, `TomTomLoaded`, `AddTomTomWaypoint`, `RequestItem`, `ItemClassNames`, `QualityName`, `BindingAction`, `HasBinding`, `BindKey` (SetBinding then SaveBindings, out of combat), `MerchantNpcID`, `MerchantItems`, `AuctionatorLoaded`, `AuctionPrice` (Auctionator's public API v1 under pcall) |
 
 ## The optional addons
 

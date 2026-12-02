@@ -119,25 +119,6 @@ function Compat.TooltipHyperlink(tip, link)
     return setTooltip(tip, "SetHyperlink", link)
 end
 
-local function lineString(tip, side, n)
-    if type(tip) ~= "table" or type(tip.GetName) ~= "function" or type(n) ~= "number" then return nil end
-    local name = tip:GetName()
-    if type(name) ~= "string" or Compat.IsSecret(name) then return nil end
-    local fs = _G[name .. side .. n]
-    return type(fs) == "table" and fs or nil
-end
-
---- The font string of `tip`'s line `n`, its left column (`<name>TextLeft<n>`); nil for an unnamed
---- tooltip or a line it does not have.
-function Compat.TooltipLeftLine(tip, n)
-    return lineString(tip, "TextLeft", n)
-end
-
---- The font string of `tip`'s line `n`, its right column (`<name>TextRight<n>`).
-function Compat.TooltipRightLine(tip, n)
-    return lineString(tip, "TextRight", n)
-end
-
 -- ── chat ────────────────────────────────────────────────────────────────────────────────────
 
 --- Inserts `link` into the open chat edit box (ChatFrameUtil.InsertLink, then ChatEdit_InsertLink).

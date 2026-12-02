@@ -47,6 +47,23 @@ test("window: the lock mark writes `locked` through the seam, and the lock holds
     assertTrue(movable, "unlocked, it moves")
 end)
 
+-- RV124A-IS (LibKa0s v1.124.0, WidgetsHeader minor 3): the lock mark's face is swapped through the
+-- mark's own SetArt, never by a write into its texture.
+test("window: the lock mark shows the padlock of the lock's state, through the mark's SetArt", function()
+    fresh()
+    NS.SetByPath("locked", false)
+    NS.Window.Show()
+    local lock = NS.Window.Frame().headerButtons.extras.lock
+    assertEqual(lock.icon:GetTexture(), NS.Icon("unlock"), "unlocked: the open padlock")
+    -- red under: the face written into the mark's texture (its GetArt still the built "lock")
+    assertEqual(lock:GetArt(), "unlock", "the mark knows its face")
+    NS.SetByPath("locked", true)
+    assertEqual(lock.icon:GetTexture(), NS.Icon("lock"), "locked: the closed padlock")
+    assertEqual(lock:GetArt(), "lock")
+    NS.SetByPath("locked", false)
+    NS.Window.Hide()
+end)
+
 test("window: a title-bar drag's end stores the drop point, and Reset position clears it", function()
     fresh()
     NS.Window.Show()

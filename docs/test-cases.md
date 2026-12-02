@@ -58,11 +58,12 @@ Total.
 - slash: the stub's one library string is pinned to the live major
 - slash: on a library-absent load, /is enable still lands through writeThrough
 
-### test_window.lua (9)
+### test_window.lua (10)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the title-bar marks are lock, settings, close, left to right (standalone-windows)
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
+- window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
 - window: a locked window does not start a drag
 - window: test mode opens the window on the canned set with the strip, and off takes both down
@@ -194,7 +195,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (47)
+### test_item_search_tip.lua (48)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -205,6 +206,7 @@ Total.
 - item search tip: a Horde player's Sold by hides the Alliance trainer by default and counts it (R4-DW-08)
 - item search tip: the hint names the bound key as the client writes it, and its switch hides it
 - item search tip: the separator stays one physical pixel when the UI scale moves between two shows (R4-REV)
+- item search tip: the separator's pixel is LibKa0s-Core's public PixelSize
 - item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, is.tipRule
 - item search tip: a refill of the same item keeps the separator up: no one-frame gap
 - item search tip: a refill never draws the separator at a second height: no ghost line
@@ -243,6 +245,19 @@ Total.
 - item search tip: every input the lines read forces a rebuild (ItemSearch#4)
 - item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
 - item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
+
+### test_item_search_tip_block.lua (10)
+
+- tip block: a fill draws the rule, the label and rows in role fonts, and the badge on the label line
+- tip block: the badge and the crafting column survive a refill of the same item and are swept after another
+- tip block: a comparison tooltip draws nothing by default, the whole block with its setting
+- tip block: stood down, a fill draws nothing; stood up again, the next fill draws the block
+- tip block: the block is LibKa0s-TooltipBlock-1.0's, one hook in its Item list, read through RuleOf, Held and Hung
+- tip block: a stand-down takes the block down at once and unhooks it; a stand-up hooks it again
+- tip block: the key reads an item tooltip that answers only its tooltip data
+- tip block: a repaint after a hover on one tooltip and a block on another never touches the first one's lines
+- tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
+- tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
 ### test_item_search_verdict.lua (38)
 
@@ -316,7 +331,7 @@ Total.
 - tip marks: a non-wrapping line and its text; names in quality colors
 - tip marks: a row is `• Label: value`, the bullet and label muted gold, the value plain or in its tone
 
-### test_row_tooltip.lua (17)
+### test_row_tooltip.lua (18)
 
 - row tooltip: it opens beside the window, TOPLEFT a TIP_GAP right of its edge, level with the row
 - row tooltip: with no room on the right it opens left of the window, TOPRIGHT a TIP_GAP left
@@ -332,6 +347,7 @@ Total.
 - row tooltip: a cell, a button or an icon in a marked row opens at the row's top, not its own
 - row tooltip: a group as wide as the screen falls back above the row, centered (body rule 4)
 - chrome tooltip: centered TIP_GAP above the control, below only without room above
+- row tooltip: the chrome and the body rules are the library's PlaceOr, remembered as one call
 - row tooltip: a match row's and a table row's item tooltips open beside the window, level with the row
 - row tooltip: with no room on the right a row tooltip opens left of the window
 - row tooltip: a tab is attached above itself (the chrome rule)
@@ -343,7 +359,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (46)
+### test_item_search_window.lua (49)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -388,6 +404,9 @@ Total.
 - item search tooltips: the chrome opens attached to its control, every body tooltip beside the window
 - item search tooltips: the Makes cell's item tooltip opens right of the window, level with its row
 - item search tooltips: an item tooltip that grows or is moved after Show is placed beside the window again
+- item search tooltips: an item tooltip is placed by the library's PlaceOr and follows its growth by FollowGrowth
+- item search tooltips: leaving an item control hides its tooltip, not one another frame took
+- item search tooltips: leaving a chrome control or the arrow hides its tooltip, not one another frame took
 - item search window: a close ends the retry chain and the search debounce (review F-008)
 - item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)
 - item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
@@ -414,6 +433,15 @@ Total.
 - item search cells: the Skill cue: the orange start always, your band bracketed and bright, the rest dimmed
 - item search cells: a gathering line names its profession; a learned-only recipe's Skill is ? with a tip
 - item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank
+
+### test_item_search_header_marks.lua (6)
+
+- header marks: Filter · Sort read left to right, packed right, a hidden Reset leaving no hole
+- header marks: the marks are the library's strip, at its pad and gap
+- header marks: with the library absent the section header draws no marks and still paints
+- header marks: the matches' header carries Sort alone, the verdict panel's none
+- header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
+- header marks: each mark keeps its chrome tooltip and its click
 
 ### test_item_search_panel.lua (15)
 
@@ -467,10 +495,11 @@ Total.
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (9)
+### test_test_mode.lua (10)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
+- test mode: off leaves up a tooltip another frame took from the sample
 - test mode: off clears the window and hands ForeverDB's own state back; the cache holds nothing canned
 - test mode: the canned reader answers the ForeverDB reader's shapes
 - test mode: every canned creature is plainly invented, its name marked Sample (ItemSearch#2)
@@ -632,6 +661,11 @@ Total.
 - client globals: every allowlist row has a reason and a finding to excuse
 - client globals: the check is falsifiable, a planted bare call is flagged for both clients
 
+### test_toc_paths.lua (2)
+
+- toc paths: every core/modules/settings path a TOC comment names exists
+- toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+
 ## Totals
 
 | Suite | Cases |
@@ -642,27 +676,29 @@ Total.
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
-| test_window.lua | 9 |
+| test_window.lua | 10 |
 | test_item_search.lua | 37 |
 | test_recipe_reagents.lua | 5 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 14 |
 | test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 47 |
+| test_item_search_tip.lua | 48 |
+| test_item_search_tip_block.lua | 10 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
 | test_tip_marks.lua | 3 |
-| test_row_tooltip.lua | 17 |
+| test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 46 |
+| test_item_search_window.lua | 49 |
 | test_item_search_tabs.lua | 20 |
+| test_item_search_header_marks.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 16 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 9 |
+| test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -679,5 +715,6 @@ Total.
 | test_skin_values.lua | 3 |
 | test_skin_switch.lua | 8 |
 | test_client_globals.lua | 3 |
+| test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **494** |
+| **Total** | **519** |

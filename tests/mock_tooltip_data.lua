@@ -20,11 +20,13 @@
 --     refreshes a bag item's tooltip this way). handle.repost(tip, itemID) runs the post calls
 --     again WITHOUT a clear (another addon processing the same data twice).
 --   * handle.hide(tip) hides it, running OnHide.
---   * tip:GetItem() answers the shown item as the client does (name, link, id): the item of the
---     last handle.show, nil while hidden (the Item Search key's read, modules/ItemSearchKey.lua).
+--   * tip:GetItem() answers the shown item as the client does (name, link, id; the link carries the
+--     id, which LibKa0s-TooltipBlock-1.0's ShownItemID reads): the item of the last handle.show, nil
+--     while hidden (the Item Search key's read, modules/ItemSearchKey.lua).
 --   * A stand-in tooltip (handle.tooltip(name)) is a tracked mock frame with a name, AddLine and
 --     AddDoubleLine recording `__lines` ({ text, right, r, g, b }), NumLines, ClearLines, Show and
---     Hide, and IsForbidden answering `forbidden`.
+--     Hide, IsForbidden answering `forbidden`, and SetOwner recording the owner that GetOwner and
+--     IsOwned answer.
 --   * ITS GEOMETRY, for the block's separator (Item Search round 3 spec §4.2): GetTop answers
 --     `__top` (500; nil before layout), and line n's left font string is the client's global
 --     `<name>TextLeft<n>` (and `<name>TextRight<n>`, R5-DW-10), made on the line's first write, its GetTop / GetBottom
@@ -37,6 +39,9 @@
 --     handle.textures(tip) lists them), where the base mock answers the frame itself; and
 --     CreateFontString a recording FontString (text, color, points, shown state, and a stand-in
 --     GetStringWidth: TDP.FONT_W a visible character, TDP.ICON_W a texture escape).
+--   * CreateFrame(kind, name, tip) on a stand-in tooltip answers a frame whose textures and font
+--     strings record as the tooltip's do (the verdict badge's frame), with its points, size and shown
+--     state recorded.
 --   * With `TDP.install(M, { fonts = true })`, CreateFont(name) a font object (SetFont, GetFont,
 --     SetFontObject, and the shadow and justification calls a painter makes, each with its getter;
 --     a fresh one is flat and centered, as the client's), a global by its name, as the client's.
@@ -176,6 +181,11 @@ local function decorate(M, tip, name)
     tip.GetName = function(self) return self.__name end
     tip.GetTop = function(self) return self.__top end
     tip.IsForbidden = function(self) return self.forbidden == true end
+    -- the client's owner: SetOwner records it, GetOwner and IsOwned answer it (test mode's sample
+    -- tooltip is hidden only while its window still owns it, LibKa0s-Tooltip-1.0's HideFor)
+    tip.SetOwner = function(self, owner, anchor) self.__owner, self.__anchor = owner, anchor end
+    tip.GetOwner = function(self) return self.__owner end
+    tip.IsOwned = function(self, owner) return owner ~= nil and self.__owner == owner end
     tip.CreateTexture = function(self, _, layer)
         local t = newTexture(self, layer)
         self.__textures[#self.__textures + 1] = t
@@ -197,7 +207,7 @@ local function decorate(M, tip, name)
     tip.NumLines = function(self) return #self.__lines end
     tip.GetItem = function(self)
         if not (self.__shown and self.__item) then return nil end
-        return "Item " .. self.__item, nil, self.__item
+        return "Item " .. self.__item, ("|cffffffff|Hitem:%d::::::::|h[Item %d]|h|r"):format(self.__item, self.__item), self.__item
     end
     tip.ClearLines = function(self)
         self.__lines = {}
@@ -238,6 +248,34 @@ function TDP.install(M, opts)
             if name then M[name] = f end
             return f
         end
+    end
+    -- A frame made on a stand-in tooltip (the verdict badge's, which the block hangs as one region):
+    -- its textures and font strings are recording ones of its own (`__textures`, `__strings`, each
+    -- `__owner` the frame), and its points, size and shown state are recorded as a texture's are.
+    local make = M.CreateFrame
+    M.CreateFrame = function(kind, name, parent, ...)
+        local f = make(kind, name, parent, ...)
+        if type(parent) == "table" and parent.__lines then
+            f.__textures, f.__strings, f.__points, f.__shown = {}, {}, {}, true
+            f.CreateTexture = function(self, _, layer)
+                local t = newTexture(self, layer)
+                self.__textures[#self.__textures + 1] = t
+                return t
+            end
+            f.CreateFontString = function(self, _, layer, template)
+                local fs = newFontString(self, layer, template)
+                self.__strings[#self.__strings + 1] = fs
+                return fs
+            end
+            f.SetPoint = function(self, ...) self.__points[#self.__points + 1] = { ... } end
+            f.ClearAllPoints = function(self) self.__points = {} end
+            f.GetPoint = function(self, i) return unpack(self.__points[i or 1] or {}) end
+            f.SetSize = function(self, w, ht) self.__w, self.__h = w, ht end
+            f.Show = function(self) self.__shown = true end
+            f.Hide = function(self) self.__shown = false end
+            f.IsShown = function(self) return self.__shown end
+        end
+        return f
     end
     M.TooltipDataProcessor = {
         AddTooltipPostCall = function(kind, fn)

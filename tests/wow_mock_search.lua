@@ -591,6 +591,9 @@ local function installTableSurface(M)
         self.__owner, self.__anchor, self.__points, self.__lines = owner, anchor, {}, {}
         return self
     end
+    -- the client's owner readers: LibKa0s-Tooltip-1.0's HideFor and FollowGrowth ask GetOwner first
+    tip.GetOwner = function(self) return self.__owner end
+    tip.IsOwned = function(self, owner) return owner ~= nil and self.__owner == owner end
     tip.__lines = {}
     tip.SetText = function(self, text)
         self.__lines = { { text = text } }

@@ -39,18 +39,23 @@ AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`co
 compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and the two data files (the generated recipe
 table, the hand-curated gathering nodes); `defaults/Profile.lua` is the defaults tree; `modules/`
 holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
-per tooltip, ItemSearch#4), its text sizes (`modules/ItemSearchTipFonts.lua`, every font string it
-changes put back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
+per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.0 block), its text
+sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws; the library
+block puts every font string back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
 one builder for the tooltip's pill and the verdict panel's), the badge, the window and its pure halves, the UI helpers, test mode and
 the diagnostics sections; `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.120.0, whole apart from the declared
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.124.0, whole apart from the declared
 icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
-DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers) and
-WaypointArrow (Item Search's arrow). Optional addons, each presence-guarded at its one read
+DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers,
+`PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
+tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`) and
+WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
+marks on Widgets' `HeaderButtons` strip (`modules/ItemSearchGrid.lua`), and the block's `Separator` takes its
+pixel from Core's `PixelSize`. Optional addons, each presence-guarded at its one read
 ([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom.
 
 ### Per-client features
@@ -118,8 +123,9 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
 
-The tooltip block is one `TooltipDataProcessor` post call for the Item type (installed OnEnable,
-once a session), not an event. Every registration goes through `NS.SafeRegisterEvent`
+The tooltip block is one `TooltipDataProcessor` post call for the Item type, not an event: hooked
+through LibKa0s-TooltipBlock-1.0's `HookType` on the first OnEnable, unhooked by a stand-down (which
+also releases everything the block hung) and hooked again by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 (events-frames-taint-§1); a refused name lands in `NS.rejectedEvents`, which the `[Init]` summary and
 the diagnostics report print. The stand-
 down unregisters every event and message and cancels every timer; the stand-up re-registers from
@@ -129,8 +135,9 @@ current state.
 
 Nothing touches a protected function or a secure frame. The window and its rows are plain frames;
 both key bindings click plain, non-secure buttons. The tooltip block writes into the game's tooltip
-from a TooltipDataProcessor post call (no hooksecurefunc on a secure method) and skips a forbidden or
-non-writable tooltip (`Compat.TooltipWritable`); its own work is never re-entered. The one-time
+from a TooltipDataProcessor post call (LibKa0s-TooltipBlock-1.0's `HookType` trampoline; no
+hooksecurefunc on a secure method) and skips a forbidden or non-writable tooltip (`TB.Writable`); its
+own work is never re-entered (the block's `Guard`). The one-time
 default key calls SetBinding only out of combat (it is #nocombat; in combat the try waits for
 `PLAYER_REGEN_ENABLED`). ForeverDB's and ForeverDB_Full's loads run only out of combat, and never
 inside a tooltip post call: the first item hover's ask loads ForeverDB the next frame (`IS.Ask`,
@@ -156,10 +163,6 @@ panel never opens in combat (the library refuses, options-ui-§2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
   tooltip was measured. Smoke IS-20 passed (ItemSearch#5, 2026-11-28), but no `tooltipBlock` capture
   numbers are recorded in the repo yet; a `/is perf` run recorded as a perf-analysis bundle would add them.
-- Item Search and Loot History ship `DebugLogDiagnostics.lua` at one minor (`DIAG_MINOR = 13`) with
-  different bytes, so the copy that loads first (Item Search's) answers for both and Loot History's
-  diagnostics header names Verdict, not Feed (review 2026-11-28-2, F-003). The fix is upstream, a
-  LibKa0s release at `DIAG_MINOR = 14` (LibKa0s#113); the re-vendor here waits for that tag.
 
 ## Documentation map
 
@@ -220,7 +223,7 @@ Frozen and generated material is out of the map and named once per directory (do
 |---|---|---|---|---|
 | launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
 | options-ui-§16, skinning-§6 and skinning-§9 | The verdict badge's font is set by two plain rows on the Item tooltip tab's Badge group, Font size (`tooltip.badgeSize`, 8 to 16, default 10) and Font flags (`tooltip.badgeFlags`, None / Outline / Thick outline, default None), not by the composed Font block (face, size, color with class-color companion, flags, shadow). Font flags has no From skin value. The badge text color is per verdict (`tooltip.badgeColors.<look>.text`), under one `tooltip.badgeColorsFromSkin` companion for all ten swatches (`settings/ItemSearchRows.lua`, `modules/ItemSearchTipBadge.lua`). Widened 2026-11-28 (owner ruling, IS-17): the Item tooltip tab's text sizes, `tooltip.labelSize`, `tooltip.headingSize` and `tooltip.bodySize`, are three size-only rows too, not composed Font blocks, because the Item Search block's text is drawn in the tooltip's own face so it matches the item lines above it (`modules/ItemSearchTipFonts.lua` changes only the size and puts every font back on a clear or a hide) | Owner ruling (2026-11-28, tooltip polish, `docs/superpowers/plans/2026-11-28-tooltip-polish.md`): the badge is a small pill whose face follows the tooltip; the owner asked for configurable flags and per-verdict colors, which a single composed Font block's one color cannot express, and later set the default to no outline after seeing the outline in the client. Widened 2026-11-28 by owner ruling (O-3 of `docs/superpowers/plans/2026-11-28-second-pass-fixes.md`) | 2026-11-28 | The standard adding a size-only font shape for text drawn in another frame's face (a pill or badge shape among them; asked upstream as WowAddonStandards#24), or a request for the badge's or the block's face or shadow to be configurable |
-| skinning-§7 (anti-patterns #107) | The tooltip's text-size feature resizes `GameTooltip`'s own line strings (the Item Search block's label, heading and body lines). It changes the size only, through Item Search's own font objects (`CreateFont`, given the face, flags, shadow and justification of the font object each string came in) pointed at with `SetFontObject`, and puts each string back to the font object it recorded on a clear and on a hide (`modules/ItemSearchTipFonts.lua`); no face, color, flags, shadow, texture or frame of the tooltip is touched | Owner ruling (2026-11-28, O-2 of `docs/superpowers/plans/2026-11-28-second-pass-fixes.md`): the block must match the item lines above it, which needs the tooltip's own strings in the tooltip's own face at the chosen size | 2026-11-28 | The standard ruling on reversible size-only touches of a shared frame (WowAddonStandards#25), or the feature touching anything beyond size |
+| skinning-§7 (anti-patterns #107) | The tooltip's text-size feature resizes `GameTooltip`'s own line strings (the Item Search block's label, heading and body lines). It changes the size only, through Item Search's own font objects (`CreateFont`, given the face, flags, shadow and justification of the font object each string came in) pointed at with `SetFontObject`, and puts each string back to the font object it recorded on a clear and on a hide (LibKa0s-TooltipBlock-1.0's `LineFont` on the addon's block since TB-IS, 2026-12-01; the roles and sizes in `modules/ItemSearchTipFonts.lua`); no face, color, flags, shadow, texture or frame of the tooltip is touched | Owner ruling (2026-11-28, O-2 of `docs/superpowers/plans/2026-11-28-second-pass-fixes.md`): the block must match the item lines above it, which needs the tooltip's own strings in the tooltip's own face at the chosen size | 2026-11-28 | The standard ruling on reversible size-only touches of a shared frame (WowAddonStandards#25), or the feature touching anything beyond size |
 
 Closed since a frozen bundle (bundles are never edited, audit-review-history): the 2026-11-28 audit's
 IS-01 (ForeverDB loaded from a login-event path, `clients-§11`) and its dependent IS-01.1 (the docs

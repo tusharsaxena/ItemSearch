@@ -5,7 +5,8 @@ What runs, and when.
 ```
 login ──► OnInitialize ──► OnEnable ──► dispatcher registers NS.FEATURE_EVENTS; NS.STAND_UP runs
                               │            (the verdict engine stands up and reads your gear)
-                              └──► the tooltip block's post call is installed (once a session)
+                              └──► the tooltip block's post call is hooked (LibKa0s-TooltipBlock-1.0's
+                                   HookType; a stand-down unhooks it, a stand-up hooks it again)
 
 PLAYER_ENTERING_WORLD (first) ──► the Item Search key's one-time Ctrl-Alt-S default (out of combat);
                                   ForeverDB is not loaded here (clients-§11)
@@ -53,7 +54,7 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
   read per judgment.
 - `enabled = false` (or a perf capture) stands the addon down through the one latch: every
   `NS.STAND_DOWN` step runs (the window closes, a load waiting for combat is dropped, the engine drops its
-  timers and caches, test mode ends), every event and message is unregistered and every timer
+  timers and caches, test mode ends, the tooltip hook comes off and the block releases what it hung), every event and message is unregistered and every timer
   canceled; standing up re-registers from current state and runs `NS.STAND_UP`.
 
 The README's `## How it works` is the player-facing version of this page.

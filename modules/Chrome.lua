@@ -72,8 +72,9 @@ local function showTooltip(self)
     placer(GameTooltip, self)
 end
 
-local function hideTooltip()
-    if GameTooltip then GameTooltip:Hide() end
+-- A leave hides the tooltip only while this widget still owns it (NS.RowTooltip.HideFor).
+local function hideTooltip(self)
+    NS.RowTooltip.HideFor(GameTooltip, self)
 end
 
 --- Give `widget` a tooltip: `fn()` answers the title, then each line (a string, which wraps,

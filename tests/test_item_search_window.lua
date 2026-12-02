@@ -511,13 +511,13 @@ test("item search window: the section header counts the rows, names the sort and
     assertEqual(h.note:GetText(), "sorted: Best for you")
     -- red under: a Reset with nothing to reset (spec §5.5)
     assertFalse(h.marks.reset:IsShown()); assertTrue(h.marks.filter:IsShown()); assertTrue(h.marks.sort:IsShown())
-    assertFalse(h.marks.filter._badge == true, "no filter narrows: no badge")
+    assertNil(h.marks.filter:GetBadge(), "no filter narrows: no badge")
     for _, key in ipairs({ "filter", "sort" }) do
         assertTrue(#NS.Chrome.TooltipOf(h.marks[key]) >= 2, key .. " has a tooltip")
     end
     W.SetFilter("drops", "npc", false)
     assertEqual(h.count:GetText(), "· 2 of 4 sources", "the creatures went")
-    assertTrue(h.marks.filter._badge, "a narrowing filter fills the funnel")
+    assertEqual(h.marks.filter:GetBadge(), "text.accent", "a narrowing filter fills the funnel")
     assertTrue(h.marks.reset:IsShown())
     assertEqual(NS.Chrome.TooltipOf(h.marks.reset)[1], "Reset")
     h.marks.reset:__fire("OnClick", "LeftButton")
@@ -1044,8 +1044,7 @@ local function makesOnScreen()
     T.tipRect(f, 600, 100, 1500, 800)
     local row, link = makesCell(NS)
     T.tipRect(row, 600, 580, 1500, 600)
-    local tip = m.GameTooltip
-    tip.IsOwned = function(self, owner) return self.__owner == owner end
+    local tip = m.GameTooltip   -- owned through the mock's GetOwner and IsOwned
     return NS, m, scr, f, row, link, tip
 end
 
@@ -1092,6 +1091,87 @@ test("item search tooltips: an item tooltip that grows or is moved after Show is
     tip:__fire("OnSizeChanged", 500, 140)
     m.advance(0.01)
     assertEqual((T.tipPoint(m)), "CENTER>CENTER", "OnHide ends it")
+end)
+
+-- RV124A-IS (LibKa0s v1.124.0, Tooltip minor 2): the placement is the library's PlaceOr, remembered
+-- as one call with the row and the body rule, and the growth follow is the library's FollowGrowth.
+test("item search tooltips: an item tooltip is placed by the library's PlaceOr and follows its growth by FollowGrowth", function()
+    local NS, m, _, _, row, link, tip = makesOnScreen()
+    local Tip = m.LibStub("LibKa0s-Tooltip-1.0")
+    local followed = {}
+    local realFollow = Tip.FollowGrowth
+    Tip.FollowGrowth = function(t, el) followed[#followed + 1] = { t, el }; return realFollow(t, el) end
+    link:__fire("OnEnter")
+    Tip.FollowGrowth = realFollow
+    local last = rawget(tip, "__ka0sTip")
+    -- red under: the host's own follow machinery (the last placement PlaceBeside's, no FollowGrowth)
+    assertTrue(type(last) == "table" and last.kind == "PlaceOr", "remembered as one PlaceOr call")
+    assertTrue(last.a == row, "for the row the cell sits in")
+    assertTrue(last.b == NS.RowTooltip.Place, "by the body rule")
+    assertEqual(#followed, 1, "followed once")
+    assertTrue(followed[1][1] == tip and followed[1][2] == link, "for the hovered cell, the tooltip's owner")
+    -- the library's tightening: a tooltip no longer shown stops following, though the cell owns it
+    tip:Hide()
+    tip:ClearAllPoints()
+    tip:SetPoint("CENTER", m.UIParent, "CENTER", 0, 0)
+    tip:__fire("OnSizeChanged", 500, 100)
+    assertEqual((T.tipPoint(m)), "CENTER>CENTER", "a hidden tooltip is left alone")
+end)
+
+-- RV124A-IS (Tooltip minor 2, HideFor): leaving an item control hides the game tooltip only while
+-- that control still owns it; the window's close hides it whoever owns it.
+test("item search tooltips: leaving an item control hides its tooltip, not one another frame took", function()
+    local NS, m, _, f, row, link, tip = makesOnScreen()
+    local W = NS.ItemSearchWindow
+    local match = W.MatchRows()[1]
+    local items = { { link, "the Makes cell" }, { f.icon, "the header's icon" }, { f.nameButton, "the header's name" } }
+    if match then items[#items + 1] = { match, "a match row" } end
+    for _, it in ipairs(items) do
+        it[1]:__fire("OnEnter")
+        assertTrue(tip:IsShown(), it[2] .. ": shown")
+        it[1]:__fire("OnLeave")
+        assertFalse(tip:IsShown(), it[2] .. ": its own tooltip goes on leave")
+        it[1]:__fire("OnEnter")
+        local other = m.CreateFrame("Frame")
+        tip:SetOwner(other, "ANCHOR_NONE")
+        tip:Show()
+        it[1]:__fire("OnLeave")
+        -- red under: an unconditional Hide on leave
+        assertTrue(tip:IsShown(), it[2] .. ": a tooltip another frame took stays up")
+        tip:Hide()
+    end
+    -- a table row whose tooltip is its item's: the same rule through its leave hook
+    row:__fire("OnEnter")
+    tip:SetOwner(m.CreateFrame("Frame"), "ANCHOR_NONE")
+    tip:Show()
+    row:__fire("OnLeave")
+    assertTrue(tip:IsShown(), "a table row leaves another owner's tooltip up")
+    -- the window's close: down whoever owns it
+    W.Frame():__fire("OnHide")
+    assertFalse(tip:IsShown(), "the close takes the tooltip down unconditionally")
+end)
+
+test("item search tooltips: leaving a chrome control or the arrow hides its tooltip, not one another frame took", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    W.ShowItem(IDS.blade)
+    NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.5, y = 0.25 }, "Fixture Gnoll")
+    local tip = m.GameTooltip
+    local controls = { { W.Frame().clearButton, "the Clear button" },
+        { NS.ItemSearchWaypoint.Instance():Frame(), "the arrow" } }
+    for _, it in ipairs(controls) do
+        it[1]:__fire("OnEnter")
+        assertTrue(tip:IsShown(), it[2] .. ": shown")
+        it[1]:__fire("OnLeave")
+        assertFalse(tip:IsShown(), it[2] .. ": its own tooltip goes on leave")
+        it[1]:__fire("OnEnter")
+        tip:SetOwner(m.CreateFrame("Frame"), "ANCHOR_NONE")
+        tip:Show()
+        it[1]:__fire("OnLeave")
+        -- red under: Chrome's unconditional Hide on leave
+        assertTrue(tip:IsShown(), it[2] .. ": a tooltip another frame took stays up")
+        tip:Hide()
+    end
 end)
 
 test("item search window: a close ends the retry chain and the search debounce (review F-008)", function()

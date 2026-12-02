@@ -22,18 +22,26 @@ local _, NS = ...
 -- only when the screen has no room above.
 --
 -- NEVER THE CURSOR. Every placement is applied after Show (so the tooltip's real size is measured)
--- and the tooltip is owned at ANCHOR_NONE. When the library is absent or a geometry read is not a
--- plain number, the fallback attaches the tooltip centered above the element (BOTTOM on its TOP,
--- TIP_GAP up), as the library's own sites do; never at the pointer, never at a corner.
+-- and the tooltip is owned at ANCHOR_NONE. Both rules go through the library's PlaceOr (Tooltip
+-- minor 2, RV124A-IS), which remembers the whole chain as one call for its Replace. When the library
+-- is absent or a geometry read is not a plain number, the fallback attaches the tooltip centered
+-- above the element (BOTTOM on its TOP, TIP_GAP up), as the library's own sites do; never at the
+-- pointer, never at a corner.
+--
+-- HIDING (RT.HideFor): a leave hides the game tooltip only while the control left still owns it
+-- (the library's HideFor), so a tooltip another frame took in the meantime stays up. The window's
+-- close passes no owner and hides it whoever owns it.
 
 NS.RowTooltip = NS.RowTooltip or {}
 local RT = NS.RowTooltip
 local K  = NS.Constants.WINDOW
 
--- The placement major, read at call time (a suite's spy and a newer copy both reach it), or nil.
+-- The placement major (minor 2 or later: PlaceOr, FollowGrowth, HideFor), read at call time (a
+-- suite's spy reaches it), or nil.
 local function tipLib()
     local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
-    if type(Tip) == "table" and type(Tip.PlaceBeside) == "function" and type(Tip.PlaceAttached) == "function" then
+    if type(Tip) == "table" and type(Tip.PlaceBeside) == "function" and type(Tip.PlaceOr) == "function"
+        and type(Tip.FollowGrowth) == "function" and type(Tip.HideFor) == "function" then
         return Tip
     end
     return nil
@@ -189,7 +197,8 @@ function RT.Place(tip, owner)
     return Tip.PlaceBeside(tip, row, group)
 end
 
--- The fallback of both rules: centered above `element`, TIP_GAP up, by a relative point.
+-- The fallback of both rules without the library: centered above `element`, TIP_GAP up, by a
+-- relative point (the library's PlaceOr falls back to the same point).
 local function attachAbove(tip, element)
     tip:ClearAllPoints()
     tip:SetPoint("BOTTOM", element, "TOP", 0, K.TIP_GAP)
@@ -197,27 +206,27 @@ local function attachAbove(tip, element)
 end
 
 --- The chrome rule on a shown tooltip: centered on `owner`, above it, below only when the screen
---- has no room above (LibKa0s-Tooltip-1.0's PlaceAttached); else (no library, unreadable
---- geometry) attached above it. Answers `above`, `below` or `attached`.
+--- has no room above (LibKa0s-Tooltip-1.0's PlaceOr, chrome kind: PlaceAttached); else (no library,
+--- unreadable geometry) attached above it. Answers `above`, `below` or `attached`.
 --- @param tip table a GameTooltip, shown
 --- @param owner table the hovered control
 --- @return string
 function RT.PlaceChrome(tip, owner)
     local Tip = tipLib()
-    local side = Tip and Tip.PlaceAttached(tip, owner)
-    if side then return side end
+    if Tip then return Tip.PlaceOr(tip, owner, "chrome") end
     return attachAbove(tip, owner)
 end
 
---- Place a shown body tooltip: RT.Place, else (no library, unreadable geometry) attached above the
---- row the hovered frame sits in. Answers what RT.Place did, or `attached`.
+--- Place a shown body tooltip: RT.Place for the row the hovered frame sits in, else (no library,
+--- unreadable geometry) attached above that row (LibKa0s-Tooltip-1.0's PlaceOr with RT.Place as
+--- its kind; RT.Place re-derives the same row from it). Answers what RT.Place did, or `attached`.
 --- @param tip table a GameTooltip, shown
 --- @param owner table the hovered frame
 --- @return string
 function RT.PlaceOrFallback(tip, owner)
-    local side = RT.Place(tip, owner)
-    if side then return side end
-    return attachAbove(tip, RT.RowOf(owner))
+    local Tip, row = tipLib(), RT.RowOf(owner)
+    if Tip then return Tip.PlaceOr(tip, row, RT.Place) end
+    return attachAbove(tip, row)
 end
 
 -- LATE GROWTH (ISR3-DW-09: the Item Search window's Makes cell once opened its item's tooltip at
@@ -226,30 +235,10 @@ end
 -- item information" tooltip at Show, which the body rule places; the client then refills it when
 -- the item arrives and it grows. A tooltip placed for its first size no longer fits where it was
 -- put: the screen clamp slides it back over the window, and the comparison anchor type the placer
--- set re-anchors it on the owner's corner. RT.PlaceItemTip places it, then places it again, by the
--- same body rule, on each OnSizeChanged and once on the next frame, while the same owner still
--- owns it (LibKa0s-Tooltip-1.0's Replace, "for a tooltip that grew after it was placed (item data
--- arriving after Show)"). The hooks go on a tooltip once; its OnHide, or another owner, ends it.
-local follow = setmetatable({}, { __mode = "k" })   -- tooltip -> the owner it is placed for
-local hooked = setmetatable({}, { __mode = "k" })
-local placing = false
-
-local function owns(tip, owner)
-    local fn = tip.IsOwned
-    if type(fn) ~= "function" then return true end
-    return fn(tip, owner) and true or false
-end
-
-local function regrow(tip)
-    local owner = follow[tip]
-    if not owner or placing then return end
-    if not owns(tip, owner) then follow[tip] = nil; return end
-    placing = true
-    RT.PlaceOrFallback(tip, owner)
-    placing = false
-end
-
-local function unfollow(tip) follow[tip] = nil end
+-- set re-anchors it on the owner's corner. RT.PlaceItemTip places it, then hands it to the
+-- library's FollowGrowth (Tooltip minor 2, RV124A-IS, promoted from this file's own machinery):
+-- placed again, by the same remembered PlaceOr chain, on each OnSizeChanged and once on the next
+-- frame, while the hovered frame still owns the shown tooltip. Its OnHide, or another owner, ends it.
 
 --- RT.PlaceOrFallback for an ITEM tooltip, which the client may fill again after Show: it is placed
 --- again, by the same rule, when it changes size and once on the next frame, while `owner` owns it.
@@ -259,14 +248,24 @@ local function unfollow(tip) follow[tip] = nil end
 --- @return string
 function RT.PlaceItemTip(tip, owner)
     local side = RT.PlaceOrFallback(tip, owner)
-    follow[tip] = owner
-    if not hooked[tip] and type(tip.HookScript) == "function" then
-        hooked[tip] = true
-        tip:HookScript("OnSizeChanged", regrow)
-        tip:HookScript("OnHide", unfollow)
-    end
-    if C_Timer and C_Timer.After then
-        C_Timer.After(0, function() if follow[tip] == owner then regrow(tip) end end)
-    end
+    local Tip = tipLib()
+    if Tip then Tip.FollowGrowth(tip, owner) end
     return side
+end
+
+--- Hide `tip` only while `owner` still owns it (LibKa0s-Tooltip-1.0's HideFor; without the library,
+--- the client's IsOwned). `owner` nil hides it whoever owns it: the window's close. Answers whether
+--- it was hidden.
+--- @param tip table|nil a GameTooltip
+--- @param owner table|nil the control the pointer left
+--- @return boolean
+function RT.HideFor(tip, owner)
+    if type(tip) ~= "table" then return false end
+    if owner == nil then tip:Hide(); return true end
+    local Tip = tipLib()
+    if Tip then return Tip.HideFor(tip, owner) end
+    local fn = tip.IsOwned
+    if type(fn) == "function" and not fn(tip, owner) then return false end
+    tip:Hide()
+    return true
 end

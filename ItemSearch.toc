@@ -123,7 +123,7 @@ modules\ItemSearchAuction.lua
 # verdict panel's (below), so the badge's memo is bumped before the panel repaints.
 modules\ItemSearchVerdict.lua
 # LOAD-BEARING: takes NS.Constants and NS.Compat at load and publishes NS.ItemSearchTipFonts (the
-# block's text sizes, put back on a clear), which modules\ItemSearchTip.lua (below) takes at load.
+# block's text sizes and line roles; the library block puts the fonts back on a clear), which modules\ItemSearchTip.lua (below) takes at load.
 modules\ItemSearchTipFonts.lua
 # LOAD-BEARING: takes NS.Constants at load and publishes NS.ItemSearchTipBadge (the verdict badge's
 # look and frames, the tooltip's and the verdict panel's), which modules\ItemSearchTip.lua (below) takes at load.

@@ -630,9 +630,15 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     -- red under (R5-DW-12, the owner: "move the badge to the right side of the tooltip"): hung after
     -- the label's own text. Now its text ends PAD inside the label line's right font string's right
     -- edge (the tooltip's right side), and the icon sits ICON_GAP before the text.
-    local p = { badge.text:GetPoint(1) }
+    -- The pill's regions live on one frame of the tooltip's own, which the block hangs by its right
+    -- edge on the label line's right text (TB-IS); the text's right is PAD inside the frame's right.
+    local p = { badge.frame:GetPoint(1) }
     assertEqual(table.concat({ p[1], tostring(p[2] == m.GameTooltipTextRight3), p[3], p[4], p[5] }, ","),
-        ("RIGHT,true,RIGHT,%d,0"):format(-B.PAD), "the text PAD inside the pill, the pill on the right edge")
+        "RIGHT,true,RIGHT,0,0", "the pill's frame on the right edge")
+    assertEqual(#badge.frame.__points, 1, "the frame hangs from one point")
+    p = { badge.text:GetPoint(1) }
+    assertEqual(table.concat({ p[1], tostring(p[2] == badge.frame), p[3], p[4], p[5] }, ","),
+        ("RIGHT,true,RIGHT,%d,0"):format(-B.PAD), "the text PAD inside the pill")
     assertEqual(#badge.text.__points, 1, "the text hangs from one point")
     p = { badge.icon:GetPoint(1) }
     assertEqual(table.concat({ p[1], tostring(p[2] == badge.text), p[3], p[4] }, ","), "RIGHT,true,LEFT," .. -B.ICON_GAP)
@@ -665,22 +671,23 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     assertEqual(table.concat({ p[1], tostring(p[2] == badge.text), p[3], p[4], p[5] }, ","),
         ("BOTTOMRIGHT,true,RIGHT,%d,%s"):format(B.PAD, tostring(-B.HEIGHT / 2)))
     -- kept through the client's refill of the same item, as the separator is (R4-DW-06)
-    local hides, hide = 0, badge.text.Hide
-    badge.text.Hide = function(self) hides = hides + 1; return hide(self) end
+    local hides, hide = 0, badge.frame.Hide
+    badge.frame.Hide = function(self) hides = hides + 1; return hide(self) end
     tip:ClearLines(); tdp.hide(tip); tdp.show(tip, IDS.blade)
-    assertTrue(badge.text:IsShown()); m.advance(0)
-    assertTrue(badge.text:IsShown()); assertEqual(hides, 0, "never hidden on a refill of the same item")
+    assertTrue(badge.frame:IsShown() and badge.text:IsShown()); m.advance(0)
+    assertTrue(badge.frame:IsShown()); assertEqual(hides, 0, "never hidden on a refill of the same item")
+    badge.frame.Hide = hide
     local S = NS.db.profile.tooltip
     S.reasons = false
     tdp.hide(tip); tdp.show(tip, IDS.blade)
     b = block(tdp, tip)
-    assertTrue(badge.text:IsShown()); assertEqual(b[3], "Drops from", "Explain the badge off")
+    assertTrue(badge.frame:IsShown()); assertEqual(b[3], "Drops from", "Explain the badge off")
     S.badge, S.reasons = false, true
     tdp.hide(tip); tdp.show(tip, IDS.blade)
     b = block(tdp, tip)
     -- red under: the reasons drawn with the badge off
     assertEqual(b[2], "Item Search"); assertEqual(b[3], "Drops from")
-    assertFalse(badge.text:IsShown() or badge.piece.c:IsShown(), "no badge")
+    assertFalse(badge.frame:IsShown(), "no badge")
     assertFalse(NS.ItemSearchTip.Options().badge)
 end)
 

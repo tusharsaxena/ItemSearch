@@ -19,6 +19,13 @@ Retail. The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelo
 `## ExcludeLoadGameType: standard`. Retail support is tracked in ItemSearch#1 (transferred from
 DropWatcher#18).
 
+**Brand: the bare addon name inside the addon's own windows, by owner decision (2026-12-04).** The
+Item Search window (its test-mode title too), the debug console and the perf window are titled
+`C.BRAND_SHORT` ("Item Search"). "Ka0s Item Search" (`C.BRAND`) stays where the addon is named
+among others or as a whole: the TOC `## Title` (the AddOns list), the top-level settings page and
+the settings strings, chat lines, the launcher/LDB label, the skin picker's owner label, the
+TomTom waypoint source, the key binding header and the diagnostics markers.
+
 v0.1.0 is the born-compliant scaffold (the Ace3 substrate, the LibKa0s setup files, one descriptor
 and one degradation stub each) with Drop Watcher's Item Search ported onto it whole (plan task C3):
 the tooltip block and its badge, the Item Search window, ForeverDB's load and ForeverDB_Full,

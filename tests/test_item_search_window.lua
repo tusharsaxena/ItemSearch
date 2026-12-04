@@ -263,14 +263,16 @@ end)
 
 -- ── the window: the frame (feedback spec §5.1) ──────────────────────────────────────────────
 
-test("item search window: the title is the brand, the footer ForeverDB alone, and the lock holds the title-bar drag", function()
+test("item search window: the title is the short brand, the footer ForeverDB alone, and the lock holds the title-bar drag", function()
     local NS, m = enabled()
     m.bindKey("ALT-CTRL-S", "CLICK ItemSearchKey:LeftButton")
     local W = NS.ItemSearchWindow
     W.Open()
     local f = W.Frame()
-    -- the window is this addon's own: the brand, never Drop Watcher's "Drop Watcher · Item Search"
-    assertEqual(f.title:GetText(), "Ka0s Item Search")
+    -- the window is this addon's own: the bare addon name (Ka0s stays in the TOC Title and the
+    -- settings parent), never Drop Watcher's "Drop Watcher · Item Search"
+    assertEqual(f.title:GetText(), "Item Search")
+    assertEqual(NS.Constants.BRAND, "Ka0s Item Search", "the full brand is kept for the list surfaces")
     assertEqual(f.foot.left:GetText(), "ForeverDB 2099.01.01.1 · loaded")
     -- red under: the key hint in the footer (W2)
     assertEqual(f.foot.right:GetText(), "")

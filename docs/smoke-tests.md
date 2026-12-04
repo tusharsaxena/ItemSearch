@@ -50,7 +50,7 @@ free number in its theme, and a retired number is never reused.
 
 ## Window
 
-- **WINDOW-1. Toggle.** `/is toggle` → the window titled Ka0s Item Search opens empty with "Type an
+- **WINDOW-1. Toggle.** `/is toggle` → the window titled Item Search opens empty with "Type an
   item's name or id on the left." and the search box focused; Escape hides it, and so does its close
   mark. Result:
 - **WINDOW-2. Drag and lock.** Drag the window, `/reload`, `/is show` → it reopens where it was

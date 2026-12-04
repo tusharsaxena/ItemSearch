@@ -338,7 +338,7 @@ local function buildTitle(f)
     f.titleBar = bar
     f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
-    f.title:SetText(C.BRAND)
+    f.title:SetText(C.BRAND_SHORT)
     NS.Skin.TitleBar(bar, { text = f.title, place = TITLE_PLACE })
     buildMarks(f, bar)
     -- Where the body starts: directly under the title bar, or under the test strip while it shows
@@ -877,7 +877,8 @@ end
 -- The window's paint, under ISW.Refresh's bracket.
 local function paint(reuse)
     local test = NS.IsTestMode()
-    frame.title:SetText(test and not frame.strip and L["%s - %s"]:format(C.BRAND, L["Test mode"]) or C.BRAND)
+    frame.title:SetText(test and not frame.strip and L["%s - %s"]:format(C.BRAND_SHORT, L["Test mode"])
+        or C.BRAND_SHORT)
     local m = NS.Rows.Metrics()
     VP().Paint(frame, shownItem, m)
     paintLeft(m)

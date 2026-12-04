@@ -1,7 +1,12 @@
 -- tests/test_perf.lua — every declared perf bucket is reached by a real bracket (performance).
 local T = _G.IS_TEST
 local NS = T.NS
-local test, assertTrue = T.test, T.assertTrue
+local test, assertTrue, assertEqual = T.test, T.assertTrue, T.assertEqual
+
+test("perf: the perf window's title is the short brand", function()
+    -- red under: a perf window titled "Ka0s Item Search"
+    assertEqual(NS.Perf.title, "Item Search")
+end)
 
 test("perf: windowRender is noted while a capture is on, and nothing is noted while off", function()
     -- red under: a Render with no bracket, or a bracket that notes with capture off

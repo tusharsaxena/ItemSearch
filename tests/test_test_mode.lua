@@ -35,6 +35,8 @@ test("test mode: without ForeverDB the window shows the canned set and the strip
     assertTrue(NS.ToggleTestMode(), "on")
     assertTrue(W.IsShown(), "the window opened")
     assertTrue(W.Frame().strip:IsShown(), "the strip under the title bar")
+    -- the strip says Test mode, so the title stays the bare addon name
+    assertEqual(W.Frame().title:GetText(), "Item Search")
     assertEqual(IS.State(), "loaded", "the canned reader stands in")
     assertEqual(W.ShownItem(), TM.FIRST)
     assertEqual(#W.Matches().rows, #TM.ITEMS, "every canned item listed")

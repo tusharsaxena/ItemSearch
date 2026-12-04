@@ -3,10 +3,15 @@ local addonName, NS = ...
 NS.Constants = NS.Constants or {}
 local C = NS.Constants
 
--- The brand in plain text (launcher-§1): the LDB label, the disabled line's subject, the Options
--- parent title, the key binding's section and the diagnostics markers. Never the TOC ## Title,
+-- The brand in plain text (launcher-§1): the LDB label, the skin picker's owner label, the chat
+-- lines' subject, the Options parent title and the settings strings, the key binding's section and
+-- the diagnostics markers, the surfaces that list this addon among others. Never the TOC ## Title,
 -- never the folder name.
 C.BRAND = "Ka0s Item Search"
+-- The bare addon name, the brand inside this addon's own windows and HUD strips: the Item Search
+-- window's title (its test-mode variant too), the debug console's and the perf window's. Ka0s
+-- stays in the TOC Title and on the top-level settings page (owner ruling, 2026-12-04).
+C.BRAND_SHORT = "Item Search"
 
 -- A real client font as the last rung, never nil (debug-logging-§2).
 C.FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"

@@ -373,7 +373,7 @@ Total.
 - item search window: without ForeverDB an id still shows the item, with Crafting and the spec §1 line
 - item search window: ForeverDB installed but not loading: the matches note agrees with the notice
 - item search window: the first open loads ForeverDB; opened in combat, a search says loading until combat's end
-- item search window: the title is the brand, the footer ForeverDB alone, and the lock holds the title-bar drag
+- item search window: the title is the short brand, the footer ForeverDB alone, and the lock holds the title-bar drag
 - item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size
 - item search window: a wider window gives the tables' flex columns the room
 - item search window: every text takes the table font and the one row height
@@ -530,8 +530,9 @@ Total.
 - skin: /is skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (4)
+### test_perf.lua (5)
 
+- perf: the perf window's title is the short brand
 - perf: windowRender is noted while a capture is on, and nothing is noted while off
 - perf: tooltipBlock, gear.rebuild and evaluate are each reached by a real bracket
 - perf: the verdict's buckets name the bracket they ran in, tooltipBlock on a hover and false on a gear event
@@ -570,8 +571,9 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (3)
+### test_diagnostics.lua (4)
 
+- diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
@@ -702,11 +704,11 @@ Total.
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 4 |
+| test_perf.lua | 5 |
 | test_surface_parity.lua | 12 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
-| test_diagnostics.lua | 3 |
+| test_diagnostics.lua | 4 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -717,4 +719,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **519** |
+| **Total** | **521** |

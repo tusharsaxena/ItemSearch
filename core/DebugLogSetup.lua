@@ -92,7 +92,7 @@ end
 NS.DebugLog = lib:New({
     name      = addonName,   -- seeds the frame globals and the UISpecialFrames entries
     addonName = addonName,   -- the FOLDER the console's close / copy / clear marks are drawn from
-    title     = NS.Constants.BRAND,
+    title     = NS.Constants.BRAND_SHORT,   -- the console's own window: the bare addon name
     font      = NS.Constants.FONT_MONO,
     slash     = "/is",
 

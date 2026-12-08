@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
+| WINDOW-1..8 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds |
 | IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -57,9 +57,12 @@ free number in its theme, and a retired number is never reused.
   dropped. Click its lock mark → the mark turns to the lock, the window no longer drags, and
   `/is get locked` says true. Result:
 - **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
-  with an amber band under the title bar, four sample items in Matches (Linen Cloth first, shown with
-  its Drops from tab of invented creatures, each named "Sample ..."), and Linen Cloth's game tooltip beside the window with
-  the Item Search block under it, its second line *Test data: these sources are made up*; hover an item
+  with an amber band under the title bar, eleven sample items in Matches (the list scrolls; gray,
+  white, green and blue names, Greater Shadow Protection Potion the longest; Linen Cloth first, shown with
+  its Drops from tab of invented creatures, each named "Sample ...", the Zone reading Elwynn Forest),
+  the verdict panel under Matches headed *You have 12*, and Linen Cloth's game tooltip beside the window with
+  the Item Search block under it, its second line *Test data: these sources are made up*; click a Drops
+  from row's pin → a waypoint is set in Elwynn Forest; hover an item
   in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
   reopens empty. Result:
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
@@ -72,6 +75,19 @@ free number in its theme, and a retired number is never reused.
   the open padlock. Click it → the closed padlock, at the same size and color as the settings and close
   marks beside it; click again → the open padlock. Switch the skin (General → Skin) with the window
   open → the mark keeps the padlock of the lock's state. Result:
+- **WINDOW-7. Test mode's badge words (TS-2).** On any character, `/is test`, then click each match in
+  turn → the verdict panel's badge reads Keep for Light Leather, Hold for Tough Jerky, Auction for
+  Greater Shadow Protection Potion, Vendor for Ruined Pelt and Toss for Broken Fang. Each item's icon and
+  name draw, never a blank icon. Repeat on a character with professions and Auctionator loaded → the
+  same five words. Result:
+- **WINDOW-8. Test mode's tabs and kinds (TS-3 to TS-6).** `/is test`, then: Light Leather → its
+  Skinned from tab lists two Sample beasts, the Ridge Bear's Skill in red on a low skinner; its Quests
+  tab shows *In your log*, *Requires level 60* (under level 60), a reward row and a starts row. Mild
+  Spices → Sold by lists three Sample vendors, and *Only my faction* off shows the other side's one with
+  a red Faction cell. Tigerseye → Drops from shows a Rare and a Rare Elite, and Gathered from shows a
+  Mithril Deposit at 175, red for a low miner. Small Glimmering Shard → Drops from shows the Ornate
+  Bronze Lockbox (Container) and a Sample Supply Crate (Object), and Gathered from shows Floating
+  Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result:
 
 ## Item Search
 
@@ -385,4 +401,5 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
+| WINDOW-3, WINDOW-7, WINDOW-8 | test and sim mode re-look 2026-12-09 (TS-1 to TS-7, TS-10) | the larger canned set, its held counts, badge words, tabs and the map 1429 waypoint are not yet run in the client |
 | IS-38 | audit 2026-12-08, IS-28 (a shift-click opening chat from addon code, events-frames-taint-§10) | whether the edit box Item Search opened is tainted for a later protected chat command is not yet measured in the client; no code change until it is |

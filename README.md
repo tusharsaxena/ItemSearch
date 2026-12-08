@@ -31,7 +31,7 @@ Item Search writes down the price of everything a vendor sells when you open one
 
 ### Test mode and skins
 
-Test mode shows sample items, without needing ForeverDB: turn it on with `/is test`, the Test mode checkbox on the General page, or the minimap menu. The window opens on four sample items with invented sources, a sample tooltip shows the block beside it, and an amber band under the title says you are looking at sample content. Turning it off, or entering combat, puts everything back. With the Item Search window switched off, test mode does not start: you get the window's "switched off" line and the checkbox stays unticked.
+Test mode shows sample items, without needing ForeverDB: turn it on with `/is test`, the Test mode checkbox on the General page, or the minimap menu. The window opens on eleven sample items with invented sources, enough to show every tab, every badge word (Keep, Hold, Auction, Vendor and Toss) and the verdict panel on any character. A sample tooltip shows the block beside it, and an amber band under the title says you are looking at sample content. Turning it off, or entering combat, puts everything back. With the Item Search window switched off, test mode does not start: you get the window's "switched off" line and the checkbox stays unticked.
 
 `/is skin` opens the skin picker. While it is up the window shows in test mode, so you can see each skin on it; Apply saves your pick.
 

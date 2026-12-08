@@ -40,14 +40,25 @@ invented sources.
 - **Light Leather carries every Quests role.** It has one quest that needs it in your log, one at minimum level 60
   (*too high*), one that rewards it and one it starts. TS-3 and TS-4 then share one item, and the Keep word is
   unchanged by the start quest's +50.
-- **The quest state is canned for canned quests only.** Test mode answers `log` for the Keep quest. Every other
-  quest id, real or canned, still reads the live quest log.
+- **The quest state is canned for canned quests only.** Test mode answers every canned quest's state: `log` for
+  the Keep quest and `todo` for the rest. The live quest log never holds an invented id. A real quest id still
+  reads the live log.
+- **TS-9 and TS-13 pass before any code change.** Both are suite-only cases that pin what the code already
+  does, so neither is additive. Their `-- red under:` comments name the change that would turn them red.
+- **TS-13 found that the picker's close hands back the earlier state.** *Reset all settings* re-arms the
+  first-run picker, and the picker's preview turns test mode on. Closing the picker leaves test mode off if it
+  was off before the reset, and on if it was on.
 - **The quality spread comes from two more items.** These are Tigerseye (818, green) and Small Glimmering Shard
   (10978, blue). They hold TS-6's new kinds: the rare and rare-elite drops and the Mithril Deposit vein for
   Tigerseye, and the container, the crate and the fishing node for the shard. The two gray items are Ruined Pelt
   and Broken Fang. That makes eleven items, against the list's five rows.
 - **The container is a real item, Ornate Bronze Lockbox (4632).** The canned reader names it so the row is not
   *Item 4632*. It is not a match: `SearchItems` lists only the eleven.
+- **Item currency on Forever.** The shipped Forever recipe table names Light Leather, Tigerseye and Small
+  Glimmering Shard as reagents, and Greater Shadow Protection Potion as a recipe's product. Tough Jerky (117),
+  Ruined Pelt (4865), Broken Fang (7073) and Ornate Bronze Lockbox (4632) are not in it, and cannot be checked
+  offline. WINDOW-7 and WINDOW-8 read every new item's icon and name in game. A blank icon there is a P1
+  currency fix.
 - **The held count covers every canned item.** With it, the verdict panel shows for whichever match is clicked.
 - **TS-13 pins today's behavior.** *Reset all settings* re-arms the first-run picker, whose preview is test mode.
   The case asserts what the code does now, with no behavior change.
@@ -62,15 +73,16 @@ invented sources.
 
 | Row | Status | Commit |
 |---|---|---|
-| TS-1 | done | this commit |
-| TS-2 | done | this commit |
-| TS-3 | done | this commit |
-| TS-4 | done | this commit |
-| TS-5 | done | this commit |
-| TS-6 | done | this commit |
-| TS-7 | done | this commit |
-| TS-9 | done | this commit |
-| TS-10 | pending | |
-| TS-11 | pending | |
-| TS-12 | pending | |
-| TS-13 | done | this commit |
+| TS-1 | done | aba7762 |
+| TS-2 | done | b782165 |
+| TS-3 | done | b782165 |
+| TS-4 | done | b782165 |
+| TS-5 | done | b782165 |
+| TS-6 | done | b782165 |
+| TS-7 | done | b782165 |
+| TS-8 | deferred | |
+| TS-9 | done | b782165 |
+| TS-10 | done | this commit |
+| TS-11 | done | this commit |
+| TS-12 | done | this commit |
+| TS-13 | done | b782165 |

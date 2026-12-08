@@ -43,7 +43,7 @@ also answers the client's `GetOwner` / `IsOwned`, which LibKa0s-Tooltip-1.0's `H
 | `test_item_search_header_marks` | the section headers' Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip (HB-IS): their order and packing, a hidden Reset leaving no hole, the strip's pad and gap, the matches' header with Sort alone, the filter's badge through a skin switch, each mark's tooltip and click, and a header with no library drawing no marks |
 | `test_item_search_settings` | the Item Search page, its five tabs, each tab's subsections in strip order (none restating its tab, options-ui-§7), the dependent-row tails on Waypoint pins and Waypoints, and its section order list; the Keep or Sell page, its Prices rows and LibKa0s-Verdict-1.0's section (R10) |
 | `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
-| `test_test_mode` | test mode's canned set, sample tooltip and edges; every canned creature an invented "Sample" name (ItemSearch#2) |
+| `test_test_mode` | test mode's canned set, sample tooltip and edges; every canned creature an invented "Sample" name (ItemSearch#2); what the set covers (docs/test-sim/2026-12-09): the verdict panel from the canned held count, the five badge words the same on every character, the Skinned from tab, every Quests role, a vendor for the other side, every drop and gathering kind a tab filters on, a Matches list that overflows in four qualities; the title-bar fallback with no strip; what Reset all settings leaves it in |
 | `test_locale` | localization-§3 both ways: every routed `L[...]` key is in `locales/enUS.lua`, and every key there is read by the addon's or the library's files (LibKa0s-Verdict-1.0 labels through the host's `L`) |
 
 Three suites are named by the

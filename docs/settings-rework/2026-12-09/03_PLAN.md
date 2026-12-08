@@ -54,12 +54,12 @@ Checked against standard v2.128.0 and LibKa0s v1.129.0. `01_INVENTORY.md`, `02_P
 
 | Step | What | Status | Commit |
 |---|---|---|---|
-| 1 | Plan (this file) | done | SR commit |
-| 2 | Rows: tab label, three headings, pins before waypoints | done | SR commit |
+| 1 | Plan (this file) | done | e99a5af |
+| 2 | Rows: tab label, three headings, pins before waypoints | done | e99a5af |
 | 3 | Hooks: none move (Section order's key and the arrow hooks keep their values) | done, no change | n/a |
 | 4 | Duplicates: none | done, no change | n/a |
-| 5 | Words: four new headings, two tails, three keys retired, header comments, S-1 comment | done | SR commit |
-| 6 | Tests: ROWS, tab names, strip-order and stem case, tails case, Waypoints tooltip cases; inventory and badge regenerated (537) | done | SR commit |
-| 7 | Docs: settings-panel, module-map, testing suite row, smoke rows PANEL-1, IS-27, IS-39, IS-40 | done | SR commit |
-| 8 | Gate: luacheck 0/0, `lua tests/run.lua` and `KA0S_KIT_CLIENT=forever` 537 passed, 0 failed, 1 skipped | done | SR commit |
+| 5 | Words: four new headings, two tails, three keys retired, header comments, S-1 comment | done | e99a5af |
+| 6 | Tests: ROWS, tab names, strip-order and stem case, tails case, Waypoints tooltip cases; inventory and badge regenerated (537) | done | e99a5af |
+| 7 | Docs: settings-panel, module-map, testing suite row, smoke rows PANEL-1, IS-27, IS-39, IS-40 | done | e99a5af |
+| 8 | Gate: luacheck 0/0, `lua tests/run.lua` and `KA0S_KIT_CLIENT=forever` 537 passed, 0 failed, 1 skipped | done | e99a5af |
 | 9 | Finish: report | done | n/a |

@@ -58,6 +58,9 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
 - `enabled = false` (or a perf capture) stands the addon down through the one latch: every
   `NS.STAND_DOWN` step runs (the window closes, a load waiting for combat is dropped, the engine drops its
   timers and caches, test mode ends, the tooltip hook comes off and the block releases what it hung), every event and message is unregistered and every timer
-  canceled; standing up re-registers from current state and runs `NS.STAND_UP`.
+  canceled; standing up re-registers from current state and runs `NS.STAND_UP`. A step that raises
+  is logged on the `Init` debug category and the rest still run, the teardown included, and the first
+  error is raised once the edge's work is done (IS-40), so one broken step cannot strand the addon
+  half torn down.
 
 The README's `## How it works` is the player-facing version of this page.

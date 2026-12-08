@@ -115,6 +115,25 @@ test("disabled 4: no timer is left armed, the addon's own one-shots included (IS
     end
 end)
 
+test("disabled 4b: a raising stand-down step still leaves nothing registered or armed (IS-40)", function()
+    bringUp()
+    NS.addon:ScheduleTimer(function() end, 5)
+    local planted = function() error("planted stand-down failure", 0) end
+    table.insert(NS.STAND_DOWN, 1, planted)
+    local ok, err = pcall(disable)
+    for i = #NS.STAND_DOWN, 1, -1 do
+        if NS.STAND_DOWN[i] == planted then table.remove(NS.STAND_DOWN, i) end
+    end
+    -- red under: the bare runAll in core/ItemSearch.lua, which lets the first raising step abort
+    -- NS.StandDown before the events, timers and bus are torn down
+    assertFalse(ok, "the planted step's error did not reach the caller")
+    assertTrue(tostring(err):find("planted stand-down failure", 1, true) ~= nil, "wrong error: " .. tostring(err))
+    assertEqual(#regSet(), 0, "survivors:\n  " .. joined(regSet()))
+    assertEqual(#M.__timers(), 0, "timers left armed after a raising step")
+    enable()
+    hideEverything()
+end)
+
 test("disabled 5: every frame that was on screen is hidden, and Show refuses", function()
     bringUp()
     local before = shownTop()

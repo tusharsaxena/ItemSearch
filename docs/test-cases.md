@@ -119,10 +119,12 @@ Total.
 - recipe reagents: a recipe's teaching item is a number; taughtBy, when set, lists it first with the others
 - recipe reagents: the gathering lines' recipes are in the table with their breakpoints (round 4)
 
-### test_recipes_seam.lua (2)
+### test_recipes_seam.lua (4)
 
 - item search: crafting rows for Linen Cloth (2589) list the shipped recipes as a set
 - item search sources: every curated node answers its profession and skill
+- recipes seam: NS.Recipes is the live LibKa0s-Recipes-1.0 on WoW Forever
+- recipes seam: the library-absent stand-in answers the empty forms
 
 ### test_item_search_rank.lua (14)
 
@@ -555,7 +557,7 @@ Total.
 - perf: the verdict's buckets name the bracket they ran in, tooltipBlock on a hover and false on a gear event
 - perf: a bracket puts back the parent it found, inside another and on an error
 
-### test_surface_parity.lua (12)
+### test_surface_parity.lua (13)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -567,6 +569,7 @@ Total.
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf and Widgets stubs carry every member the addon reaches
 - parity: the ForeverDB stub carries the library's whole surface (review F-002)
+- parity: the Recipes stub carries the library's whole surface (ItemSearch#8)
 - parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)
 - parity: the degraded load completes: options, slash, launcher and the window answer
 
@@ -699,7 +702,7 @@ Total.
 | test_window.lua | 10 |
 | test_item_search.lua | 37 |
 | test_recipe_reagents.lua | 5 |
-| test_recipes_seam.lua | 2 |
+| test_recipes_seam.lua | 4 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 18 |
@@ -725,7 +728,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 5 |
-| test_surface_parity.lua | 12 |
+| test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 10 |
 | test_diagnostics.lua | 4 |
@@ -739,4 +742,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **533** |
+| **Total** | **536** |

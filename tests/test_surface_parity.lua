@@ -80,6 +80,10 @@ test("parity: the ForeverDB stub carries the library's whole surface (review F-0
     T.assertSurfaceParity(loadDegraded().ForeverDB, "LibKa0s-ForeverDB-1.0")
 end)
 
+test("parity: the Recipes stub carries the library's whole surface (ItemSearch#8)", function()
+    T.assertSurfaceParity(loadDegraded().Recipes, "LibKa0s-Recipes-1.0")
+end)
+
 test("parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)", function()
     local NS2 = loadDegraded()
     assertTrue(NS2.Verdict.MISSING == true and NS.Verdict.MISSING == nil, "the absent flag, degraded only")

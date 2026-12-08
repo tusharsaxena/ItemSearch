@@ -4,7 +4,8 @@
 -- data, so the move of the data into the library can be seen not to change them.
 
 local T = _G.IS_TEST
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue, assertNil = T.test, T.assertEqual, T.assertTrue, T.assertNil
+local loadDegraded = dofile("tests/degraded_env.lua")
 
 -- The shipped recipe source the model reads (ctx.recipes).
 local function shipped(NS)
@@ -66,4 +67,32 @@ test("item search sources: every curated node answers its profession and skill",
         end
     end
     assertEqual(n.herbalism .. "/" .. n.mining, "28/21", "every curated node checked")
+end)
+
+-- ── the seam (core/RecipesSetup.lua) ──────────────────────────────────────────────────────────
+
+test("recipes seam: NS.Recipes is the live LibKa0s-Recipes-1.0 on WoW Forever", function()
+    local NS, _, m = T.newAddon()
+    -- red under: a host copy of the table in place of the library's
+    assertTrue(NS.Recipes == m.LibStub("LibKa0s-Recipes-1.0"), "the library itself")
+    local build = NS.Recipes.Build()
+    assertTrue(type(build) == "string" and build:match("^%d+%.%d+%.%d+%.%d+$") ~= nil, tostring(build))
+    assertTrue(NS.Recipes.Count() > 0, "the shipped table answers on WoW Forever")
+    -- Smelt Copper is Mining; Incense Candle takes Peacebloom
+    assertEqual(NS.Recipes.Get(2657).skillLine, 186, "Smelt Copper is Mining")
+    local takes = false
+    for _, spell in ipairs(NS.Recipes.ByReagent(2447)) do takes = takes or spell == 1229705 end
+    assertTrue(takes, "Incense Candle (1229705) takes Peacebloom (2447)")
+end)
+
+test("recipes seam: the library-absent stand-in answers the empty forms", function()
+    local R = loadDegraded().Recipes
+    -- red under: no stand-in (a nil seam the model indexes), or one that answers data
+    assertTrue(type(R) == "table", "a stand-in")
+    assertNil(R.Build()); assertNil(R.Get(2657)); assertNil(R.GatherNode("Peacebloom"))
+    assertEqual(R.Count(), 0)
+    local a, b = R.ByReagent(2589), R.ByMade(2589)
+    assertEqual(#a + #b, 0, "empty lists")
+    assertTrue(a ~= R.ByReagent(2589), "a fresh list each call, as Recipes minor 2's")
+    table.insert(a, 1); assertEqual(#R.ByReagent(2589), 0, "a caller's insert reaches no one else")
 end)

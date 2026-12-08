@@ -573,7 +573,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_disabled.lua (10)
+### test_disabled.lua (11)
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
@@ -582,6 +582,7 @@ Total.
 - disabled 5: every frame that was on screen is hidden, and Show refuses
 - disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
 - disabled 7: every live verb answers, and each feature verb refuses on one line
+- disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
 - disabled 8: the launcher's clicks and the key bindings while disabled
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
@@ -724,7 +725,7 @@ Total.
 | test_perf.lua | 5 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
-| test_disabled.lua | 10 |
+| test_disabled.lua | 11 |
 | test_diagnostics.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
@@ -736,4 +737,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **534** |
+| **Total** | **535** |

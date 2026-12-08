@@ -245,6 +245,37 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
     NS.Window.Hide()
 end)
 
+-- LIB-ABT-6 (Slash 24, isPerfHeld): under the perf hold alone, the dispatcher refuses every
+-- feature verb on the capture line before its handler runs, so a verb whose handler writes a setting
+-- (lock, unlock) writes nothing while a capture holds the addon down.
+test("disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing", function()
+    local LIVE = {
+        help = true, config = true, version = true, enable = true, disable = true, debug = true,
+        perf = true, get = true, set = true, list = true, reset = true, resetall = true,
+        diagnostics = true,
+    }
+    bringUp()
+    enable()
+    local line = NS.Slash:PerfHeldLine()
+    T.assertLibraryConstant(line, "LibKa0s-Slash-1.0", "PERF_HELD_LINE")
+    for _, entry in ipairs(NS.COMMANDS) do
+        local verb = entry[1]
+        if not LIVE[verb] then
+            NS.Lifecycle:Hold(NS.HOLD_PERF)
+            M.__resetSvWrites()
+            M.__resetPrinted()
+            NS.Slash:OnSlash(verb)
+            local out, writes = M.__printed(), #M.__svWrites()
+            NS.Lifecycle:Release(NS.HOLD_PERF)
+            -- red under: no isPerfHeld in the descriptor (/is lock writes `locked` under the hold)
+            assertEqual(#out, 1, "/is " .. verb .. " refuses on ONE line: " .. joined(out))
+            assertTrue(out[1]:find(line, 1, true) ~= nil, "/is " .. verb .. ": " .. tostring(out[1]))
+            assertEqual(writes, 0, "/is " .. verb .. " wrote SavedVariables under the perf hold")
+        end
+    end
+    NS.Window.Hide()
+end)
+
 --- A headless MenuUtil: CreateContextMenu runs the generator on a recording root and answers it.
 local function menuMock()
     local root = { rows = {} }

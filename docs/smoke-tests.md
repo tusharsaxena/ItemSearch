@@ -349,6 +349,10 @@ free number in its theme, and a retired number is never reused.
   sections. Result:
 - **DIAG-2. Perf.** `/is perf` prints the workflow; a capture stands the addon down (feature verbs
   answer "Not available during a performance capture.") and finishing it stands it back up. Result:
+- **DIAG-3. Feature verbs during a capture (LIB-ABT-6).** Start a perf capture, then type `/is lock`,
+  `/is unlock`, `/is hide` and `/is skin` → each answers "Not available during a performance
+  capture." on one line and nothing changes (the window's lock is as it was after the capture ends).
+  `/is version` and `/is help` still answer. No Lua error. Result:
 
 ## Degraded
 

@@ -22,5 +22,7 @@
 | `version` | the library's version line | answers |
 
 Under the `perf` hold alone, a feature verb answers "Not available during a performance capture."
-(slash-commands-§7). On a library-absent load the host's minimal router answers, and `enable` /
+(slash-commands-§7): the dispatcher refuses it before its handler runs, through the descriptor's
+`isPerfHeld` (LibKa0s-Slash-1.0 minor 24), so `/is lock` and `/is unlock` write nothing during a
+capture and `/is hide` says why it did nothing. The disabled line wins when both holds are taken. On a library-absent load the host's minimal router answers, and `enable` /
 `disable` still write through the schema's `writeThrough` list.

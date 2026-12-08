@@ -478,7 +478,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (20)
+### test_item_search_settings.lua (22)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -489,7 +489,9 @@ Total.
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
 - item search settings: a render parks the list first; its host never rides a released placeholder
-- item search settings: the strip is Item tooltip, Sections, Badge, Item Search window, Waypoints; no Keybindings tab
+- item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
+- item search settings: each tab's subsections in strip order; none restates its tab's name or a stem
+- item search settings: the pins and the Waypoints choice each name the row they need (options-ui-§21)
 - item search settings: the arrow's blocks show while Waypoints can pick the arrow, hidden under TomTom (options-ui-§22)
 - item search settings: the Item Search window's gear opens the settings panel
 - keep or sell: the Prices rows lead, then the library's six at comparison.*, defaulted from defaults/Profile.lua
@@ -716,7 +718,7 @@ Total.
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 20 |
+| test_item_search_settings.lua | 22 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
@@ -737,4 +739,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **535** |
+| **Total** | **537** |

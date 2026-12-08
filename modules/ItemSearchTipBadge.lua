@@ -7,7 +7,7 @@ local _, NS = ...
 -- an outline (make this text configurable - font color, font flags, background colors per verdict
 -- type, etc)"), which kept that file under the layout cap.
 --
--- THE LOOK (settings/ItemSearchRows.lua, Item tooltip > Badge), read when a badge's parts are built
+-- THE LOOK (settings/ItemSearchRows.lua, the Badge tab's Look), read when a badge's parts are built
 -- (IST.Badge, memoized until a badge setting or the skin moves: the rows' onChange empties the memo
 -- through IST.ForgetLooks):
 --   * tooltip.badgeSize    the text's size in points, C.ITEM_SEARCH.BADGE.SIZE.MIN to MAX (10);

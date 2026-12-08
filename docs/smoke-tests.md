@@ -211,9 +211,9 @@ free number in its theme, and a retired number is never reused.
   opacity; untick Use class color → red at half opacity; tick Use the skin's color → the skin's accent,
   still at half opacity. Reset the Bars rows. Result:
 - **IS-27. The arrow's settings follow the Waypoints choice (options-ui-§22).** Settings → Item
-  Search → Waypoints, without TomTom loaded: Waypoints Automatic → Waypoint arrow, Arrow text and
+  Search → Waypoints, without TomTom loaded: Waypoints Automatic → Arrow look, Arrow text and
   Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
-  disappear at once, Waypoints and Waypoint pins stay. Pick Item Search's arrow → they come back,
+  disappear at once, Map pins (Waypoint pins, then Waypoints) stays. Pick Item Search's arrow → they come back,
   live. With TomTom loaded and Waypoints Automatic → the blocks show, dimmed. Result:
 - **IS-28. Item tooltips grow in place and a leave hides only Item Search's own tooltip (RV124A-IS).**
   Open Item Search on an item whose recipe makes something you have never seen, select Crafting and
@@ -296,11 +296,12 @@ free number in its theme, and a retired number is never reused.
   shift-click a row with chat closed, then `/target player` in that box. Note in the result whether
   either run was blocked. No Lua error. Result:
 - **IS-39. Waypoints names who draws now (LibKa0s#133).** Settings → Item Search → Waypoints, with
-  TomTom loaded and Waypoints Automatic: hover Waypoints → its tooltip ends "Now: TomTom." Pick Item
-  Search's arrow and hover again → "Now: Item Search's arrow." Disable TomTom, `/reload`, pick TomTom
-  and hover → "Now: Item Search's arrow." (TomTom is not loaded, so the arrow draws). No Lua error.
+  TomTom loaded and Waypoints Automatic: hover Waypoints → its tooltip says "Now: TomTom." just before
+  its closing "Needs Waypoint pins." Pick Item Search's arrow and hover again → "Now: Item Search's
+  arrow." Disable TomTom, `/reload`, pick TomTom and hover → "Now: Item Search's arrow." (TomTom is not
+  loaded, so the arrow draws). No Lua error.
   Result:
-- **IS-40. Section order's help clears the list (LibKa0s#127).** Settings → Item Search → Sections →
+- **IS-40. Section order's help clears the list (LibKa0s#127).** Settings → Item Search → Contents →
   Section order: the line "The order the tooltip writes its sections in. Drag a section by its handle to
   move it." sits a row gap (8 px) above the first drag row, the same gap a setting row keeps under its
   line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result:
@@ -315,8 +316,12 @@ free number in its theme, and a retired number is never reused.
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
   slash commands; General has the Master controls, Skin and Keybindings tabs, and Keybindings lists
   Toggle Item Search window and Item Search under the line about Ctrl-Alt-S; Item Search has Item
-  tooltip, Sections, Badge, Item Search window and Waypoints (no Keybindings tab), each tab's
-  headings as `docs/settings-panel.md` lists them, the Section order drag list under its own heading;
+  tooltip, Contents, Badge, Item Search window and Waypoints (no Keybindings tab), each tab's
+  headings as `docs/settings-panel.md` lists them, none repeating its tab's name (Contents: Sections
+  shown, Section order, Filters and data; Item Search window: Opening and data, Bars; Waypoints: Map
+  pins, Arrow look, Arrow text, Arrow position), the Section order drag list under its own heading;
+  on Waypoints, Waypoint pins comes before Waypoints, and hovering Waypoint pins ends "Needs Enable the
+  Item Search window (Item Search > Item Search window).";
   Keep or Sell has Prices, Scoring, Weights and Unwanted types, and Prices dims while Auctionator is
   not loaded; Profiles works. On Badge, untick Add Item Search to item tooltips first (on Item
   tooltip) → Show the badge and Explain the badge dim, Look's rows do not. Each page's Defaults resets

@@ -13,8 +13,10 @@ login; each page body builds on its first show.
 
 Every page but the landing has a Defaults button that resets that page's rows; the global reset
 is General's. The Item Search and Keep or Sell pages are registered by `settings/Pages.lua`. The
-layout is the settings reorg of 2026-11-29 (`docs/superpowers/plans/2026-11-29-settings-reorg.md`):
-a tab is a row's `group` and a heading inside it is its `subgroup`; schema paths never moved.
+layout is the settings reorg of 2026-11-29 (`docs/superpowers/plans/2026-11-29-settings-reorg.md`),
+relabeled by the settings rework of 2026-12-09 (`docs/settings-rework/2026-12-09/`) so no heading
+restates its tab's name or a stem of it (options-ui-§7): a tab is a row's `group` and a heading inside
+it is its `subgroup`; schema paths never moved.
 
 ## Landing
 
@@ -61,8 +63,9 @@ its handler with `/is toggle` and the key binding (launcher-§2, launcher-§6).
 
 ## Item Search
 
-Rows from `settings/ItemSearchRows.lua` and `settings/ItemSearchArrowRows.lua`, on five schema tabs.
-The page has no Keybindings tab: the Item Search key is General > Keybindings'.
+Rows from `settings/ItemSearchRows.lua` and `settings/ItemSearchArrowRows.lua`, on five schema tabs:
+Item tooltip, Contents, Badge, Item Search window, Waypoints. The page has no Keybindings tab: the
+Item Search key is General > Keybindings'.
 
 ### Item tooltip
 
@@ -74,7 +77,9 @@ The page has no Keybindings tab: the Item Search key is General > Keybindings'.
 | Display | Comparison tooltips too (`tooltip.comparison`), Rows per section (`tooltip.rows`, 1 to 20), Show the key hint (`tooltip.hint`), Only while holding Shift (`tooltip.shiftOnly`), Separator line (`tooltip.header`), Show recipe skill levels (`tooltip.craftSkill`) |
 | Text size | Item Search label (`tooltip.labelSize`, 14), Section headings (`tooltip.headingSize`, 12), Rows and reasons (`tooltip.bodySize`, 11): sliders, 8 to 20 points, repainted at once |
 
-### Sections
+### Contents
+
+What Item Search shows, in the tooltip and the window alike.
 
 | Subsection | Rows |
 |---|---|
@@ -93,19 +98,24 @@ The page has no Keybindings tab: the Item Search key is General > Keybindings'.
 
 | Subsection | Rows |
 |---|---|
-| Window | Enable the Item Search window (`window.enabled`, solo), Load ForeverDB (Full) (`fullDB`: When the Item Search window opens, Never; dims while ForeverDB_Full is not installed) |
+| Opening and data | Enable the Item Search window (`window.enabled`, solo), Load ForeverDB (Full) (`fullDB`: When the Item Search window opens, Never; dims while ForeverDB_Full is not installed) |
 | Bars | Bar color (`window.barColor`, `classColorSource = "player"`) beside Use class color (`window.barClassColor`, off by default), then Use the skin's color (`window.barFromSkin`) on the next line. The bars draw the player's class color while Use class color is on and it resolves, else the skin's accent while Use the skin's color is on, else the swatch, its opacity kept under every mode (`modules/ItemSearchWindow.lua` through the library's `FollowColor`; options-ui-§17, IS-18). No row dims (anti-pattern #74) |
 
 ### Waypoints
 
-Waypoints (`waypoints`: Automatic, TomTom, Item Search's arrow) and Waypoint pins (`window.pins`);
-then the arrow's own blocks, LibKa0s-WaypointArrow-1.0's WaypointArrowSettings at `arrow.*` (Waypoint
-arrow, Arrow text, Arrow position with its Reset position button). The arrow's blocks show while
+Map pins: Waypoint pins (`window.pins`), then Waypoints (`waypoints`: Automatic, TomTom, Item
+Search's arrow). Only a pin's click sets a waypoint, so the pins lead and each tooltip names the row
+it needs: Waypoint pins ends "Needs Enable the Item Search window (Item Search > Item Search window).",
+Waypoints "Needs Waypoint pins." (options-ui-§21, *Dependent rows*). Then the arrow's own blocks,
+LibKa0s-WaypointArrow-1.0's WaypointArrowSettings at `arrow.*` (Arrow look, Arrow text, Arrow
+position with its Reset position button); the look block's heading is this addon's `subgroup`
+argument, so Skill Master may name the same block differently. The arrow's blocks show while
 Waypoints is Automatic or Item Search's arrow, the choices that can pick the arrow, and are hidden
 while it is TomTom, Reset position with them (`shownWhen`, options-ui-§22). Under Automatic they
 are dimmed while TomTom is loaded, since TomTom then draws the way. Waypoints' tooltip is a function
 (LibKa0s#133, Options 40), read on each hover: after its fixed sentence it names who draws now,
-"Now: TomTom." or "Now: Item Search's arrow." (`WP.Method`, `WP.MethodLabel`).
+"Now: TomTom." or "Now: Item Search's arrow." (`WP.Method`, `WP.MethodLabel`), then its
+dependent-row tail.
 
 ## Keep or Sell
 

@@ -319,19 +319,18 @@ is its own spell id"; two repos, with RangeMaster `docs/forever-quirks.md` (harv
 
 ## ItemSearch-specific quirks
 
-None measured yet. Item Search's own client calls go through `core/Compat.lua` and
-`core/CompatSearch.lua` (`docs/compat-layer.md`); three of the readings they rest on are open probes,
-not findings, until someone measures them in game:
+Item Search's own client calls go through `core/Compat.lua` and `core/CompatSearch.lua`
+(`docs/compat-layer.md`). The readings they rest on that no one has measured yet are probes, not
+findings, and live on the probe sheet, [forever-probes.md](forever-probes.md): the auction deposit by
+length (P-AH1) and the gathering nodes on a localized client (P-LOC1).
 
-- WoW Forever's auction deposits (5%, 20% and 60% of the vendor price by length) are taken from the
-  Classic house's rule. `GetAuctionDeposit` needs an item in the sell slot, so the addon never asks
-  it. *Measured:* not yet.
-- The gathering nodes are keyed by their English names, so a localized client reads "?" for a
-  node's skill (smoke IS-16). *Measured:* not yet.
-- ForeverDB's first-use load (clients-§11, audit IS-01) runs from a next-frame `C_Timer.NewTimer(0)` callback the
-  first item hover schedules, or from the window's open: that the library's `LoadAddOn` of some 12 MB
-  there raises no `ADDON_ACTION_BLOCKED`, and how long the one frame it takes is, are assumed from
-  the Retail behavior of an out-of-combat `LoadAddOn` (smoke IS-4). *Measured:* not yet.
+- **ForeverDB's first-use load raises no `ADDON_ACTION_BLOCKED`** (clients-§11, audit IS-01).
+  The load runs from a next-frame `C_Timer.NewTimer(0)` callback the first item hover schedules, or
+  from the window's open, and the library's `LoadAddOn` of some 12 MB there was assumed safe from
+  the Retail behavior of an out-of-combat `LoadAddOn`. *Measured:* smoke IS-4, Result: pass (owner
+  sign-off 2026-11-28, ItemSearch#5; client build not recorded): no Lua error and no
+  `ADDON_ACTION_BLOCKED` on the first hover, and a first use in combat waits for the combat to end.
+  How long the one frame of the load takes is not measured; it is not carried as a probe.
 
 Read the catalog above before writing any Forever workaround, and file a finding here with the
 client version and build it was measured on.

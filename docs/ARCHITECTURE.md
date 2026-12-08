@@ -168,9 +168,10 @@ panel never opens in combat (the library refuses, options-ui-§2).
   that hover asks for the load, which runs the next frame, and the block shows from the next hover
   on. The window's first open loads it at once (a one-time hitch of the 12 MB load).
 - The gathering nodes' skills are typed in from the classic values and keyed by the English node
-  names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1).
+  names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1; probe P-LOC1).
 - WoW Forever's auction deposits (5%, 20%, 60% by length) are assumed from the Classic house's rule,
-  never measured: the client's GetAuctionDeposit needs an item in the sell slot.
+  never measured: the client's GetAuctionDeposit needs an item in the sell slot (probe P-AH1,
+  `docs/forever-probes.md`).
 - The tooltip badge judges and prices the hovered link (its item level and suffix, IS-39), but the
   window's verdict panel is id-based: it judges the base item rebuilt from the id, so a suffixed or
   upgraded variant can read differently there. Whether WoW Forever produces suffix or bonus links at
@@ -201,6 +202,7 @@ panel never opens in combat (the library refuses, options-ui-§2).
 |---|---|---|
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 as measured on 2026-11-28) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
+| `forever-probes.md` | Present | Clients is `Forever` and Item Search carries unanswered Forever probes (the auction deposit, the gathering nodes on a localized client) |
 | `debug.md` | Present | The diagnostics dump is a debug surface beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |

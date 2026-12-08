@@ -160,7 +160,7 @@ Total.
 - item search sources: the tooltip draws every source's name plain, an unnamed one muted
 - item search sources: on WoW Forever a hovered herb's Gathered from section comes from the kit fake
 
-### test_item_search_prices.lua (17)
+### test_item_search_prices.lua (18)
 
 - item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
 - item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
@@ -176,6 +176,7 @@ Total.
 - item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
 - item search prices: the window's first open loads the base, and Full follows the frame after
 - item search prices: the diagnostics name ForeverDB_Full's state and its cost
+- item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
 - item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
 - item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
 - item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)
@@ -688,7 +689,7 @@ Total.
 | test_recipe_reagents.lua | 5 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
-| test_item_search_prices.lua | 17 |
+| test_item_search_prices.lua | 18 |
 | test_item_search_auction.lua | 16 |
 | test_item_search_tip.lua | 48 |
 | test_item_search_tip_block.lua | 10 |
@@ -724,4 +725,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **526** |
+| **Total** | **527** |

@@ -48,8 +48,8 @@ local function read(fn, ...)
 end
 
 -- Item Search's data: ForeverDB's state for Item Search (never a load), a pending ask, ForeverDB_Full's
--- state (the library's FullStatus) and what its load cost, the policy, the recipe table's build and
--- the per-character key default.
+-- state (the library's FullStatus) and what its load cost, the policy, the recipe table's build, the
+-- price store's size against its cap, the learned-recipe count and the per-character key default.
 local function search(out)
     local IS, FDB = NS.ItemSearch, NS.ForeverDB
     local pending, waiting = IS.LoadPending()
@@ -63,6 +63,15 @@ local function search(out)
     local RR = NS.RecipeReagents
     local recipes = RR and read(RR.Get)
     out:add(TAG, "recipes: build=%s", type(recipes) == "table" and recipes.build or "none")
+    -- The stores read as they stand: IP's accessor and IS.Learned create (and prune) on a first read.
+    local g = NS.db and NS.db.global
+    g = type(g) == "table" and g or {}
+    local IP = NS.ItemSearchPrices
+    local prices = type(g.prices) == "table" and IP and read(IP.Count, g.prices) or 0
+    out:add(TAG, "prices: entries=%s cap=%s", prices, NS.Constants.ITEM_SEARCH.PRICE_CAP)
+    local learned = 0
+    if type(g.learnedRecipes) == "table" then for _ in pairs(g.learnedRecipes) do learned = learned + 1 end end
+    out:add(TAG, "learned: recipes=%s", learned)
     local c = NS.db and NS.db.char
     out:add(TAG, "key: bound=%s defaulted=%s", read(NS.Compat.BindingKeyText, NS.Constants.ITEM_SEARCH.BINDING),
         type(c) == "table" and c.keyDefaulted == true)

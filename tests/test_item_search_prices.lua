@@ -343,6 +343,34 @@ test("item search prices: the diagnostics name ForeverDB_Full's state and its co
     assertTrue(line:find("fullDB=window", 1, true) ~= nil, line)
 end)
 
+test("item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)", function()
+    local NS = enabled()
+    NS.db.global.prices = { [IDS.vendor] = { [IDS.blade] = { 900, 1, 0 }, [IDS.blade + 1] = { 5, 1, 0 } } }
+    NS.db.global.learnedRecipes = { [111] = {}, [222] = {}, [333] = {} }
+    local lines = {}
+    local out = { add = function(_, _, fmt, ...)
+        local args = { ... }
+        for i = 1, select("#", ...) do args[i] = tostring(args[i]) end
+        lines[#lines + 1] = fmt:format(unpack(args))
+    end, joined = function() end, list = function() end, nonDefaults = function() end }
+    local function search()
+        for k in pairs(lines) do lines[k] = nil end
+        for _, s in ipairs(NS.Diagnostics.Sections()) do if s[1] == "search" then s[2](out) end end
+        return table.concat(lines, "\n")
+    end
+    local text = search()
+    -- red under: no prices line, or no learned line, in the search section
+    assertTrue(text:find(("prices: entries=2 cap=%d"):format(NS.Constants.ITEM_SEARCH.PRICE_CAP), 1, true) ~= nil, text)
+    assertTrue(text:find("learned: recipes=3", 1, true) ~= nil, text)
+    NS.db.global.prices, NS.db.global.learnedRecipes = nil, nil
+    text = search()
+    assertTrue(text:find("prices: entries=0", 1, true) ~= nil, text)
+    assertTrue(text:find("learned: recipes=0", 1, true) ~= nil, text)
+    -- red under: a read that creates the stores (IP's store accessor, IS.Learned) instead of counting them
+    assertEqual(NS.db.global.prices, nil, "the dump creates no price store")
+    assertEqual(NS.db.global.learnedRecipes, nil, "the dump creates no learned store")
+end)
+
 test("item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)", function()
     local NS, m, fake, tdp = enabled({ full = "present", load = false })
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)

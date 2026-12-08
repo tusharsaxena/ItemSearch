@@ -99,6 +99,8 @@ if not SlashLib then
         HelpRows        = function() return rows("  ") end,
         LandingRows     = function() return rows("") end,
         DisabledLine    = function() return DISABLED_LINE_FORMAT:format(NS.Constants.BRAND, "/is enable") end,
+        -- Slash 24 (LibKa0s v1.129.0): the perf-hold refusal line; nothing holds perf without the library.
+        PerfHeldLine    = function() return "Not available during a performance capture." end,
         CliList         = absent("list"),
         CliGet          = absent("get"),
         CliSet          = absent("set"),

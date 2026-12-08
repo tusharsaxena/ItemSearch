@@ -78,6 +78,8 @@ local _, NS = ...
 -- client's facts come from NS.Compat.ItemInfoByID (the sell price and the bind type) and, for
 -- Auctionator's price and the gear and collection verdicts, from the hovered link (else the base
 -- item's link), the engine's item facts and the verdict engine's judge of you (NS.VerdictEngine:Judge, core/VerdictSetup.lua).
+-- While test mode is on, a canned item's client facts are the canned set's (NS.TestMode.ClientFacts,
+-- TS-2), so its word is the same on every character; IS.Verdict itself stays pure.
 
 NS.ItemSearch = NS.ItemSearch or {}
 local IS = NS.ItemSearch
@@ -802,6 +804,20 @@ local function judgeOf(link)
     return me.verdict, false
 end
 
+-- A canned item's client facts while test mode is on (NS.TestMode.ClientFacts, TS-2), onto `item`:
+-- the same fields as the client's, so the badge word never moves with the character. Auctionator
+-- counts as loaded; the auction price follows the live comparison setting, as a real one does.
+local function cannedFacts(item, c)
+    item.quality, item.classID, item.subclassID = c.quality, c.classID, c.subclassID
+    item.sellPrice, item.bindType, item.stackCount = c.sellPrice, c.bindType, c.stackCount
+    local rule = IAU.Rule()
+    item.auctionRule = rule
+    item.auctionPrice = rule.on and c.auctionPrice or nil
+    item.auctionator = true
+    item.equippable, item.gear, item.newCollect = false, nil, false
+    return item
+end
+
 --- The client's facts IS.Verdict reads for `itemID` (see the header), and whether the client had the
 --- item cached. Without it the quality and classes come from ForeverDB's row (`facts.item`) and the
 --- sell price stays unknown. `inDB` is the static facts' (`facts.item.inDB`): no second read.
@@ -817,6 +833,8 @@ function IVD.ClientFacts(itemID, facts, into, link)
     local row = type(facts) == "table" and type(facts.item) == "table" and facts.item or EMPTY
     local item = into or {}
     item.inDB = row.inDB == true
+    local canned = NS.TestMode.ClientFacts(itemID)
+    if canned then return cannedFacts(item, canned), true end
     local info = NS.Compat.ItemInfoByID(itemID)
     if not info then
         item.quality, item.classID, item.subclassID = num(row.quality), num(row.classID), num(row.subclassID)

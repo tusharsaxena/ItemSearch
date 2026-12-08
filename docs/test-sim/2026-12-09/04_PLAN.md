@@ -63,14 +63,14 @@ invented sources.
 | Row | Status | Commit |
 |---|---|---|
 | TS-1 | done | this commit |
-| TS-2 | pending | |
-| TS-3 | pending | |
-| TS-4 | pending | |
-| TS-5 | pending | |
-| TS-6 | pending | |
-| TS-7 | pending | |
-| TS-9 | pending | |
+| TS-2 | done | this commit |
+| TS-3 | done | this commit |
+| TS-4 | done | this commit |
+| TS-5 | done | this commit |
+| TS-6 | done | this commit |
+| TS-7 | done | this commit |
+| TS-9 | done | this commit |
 | TS-10 | pending | |
 | TS-11 | pending | |
 | TS-12 | pending | |
-| TS-13 | pending | |
+| TS-13 | done | this commit |

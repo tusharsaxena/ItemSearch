@@ -110,7 +110,7 @@ test("test mode: every canned creature is plainly invented, its name marked Samp
     local R = NS.TestMode.Reader
     -- red under: a canned source named after a real creature (a name the game itself uses), or one
     -- IS.IsTestSource would drop from the lists
-    for _, id in ipairs({ 990001, 990002, 990003, 990011 }) do
+    for _, id in ipairs({ 990001, 990002, 990003, 990004, 990005, 990006, 990011, 990012, 990013, 990021, 990022 }) do
         local npc = R.NPC(id)
         assertTrue(npc ~= nil, "canned creature " .. id)
         assertTrue(npc.name:find("^Sample ") ~= nil, "an invented name: " .. npc.name)
@@ -233,4 +233,205 @@ test("test mode: the verdict panel shows for the first canned item with none hel
     -- red under: a held count that outlives test mode
     W.ShowItem(TM.FIRST)
     assertFalse(f.verdict:IsShown(), "off: the client's count again, and it holds none")
+end)
+
+-- ── the canned set's coverage (docs/test-sim/2026-12-09, TS-2 to TS-7, TS-9, TS-13) ──────────────
+
+-- Every canned item's facts, read through test mode's switch.
+local function cannedFacts(NS)
+    local out = {}
+    for _, it in ipairs(NS.TestMode.ITEMS) do out[it.id] = NS.ItemSearch.Get(it.id) end
+    return out
+end
+
+-- A character as the verdict reads one: its skill ranks, its known recipes, its quest log and
+-- Auctionator's price, all stubbed on this instance's Compat.
+local SKILL_LINES = { 129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393 }
+local function character(NS, c)
+    local Compat = NS.Compat
+    local ranks = {}
+    if c.rank then for _, line in ipairs(SKILL_LINES) do ranks[line] = c.rank end end
+    Compat.SkillLineRanks = function() return ranks end
+    Compat.SpellKnown = function() return c.known == true end
+    Compat.QuestInLog = function() return c.log == true end
+    Compat.QuestDone = function() return false end
+    Compat.QuestReady = function() return false end
+    Compat.AuctionatorLoaded = function() return c.price ~= nil end
+    Compat.AuctionPrice = function() return c.price end
+end
+
+-- TS-2: one canned item per badge word, and the word is the same on every character: the verdict reads
+-- the canned set's client facts and quest states for a canned item, never the live client's.
+test("test mode: the canned set draws Keep, Hold, Auction, Vendor and Toss, whatever the character", function()
+    local WORDS = { [2318] = "keep", [117] = "hold", [13459] = "auction", [4865] = "vendor", [7073] = "toss" }
+    local CHARACTERS = {
+        { name = "a new character: no professions, an empty quest log, no Auctionator" },
+        { name = "every profession at 1, every recipe known, every quest in the log, Auctionator at 50g",
+          rank = 1, known = true, log = true, price = 500000 },
+        { name = "every profession at 150, no recipe known, Auctionator at 1c", rank = 150, price = 1 },
+    }
+    for _, c in ipairs(CHARACTERS) do
+        local NS = enabled()
+        character(NS, c)
+        NS.ToggleTestMode()
+        local IS, IVD, IAU = NS.ItemSearch, NS.ItemSearchVerdict, NS.ItemSearchAuction
+        for id, want in pairs(WORDS) do
+            local facts = IS.Get(id)
+            assertTrue(facts ~= nil, c.name .. ": canned item " .. id)
+            local v = IVD.For(id, facts, IS.Me(facts.ranks))
+            -- red under: a verdict that reads the live client (its sell price, quest log, ranks or
+            -- Auctionator) for a canned item
+            assertEqual(IAU.Look(v), want, c.name .. ": item " .. id)
+        end
+        assertEqual(IVD.For(7073, IS.Get(7073), IS.Me()).tier, "high", c.name .. ": the Toss is said at High")
+    end
+end)
+
+-- TS-3: a canned item skinned from canned creatures.
+test("test mode: a canned item is skinned from canned creatures: the Skinned from tab and the tooltip's section", function()
+    local NS = enabled()
+    local W, IS, IST = NS.ItemSearchWindow, NS.ItemSearch, NS.ItemSearchTip
+    NS.ToggleTestMode()
+    local facts = IS.Get(2318)
+    -- red under: SkinnedFrom answering {}
+    assertEqual(#facts.skinnedFrom, 2, "two canned beasts")
+    for _, s in ipairs(facts.skinnedFrom) do
+        assertTrue(s.name:find("^Sample ") ~= nil, "an invented name: " .. s.name)
+    end
+    W.ShowItem(2318)
+    W.SelectTab("skinned")
+    assertEqual(W.ShownTab(), "skinned")
+    assertEqual(#W.TableRows(), 2)
+    local found = false
+    for _, l in ipairs(IST.Lines(facts, IST.Options(), nil, IS.Me())) do
+        if l.text == NS.L["Skinned from"] then found = true end
+    end
+    assertTrue(found, "the tooltip block's Skinned from heading")
+end)
+
+-- TS-4: the Quests tab's other roles, too high, and the block's Also section.
+test("test mode: the Quests tab shows a reward and a starts role, and the block an Also section", function()
+    local NS = enabled()
+    local W, IS, IST = NS.ItemSearchWindow, NS.ItemSearch, NS.ItemSearchTip
+    NS.ToggleTestMode()
+    local facts = IS.Get(2318)
+    -- red under: RewardFrom {} or StartsQuest nil
+    assertEqual(#facts.rewardFrom, 1, "a quest rewards it")
+    assertTrue(facts.startsQuest ~= nil, "it starts a quest")
+    local high = false
+    for _, q in ipairs(facts.quests) do high = high or (q.minLevel or 0) >= 60 end
+    assertTrue(high, "a quest too high for every character under the cap")
+    W.ShowItem(2318)
+    W.SelectTab("quests")
+    assertEqual(W.ShownTab(), "quests")
+    assertEqual(#W.TableRows(), #facts.quests + 2, "the needs rows, the reward and the start")
+    -- the Also section is off by default (IST.SECTIONS): a player who turns it on sees it
+    local o = IST.Options()
+    local sections = {}
+    for k, v in pairs(o.sections) do sections[k] = v end
+    sections.also, o.sections = true, sections
+    local also = false
+    for _, l in ipairs(IST.Lines(facts, o, nil, IS.Me())) do
+        if l.text == NS.L["Also"] then also = true end
+    end
+    assertTrue(also, "the tooltip block's Also section")
+end)
+
+-- TS-5: Mild Spices has a vendor only the other side can use, whichever side plays.
+test("test mode: Mild Spices has a vendor only the other side can use", function()
+    local NS = enabled()
+    local IS = NS.ItemSearch
+    NS.ToggleTestMode()
+    local vendors = IS.Get(2678).vendors
+    -- red under: every canned vendor AH
+    for _, side in ipairs({ "A", "H" }) do
+        local other = 0
+        for _, v in ipairs(vendors) do
+            assertTrue(v.name:find("^Sample ") ~= nil, "an invented name: " .. v.name)
+            if IS.OtherSide(v, { faction = side }) then other = other + 1 end
+        end
+        assertEqual(other, 1, side .. ": one vendor is the other side's")
+    end
+    assertTrue(#vendors >= NS.Constants.ITEM_SEARCH.VERDICT.REBUY_VENDORS, "enough vendors for the easy-to-buy damper")
+end)
+
+-- TS-6: every drop and gathering kind the tabs filter on, and a node above a new character's skill.
+test("test mode: the canned drops and nodes hold every kind the tabs filter on", function()
+    local NS = enabled()
+    local TABS = NS.ItemSearchTabs.DEF
+    NS.ToggleTestMode()
+    local drops, gathered, ranks, skill = {}, {}, {}, 0
+    for _, f in pairs(cannedFacts(NS)) do
+        for _, r in ipairs(f.drops) do
+            drops[#drops + 1] = r
+            if r.kind == "npc" and r.rank then ranks[r.rank] = true end
+        end
+        for _, r in ipairs(f.gathered) do
+            gathered[#gathered + 1] = r
+            skill = math.max(skill, r.skill or 0)
+        end
+    end
+    local function drops1(rows, filter)
+        for _, r in ipairs(rows) do if not filter.keep(r) then return true end end
+        return false
+    end
+    -- red under: a set with no row of that kind
+    for tab, rows in pairs({ drops = drops, gathered = gathered }) do
+        for _, filter in ipairs(TABS[tab].filters) do
+            if not filter.narrows then
+                assertTrue(drops1(rows, filter), tab .. ": the " .. filter.key .. " filter drops a row")
+            end
+        end
+    end
+    for _, rank in ipairs({ 1, 2, 3, 4 }) do assertTrue(ranks[rank], "a creature of rank " .. rank) end
+    assertTrue(skill > 100, "a node above a new character's skill: " .. skill)
+end)
+
+-- TS-7: the Matches list full and overflowing, in four qualities, with a long name.
+test("test mode: the canned matches overflow the list and span four qualities", function()
+    local NS = enabled()
+    local W, TM = NS.ItemSearchWindow, NS.TestMode
+    NS.ToggleTestMode()
+    local rows = W.Matches().rows
+    -- red under: four white items
+    assertTrue(#rows > NS.Constants.ITEM_SEARCH.PANEL.MIN_ROWS, "more matches than the list's rows: " .. #rows)
+    local qualities, n, longest = {}, 0, 0
+    for _, it in ipairs(TM.ITEMS) do
+        if not qualities[it.quality] then qualities[it.quality], n = true, n + 1 end
+        longest = math.max(longest, #it.name)
+    end
+    assertEqual(n, 4, "gray, white, green and blue")
+    assertTrue(longest >= 30, "a long name: " .. longest)
+end)
+
+-- TS-9: the title bar's fallback marker when no strip can be built.
+test("test mode: with no Widgets library the title carries the mode word", function()
+    local NS = enabled()
+    NS.Widgets.TestStrip = function() return nil end   -- core/WidgetsSetup.lua's stand-in
+    NS.ToggleTestMode()
+    local f = NS.ItemSearchWindow.Frame()
+    assertTrue(f.strip == nil, "precondition: no strip")
+    -- red under: the fallback at modules/ItemSearchWindow.lua's paint dropped
+    assertEqual(f.title:GetText(), NS.L["%s - %s"]:format("Item Search", NS.L["Test mode"]))
+end)
+
+-- TS-13: what Reset all settings leaves test mode in. The reset re-arms the first-run skin picker,
+-- whose preview is test mode: test mode stays on (or comes on) on the canned set while the picker
+-- shows, and the picker's close hands back the state from before it: off when the reset found it
+-- off, still on when it was on. Pinned as the code does it today.
+test("test mode: Reset all settings previews it through the re-armed picker; the picker's close hands back the state before", function()
+    for _, wasOn in ipairs({ true, false }) do
+        local NS = enabled()
+        local W, TM = NS.ItemSearchWindow, NS.TestMode
+        if wasOn then NS.ToggleTestMode() end
+        NS.Helpers.RestoreAllDefaults()
+        local label = wasOn and "on before the reset" or "off before the reset"
+        assertFalse(NS.GetSetting("skin.pickerSeen"), label .. ": the picker is re-armed")
+        -- red under: a reset that leaves test mode in another state than the picker's preview
+        assertTrue(NS.IsTestMode(), label .. ": the picker's preview is test mode")
+        assertEqual(W.ShownItem(), TM.FIRST, label .. ": the window on the canned set")
+        NS.HideSkinPicker()
+        assertEqual(NS.IsTestMode(), wasOn, label .. ": the picker's close hands back the state before")
+        assertEqual(W.IsShown(), wasOn, label .. ": and the window with it")
+    end
 end)

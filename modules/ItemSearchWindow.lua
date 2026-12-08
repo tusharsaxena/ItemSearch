@@ -614,6 +614,7 @@ local function onHide()
     NS.CloseMenu()
     if searchTimer then searchTimer:Cancel(); searchTimer = nil end
     retryGen = retryGen + 1
+    IS.UnwantFull()
 end
 
 -- The Master controls' look: the stored scale, opacity and lock (the lock mark's art follows it).
@@ -1086,6 +1087,7 @@ end
 function ISW.Close()
     if searchTimer then searchTimer:Cancel(); searchTimer = nil end
     retryGen = retryGen + 1
+    IS.UnwantFull()
     if frame then frame:Hide() end
 end
 

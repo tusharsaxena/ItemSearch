@@ -31,8 +31,9 @@ local _, NS = ...
 -- `fullDB` setting: "window" (the default) loads it on the Item Search window's first
 -- open of a session (IS.WantFull, from modules/ItemSearchWindow.lua), "never" never does. It loads
 -- only once ForeverDB itself is loaded (LoadFull would otherwise load the base), and never in
--- combat: an open in combat waits for one PLAYER_REGEN_ENABLED, then tries once. The tooltip never
--- asks for it (its perf ceilings). After the load the per-item cache and the spot memo are emptied,
+-- combat: an open in combat waits for one PLAYER_REGEN_ENABLED, then tries once. The ask lasts as long
+-- as the window stays open (IS.UnwantFull on its close, and the stand-down, clear it; IS-27), so the
+-- tooltip never loads it, not even after a window opened and closed in test mode (its perf ceilings). After the load the per-item cache and the spot memo are emptied,
 -- the debug log names its cost, and the open window repaints. When another addon already loaded
 -- Full, the same reset runs once, with no load of ours.
 --
@@ -120,6 +121,12 @@ function IS.FailReason()
     return load.done and not load.ok and load.reason or nil
 end
 
+-- Whether the Item Search window is on screen: the one place ForeverDB_Full may be asked from.
+local function windowShown()
+    local W = NS.ItemSearchWindow
+    return W ~= nil and W.IsShown ~= nil and W.IsShown() == true
+end
+
 -- ── the load ────────────────────────────────────────────────────────────────────────────────
 
 -- The adapter's session indexes, built now rather than on a hover: one per frame.
@@ -147,8 +154,9 @@ function IS.TryLoad()
     IS.State()
     if load.ok then
         warmIndexes()
-        -- A window opened before this load asked for ForeverDB_Full: the next frame, not this one.
-        if full.asked then C_Timer.After(0, IS.TryFull) end
+        -- A window opened before this load asked for ForeverDB_Full: the next frame, not this one,
+        -- and only while that window is still open (a tooltip hover never loads Full; IS-27).
+        if full.asked and windowShown() then C_Timer.After(0, IS.TryFull) end
     end
     return load.ok
 end
@@ -206,6 +214,12 @@ end
 function IS.WantFull()
     full.asked = true
     return IS.TryFull()
+end
+
+--- The Item Search window closed: its ask for ForeverDB_Full ends with it (IS-27), so a later load of
+--- the base (a tooltip hover's) schedules no Full load; the next open asks again.
+function IS.UnwantFull()
+    full.asked = false
 end
 
 --- Where ForeverDB_Full stands for Item Search: `{ asked, waitingForCombat, done, ok, reason }`, a
@@ -423,10 +437,10 @@ function NS.addon.OnItemSearchRegen()
     if NS.ItemSearchPrices then NS.ItemSearchPrices.OnRegen() end
 end
 
--- A stand-down drops a load that waits for combat's end and a next-frame ask (whose callback, if it
+-- A stand-down drops a load that waits for combat's end, the window's ask for Full, and a next-frame ask (whose callback, if it
 -- still fires, finds the addon stood down, IS.Wanted, and loads nothing); the stand-up asks nothing:
 -- the next feature use does.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     load.waitCombat, load.deferred = false, false
-    full.waitCombat = false
+    full.asked, full.waitCombat = false, false
 end

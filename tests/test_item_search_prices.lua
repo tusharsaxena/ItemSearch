@@ -341,3 +341,22 @@ test("item search prices: the diagnostics name ForeverDB_Full's state and its co
     assertTrue(line:find("full=loaded", 1, true) ~= nil, line)
     assertTrue(line:find("fullDB=window", 1, true) ~= nil, line)
 end)
+
+test("item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)", function()
+    local NS, m, fake, tdp = enabled({ full = "present", load = false })
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ToggleTestMode()   -- opens the window for test mode: the open's IS.WantFull, no load
+    assertTrue(NS.ItemSearchWindow.IsShown(), "test mode opened the window")
+    NS.ToggleTestMode()   -- and closes it again
+    assertFalse(NS.ItemSearchWindow.IsShown())
+    assertFalse(NS.ItemSearch.FullState().asked, "a closed window no longer asks for Full")
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    m.__fireTimers(); m.__fireTimers()
+    assertEqual(fake.loads, 1, "the hover's ask loads the base")
+    -- red under: the window's close leaving full.asked set (no IS.UnwantFull) while modules/ItemSearch.lua's
+    -- TryLoad schedules TryFull with no window open (a tooltip hover then loads ForeverDB_Full)
+    assertEqual(fake.fullLoads, 0, "a tooltip hover never loads Full")
+    NS.ItemSearchWindow.Open()
+    assertEqual(fake.fullLoads, 1, "the window's open does")
+end)

@@ -28,7 +28,7 @@ item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (ca
 /is toggle, the keys, the launcher ──► NS.Window ──► the Item Search window
     search box ──► 0.25 s debounce ──► ForeverDB's SearchItems (only once loaded) ──► matches
     a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel if you hold it
-    first open of a session ──► ForeverDB_Full may load (its setting, out of combat)
+    first open of a session ──► ForeverDB_Full may load (its setting, out of combat, while it stays open)
 
 MERCHANT_SHOW / MERCHANT_UPDATE ──► the prices it shows recorded (global.prices)
 TRADE_SKILL_SHOW ──► the profession window's recipes the shipped table lacks, learned

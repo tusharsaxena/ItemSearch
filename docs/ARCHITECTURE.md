@@ -148,7 +148,9 @@ own work is never re-entered (the block's `Guard`). The one-time
 default key calls SetBinding only out of combat (it is #nocombat; in combat the try waits for
 `PLAYER_REGEN_ENABLED`). ForeverDB's and ForeverDB_Full's loads run only out of combat, and never
 inside a tooltip post call: the first item hover's ask loads ForeverDB the next frame (`IS.Ask`,
-deferred), and the window's first open loads it from the open itself, a plain frame's script. The settings
+deferred), and the window's first open loads it from the open itself, a plain frame's script. Only an open
+window asks for ForeverDB_Full: its close and the stand-down withdraw the ask (`IS.UnwantFull`), so a
+hover never loads Full, even after a window opened and closed in test mode (IS-27). The settings
 panel never opens in combat (the library refuses, options-ui-§2).
 
 ## Known Limitations

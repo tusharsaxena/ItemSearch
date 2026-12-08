@@ -119,6 +119,11 @@ Total.
 - recipe reagents: a recipe's teaching item is a number; taughtBy, when set, lists it first with the others
 - recipe reagents: the gathering lines' recipes are in the table with their breakpoints (round 4)
 
+### test_recipes_seam.lua (2)
+
+- item search: crafting rows for Linen Cloth (2589) list the shipped recipes as a set
+- item search sources: every curated node answers its profession and skill
+
 ### test_item_search_rank.lua (14)
 
 - item search rank: the level band is [level - 5, level + 3], a range overlapping it is in
@@ -694,6 +699,7 @@ Total.
 | test_window.lua | 10 |
 | test_item_search.lua | 37 |
 | test_recipe_reagents.lua | 5 |
+| test_recipes_seam.lua | 2 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 18 |
@@ -733,4 +739,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **531** |
+| **Total** | **533** |

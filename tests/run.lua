@@ -273,6 +273,7 @@ Kit.run{
         -- Item Search (moved from Ka0s Drop Watcher, DropWatcher#19), each case on a fresh instance
         "test_item_search",
         "test_recipe_reagents",
+        "test_recipes_seam",
         "test_item_search_rank",
         "test_item_search_sources",
         "test_item_search_prices",

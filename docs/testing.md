@@ -31,7 +31,7 @@ also answers the client's `GetOwner` / `IsOwned`, which LibKa0s-Tooltip-1.0's `H
 
 | Suite | Covers |
 |---|---|
-| `test_item_search`, `test_recipe_reagents`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the recipe table's load; the ranking and caps; gathering and test-named sources |
+| `test_item_search`, `test_recipe_reagents`, `test_recipes_seam`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the recipe table's load; the crafting rows and curated nodes for real data (ItemSearch#8); the ranking and caps; gathering and test-named sources |
 | `test_item_search_prices`, `test_item_search_auction` | recorded vendor prices; the Auction or Vendor answer and its settings |
 | `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; every section row's bullet; the split Vendor and Auction price lines; the held tooltip's lines cache (`modules/ItemSearchTipCache.lua`: a refill reuses the lines, each input that moves rebuilds them); the badge, its memo and its breakdown; the verdict host (`core/VerdictSetup.lua`): one row per event `lib.EventsFor("forever")` lists, none with the library absent, and no `host.reads` (LibKa0s#111) |
 | `test_item_search_tip_fonts` | the block's text sizes: the label, heading and body sizes (`tooltip.labelSize`, `.headingSize`, `.bodySize`), the client's own lines untouched, every changed font put back on the clear and the hide, no size compounded by a repost or a refill, a size setting on the next paint, and the tooltip font's own size, shadow and justification kept (split out of `test_item_search_tip`, layout-§1's cap) |

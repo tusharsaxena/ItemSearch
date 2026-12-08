@@ -278,6 +278,7 @@ Kit.run{
         "test_item_search_prices",
         "test_item_search_auction",
         "test_item_search_tip",
+        "test_item_search_tip_fonts",
         "test_item_search_tip_block",
         "test_item_search_verdict",
         "test_item_search_badge",

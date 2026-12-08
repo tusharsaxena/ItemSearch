@@ -200,7 +200,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (48)
+### test_item_search_tip.lua (41)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -239,6 +239,13 @@ Total.
 - item search tip: crafting rows are a table: glyph and name left, skill levels and profession right in fixed columns (R5-DW-09, R5-DW-10)
 - item search tip: a larger body text widens the crafting profession column instead of cutting the name short (R5-REV)
 - item search tip: the options are one table, refilled from the settings on every call (review F-003)
+- item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
+- item search tip: every input the lines read forces a rebuild (ItemSearch#4)
+- item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
+- item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
+
+### test_item_search_tip_fonts.lua (7)
+
 - item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched
 - item search tip: the client's own lines above the block are never touched
 - item search tip: every font string the block sized is put back on a clear and on a hide
@@ -246,10 +253,6 @@ Total.
 - item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range
 - item search tip: after a hover and a clear, a change to the tooltip font's size reaches every line (review F-002)
 - item search tip: a line drawn in a role font keeps the tooltip font's shadow and justification (review T10, F1)
-- item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
-- item search tip: every input the lines read forces a rebuild (ItemSearch#4)
-- item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
-- item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
 ### test_item_search_tip_block.lua (10)
 
@@ -691,7 +694,8 @@ Total.
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 18 |
 | test_item_search_auction.lua | 16 |
-| test_item_search_tip.lua | 48 |
+| test_item_search_tip.lua | 41 |
+| test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |

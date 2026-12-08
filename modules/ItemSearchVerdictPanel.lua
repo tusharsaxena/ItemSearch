@@ -6,7 +6,8 @@ local _, NS = ...
 -- WHEN IT SHOWS. Only while this character holds the item shown, in the bags or the bank: the bank
 -- counted from the client's cached count (NS.Compat.ItemCount, C_Item.GetItemCount with the bank),
 -- so it works with the bank closed; what you wear is not held. Otherwise it hides and the Matches
--- list takes the full height again.
+-- list takes the full height again. In test mode a canned item is held in the canned count
+-- (NS.TestMode.Held, TS-1), so the panel shows on a character that holds none of them.
 --
 -- WHAT IT SHOWS. A section header ("Verdict", "You have N"), then the tooltip's badge (the same pill,
 -- a (?) beside it whose tooltip explains how the verdict and its score work, R5-DW-07, R6-DW-08:
@@ -336,7 +337,8 @@ end
 function IVP.Paint(f, itemID, m)
     if not (f and f.verdict) then return false end
     if not itemID then return hide(f) end
-    local _, total = Compat.ItemCount(itemID)
+    local total = NS.TestMode.Held(itemID)
+    if not total then total = select(2, Compat.ItemCount(itemID)) end
     if total <= 0 then return hide(f) end
     local p = f.verdict
     if p._item ~= itemID then tries = 0 end

@@ -36,6 +36,13 @@ TMODE.ITEMS = {
 -- The first item test mode opens the window on.
 TMODE.FIRST = TMODE.ITEMS[1].id
 
+-- How many of each canned item test mode holds (TS-1): the window's verdict panel shows only while
+-- you hold the item shown, so a character holding none of them still sees it. Read through
+-- TMODE.Held, never the client's count.
+TMODE.HELD = {
+    [2589] = 12,
+}
+
 -- What search text lists every canned item (matched by name, case-insensitive substring).
 TMODE.QUERY = ""
 
@@ -101,6 +108,15 @@ function R.VendorPriceAt(npc, item)
     local p = PRICES[tostring(npc) .. ":" .. tostring(item)]
     if p then return p, "vendx" end
     return nil, nil
+end
+
+--- How many of `itemID` test mode holds: the canned count while test mode is on and the item is a
+--- canned one, else nil (the caller asks the client).
+--- @param itemID number
+--- @return number|nil
+function TMODE.Held(itemID)
+    if not NS.IsTestMode() then return nil end
+    return TMODE.HELD[itemID]
 end
 
 function R.SearchItems(text, limit)

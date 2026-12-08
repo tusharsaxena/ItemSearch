@@ -62,7 +62,7 @@ invented sources.
 
 | Row | Status | Commit |
 |---|---|---|
-| TS-1 | pending | |
+| TS-1 | done | this commit |
 | TS-2 | pending | |
 | TS-3 | pending | |
 | TS-4 | pending | |

@@ -7,6 +7,8 @@ ignore:
   - .pkgmeta         # dev-only: this file configures the packager; it is not part of the package
   - .gitignore
   - .gitattributes   # dev-only: the repo's line-ending policy (line-endings)
+  - CLAUDE.md        # contributor brief (documentation-§2): developer documentation, not for players
+  - DEPENDENCIES.md  # contributor toolchain (documentation-§7); README.md and LICENSE ship
   - docs             # holds docs/audits/, docs/reviews/ and docs/revendor/ too -- all dev-only
   - tests
   - tools          # dev-only: the seed generator and its tests (docs/validate-seeds.md)

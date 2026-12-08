@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
-| IS-1..37 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -286,6 +286,15 @@ free number in its theme, and a retired number is never reused.
   that variant → the badge's Auction price is that variant's, not the plain item's, and the gear part
   judges its own stats. Note in the result whether the client produces such links at all (the
   question docs/ARCHITECTURE.md's Known Limitations leaves open). No Lua error. Result:
+- **IS-38. A shift-click that opens chat leaves the edit box untainted (audit IS-28,
+  events-frames-taint-§10).** On WoW Forever, with chat closed (no edit box open), open the window on
+  Linen Cloth and shift-click a row → the chat edit box opens with the link (Item Search opened it
+  through `ChatFrameUtil.OpenChat` or `ChatFrame_OpenChat`, `core/Compat.lua`'s `LinkInChat`). Clear
+  the box, type `/target player` in it and press Enter → you target yourself, with no
+  `ADDON_ACTION_BLOCKED` or `ADDON_ACTION_FORBIDDEN` naming Ka0s Item Search (`/console
+  taintLog 1` beforehand shows any in `Logs/taint.log`). Repeat in combat (a training dummy):
+  shift-click a row with chat closed, then `/target player` in that box. Note in the result whether
+  either run was blocked. No Lua error. Result:
 
 ## Panel
 
@@ -353,3 +362,4 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
+| IS-38 | audit 2026-12-08, IS-28 (a shift-click opening chat from addon code, events-frames-taint-§10) | whether the edit box Item Search opened is tainted for a later protected chat command is not yet measured in the client; no code change until it is |

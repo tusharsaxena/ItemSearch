@@ -206,12 +206,15 @@ test("item search sources: the curated nodes name a herb and a vein with their s
     assertEqual(S.GatherSkill("Ooze Covered Mithril Deposit", "mining"), 175, "an Ooze Covered vein at its base's value")
     assertNil(S.GatherSkill("Invented Vein", "mining"), "a vein the table lacks")
     assertNil(S.GatherSkill("Peacebloom", "fishing")); assertNil(S.GatherSkill("Peacebloom", "mining"), "the wrong profession")
-    local herbs, veins = 0, 0
-    for _, node in pairs(NS.GatherNodes) do
-        if node.prof == "herbalism" then herbs = herbs + 1 elseif node.prof == "mining" then veins = veins + 1 end
+    -- The library has no iterator: the Ooze Covered names the build has, and three it lacks, by name.
+    for _, base in ipairs({ "Silver Vein", "Iron Deposit", "Gold Vein", "Mithril Deposit", "Truesilver Deposit",
+        "Rich Thorium Vein" }) do
+        assertTrue(NS.Recipes.GatherNode("Ooze Covered " .. base) ~= nil, base)
     end
     -- red under: a table entry the build has no object for (the 9 absent Ooze Covered names)
-    assertEqual(herbs, 28); assertEqual(veins, 21)
+    for _, base in ipairs({ "Copper Vein", "Tin Vein", "Small Thorium Vein" }) do
+        assertNil(NS.Recipes.GatherNode("Ooze Covered " .. base), base)
+    end
 end)
 
 test("item search sources: the gathering nodes leave the drops, one row per name, each with its profession and skill", function()

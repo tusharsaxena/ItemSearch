@@ -11,7 +11,7 @@ local _, NS = ...
 -- ForeverDB row (ForeverDB's data is GPL-3.0); every creature's name is invented too, marked "Sample"
 -- (Sample Gnoll Scout, Sample Murk Elder), never a name the game uses, on invented ids (990001 on);
 -- not "Test", which IS.IsTestSource drops from every list as the database's dev data.
--- The crafting rows are the shipped recipe table's (core/RecipeReagentsForever.lua), as always.
+-- The crafting rows are the shipped recipe table's (LibKa0s-Recipes-1.0, NS.Recipes), as always.
 --
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned

@@ -305,9 +305,10 @@ end
 
 -- ── the model, cached ───────────────────────────────────────────────────────────────────────
 
+-- The shipped recipe table: LibKa0s-Recipes-1.0 through the NS.Recipes seam (core/RecipesSetup.lua),
+-- or nil before the seam exists.
 local function shippedRecipes()
-    local RR = NS.RecipeReagents
-    return RR and RR.Get() or nil
+    return NS.Recipes
 end
 
 --- The profession window's learned recipes, `{ [spell] = { skillLine, reagents, made, name, build } }`,
@@ -322,21 +323,21 @@ function IS.Learned()
     if type(store.learnedRecipes) ~= "table" then store.learnedRecipes = {} end
     if not pruned then
         pruned = true
-        local recipes = shippedRecipes()
-        IS.PruneLearned(store.learnedRecipes, recipes and recipes.recipes)
+        IS.PruneLearned(store.learnedRecipes, shippedRecipes())
     end
     return store.learnedRecipes
 end
 
---- Drop every learned entry `shipped` (the table's recipes) covers. Answers how many went.
+--- Drop every learned entry the shipped table covers: `R` is a recipe reader (`R.Get(spell)`,
+--- NS.Recipes) or nil. Answers how many went.
 --- @param learned table
---- @param shipped table|nil
+--- @param R table|nil
 --- @return number
-function IS.PruneLearned(learned, shipped)
+function IS.PruneLearned(learned, R)
     local n = 0
-    if type(learned) ~= "table" or type(shipped) ~= "table" then return 0 end
+    if type(learned) ~= "table" or type(R) ~= "table" or type(R.Get) ~= "function" then return 0 end
     for spell in pairs(learned) do
-        if shipped[spell] ~= nil then learned[spell] = nil; n = n + 1 end
+        if R.Get(spell) ~= nil then learned[spell] = nil; n = n + 1 end
     end
     return n
 end

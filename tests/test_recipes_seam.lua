@@ -7,10 +7,9 @@ local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertNil = T.test, T.assertEqual, T.assertTrue, T.assertNil
 local loadDegraded = dofile("tests/degraded_env.lua")
 
--- The shipped recipe source the model reads (ctx.recipes).
+-- The shipped recipe source the model reads (ctx.recipes): the LibKa0s-Recipes-1.0 seam.
 local function shipped(NS)
-    local RR = NS.RecipeReagents
-    return RR and RR.Get() or nil
+    return NS.Recipes
 end
 
 -- The spells of `rows`, sorted, as one string.
@@ -95,4 +94,50 @@ test("recipes seam: the library-absent stand-in answers the empty forms", functi
     assertEqual(#a + #b, 0, "empty lists")
     assertTrue(a ~= R.ByReagent(2589), "a fresh list each call, as Recipes minor 2's")
     table.insert(a, 1); assertEqual(#R.ByReagent(2589), 0, "a caller's insert reaches no one else")
+end)
+
+-- ── the model on the library's reader ─────────────────────────────────────────────────────────
+
+-- A fingerprint of a recipe record or a list, deep, keys sorted: to see that nothing wrote to it.
+local function print_(v, seen)
+    if type(v) ~= "table" then return tostring(v) end
+    seen = seen or {}
+    if seen[v] then return "<cycle>" end
+    seen[v] = true
+    local keys = {}
+    for k in pairs(v) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    local out = {}
+    for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. print_(v[k], seen) end
+    return "{" .. table.concat(out, ",") .. "}"
+end
+
+test("item search: the crafting rows never write to the shared records or lists", function()
+    local NS = T.newAddon()
+    local R = NS.Recipes
+    local list = R.ByReagent(2589)
+    local before = { print_(list) }
+    for _, spell in ipairs(list) do before[#before + 1] = print_(R.Get(spell)) end
+    local rows = NS.ItemSearch.CraftingRows(2589, R, nil)
+    rows[1].known, rows[1].color = true, "orange"   -- the live half marks the rows it is handed
+    local after = { print_(R.ByReagent(2589)) }
+    for _, spell in ipairs(list) do after[#after + 1] = print_(R.Get(spell)) end
+    -- red under: a row builder that sorts, fills or tags the library's list or record in place
+    assertEqual(table.concat(after, "\n"), table.concat(before, "\n"), "the library's list and records unchanged")
+    assertTrue(rows[1] ~= R.Get(rows[1].spell), "a row is the model's own table, not the record")
+    local none = NS.ItemSearch.CraftingRows(1, R, nil)
+    assertEqual(#none, 0, "an item no recipe takes")
+    table.insert(none, 1); assertEqual(#NS.ItemSearch.CraftingRows(1, R, nil), 0, "the answer is the caller's own")
+end)
+
+test("item search: a learned entry for a recipe the newer table carries is pruned on the first session", function()
+    local NS = T.enableAddon()
+    -- Centaur Hoofwarmers (1294289) is in LibKa0s's table (wowf 1.60.1.71139), not Item Search's old one
+    assertTrue(NS.Recipes.Get(1294289) ~= nil, "the newer table carries it")
+    NS.db.global.learnedRecipes = { [1294289] = { skillLine = 165, reagents = { [2318] = 1 } },
+        [990999] = { skillLine = 165, reagents = { [2318] = 1 } } }
+    local learned = NS.ItemSearch.Learned()
+    -- red under: a prune against the old table, which lacked 1294289
+    assertNil(learned[1294289], "the table covers it now")
+    assertTrue(learned[990999] ~= nil, "an invented recipe the table lacks stays")
 end)

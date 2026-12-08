@@ -76,7 +76,7 @@ Total.
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
 - item search: SF-DW-01's percent and source merge moved here, and the retired chip's module is gone
-- item search: crafting rows are the table's recipes in its order, then the learned ones it lacks
+- item search: crafting rows are the table's recipes in ascending spell order, then the learned ones it lacks
 - item search: the static facts read ForeverDB's drops, vendors, quests and also-rows when loaded
 - item search: before the load (or without ForeverDB) the reader is never asked; crafting still answers
 - item search: the live half adds quest states, known marks, ranks, colors and the drops past the shown
@@ -119,12 +119,14 @@ Total.
 - recipe reagents: a recipe's teaching item is a number; taughtBy, when set, lists it first with the others
 - recipe reagents: the gathering lines' recipes are in the table with their breakpoints (round 4)
 
-### test_recipes_seam.lua (4)
+### test_recipes_seam.lua (6)
 
 - item search: crafting rows for Linen Cloth (2589) list the shipped recipes as a set
 - item search sources: every curated node answers its profession and skill
 - recipes seam: NS.Recipes is the live LibKa0s-Recipes-1.0 on WoW Forever
 - recipes seam: the library-absent stand-in answers the empty forms
+- item search: the crafting rows never write to the shared records or lists
+- item search: a learned entry for a recipe the newer table carries is pruned on the first session
 
 ### test_item_search_rank.lua (14)
 
@@ -592,12 +594,13 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (4)
+### test_diagnostics.lua (5)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
+- diagnostics: the recipes line names the library's build and count (ItemSearch#8)
 
 ### test_diagnostics_contract.lua (9)
 
@@ -702,7 +705,7 @@ Total.
 | test_window.lua | 10 |
 | test_item_search.lua | 37 |
 | test_recipe_reagents.lua | 5 |
-| test_recipes_seam.lua | 4 |
+| test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 18 |
@@ -731,7 +734,7 @@ Total.
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 10 |
-| test_diagnostics.lua | 4 |
+| test_diagnostics.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -742,4 +745,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **536** |
+| **Total** | **539** |

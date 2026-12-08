@@ -60,9 +60,8 @@ local function search(out)
     out:add(TAG, "foreverDB: state=%s reason=%s pending=%s waitingForCombat=%s", read(IS.PeekState),
         IS.FailReason(), pending, waiting)
     out:add(TAG, "foreverDB: full=%s fullDB=%s fullMB=%s fullMs=%s", read(FDB.FullStatus), read(IS.FullPolicy), mb, ms)
-    local RR = NS.RecipeReagents
-    local recipes = RR and read(RR.Get)
-    out:add(TAG, "recipes: build=%s", type(recipes) == "table" and recipes.build or "none")
+    local R = NS.Recipes
+    out:add(TAG, "recipes: build=%s count=%s", R and read(R.Build) or "none", R and read(R.Count) or 0)
     -- The stores read as they stand: IP's accessor and IS.Learned create (and prune) on a first read.
     local g = NS.db and NS.db.global
     g = type(g) == "table" and g or {}

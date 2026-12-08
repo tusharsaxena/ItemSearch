@@ -19,7 +19,7 @@ local _, NS = ...
 --   db         the LibKa0s-ForeverDB-1.0 reader, read only when fdb == "loaded" (spec §2: a read
 --              never loads)
 --   clientItem function(itemID) -> the client's cached item (NS.Compat.ItemInfoByID's shape) or nil
---   recipes    NS.RecipeReagents.Get()'s table ({ recipes, byReagent }) or nil
+--   recipes    the LibKa0s-Recipes-1.0 reader (NS.Recipes: Get, ByReagent) or nil
 --   learned    the profession window's recipes, `{ [spell] = { skillLine, reagents, made, name } }`
 --   race, class the player's race and class ids (nil: no filter)
 --   seenPrice  function(npcID, itemID) -> the price Item Search recorded at that vendor,
@@ -52,7 +52,7 @@ local _, NS = ...
 --
 -- GATHERED FROM (round 3 spec §4.3, item 7): an object IS.GatherKind files as a herb, a vein or a
 -- fishing node leaves the drops for `gathered`, one row per name (merged as the drops are), carrying
--- `gather` (the profession) and `skill` (the node's minimum, NS.GatherNodes; nil when unknown and
+-- `gather` (the profession) and `skill` (the node's minimum, LibKa0s-Recipes-1.0's GatherNode; nil when unknown and
 -- always for fishing). A fishing node that yields a herb (ForeverDB's data quirk) is still fishing,
 -- counted in `fishingHerbs` for the debug log.
 --
@@ -60,8 +60,8 @@ local _, NS = ...
 -- (recorded at that vendor: `seen` is its entry, `{ p, q = the stack's quantity, t = when }`), else
 -- "vendx" or "vp" (ForeverDB's, through the reader's VendorPriceAt, for one item), else none.
 --
--- CRAFTING is the recipes that use the item as a reagent: the shipped table's (byReagent) in its
--- order, then the profession window's learned ones the table lacks, by spell id. A row is
+-- CRAFTING is the recipes that use the item as a reagent: the shipped table's (ByReagent) in ascending
+-- spell order, then the profession window's learned ones the table lacks, by spell id. A row is
 --   { spell, name, skillLine, count, made, min, yellow, green, gray, taught, taughtBy, learned, known, rank,
 --     color }
 -- where green is floor((yellow + gray) / 2) and color is "orange" below yellow, "yellow" from it,
@@ -119,6 +119,12 @@ local function isHerbItem(item)
     return type(item) == "table" and item.classID == TRADE_CLASS and item.subclassID == HERB_SUBCLASS
 end
 
+-- A curated node's `{ prof, skill }` from LibKa0s-Recipes-1.0 (NS.Recipes), or nil.
+local function gatherNode(name)
+    local R = NS.Recipes
+    return type(R) == "table" and type(R.GatherNode) == "function" and R.GatherNode(name) or nil
+end
+
 local function isFishing(name, item)
     if name:find("School", 1, true) or FISHING_NAMES[name] then return true end
     local classID = type(item) == "table" and item.classID or nil
@@ -128,7 +134,7 @@ end
 --- What gathering an object named `name` is, for the searched item `item` (`{ name, classID,
 --- subclassID }`): "fishing" (a School, a Floating Wreckage or Debris, an Oil Spill, a Patch of
 --- Elemental Water, or a Pool when the item is not a quest item), "mining" (a Vein, a Deposit or an
---- Obsidian Chunk), "herbalism" (a herb in NS.GatherNodes, or the item's own name when it is a herb,
+--- Obsidian Chunk), "herbalism" (a herb LibKa0s-Recipes-1.0's GatherNode knows, or the item's own name when it is a herb,
 --- class 7 subclass 9), else nil: a chest, a crate or any other object stays a drop. Pure.
 --- @param name string|nil
 --- @param item table|nil
@@ -139,19 +145,19 @@ function IS.GatherKind(name, item)
     if name:find("Vein", 1, true) or name:find("Deposit", 1, true) or name:find("Obsidian Chunk", 1, true) then
         return "mining"
     end
-    local node = NS.GatherNodes and NS.GatherNodes[name]
+    local node = gatherNode(name)
     if type(node) == "table" and node.prof == "herbalism" then return "herbalism" end
     if isHerbItem(item) and item.name == name then return "herbalism" end
     return nil
 end
 
---- A gathering node's minimum skill (NS.GatherNodes), or nil: not in the table, or fishing.
+--- A gathering node's minimum skill (LibKa0s-Recipes-1.0's GatherNode), or nil: not in the table, or fishing.
 --- @param name string
 --- @param kind string IS.GatherKind's answer
 --- @return number|nil
 function IS.GatherSkill(name, kind)
     if kind == "fishing" then return nil end
-    local node = NS.GatherNodes and NS.GatherNodes[name]
+    local node = gatherNode(name)
     return type(node) == "table" and node.prof == kind and num(node.skill) or nil
 end
 
@@ -439,10 +445,12 @@ local function tableRow(spell, r, itemID)
     }
 end
 
-local function learnedRows(learned, shipped, itemID)
+local function noRecipe() return nil end
+
+local function learnedRows(learned, get, itemID)
     local spells = {}
     for spell, r in pairs(list(learned)) do
-        if num(spell) and type(r) == "table" and not shipped[spell] and num(list(r.reagents)[itemID]) then
+        if num(spell) and type(r) == "table" and not get(spell) and num(list(r.reagents)[itemID]) then
             spells[#spells + 1] = spell
         end
     end
@@ -456,17 +464,20 @@ local function learnedRows(learned, shipped, itemID)
     return out
 end
 
---- The recipes that use `itemID` as a reagent: the shipped table's, then the learned ones it
---- lacks. Static rows (no known mark, rank or color).
+--- The recipes that use `itemID` as a reagent: the shipped table's (`R`, a recipe reader such as
+--- NS.Recipes, or nil), then the learned ones it lacks. Static rows (no known mark, rank or color).
+--- The reader's records and lists are only read, never kept or written.
 --- @return table
-function IS.CraftingRows(itemID, recipes, learned)
-    local shipped = type(recipes) == "table" and list(recipes.recipes) or {}
+function IS.CraftingRows(itemID, R, learned)
+    local reader = type(R) == "table" and R or nil
+    local get = reader and type(reader.Get) == "function" and reader.Get or noRecipe
+    local byReagent = reader and type(reader.ByReagent) == "function" and reader.ByReagent(itemID) or nil
     local out = {}
-    for _, spell in ipairs(type(recipes) == "table" and list(list(recipes.byReagent)[itemID]) or {}) do
-        local r = shipped[spell]
+    for _, spell in ipairs(list(byReagent)) do
+        local r = get(spell)
         if type(r) == "table" then out[#out + 1] = tableRow(spell, r, itemID) end
     end
-    for _, row in ipairs(learnedRows(learned, shipped, itemID)) do out[#out + 1] = row end
+    for _, row in ipairs(learnedRows(learned, get, itemID)) do out[#out + 1] = row end
     return out
 end
 

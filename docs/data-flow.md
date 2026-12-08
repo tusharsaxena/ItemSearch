@@ -16,6 +16,9 @@ first use ──► IS.Ask ──► out of combat: ForeverDB loads (the library
               ├── the first item hover (no block yet): deferred to the next frame
               └── the window's first open (`/is search`, the key, the launcher): at once
 
+ADDON_LOADED "ForeverDB_Full" (another addon's load), the base's own load, a stand-up ──► IS.NoticeFull:
+              Full already in ──► the per-item cache and the spot memo emptied once (never a load)
+
 item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (cached static facts + live reads)
            ──► IVD.For: the badge (its memo; the gear part from NS.VerdictEngine:Judge)
            ──► ISC.Lines: the tooltip's kept lines when nothing they read moved, else IST.Lines

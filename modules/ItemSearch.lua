@@ -34,8 +34,9 @@ local _, NS = ...
 -- combat: an open in combat waits for one PLAYER_REGEN_ENABLED, then tries once. The ask lasts as long
 -- as the window stays open (IS.UnwantFull on its close, and the stand-down, clear it; IS-27), so the
 -- tooltip never loads it, not even after a window opened and closed in test mode (its perf ceilings). After the load the per-item cache and the spot memo are emptied,
--- the debug log names its cost, and the open window repaints. When another addon already loaded
--- Full, the same reset runs once, with no load of ours.
+-- the debug log names its cost, and the open window repaints. When another addon loads Full, the
+-- same reset runs once, with no load of ours and whatever `fullDB` says (IS.NoticeFull: on its
+-- ADDON_LOADED, after the base's own load, and at a stand-up; IS-38).
 --
 -- THE LEARNED RECIPES (spec §4.2 B) live account-wide in `db.global.learnedRecipes`
 -- (modules/ItemSearchLearn.lua writes them). IS.Learned() answers that table, made on first use on
@@ -171,9 +172,10 @@ function IS.TryLoad()
     IS.State()
     if load.ok then
         warmIndexes()
-        -- A window opened before this load asked for ForeverDB_Full: the next frame, not this one,
-        -- and only while that window is still open (a tooltip hover never loads Full; IS-27).
-        if full.asked and windowShown() then nextFrame("full", IS.TryFull) end
+        -- Full already loaded by another addon is noticed now (IS-38). Else a window opened before
+        -- this load asked for ForeverDB_Full: the next frame, not this one, and only while that
+        -- window is still open (a tooltip hover never loads Full; IS-27).
+        if not IS.NoticeFull() and full.asked and windowShown() then nextFrame("full", IS.TryFull) end
     end
     return load.ok
 end
@@ -201,6 +203,17 @@ local function onFull(measured)
     end
     local W = NS.ItemSearchWindow
     if W and W.Refresh then W.Refresh() end
+end
+
+--- ForeverDB_Full loaded by another addon, seen without loading anything (IS-38): once ForeverDB itself
+--- is loaded and Full is in, the per-item cache and the spot memo are emptied once, whatever the
+--- `fullDB` setting and whether a window asked. Answers whether this call noticed it.
+--- @return boolean
+function IS.NoticeFull()
+    if full.done or not (load.done and load.ok) then return false end
+    if NS.ForeverDB.FullStatus() ~= "loaded" then return false end
+    onFull(false)
+    return true
 end
 
 --- Load ForeverDB_Full now if the window asked for it this session, the setting allows it,
@@ -441,10 +454,17 @@ end
 -- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher).
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_ENTERING_WORLD", "OnItemSearchWorld" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnItemSearchRegen" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ADDON_LOADED", "OnItemSearchAddonLoaded" }
 
 -- The login event loads nothing (clients-§11); it is the key's one-time default.
 function NS.addon.OnItemSearchWorld()
     if NS.ItemSearchKey then NS.ItemSearchKey.OnWorld() end
+end
+
+-- Another addon loaded ForeverDB_Full (TradeCraft's Recipe tree does on its first open): the reset
+-- runs once, never a load of ours (IS-38).
+function NS.addon.OnItemSearchAddonLoaded(_, _, name)
+    if name == "ForeverDB_Full" then IS.NoticeFull() end
 end
 
 function NS.addon.OnItemSearchRegen()
@@ -462,3 +482,6 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     load.waitCombat, load.deferred = false, false
     full.asked, full.waitCombat = false, false
 end
+
+-- A Full another addon loaded while Item Search stood down (no ADDON_LOADED heard) is noticed here.
+NS.STAND_UP[#NS.STAND_UP + 1] = function() IS.NoticeFull() end

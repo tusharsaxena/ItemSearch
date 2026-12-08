@@ -19,13 +19,14 @@ local IDS = FDB.IDS
 
 local GUID = "Creature-0-1234-0-12-%d-0000ABCDEF"
 
--- The addon enabled with the ForeverDB fake (opts.full: the ForeverDB_Full fake's preset) and a
--- merchant window that sells `opts.slots` (`{ item, price, quantity, extended }`).
+-- The addon enabled with the ForeverDB fake (opts.full: the ForeverDB_Full fake's preset;
+-- opts.fullLoaded: another addon loaded Full before the case starts) and a merchant window that
+-- sells `opts.slots` (`{ item, price, quantity, extended }`).
 local function enabled(opts)
     opts = opts or {}
     local fake, tdp
     local NS, _, m = T.enableAddon{ mock = function(mm)
-        fake = FDB.install(mm, { preset = opts.preset or "present", full = opts.full })
+        fake = FDB.install(mm, { preset = opts.preset or "present", full = opts.full, fullLoaded = opts.fullLoaded })
         tdp = TDP.install(mm)
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         mm.issecretvalue = function(v) return T.isSecret(v) end
@@ -359,4 +360,33 @@ test("item search prices: a window opened for test mode and closed asks for no F
     assertEqual(fake.fullLoads, 0, "a tooltip hover never loads Full")
     NS.ItemSearchWindow.Open()
     assertEqual(fake.fullLoads, 1, "the window's open does")
+end)
+
+test("item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)", function()
+    local NS, m, fake = enabled({ full = "present" })
+    local IS = NS.ItemSearch
+    NS.SchemaRuntime.Set("fullDB", "never")
+    IS.Get(IDS.blade)
+    assertTrue(IS.Kept(IDS.blade) ~= nil, "precondition: the item's facts are kept")
+    local gen = IS.SpotsGeneration()
+    m.C_AddOns.LoadAddOn("ForeverDB_Full")   -- another addon (TradeCraft's Recipe tree) loads it
+    m.fireEvent("ADDON_LOADED", "ForeverDB_Full")
+    -- red under: no ADDON_LOADED row in modules/ItemSearch.lua (TryFull returns on fullDB=never, or
+    -- on no window ask, before it can see FullStatus() == "loaded")
+    assertNil(IS.Kept(IDS.blade), "the per-item cache emptied")
+    assertTrue(IS.SpotsGeneration() ~= gen, "the spot memo emptied")
+    assertTrue(IS.FullState().ok, "Full counts as in")
+    assertEqual(fake.fullLoads, 1, "the other addon's load alone: Item Search loads nothing")
+    m.fireEvent("ADDON_LOADED", "ForeverDB_Full")
+    assertEqual(fake.fullLoads, 1)
+end)
+
+test("item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)", function()
+    local NS, _, fake = enabled({ full = "present", fullLoaded = true, load = false })
+    local IS = NS.ItemSearch
+    assertFalse(IS.FullState().ok)
+    IS.Ask()
+    -- red under: TryLoad not reading FullStatus() after the base's load (only the window's ask did)
+    assertTrue(IS.FullState().ok, "the base's load noticed Full")
+    assertEqual(fake.fullLoads, 0, "and loaded nothing itself")
 end)

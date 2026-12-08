@@ -328,7 +328,7 @@ not findings, until someone measures them in game:
   it. *Measured:* not yet.
 - The gathering nodes are keyed by their English names, so a localized client reads "?" for a
   node's skill (smoke IS-16). *Measured:* not yet.
-- ForeverDB's first-use load (clients-§11, audit IS-01) runs from a `C_Timer.After(0)` callback the
+- ForeverDB's first-use load (clients-§11, audit IS-01) runs from a next-frame `C_Timer.NewTimer(0)` callback the
   first item hover schedules, or from the window's open: that the library's `LoadAddOn` of some 12 MB
   there raises no `ADDON_ACTION_BLOCKED`, and how long the one frame it takes is, are assumed from
   the Retail behavior of an out-of-combat `LoadAddOn` (smoke IS-4). *Measured:* not yet.

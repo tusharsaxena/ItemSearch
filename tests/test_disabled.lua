@@ -82,12 +82,37 @@ test("disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
     enable()
 end)
 
-test("disabled 4: no timer is left armed", function()
+test("disabled 4: no timer is left armed, the addon's own one-shots included (IS-26)", function()
     bringUp()
     NS.addon:ScheduleTimer(function() end, 5)
+    -- The addon's own one-shots, armed the way play arms them (IS-26.1): a first hover's next-frame
+    -- ask for ForeverDB (modules/ItemSearch.lua), the window showing an item the client has not
+    -- cached (modules/ItemSearchWindow.lua's retry), and a bag event while it does (the verdict
+    -- panel's throttle, modules/ItemSearchVerdictPanel.lua).
+    local armedBefore = #M.__timers()
+    NS.ItemSearch.Ask(true)
+    NS.ItemSearchWindow.ShowItem(987654)
+    NS.addon.OnItemSearchPanelEvent()
+    assertTrue(#M.__timers() >= armedBefore + 2, "precondition: the addon's own timers are armed")
     disable()
+    -- red under: putting the window's retry (modules/ItemSearchWindow.lua) or the panel's throttle
+    -- back to C_Timer.After, which no stand-down can cancel (slash-commands-§7)
     assertEqual(#M.__timers(), 0, "timers left armed on a stood-down addon")
     enable()
+    hideEverything()
+    -- The shared addon loaded ForeverDB long ago, so its first-use timers come from fresh ones: a
+    -- first hover's next-frame ask, then a load's index warm-up chain.
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    for _, ask in ipairs({ "hover", "load" }) do
+        local iNS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+        for i = #m.__timers, 1, -1 do m.__timers[i] = nil end
+        if ask == "hover" then iNS.ItemSearch.Ask(true) else iNS.ItemSearch.Ask() end
+        assertTrue(#m.__timers() >= 1, "precondition: the " .. ask .. " armed its one-shot")
+        iNS.SetByPath("enabled", false)
+        -- red under: putting modules/ItemSearch.lua's deferredLoad (the hover) or warmIndexes (the
+        -- load) back to C_Timer.After
+        assertEqual(#m.__timers(), 0, "the " .. ask .. "'s one-shot outlived the stand-down")
+    end
 end)
 
 test("disabled 5: every frame that was on screen is hidden, and Show refuses", function()

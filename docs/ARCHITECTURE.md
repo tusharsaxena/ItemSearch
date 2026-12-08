@@ -135,7 +135,10 @@ through LibKa0s-TooltipBlock-1.0's `HookType` on the first OnEnable, unhooked by
 also releases everything the block hung) and hooked again by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 (events-frames-taint-§1); a refused name lands in `NS.rejectedEvents`, which the `[Init]` summary and
 the diagnostics report print. The stand-
-down unregisters every event and message and cancels every timer; the stand-up re-registers from
+down unregisters every event and message and cancels every timer: the AceTimer ones, and each
+one-shot a module arms (the hover's next-frame load, the index warm-up, Full's try, the window's
+uncached-item retry and the verdict panel's retry and throttle), which are `C_Timer.NewTimer` handles
+for that reason, never `C_Timer.After` (slash-commands-§7, IS-26). The stand-up re-registers from
 current state.
 
 ## Taint Notes

@@ -283,11 +283,14 @@ end
 -- item and repaint C.ITEM_SEARCH.VERDICT.RETRY seconds on, at most PANEL.RETRIES times each time the
 -- item is shown.
 local repaint
+-- The panel's two one-shots, cancelable handles the stand-down cancels (slash-commands-§7, IS-26).
+local retryTimer, throttleTimer
 local function retryLater(itemID)
     if tries >= P.RETRIES then return nil end
     tries = tries + 1
     Compat.RequestItem(itemID)
-    C_Timer.After(C.ITEM_SEARCH.VERDICT.RETRY, function() repaint() end)
+    if retryTimer then retryTimer:Cancel() end
+    retryTimer = C_Timer.NewTimer(C.ITEM_SEARCH.VERDICT.RETRY, function() retryTimer = nil; repaint() end)
     return now() + C.ITEM_SEARCH.VERDICT.RETRY
 end
 
@@ -388,7 +391,7 @@ end
 local pending = false
 
 function repaint()
-    pending = false
+    pending, throttleTimer = false, nil
     local W = NS.ItemSearchWindow
     if not (W and W.IsShown()) then return end
     local f = W.Frame()
@@ -402,7 +405,14 @@ function NS.addon.OnItemSearchPanelEvent()
     local W = NS.ItemSearchWindow
     if not (W and W.IsShown() and W.ShownItem()) then return end
     pending = true
-    C_Timer.After(P.THROTTLE, repaint)
+    throttleTimer = C_Timer.NewTimer(P.THROTTLE, repaint)
+end
+
+-- A stand-down cancels the retry and the throttle, and the throttle's pending flag goes with it.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if retryTimer then retryTimer:Cancel(); retryTimer = nil end
+    if throttleTimer then throttleTimer:Cancel(); throttleTimer = nil end
+    pending = false
 end
 
 -- Each event is shared with its other rows through core/ItemSearch.lua's

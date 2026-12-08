@@ -49,6 +49,23 @@ local load = { deferred = false, waitCombat = false, done = false, ok = false, r
 local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
 local lastState
 local pruned = false
+-- The one-shot timers this file arms, each a cancelable handle the stand-down cancels
+-- (slash-commands-§7, IS-26): the index warm-up chain, Full's next-frame try, the hover's deferred load.
+local timers = { warm = nil, full = nil, defer = nil }
+
+local function cancel(key)
+    local t = timers[key]
+    if t then t:Cancel(); timers[key] = nil end
+end
+
+-- `fn` the next frame, on the handle `key` (a handle still armed under that key is canceled first).
+local function nextFrame(key, fn)
+    cancel(key)
+    timers[key] = C_Timer.NewTimer(0, function()
+        timers[key] = nil
+        fn()
+    end)
+end
 
 -- ── the gate ────────────────────────────────────────────────────────────────────────────────
 
@@ -132,9 +149,9 @@ end
 -- The adapter's session indexes, built now rather than on a hover: one per frame.
 local function warmIndexes()
     local FDB = NS.ForeverDB
-    C_Timer.After(0, function()
+    nextFrame("warm", function()
         FDB.QuestsForItem(1)
-        C_Timer.After(0, function() FDB.SearchItems("zz", 1) end)
+        nextFrame("warm", function() FDB.SearchItems("zz", 1) end)
     end)
 end
 
@@ -156,7 +173,7 @@ function IS.TryLoad()
         warmIndexes()
         -- A window opened before this load asked for ForeverDB_Full: the next frame, not this one,
         -- and only while that window is still open (a tooltip hover never loads Full; IS-27).
-        if full.asked and windowShown() then C_Timer.After(0, IS.TryFull) end
+        if full.asked and windowShown() then nextFrame("full", IS.TryFull) end
     end
     return load.ok
 end
@@ -255,7 +272,7 @@ function IS.Ask(defer)
     if not defer then return IS.TryLoad() end
     if not load.deferred then
         load.deferred = true
-        C_Timer.After(0, deferredLoad)
+        nextFrame("defer", deferredLoad)
     end
     return false
 end
@@ -437,10 +454,11 @@ function NS.addon.OnItemSearchRegen()
     if NS.ItemSearchPrices then NS.ItemSearchPrices.OnRegen() end
 end
 
--- A stand-down drops a load that waits for combat's end, the window's ask for Full, and a next-frame ask (whose callback, if it
--- still fires, finds the addon stood down, IS.Wanted, and loads nothing); the stand-up asks nothing:
+-- A stand-down drops a load that waits for combat's end, the window's ask for Full, a next-frame ask
+-- and every one-shot this file armed (each canceled, slash-commands-§7); the stand-up asks nothing:
 -- the next feature use does.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    cancel("warm"); cancel("full"); cancel("defer")
     load.waitCombat, load.deferred = false, false
     full.asked, full.waitCombat = false, false
 end

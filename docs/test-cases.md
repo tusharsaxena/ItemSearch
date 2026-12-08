@@ -564,7 +564,7 @@ Total.
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
-- disabled 4: no timer is left armed
+- disabled 4: no timer is left armed, the addon's own one-shots included (IS-26)
 - disabled 5: every frame that was on screen is hidden, and Show refuses
 - disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
 - disabled 7: every live verb answers, and each feature verb refuses on one line

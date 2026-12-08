@@ -212,7 +212,7 @@ function addon:OnEnable()
         stepError = runAll(NS.STAND_UP)
     end
     -- The item tooltip block's one post call (modules/ItemSearchTip.lua): installed once a session;
-    -- it reads the switch and the stand-down on every tooltip, so nothing here takes it down.
+    -- the stand-down unhooks it and the stand-up hooks it again (modules/ItemSearchTip.lua).
     if NS.ItemSearchTip then NS.ItemSearchTip.Install() end
     NS.Window.ApplySettings()
     NS.MaybeShowSkinPicker()

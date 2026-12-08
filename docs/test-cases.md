@@ -477,7 +477,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (19)
+### test_item_search_settings.lua (20)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -495,6 +495,7 @@ Total.
 - comparison: a write through the seam reaches the verdict engine and makes every kept badge stale
 - comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
 - comparison: the noStats import line names no addon (the library's string, in this addon's locale)
+- item search settings: no tab has a note flush on the control under it (LibKa0s#127)
 - item search settings: Waypoints names TomTom while Automatic resolves to it
 - item search settings: Waypoints names Item Search's arrow without TomTom
 - item search settings: Waypoints names the forced choice under TomTom or arrow
@@ -711,7 +712,7 @@ Total.
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 19 |
+| test_item_search_settings.lua | 20 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
@@ -732,4 +733,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **530** |
+| **Total** | **531** |

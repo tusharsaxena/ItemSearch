@@ -79,7 +79,7 @@ The page has no Keybindings tab: the Item Search key is General > Keybindings'.
 | Subsection | Rows |
 |---|---|
 | Sections shown | one switch per section (`tooltip.sections.drops`, `.gathered`, `.vendors`, `.quests`, `.crafting`, `.skinned`, `.also`), Hide completed quests (`tooltip.hideCompleted`); each dims with the tooltip block off and says so with its location (options-ui-§21) |
-| Section order | the library's ReorderList over `tooltip.order` (a map row, skipRender, written whole through the seam) under its own heading, drawn by the subsection's afterSubgroup hook (`settings/ItemSearchPage.lua`) |
+| Section order | the library's ReorderList over `tooltip.order` (a map row, skipRender, written whole through the seam) under its own heading, drawn by the subsection's afterSubgroup hook (`settings/ItemSearchPage.lua`); its one-line help keeps the row gap above the list (`O.TextRow`'s `gapBelow`, LibKa0s#127) |
 | Filters and data | Only professions you know (`myProfessionsOnly`), Hide the other faction's vendors (`hideOtherFaction`), Record vendor prices (`recordPrices`): each shapes the tooltip and the Item Search window alike |
 
 ### Badge

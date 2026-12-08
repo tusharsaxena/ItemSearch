@@ -158,7 +158,7 @@ function ISP.SectionOrder(ctx)
     local scroll = h.EnsureScroll(ctx)
     if not scroll then return end
     h.TextRow(ctx, L["The order the tooltip writes its sections in. Drag a section by its handle to move it."],
-        { fontObject = "GameFontHighlightSmall" })
+        { fontObject = "GameFontHighlightSmall", gapBelow = true }) -- the row gap above the list (LibKa0s#127)
     local holder = H().AceGUI:Create("SimpleGroup")
     NS.SkinPaintAce(holder)
     holder:SetLayout(nil)

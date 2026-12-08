@@ -442,6 +442,23 @@ test("comparison: the noStats import line names no addon (the library's string, 
     assertEqual(rawget(NS.L, key), key, "the key is in locales/enUS.lua")
 end)
 
+-- LibKa0s#127 (Options 40: O.TextRow's gapBelow): Section order's one-line help sat flush on the drag
+-- list's holder under it, with no row gap between them.
+test("item search settings: no tab has a note flush on the control under it (LibKa0s#127)", function()
+    local NS, m = enabled()
+    -- this instance's own Options copy recorded the spacers it drew, so ask it, not the run's
+    local O = m.LibStub("LibKa0s-Options-1.0")
+    local isSpacer = function(w) return O.__isSpacer(w) end
+    for _, tab in ipairs({ "Item tooltip", "Sections", "Badge", "Item Search window", "Waypoints" }) do
+        local ctx = openPage(NS, tab)
+        local flush = T.flushNotes(NS.Helpers.EnsureScroll(ctx), nil, isSpacer)
+        local names = {}
+        for _, f in ipairs(flush) do names[#names + 1] = tostring(f.text) .. " > " .. tostring(f.next) end
+        -- red under: Section order's help drawn by a bare TextRow over the drag list's holder
+        assertEqual(#flush, 0, tab .. ": " .. table.concat(names, "; "))
+    end
+end)
+
 -- ── Waypoints names its pick (LibKa0s#133, Options 40: a row's tooltip may be a function) ─────
 
 local WAYPOINTS_TIP = "Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."

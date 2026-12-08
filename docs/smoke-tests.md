@@ -300,6 +300,10 @@ free number in its theme, and a retired number is never reused.
   Search's arrow and hover again → "Now: Item Search's arrow." Disable TomTom, `/reload`, pick TomTom
   and hover → "Now: Item Search's arrow." (TomTom is not loaded, so the arrow draws). No Lua error.
   Result:
+- **IS-40. Section order's help clears the list (LibKa0s#127).** Settings → Item Search → Sections →
+  Section order: the line "The order the tooltip writes its sections in. Drag a section by its handle to
+  move it." sits a row gap (8 px) above the first drag row, the same gap a setting row keeps under its
+  line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result:
 
 ## Panel
 

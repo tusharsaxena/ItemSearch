@@ -642,6 +642,17 @@ local function askPrice(fn, key)
     return v and v > 0 and v or nil
 end
 
+--- The item link a tooltip post call's data carries (`data.hyperlink`), the hovered variant with its
+--- item level, suffix and bonuses, or nil for a missing, non-string or secret one (IS-39: the badge
+--- judges and prices this link, not the base item rebuilt from the id). Reads that one field alone.
+--- @param data table|nil
+--- @return string|nil
+function Compat.PlainLink(data)
+    if type(data) ~= "table" or Compat.IsSecret(data) then return nil end
+    local link = plainString(data.hyperlink)
+    return link and link:find("item:", 1, true) and link or nil
+end
+
 --- The price a unit of the item last sold for on the auction house as Auctionator scanned it, in
 --- copper: Auctionator.API.v1.GetAuctionPriceByItemLink on `link` (it tells item levels and suffixes
 --- apart), else GetAuctionPriceByItemID on `itemID`. Nil without Auctionator, before its database

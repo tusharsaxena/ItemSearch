@@ -24,8 +24,9 @@ local _, NS = ...
 -- refill rate this saves on ("about five times a second", below) is unmeasured in the client:
 -- ItemSearch#5's in-game smoke owes the `/is perf` capture of the `tooltipBlock` bucket.
 --
--- SECRET-SAFE. The call reads the post call's data.id (else the id in data.hyperlink; TB.ItemID) and
--- nothing else of the tooltip: never another line's text (client-quirks: a tooltip's text can be
+-- SECRET-SAFE. The call reads the post call's data.id (else the id in data.hyperlink; TB.ItemID),
+-- data.hyperlink as the variant the badge judges (NS.Compat.PlainLink, IS-39), and nothing else of
+-- the tooltip: never another line's text (client-quirks: a tooltip's text can be
 -- secret).
 --
 -- WHAT IT WRITES (IST.Lines, pure; IST.Paint writes it):
@@ -1222,7 +1223,8 @@ local function onTooltip(tip, data)
     local facts = IS.Get(itemID)
     if not facts then return false end
     local me = IS.Me(facts.ranks, tipMe)
-    local verdict = o.badge and NS.ItemSearchVerdict.For(itemID, facts, me) or nil
+    -- the badge judges the hovered variant (its item level, suffix), not the base item (IS-39)
+    local verdict = o.badge and NS.ItemSearchVerdict.For(itemID, facts, me, Compat.PlainLink(data)) or nil
     local lines = NS.ItemSearchTipCache.Lines(tip, itemID, facts, o, me, verdict)
     if #lines == 0 then return false end
     block:Mark(tip, itemID)

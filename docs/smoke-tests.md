@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
-| IS-1..36 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..37 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -281,6 +281,11 @@ free number in its theme, and a retired number is never reused.
   ForeverDB loads, then open TradeCraft's Recipe tree (it loads Full) → the console (`/is debug`)
   shows one `[SEARCH]` line "ForeverDB_Full already loaded by another addon", and a vendor's Sold by
   row that read "No known spawn" before now shows its map spot. No Lua error. Result:
+- **IS-37. A suffixed item's badge (IS-39).** On WoW Forever, hover an item whose name carries a
+  random suffix ("... of the Bear") or an upgraded item level, with Auctionator loaded and a scan of
+  that variant → the badge's Auction price is that variant's, not the plain item's, and the gear part
+  judges its own stats. Note in the result whether the client produces such links at all (the
+  question docs/ARCHITECTURE.md's Known Limitations leaves open). No Lua error. Result:
 
 ## Panel
 

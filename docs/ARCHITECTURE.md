@@ -171,6 +171,10 @@ panel never opens in combat (the library refuses, options-ui-§2).
   names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1).
 - WoW Forever's auction deposits (5%, 20%, 60% by length) are assumed from the Classic house's rule,
   never measured: the client's GetAuctionDeposit needs an item in the sell slot.
+- The tooltip badge judges and prices the hovered link (its item level and suffix, IS-39), but the
+  window's verdict panel is id-based: it judges the base item rebuilt from the id, so a suffixed or
+  upgraded variant can read differently there. Whether WoW Forever produces suffix or bonus links at
+  all is unverified (smoke IS-37).
 - The badge's gear part waits for Pawn to score an item when the scorer is Pawn; until then the badge
   carries no gear part and is worked out again a second on (Review Focus 2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held

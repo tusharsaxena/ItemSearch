@@ -180,7 +180,7 @@ Total.
 - item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
 - item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)
 
-### test_item_search_auction.lua (15)
+### test_item_search_auction.lua (16)
 
 - auction: the deposit is the vendor price's share by the auction's length, at least 1 silver a full stack
 - auction: Auction when the net beats the vendor by over the margin; else Vendor; bound, off or no price is Vendor
@@ -189,6 +189,7 @@ Total.
 - auction: a Sell keeps its key and says Auction or Vendor, with the prices; the reason names both
 - auction: no vendor price but an auction price: Auction where it was Toss, at any confidence (R6-DW-06)
 - auction: the hover reads Auctionator's price and the settings; the switch, a bind and the house closing move it
+- auction: the hover judges and prices the hovered link, not the base item's; two variants of one id keep two answers (IS-39)
 - auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber
 - auction: the (?) help explains Auction and Vendor from the live settings
 - auction: the verdict panel shows Vendor: and Auction: ~<net>, one price a line, after the word's line
@@ -687,7 +688,7 @@ Total.
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 17 |
-| test_item_search_auction.lua | 15 |
+| test_item_search_auction.lua | 16 |
 | test_item_search_tip.lua | 48 |
 | test_item_search_tip_block.lua | 10 |
 | test_item_search_verdict.lua | 38 |
@@ -722,4 +723,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **524** |
+| **Total** | **525** |

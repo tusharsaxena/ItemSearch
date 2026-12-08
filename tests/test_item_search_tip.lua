@@ -838,8 +838,13 @@ test("item search tip: it reads only data.id and data.hyperlink, and a secret id
         return nil
     end })
     tdp.show(tip, IDS.blade, data)
-    -- red under: a read of any other field (the line texts can be secret)
-    assertEqual(table.concat(read, ","), "id,hyperlink")
+    -- red under: a read of any other field (the line texts can be secret). The hyperlink is read
+    -- twice: once for the id, once as the link the badge judges (IS-39).
+    local fields, seen = {}, {}
+    for _, k in ipairs(read) do
+        if not seen[k] then seen[k] = true; fields[#fields + 1] = k end
+    end
+    assertEqual(table.concat(fields, ","), "id,hyperlink")
     assertTrue(#block(tdp, tip) > 0, "the hyperlink's id")
     tdp.show(tip, IDS.blade, { id = T.secret(IDS.blade) })
     assertEqual(#block(tdp, tip), 0, "a secret id")

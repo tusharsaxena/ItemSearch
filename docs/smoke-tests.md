@@ -136,8 +136,8 @@ free number in its theme, and a retired number is never reused.
   import a Pawn scale on Weights → chat names the import; mark an item type unwanted → a matching gear
   item's badge drops its upgrade part. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-16. The gathering nodes.** Hover Copper Ore and Peacebloom → Gathered from names Mining 1 and
-  Herbalism 1; on the live nodes the "Requires ... N" lines match core/GatherNodes.lua's values for a
-  sample of five nodes (docs/validate-seeds.md). Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
+  Herbalism 1; on the live nodes the "Requires ... N" lines match the curated values (since
+  ItemSearch#8, LibKa0s-Recipes-1.0's `GatherNodes.lua`) for a sample of five nodes. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-17. Skins.** `/is skin`, pick each skin in turn → the window, its tabs and the badge follow;
   Ignore fonts keeps the game's faces. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-18. Stand-down.** `/is disable` with the window open and the arrow shown → both go, the tooltip
@@ -304,6 +304,11 @@ free number in its theme, and a retired number is never reused.
   Section order: the line "The order the tooltip writes its sections in. Drag a section by its handle to
   move it." sits a row gap (8 px) above the first drag row, the same gap a setting row keeps under its
   line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result:
+- **IS-41. The recipe table is LibKa0s's (ItemSearch#8).** `/is diagnostics` → the report's recipes line
+  reads `recipes: build=1.60.1.71139 count=2494`. Show Heavy Leather and select Crafting → its recipe
+  rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
+  lacks (IS-14); hover Copper Ore and Peacebloom → Gathered from names Mining 1 and Herbalism 1 (IS-16).
+  No Lua error. Result:
 
 ## Panel
 
@@ -354,7 +359,7 @@ free number in its theme, and a retired number is never reused.
 ## Non-English client
 
 - **LOC-1. deDE / frFR client.** What a translation could break: the gathering nodes are keyed by
-  their English names (core/GatherNodes.lua: a localized node shows "?" for its skill), the verdict
+  their English names (LibKa0s-Recipes-1.0's GatherNode: a localized node shows "?" for its skill), the verdict
   engine's tier-token words are read through `NS.L` (LibKa0s-Verdict-1.0's TierTokens.WORDS), and
   the profession window's learner and the merchant read take ids, not names. On a deDE or frFR client
   run IS-1, IS-6, IS-16 and DIAG-1 → the block, the search and the report work with no stray `%s` or

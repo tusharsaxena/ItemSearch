@@ -11,8 +11,6 @@ ignore:
   - DEPENDENCIES.md  # contributor toolchain (documentation-§7); README.md and LICENSE ship
   - docs             # holds docs/audits/, docs/reviews/ and docs/revendor/ too -- all dev-only
   - tests
-  - tools          # dev-only: the seed generator and its tests (docs/validate-seeds.md)
-  - .pytest_cache  # dev-only: the cache the seed gate's pytest writes at the repo root
   - media/logos/*.png   # the editable logo source (layout-§4): committed, never loadable, never shipped
   - media/logos/*.jpg   # a .jpg render of the logo, for the project page; same reason
   - _dev

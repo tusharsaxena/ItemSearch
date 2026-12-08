@@ -2,7 +2,7 @@
 -- Search spec §4.4, mockup board 1; modules/ItemSearchTip.lua). The client's TooltipDataProcessor is
 -- this addon's own test double (tests/mock_tooltip_data.lua): the kit models none. Every ForeverDB
 -- value is the kit fake's invented data (tests/_kit/mock_foreverdb.lua); the Crafting rows read the
--- shipped recipe table (Blizzard client DB2 data, core/RecipeReagentsForever.lua).
+-- shipped recipe table (Blizzard client DB2 data, LibKa0s-Recipes-1.0).
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertFalse, assertNil =

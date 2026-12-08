@@ -111,14 +111,6 @@ Total.
 - item search: an item's unnamed objects are logged once, when its facts are kept
 - item search: a merged object's window row unions its parts' spots and counts its kinds
 
-### test_recipe_reagents.lua (5)
-
-- recipe reagents: the table is built on the first ask, once, with its build
-- recipe reagents: every recipe has its ranks and reagents, and byReagent indexes each one exactly
-- recipe reagents: a recipe two professions teach lists both lines; the rest list none
-- recipe reagents: a recipe's teaching item is a number; taughtBy, when set, lists it first with the others
-- recipe reagents: the gathering lines' recipes are in the table with their breakpoints (round 4)
-
 ### test_recipes_seam.lua (6)
 
 - item search: crafting rows for Linen Cloth (2589) list the shipped recipes as a set
@@ -704,7 +696,6 @@ Total.
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
 | test_item_search.lua | 37 |
-| test_recipe_reagents.lua | 5 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
@@ -745,4 +736,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **539** |
+| **Total** | **534** |

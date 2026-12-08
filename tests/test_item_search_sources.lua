@@ -1,8 +1,8 @@
 -- tests/test_item_search_sources.lua — Item Search round 3's source work (spec §4.3, items 6 and 7,
 -- RECON test-rows option A): a creature's rank as its color, the test-named sources left out, and
--- Gathered from (IS.GatherKind, core/GatherNodes.lua, its tab, its ranking, its tooltip section and
+-- Gathered from (IS.GatherKind, LibKa0s-Recipes-1.0's GatherNode, its tab, its ranking, its tooltip section and
 -- schema step 18). Every name and id here is invented, but the curated node names, which are the
--- game's own (core/GatherNodes.lua's header); no ForeverDB row is copied.
+-- game's own (LibKa0s GatherNodes.lua's header); no ForeverDB row is copied.
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertFalse, assertNil =

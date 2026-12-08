@@ -31,7 +31,7 @@ also answers the client's `GetOwner` / `IsOwned`, which LibKa0s-Tooltip-1.0's `H
 
 | Suite | Covers |
 |---|---|
-| `test_item_search`, `test_recipe_reagents`, `test_recipes_seam`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the recipe table's load; the crafting rows and curated nodes for real data (ItemSearch#8); the ranking and caps; gathering and test-named sources |
+| `test_item_search`, `test_recipes_seam`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the `NS.Recipes` seam over LibKa0s-Recipes-1.0, its library-absent stand-in, and the crafting rows and curated nodes for real data (ItemSearch#8); the ranking and caps; gathering and test-named sources |
 | `test_item_search_prices`, `test_item_search_auction` | recorded vendor prices; the Auction or Vendor answer and its settings |
 | `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; every section row's bullet; the split Vendor and Auction price lines; the held tooltip's lines cache (`modules/ItemSearchTipCache.lua`: a refill reuses the lines, each input that moves rebuilds them); the badge, its memo and its breakdown; the verdict host (`core/VerdictSetup.lua`): one row per event `lib.EventsFor("forever")` lists, none with the library absent, and no `host.reads` (LibKa0s#111) |
 | `test_item_search_tip_fonts` | the block's text sizes: the label, heading and body sizes (`tooltip.labelSize`, `.headingSize`, `.bodySize`), the client's own lines untouched, every changed font put back on the clear and the hide, no size compounded by a repost or a refill, a size setting on the next paint, and the tooltip font's own size, shadow and justification kept (split out of `test_item_search_tip`, layout-§1's cap) |
@@ -58,12 +58,9 @@ Several kit suites read `git ls-files`, so a new file must be staged before it i
 
 ## Seeds
 
-```sh
-python3 -m pytest -q tools/seeds   # the recipe table's generator and its gate (no network)
-```
-
-The gate regenerates `core/RecipeReagentsForever.lua` from the bundle its header names and requires
-the shipped bytes to match ([validate-seeds.md](validate-seeds.md)).
+None. The recipe table and the gathering nodes are LibKa0s-Recipes-1.0's (ItemSearch#8): their
+generator, seed bundles and gate live in LibKa0s (its `docs/validate-seeds.md`), and a newer table
+arrives here by re-vendoring LibKa0s.
 
 ## Lint
 
@@ -85,14 +82,12 @@ All of these, green, before every commit (testing-§4):
 lua tests/run.lua                                  # pinned to the Forever profile: the same run as below
 KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
-python3 -m pytest -q tools/seeds                   # 0 failed
 ```
 
 | Suite | What it is | Checkpoint |
 |---|---|---|
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
-| seeds | `python3 -m pytest -q tools/seeds` | gates every commit and the tag |
 | perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, and the same fill with the block off) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 

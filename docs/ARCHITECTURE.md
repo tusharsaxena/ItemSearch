@@ -43,8 +43,8 @@ Every file, its responsibility and why the TOC orders it as it does: [module-map
 In short: `core/` holds the identity, the constants, the one setup file per LibKa0s major (Media,
 Env, Core, Skin, Bus, Widgets, Pool, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Verdict), the
 AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`core/Database.lua`), the
-compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and the two data files (the generated recipe
-table, the hand-curated gathering nodes); `defaults/Profile.lua` is the defaults tree; `modules/`
+compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and `NS.Recipes`, the LibKa0s-Recipes-1.0
+seam over the recipe table and the gathering nodes (`core/RecipesSetup.lua`, ItemSearch#8); `defaults/Profile.lua` is the defaults tree; `modules/`
 holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
 per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.0 block), its text
 sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws; the library
@@ -225,14 +225,13 @@ panel never opens in combat (the library refuses, options-ui-§2).
 
 ### Addon-specific (documentation-§3, Tier 3)
 
-| Doc | Covers |
-|---|---|
-| `validate-seeds.md` | The seed-validation contract: the generated recipe-reagent table and the hand-curated gathering nodes, their tools, bundles and gate |
+None. `validate-seeds.md` was retired with Item Search's own recipe table and gathering nodes
+(ItemSearch#8): both are LibKa0s-Recipes-1.0's, and their seed contract is LibKa0s's.
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
-`docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen). `docs/automated-tests/<run>/`,
+`docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen; historical since ItemSearch#8 moved the table into LibKa0s). `docs/automated-tests/<run>/`,
 `docs/seed-research/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/` and `docs/superpowers/` exist today; the split's design, plan and research live in Drop Watcher's
 `docs/superpowers/`.
 
@@ -269,5 +268,4 @@ Forever-only addon's TOC gate as its registration gate and its Retail test (WowA
 
 Nothing is over the cap. The files in the 1000-1500 band, each with its disposition, are
 `docs/automated-tests/RESULTS.md`'s *Files by `layout-§1` band* table, regenerated with every
-automated-test record; this hub does not restate their line counts. The generated
-`core/RecipeReagentsForever.lua` stays under the cap because its generator packs rows.
+automated-test record; this hub does not restate their line counts.

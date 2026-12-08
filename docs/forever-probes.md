@@ -31,7 +31,8 @@ Copper Ore and Peacebloom (by their localized names) and open the window on each
 from rows: whether the node names are English or localized, and whether the Skill column shows a
 number (Mining 1, Herbalism 1) or a muted "?".
 
-*Safe default until it answers:* `core/GatherNodes.lua` is keyed by English node names. A node name
+*Safe default until it answers:* the curated nodes (LibKa0s-Recipes-1.0's `GatherNode`, since
+ItemSearch#8) are keyed by English node names. A node name
 it does not know reads "?" for its skill, and the row is still listed and still files under its
 profession (`modules/ItemSearchModel.lua`, `modules/ItemSearchCells.lua`). Smoke LOC-1 checks the
 rest of a localized client.

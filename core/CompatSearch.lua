@@ -474,6 +474,8 @@ end
 
 --- Add a TomTom waypoint at `x`, `y` (0..1) on `mapID`, named `title`. Answers true when TomTom
 --- took it; false with no TomTom, no plain map or point, or an AddWaypoint that raised.
+--- TomTom's AddWaypoint (core/waypoints.lua, v4.5.0 and v4.2.21) answers a uid on every path that
+--- returns, the existing one for a duplicate point, so a call that did not raise took the point.
 --- @param mapID number
 --- @param x number
 --- @param y number

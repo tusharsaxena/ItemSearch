@@ -103,7 +103,9 @@ then the arrow's own blocks, LibKa0s-WaypointArrow-1.0's WaypointArrowSettings a
 arrow, Arrow text, Arrow position with its Reset position button). The arrow's blocks show while
 Waypoints is Automatic or Item Search's arrow, the choices that can pick the arrow, and are hidden
 while it is TomTom, Reset position with them (`shownWhen`, options-ui-§22). Under Automatic they
-are dimmed while TomTom is loaded, since TomTom then draws the way.
+are dimmed while TomTom is loaded, since TomTom then draws the way. Waypoints' tooltip is a function
+(LibKa0s#133, Options 40), read on each hover: after its fixed sentence it names who draws now,
+"Now: TomTom." or "Now: Item Search's arrow." (`WP.Method`, `WP.MethodLabel`).
 
 ## Keep or Sell
 

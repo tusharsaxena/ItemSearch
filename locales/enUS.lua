@@ -337,6 +337,7 @@ L["Not read while Use the skin's colors is on."] = true
 L["Not scored: %s."] = true
 L["Nothing is known about this item: no drop, vendor, quest, recipe or skinning source."] = true
 L["Now"] = true
+L["Now: %s."] = true
 L["Object"] = true
 L["Object ×%d"] = true
 L["Objects"] = true

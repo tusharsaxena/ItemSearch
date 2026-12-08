@@ -295,6 +295,11 @@ free number in its theme, and a retired number is never reused.
   taintLog 1` beforehand shows any in `Logs/taint.log`). Repeat in combat (a training dummy):
   shift-click a row with chat closed, then `/target player` in that box. Note in the result whether
   either run was blocked. No Lua error. Result:
+- **IS-39. Waypoints names who draws now (LibKa0s#133).** Settings → Item Search → Waypoints, with
+  TomTom loaded and Waypoints Automatic: hover Waypoints → its tooltip ends "Now: TomTom." Pick Item
+  Search's arrow and hover again → "Now: Item Search's arrow." Disable TomTom, `/reload`, pick TomTom
+  and hover → "Now: Item Search's arrow." (TomTom is not loaded, so the arrow draws). No Lua error.
+  Result:
 
 ## Panel
 

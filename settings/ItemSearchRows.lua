@@ -337,7 +337,12 @@ local function waypoints()
     M.pick(WP.SETTING, D.waypoints, M.choices({
         "auto", L["Automatic"], "tomtom", L["TomTom"], "arrow", L["Item Search's arrow"],
     }), L["Waypoints"],
-        L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."],
+        -- A function tooltip (LibKa0s#133, Options 40): read on each hover, so it names who draws now.
+        -- WP.Method and WP.MethodLabel are pure reads.
+        function()
+            return L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."]
+                .. " " .. L["Now: %s."]:format(WP.MethodLabel(WP.Method()))
+        end,
         M.with(at, { onChange = function()
             WP.ApplySettings()
             repaintSearchWindow()

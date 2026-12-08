@@ -11,7 +11,10 @@ test("schema: every row carries a group, a label and a desc (options-ui-§13)", 
     for _, row in ipairs(NS.Schema) do
         assertTrue(type(row.group) == "string", tostring(row.path) .. " has no group")
         assertTrue(type(row.label) == "string", tostring(row.path) .. " has no label")
-        assertTrue(type(row.desc) == "string" or type(row.tooltip) == "string", tostring(row.path) .. " has no desc")
+        -- a function tooltip (LibKa0s v1.129.0, Options 40) counts when it answers a non-empty string
+        local tip = row.tooltip
+        if type(tip) == "function" then tip = tip(row) end
+        assertTrue(type(row.desc) == "string" or (type(tip) == "string" and tip ~= ""), tostring(row.path) .. " has no desc")
     end
 end)
 

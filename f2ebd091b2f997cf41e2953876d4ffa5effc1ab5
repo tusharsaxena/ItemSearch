@@ -1,0 +1,1 @@
+M5 review r1: pass; luacheck 0 warnings / 0 errors in 106 files; KA0S_KIT_CLIENT=forever lua tests/run.lua 527 passed, 0 failed, 1 skipped (528); bare run identical; pytest tools/seeds 12 passed; test-cases.md == --list, badge 527/527

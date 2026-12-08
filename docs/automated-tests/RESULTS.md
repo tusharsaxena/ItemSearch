@@ -95,7 +95,7 @@ None.
 |---|---|---|---|
 | 1000–1500 (on notice) | `core/RecipeReagentsForever.lua` | 1025 | accepted — generated data the TOC loads; its generator packs rows (`recipes.WRAP`) to stay under the cap |
 | 1000–1500 (on notice) | `modules/ItemSearchModel.lua` | 1106 | accepted — the pure model as it moved from Drop Watcher; split by concern if it reaches 1250 |
-| 1000–1500 (on notice) | `modules/ItemSearchTip.lua` | 1390 | peel next — the badge pill (makeFill .. the badge's draw) is a module of its own before the next feature lands here |
+| 1000–1500 (on notice) | `modules/ItemSearchTip.lua` | 1390 | peeled — the badge pill moved to `modules/ItemSearchTipBadge.lua` (1281 lines here since); split by concern if it reaches 1400 |
 | 1000–1500 (on notice) | `modules/ItemSearchWindow.lua` | 1119 | accepted — the window's frame edge as it moved; split the right pane if it reaches 1250 |
 | 1000–1500 (on notice) | `tests/test_item_search_window.lua` | 1087 | accepted — case count, not tangle |
 

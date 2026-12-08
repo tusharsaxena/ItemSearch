@@ -33,6 +33,8 @@ test("parity: the Options stub carries every helper the degraded build can reach
         -- Options 39 (LibKa0s v1.124.0): the icon chooser row and its shared lease; no page file reaches them.
         "IconChooser", "IconChooserLease", "IconChooserStandDown", "IconChooserStandUp",
         "IconChooserIsStoodDown",
+        -- Options 40 (LibKa0s v1.129.0): the skin notice's combat retry; Item Search has no NOTICE_RETRY to retire.
+        "SkinNoticeArm",
     })
 end)
 
@@ -76,6 +78,10 @@ end)
 
 test("parity: the ForeverDB stub carries the library's whole surface (review F-002)", function()
     T.assertSurfaceParity(loadDegraded().ForeverDB, "LibKa0s-ForeverDB-1.0")
+end)
+
+test("parity: the Recipes stub carries the library's whole surface (ItemSearch#8)", function()
+    T.assertSurfaceParity(loadDegraded().Recipes, "LibKa0s-Recipes-1.0")
 end)
 
 test("parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)", function()

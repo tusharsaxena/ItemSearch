@@ -139,7 +139,10 @@ test("item search settings: every spec §4.7 row is on the page, in order, with 
         assertNil(row.clients, want[1] .. ": no client gate (the addon loads on WoW Forever alone)")
         assertTrue(row.default ~= nil, want[1] .. " has a default")
         assertTrue(row.default == profileDefault(NS, want[1]), want[1] .. ": the default is defaults/Profile.lua's")
-        assertTrue(type(row.label) == "string" and row.label ~= "" and type(row.tooltip) == "string", want[1])
+        -- a function tooltip (LibKa0s v1.129.0, Options 40: Waypoints names its pick) answers a string
+        local tip = row.tooltip
+        if type(tip) == "function" then tip = tip(row) end
+        assertTrue(type(row.label) == "string" and row.label ~= "" and type(tip) == "string" and tip ~= "", want[1])
     end
 end)
 
@@ -437,4 +440,64 @@ test("comparison: the noStats import line names no addon (the library's string, 
     local NS = T.newAddon()
     local key = "That scale has no stat the verdict scores, so nothing was imported."
     assertEqual(rawget(NS.L, key), key, "the key is in locales/enUS.lua")
+end)
+
+-- LibKa0s#127 (Options 40: O.TextRow's gapBelow): Section order's one-line help sat flush on the drag
+-- list's holder under it, with no row gap between them.
+test("item search settings: no tab has a note flush on the control under it (LibKa0s#127)", function()
+    local NS, m = enabled()
+    -- this instance's own Options copy recorded the spacers it drew, so ask it, not the run's
+    local O = m.LibStub("LibKa0s-Options-1.0")
+    local isSpacer = function(w) return O.__isSpacer(w) end
+    for _, tab in ipairs({ "Item tooltip", "Sections", "Badge", "Item Search window", "Waypoints" }) do
+        local ctx = openPage(NS, tab)
+        local flush = T.flushNotes(NS.Helpers.EnsureScroll(ctx), nil, isSpacer)
+        local names = {}
+        for _, f in ipairs(flush) do names[#names + 1] = tostring(f.text) .. " > " .. tostring(f.next) end
+        -- red under: Section order's help drawn by a bare TextRow over the drag list's holder
+        assertEqual(#flush, 0, tab .. ": " .. table.concat(names, "; "))
+    end
+end)
+
+-- ── Waypoints names its pick (LibKa0s#133, Options 40: a row's tooltip may be a function) ─────
+
+local WAYPOINTS_TIP = "Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."
+
+local function waypointsTip(NS)
+    for _, row in ipairs(NS.SchemaForPage("itemSearch")) do
+        if row.path == "waypoints" then
+            -- red under: a fixed string tooltip, which cannot say what Automatic picked
+            assertEqual(type(row.tooltip), "function", "the Waypoints tooltip is read on each hover")
+            return row.tooltip(row)
+        end
+    end
+    error("no waypoints row")
+end
+
+local function withTomTom(m)
+    m.TomTom = { AddWaypoint = function() return {} end }
+end
+
+test("item search settings: Waypoints names TomTom while Automatic resolves to it", function()
+    local NS, m = enabled()
+    withTomTom(m)
+    assertEqual(NS.GetSetting("waypoints"), "auto", "the default is Automatic")
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom.", "the sentence, then who draws now")
+end)
+
+test("item search settings: Waypoints names Item Search's arrow without TomTom", function()
+    local NS = enabled()
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow.", "Automatic without TomTom")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow.",
+        "TomTom picked while it is not loaded: the arrow draws, and the tooltip says so")
+end)
+
+test("item search settings: Waypoints names the forced choice under TomTom or arrow", function()
+    local NS, m = enabled()
+    withTomTom(m)
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "arrow")))
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow.", "the arrow, with TomTom loaded")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom.", "TomTom picked and loaded")
 end)

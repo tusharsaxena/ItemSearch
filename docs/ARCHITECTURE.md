@@ -43,8 +43,8 @@ Every file, its responsibility and why the TOC orders it as it does: [module-map
 In short: `core/` holds the identity, the constants, the one setup file per LibKa0s major (Media,
 Env, Core, Skin, Bus, Widgets, Pool, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Verdict), the
 AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`core/Database.lua`), the
-compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and the two data files (the generated recipe
-table, the hand-curated gathering nodes); `defaults/Profile.lua` is the defaults tree; `modules/`
+compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and `NS.Recipes`, the LibKa0s-Recipes-1.0
+seam over the recipe table and the gathering nodes (`core/RecipesSetup.lua`, ItemSearch#8); `defaults/Profile.lua` is the defaults tree; `modules/`
 holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
 per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.0 block), its text
 sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws; the library
@@ -55,7 +55,7 @@ the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.124.1, whole apart from the declared
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.129.0, whole apart from the declared
 icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
 DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers,
 `PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
@@ -124,6 +124,7 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
 | `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Item Search key's one-time default (it loads nothing: ForeverDB loads on first use, clients-§11) |
 | `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the engine's held bag read |
+| `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once, never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
 | `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale |
@@ -135,7 +136,10 @@ through LibKa0s-TooltipBlock-1.0's `HookType` on the first OnEnable, unhooked by
 also releases everything the block hung) and hooked again by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 (events-frames-taint-§1); a refused name lands in `NS.rejectedEvents`, which the `[Init]` summary and
 the diagnostics report print. The stand-
-down unregisters every event and message and cancels every timer; the stand-up re-registers from
+down unregisters every event and message and cancels every timer: the AceTimer ones, and each
+one-shot a module arms (the hover's next-frame load, the index warm-up, Full's try, the window's
+uncached-item retry and the verdict panel's retry and throttle), which are `C_Timer.NewTimer` handles
+for that reason, never `C_Timer.After` (slash-commands-§7, IS-26). The stand-up re-registers from
 current state.
 
 ## Taint Notes
@@ -148,7 +152,9 @@ own work is never re-entered (the block's `Guard`). The one-time
 default key calls SetBinding only out of combat (it is #nocombat; in combat the try waits for
 `PLAYER_REGEN_ENABLED`). ForeverDB's and ForeverDB_Full's loads run only out of combat, and never
 inside a tooltip post call: the first item hover's ask loads ForeverDB the next frame (`IS.Ask`,
-deferred), and the window's first open loads it from the open itself, a plain frame's script. The settings
+deferred), and the window's first open loads it from the open itself, a plain frame's script. Only an open
+window asks for ForeverDB_Full: its close and the stand-down withdraw the ask (`IS.UnwantFull`), so a
+hover never loads Full, even after a window opened and closed in test mode (IS-27). The settings
 panel never opens in combat (the library refuses, options-ui-§2).
 
 ## Known Limitations
@@ -162,9 +168,14 @@ panel never opens in combat (the library refuses, options-ui-§2).
   that hover asks for the load, which runs the next frame, and the block shows from the next hover
   on. The window's first open loads it at once (a one-time hitch of the 12 MB load).
 - The gathering nodes' skills are typed in from the classic values and keyed by the English node
-  names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1).
+  names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1; probe P-LOC1).
 - WoW Forever's auction deposits (5%, 20%, 60% by length) are assumed from the Classic house's rule,
-  never measured: the client's GetAuctionDeposit needs an item in the sell slot.
+  never measured: the client's GetAuctionDeposit needs an item in the sell slot (probe P-AH1,
+  `docs/forever-probes.md`).
+- The tooltip badge judges and prices the hovered link (its item level and suffix, IS-39), but the
+  window's verdict panel is id-based: it judges the base item rebuilt from the id, so a suffixed or
+  upgraded variant can read differently there. Whether WoW Forever produces suffix or bonus links at
+  all is unverified (smoke IS-37).
 - The badge's gear part waits for Pawn to score an item when the scorer is Pawn; until then the badge
   carries no gear part and is worked out again a second on (Review Focus 2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
@@ -191,6 +202,7 @@ panel never opens in combat (the library refuses, options-ui-§2).
 |---|---|---|
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 as measured on 2026-11-28) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
+| `forever-probes.md` | Present | Clients is `Forever` and Item Search carries unanswered Forever probes (the auction deposit, the gathering nodes on a localized client) |
 | `debug.md` | Present | The diagnostics dump is a debug surface beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
@@ -213,14 +225,13 @@ panel never opens in combat (the library refuses, options-ui-§2).
 
 ### Addon-specific (documentation-§3, Tier 3)
 
-| Doc | Covers |
-|---|---|
-| `validate-seeds.md` | The seed-validation contract: the generated recipe-reagent table and the hand-curated gathering nodes, their tools, bundles and gate |
+None. `validate-seeds.md` was retired with Item Search's own recipe table and gathering nodes
+(ItemSearch#8): both are LibKa0s-Recipes-1.0's, and their seed contract is LibKa0s's.
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
-`docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen). `docs/automated-tests/<run>/`,
+`docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen; historical since ItemSearch#8 moved the table into LibKa0s). `docs/automated-tests/<run>/`,
 `docs/seed-research/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/` and `docs/superpowers/` exist today; the split's design, plan and research live in Drop Watcher's
 `docs/superpowers/`.
 
@@ -229,8 +240,12 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
-| options-ui-§16, skinning-§6 and skinning-§9 | The verdict badge's font is set by two plain rows on the Item tooltip tab's Badge group, Font size (`tooltip.badgeSize`, 8 to 16, default 10) and Font flags (`tooltip.badgeFlags`, None / Outline / Thick outline, default None), not by the composed Font block (face, size, color with class-color companion, flags, shadow). Font flags has no From skin value. The badge text color is per verdict (`tooltip.badgeColors.<look>.text`), under one `tooltip.badgeColorsFromSkin` companion for all ten swatches (`settings/ItemSearchRows.lua`, `modules/ItemSearchTipBadge.lua`). Widened 2026-11-28 (owner ruling, IS-17): the Item tooltip tab's text sizes, `tooltip.labelSize`, `tooltip.headingSize` and `tooltip.bodySize`, are three size-only rows too, not composed Font blocks, because the Item Search block's text is drawn in the tooltip's own face so it matches the item lines above it (`modules/ItemSearchTipFonts.lua` changes only the size and puts every font back on a clear or a hide) | Owner ruling (2026-11-28, tooltip polish, `docs/superpowers/plans/2026-11-28-tooltip-polish.md`): the badge is a small pill whose face follows the tooltip; the owner asked for configurable flags and per-verdict colors, which a single composed Font block's one color cannot express, and later set the default to no outline after seeing the outline in the client. Widened 2026-11-28 by owner ruling (O-3 of `docs/superpowers/plans/2026-11-28-second-pass-fixes.md`) | 2026-11-28 | The standard adding a size-only font shape for text drawn in another frame's face (a pill or badge shape among them; asked upstream as WowAddonStandards#24), or a request for the badge's or the block's face or shadow to be configurable |
-| skinning-§7 (anti-patterns #107) | The tooltip's text-size feature resizes `GameTooltip`'s own line strings (the Item Search block's label, heading and body lines). It changes the size only, through Item Search's own font objects (`CreateFont`, given the face, flags, shadow and justification of the font object each string came in) pointed at with `SetFontObject`, and puts each string back to the font object it recorded on a clear and on a hide (LibKa0s-TooltipBlock-1.0's `LineFont` on the addon's block since TB-IS, 2026-12-01; the roles and sizes in `modules/ItemSearchTipFonts.lua`); no face, color, flags, shadow, texture or frame of the tooltip is touched | Owner ruling (2026-11-28, O-2 of `docs/superpowers/plans/2026-11-28-second-pass-fixes.md`): the block must match the item lines above it, which needs the tooltip's own strings in the tooltip's own face at the chosen size | 2026-11-28 | The standard ruling on reversible size-only touches of a shared frame (WowAddonStandards#25), or the feature touching anything beyond size |
+| options-ui-§16 (*A size-only font row*) | The verdict badge's size-only font rows (`tooltip.badgeSize`, `tooltip.badgeFlags`) sit beside a per-verdict text color, `tooltip.badgeColors.<look>.text`, one swatch per verdict under one `tooltip.badgeColorsFromSkin` companion for all ten swatches (`settings/ItemSearchRows.lua`, `modules/ItemSearchTipBadge.lua`), while the size-only shape carries no color (the moment one is offered, the whole block binds) | Owner ruling (2026-11-28, tooltip polish, `docs/superpowers/plans/2026-11-28-tooltip-polish.md`): the owner asked for per-verdict colors, which a single composed Font block's one color cannot express. Narrowed 2026-12-08 (audit IS-32): the size-only rows themselves are compliant since v2.124.0, and the colors stay registered only until the owner rules whether they are the badge font's color or a per-verdict meaning palette (options-ui-§17), which would need no row | 2026-11-28 | The owner reading the per-verdict colors as a meaning palette (delete this row), or a request for the badge's face or shadow to be configurable |
+
+Settled by the standard (audit 2026-12-08, IS-32): v2.124.0 added options-ui-§16's size-only font row and
+skinning-§7's size-only resize of tooltip lines, the rulings WowAddonStandards#24 and #25 asked for, so the
+rows for the badge's and the block's size-only font rows and for the tooltip lines' reversible resize
+retired, and the badge row above was narrowed to its per-verdict colors.
 
 Closed since a frozen bundle (bundles are never edited, audit-review-history): the 2026-11-28 audit's
 IS-01 (ForeverDB loaded from a login-event path, `clients-§11`) and its dependent IS-01.1 (the docs
@@ -253,5 +268,4 @@ Forever-only addon's TOC gate as its registration gate and its Retail test (WowA
 
 Nothing is over the cap. The files in the 1000-1500 band, each with its disposition, are
 `docs/automated-tests/RESULTS.md`'s *Files by `layout-§1` band* table, regenerated with every
-automated-test record; this hub does not restate their line counts. The generated
-`core/RecipeReagentsForever.lua` stays under the cap because its generator packs rows.
+automated-test record; this hub does not restate their line counts.

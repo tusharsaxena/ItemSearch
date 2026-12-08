@@ -37,6 +37,7 @@ Kit.setSurfaceSource{
     ["LibKa0s-Bus-1.0"]       = mocks.LibStub("LibKa0s-Bus-1.0", true),
     ["LibKa0s-Schema-1.0"]    = mocks.LibStub("LibKa0s-Schema-1.0", true),
     ["LibKa0s-ForeverDB-1.0"] = mocks.LibStub("LibKa0s-ForeverDB-1.0", true),
+    ["LibKa0s-Recipes-1.0"]   = mocks.LibStub("LibKa0s-Recipes-1.0", true),
 }
 
 -- ---------------------------------------------------------------------------------------------
@@ -272,12 +273,13 @@ Kit.run{
         "test_window",
         -- Item Search (moved from Ka0s Drop Watcher, DropWatcher#19), each case on a fresh instance
         "test_item_search",
-        "test_recipe_reagents",
+        "test_recipes_seam",
         "test_item_search_rank",
         "test_item_search_sources",
         "test_item_search_prices",
         "test_item_search_auction",
         "test_item_search_tip",
+        "test_item_search_tip_fonts",
         "test_item_search_tip_block",
         "test_item_search_verdict",
         "test_item_search_badge",

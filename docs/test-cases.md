@@ -76,7 +76,7 @@ Total.
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
 - item search: SF-DW-01's percent and source merge moved here, and the retired chip's module is gone
-- item search: crafting rows are the table's recipes in its order, then the learned ones it lacks
+- item search: crafting rows are the table's recipes in ascending spell order, then the learned ones it lacks
 - item search: the static facts read ForeverDB's drops, vendors, quests and also-rows when loaded
 - item search: before the load (or without ForeverDB) the reader is never asked; crafting still answers
 - item search: the live half adds quest states, known marks, ranks, colors and the drops past the shown
@@ -111,13 +111,14 @@ Total.
 - item search: an item's unnamed objects are logged once, when its facts are kept
 - item search: a merged object's window row unions its parts' spots and counts its kinds
 
-### test_recipe_reagents.lua (5)
+### test_recipes_seam.lua (6)
 
-- recipe reagents: the table is built on the first ask, once, with its build
-- recipe reagents: every recipe has its ranks and reagents, and byReagent indexes each one exactly
-- recipe reagents: a recipe two professions teach lists both lines; the rest list none
-- recipe reagents: a recipe's teaching item is a number; taughtBy, when set, lists it first with the others
-- recipe reagents: the gathering lines' recipes are in the table with their breakpoints (round 4)
+- item search: crafting rows for Linen Cloth (2589) list the shipped recipes as a set
+- item search sources: every curated node answers its profession and skill
+- recipes seam: NS.Recipes is the live LibKa0s-Recipes-1.0 on WoW Forever
+- recipes seam: the library-absent stand-in answers the empty forms
+- item search: the crafting rows never write to the shared records or lists
+- item search: a learned entry for a recipe the newer table carries is pruned on the first session
 
 ### test_item_search_rank.lua (14)
 
@@ -160,7 +161,7 @@ Total.
 - item search sources: the tooltip draws every source's name plain, an unnamed one muted
 - item search sources: on WoW Forever a hovered herb's Gathered from section comes from the kit fake
 
-### test_item_search_prices.lua (14)
+### test_item_search_prices.lua (18)
 
 - item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
 - item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
@@ -176,8 +177,12 @@ Total.
 - item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
 - item search prices: the window's first open loads the base, and Full follows the frame after
 - item search prices: the diagnostics name ForeverDB_Full's state and its cost
+- item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
+- item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
+- item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
+- item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)
 
-### test_item_search_auction.lua (15)
+### test_item_search_auction.lua (16)
 
 - auction: the deposit is the vendor price's share by the auction's length, at least 1 silver a full stack
 - auction: Auction when the net beats the vendor by over the margin; else Vendor; bound, off or no price is Vendor
@@ -186,6 +191,7 @@ Total.
 - auction: a Sell keeps its key and says Auction or Vendor, with the prices; the reason names both
 - auction: no vendor price but an auction price: Auction where it was Toss, at any confidence (R6-DW-06)
 - auction: the hover reads Auctionator's price and the settings; the switch, a bind and the house closing move it
+- auction: the hover judges and prices the hovered link, not the base item's; two variants of one id keep two answers (IS-39)
 - auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber
 - auction: the (?) help explains Auction and Vendor from the live settings
 - auction: the verdict panel shows Vendor: and Auction: ~<net>, one price a line, after the word's line
@@ -195,7 +201,7 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (48)
+### test_item_search_tip.lua (41)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
@@ -234,6 +240,13 @@ Total.
 - item search tip: crafting rows are a table: glyph and name left, skill levels and profession right in fixed columns (R5-DW-09, R5-DW-10)
 - item search tip: a larger body text widens the crafting profession column instead of cutting the name short (R5-REV)
 - item search tip: the options are one table, refilled from the settings on every call (review F-003)
+- item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
+- item search tip: every input the lines read forces a rebuild (ItemSearch#4)
+- item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
+- item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
+
+### test_item_search_tip_fonts.lua (7)
+
 - item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched
 - item search tip: the client's own lines above the block are never touched
 - item search tip: every font string the block sized is put back on a clear and on a hide
@@ -241,10 +254,6 @@ Total.
 - item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range
 - item search tip: after a hover and a clear, a change to the tooltip font's size reaches every line (review F-002)
 - item search tip: a line drawn in a role font keeps the tooltip font's shadow and justification (review T10, F1)
-- item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
-- item search tip: every input the lines read forces a rebuild (ItemSearch#4)
-- item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
-- item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
 
 ### test_item_search_tip_block.lua (10)
 
@@ -469,7 +478,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (16)
+### test_item_search_settings.lua (20)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -487,6 +496,10 @@ Total.
 - comparison: a write through the seam reaches the verdict engine and makes every kept badge stale
 - comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
 - comparison: the noStats import line names no addon (the library's string, in this addon's locale)
+- item search settings: no tab has a note flush on the control under it (LibKa0s#127)
+- item search settings: Waypoints names TomTom while Automatic resolves to it
+- item search settings: Waypoints names Item Search's arrow without TomTom
+- item search settings: Waypoints names the forced choice under TomTom or arrow
 
 ### test_no_foreverdb.lua (4)
 
@@ -538,7 +551,7 @@ Total.
 - perf: the verdict's buckets name the bracket they ran in, tooltipBlock on a hover and false on a gear event
 - perf: a bracket puts back the parent it found, inside another and on an error
 
-### test_surface_parity.lua (12)
+### test_surface_parity.lua (13)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -550,6 +563,7 @@ Total.
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf and Widgets stubs carry every member the addon reaches
 - parity: the ForeverDB stub carries the library's whole surface (review F-002)
+- parity: the Recipes stub carries the library's whole surface (ItemSearch#8)
 - parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)
 - parity: the degraded load completes: options, slash, launcher and the window answer
 
@@ -559,24 +573,27 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_disabled.lua (9)
+### test_disabled.lua (11)
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
-- disabled 4: no timer is left armed
+- disabled 4: no timer is left armed, the addon's own one-shots included (IS-26)
+- disabled 4b: a raising stand-down step still leaves nothing registered or armed (IS-40)
 - disabled 5: every frame that was on screen is hidden, and Show refuses
 - disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
 - disabled 7: every live verb answers, and each feature verb refuses on one line
+- disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
 - disabled 8: the launcher's clicks and the key bindings while disabled
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (4)
+### test_diagnostics.lua (5)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
+- diagnostics: the recipes line names the library's build and count (ItemSearch#8)
 
 ### test_diagnostics_contract.lua (9)
 
@@ -680,12 +697,13 @@ Total.
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
 | test_item_search.lua | 37 |
-| test_recipe_reagents.lua | 5 |
+| test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
-| test_item_search_prices.lua | 14 |
-| test_item_search_auction.lua | 15 |
-| test_item_search_tip.lua | 48 |
+| test_item_search_prices.lua | 18 |
+| test_item_search_auction.lua | 16 |
+| test_item_search_tip.lua | 41 |
+| test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
@@ -698,17 +716,17 @@ Total.
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 16 |
+| test_item_search_settings.lua | 20 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 5 |
-| test_surface_parity.lua | 12 |
+| test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
-| test_disabled.lua | 9 |
-| test_diagnostics.lua | 4 |
+| test_disabled.lua | 11 |
+| test_diagnostics.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -719,4 +737,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **521** |
+| **Total** | **535** |

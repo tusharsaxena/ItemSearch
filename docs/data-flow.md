@@ -16,6 +16,9 @@ first use ──► IS.Ask ──► out of combat: ForeverDB loads (the library
               ├── the first item hover (no block yet): deferred to the next frame
               └── the window's first open (`/is search`, the key, the launcher): at once
 
+ADDON_LOADED "ForeverDB_Full" (another addon's load), the base's own load, a stand-up ──► IS.NoticeFull:
+              Full already in ──► the per-item cache and the spot memo emptied once (never a load)
+
 item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (cached static facts + live reads)
            ──► IVD.For: the badge (its memo; the gear part from NS.VerdictEngine:Judge)
            ──► ISC.Lines: the tooltip's kept lines when nothing they read moved, else IST.Lines
@@ -28,7 +31,7 @@ item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (ca
 /is toggle, the keys, the launcher ──► NS.Window ──► the Item Search window
     search box ──► 0.25 s debounce ──► ForeverDB's SearchItems (only once loaded) ──► matches
     a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel if you hold it
-    first open of a session ──► ForeverDB_Full may load (its setting, out of combat)
+    first open of a session ──► ForeverDB_Full may load (its setting, out of combat, while it stays open)
 
 MERCHANT_SHOW / MERCHANT_UPDATE ──► the prices it shows recorded (global.prices)
 TRADE_SKILL_SHOW ──► the profession window's recipes the shipped table lacks, learned
@@ -55,6 +58,9 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
 - `enabled = false` (or a perf capture) stands the addon down through the one latch: every
   `NS.STAND_DOWN` step runs (the window closes, a load waiting for combat is dropped, the engine drops its
   timers and caches, test mode ends, the tooltip hook comes off and the block releases what it hung), every event and message is unregistered and every timer
-  canceled; standing up re-registers from current state and runs `NS.STAND_UP`.
+  canceled; standing up re-registers from current state and runs `NS.STAND_UP`. A step that raises
+  is logged on the `Init` debug category and the rest still run, the teardown included, and the first
+  error is raised once the edge's work is done (IS-40), so one broken step cannot strand the addon
+  half torn down.
 
 The README's `## How it works` is the player-facing version of this page.

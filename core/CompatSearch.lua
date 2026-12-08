@@ -474,6 +474,8 @@ end
 
 --- Add a TomTom waypoint at `x`, `y` (0..1) on `mapID`, named `title`. Answers true when TomTom
 --- took it; false with no TomTom, no plain map or point, or an AddWaypoint that raised.
+--- TomTom's AddWaypoint (core/waypoints.lua, v4.5.0 and v4.2.21) answers a uid on every path that
+--- returns, the existing one for a duplicate point, so a call that did not raise took the point.
 --- @param mapID number
 --- @param x number
 --- @param y number
@@ -640,6 +642,17 @@ local function askPrice(fn, key)
     local ok, v = pcall(fn, NS.Constants.ITEM_SEARCH.AUCTION.CALLER, key)
     v = ok and plainNumber(v) or nil
     return v and v > 0 and v or nil
+end
+
+--- The item link a tooltip post call's data carries (`data.hyperlink`), the hovered variant with its
+--- item level, suffix and bonuses, or nil for a missing, non-string or secret one (IS-39: the badge
+--- judges and prices this link, not the base item rebuilt from the id). Reads that one field alone.
+--- @param data table|nil
+--- @return string|nil
+function Compat.PlainLink(data)
+    if type(data) ~= "table" or Compat.IsSecret(data) then return nil end
+    local link = plainString(data.hyperlink)
+    return link and link:find("item:", 1, true) and link or nil
 end
 
 --- The price a unit of the item last sold for on the auction house as Auctionator scanned it, in

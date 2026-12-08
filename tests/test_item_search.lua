@@ -1,7 +1,7 @@
 -- tests/test_item_search.lua — Item Search's model, ForeverDB's first-use load and the
 -- profession-window learner (DropWatcher#17, Item Search spec §1, §2, §4.2 B, §4.3). Every
 -- ForeverDB value here is the kit fake's invented data (tests/_kit/mock_foreverdb.lua) or invented
--- below; the shipped recipe table is Blizzard client DB2 data (core/RecipeReagentsForever.lua).
+-- below; the shipped recipe table is Blizzard client DB2 data (LibKa0s-Recipes-1.0, NS.Recipes).
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertFalse, assertNil =
@@ -53,9 +53,10 @@ test("item search: SF-DW-01's percent and source merge moved here, and the retir
     assertEqual(#S.MergeSources(nil), 0); assertEqual(#S.MergeSources("reshaped"), 0)
 end)
 
--- An invented recipe table in the shipped shape: two recipes use reagent 900001.
+-- An invented recipe reader in LibKa0s-Recipes-1.0's shape (Get, ByReagent in ascending spell
+-- order): two recipes use reagent 900001.
 local function recipes()
-    return {
+    local t = {
         recipes = {
             [800001] = { skillLine = 171, min = 1, yellow = 55, gray = 95, made = 900101, name = "Invented Draught",
                 taught = 900201, taughtBy = { 900201, 900202 }, reagents = { [900001] = 2, [900002] = 1 } },
@@ -64,9 +65,13 @@ local function recipes()
         },
         byReagent = { [900001] = { 800001, 800002 }, [900002] = { 800001 } },
     }
+    return {
+        Get = function(spell) return t.recipes[spell] end,
+        ByReagent = function(item) return t.byReagent[item] or {} end,
+    }
 end
 
-test("item search: crafting rows are the table's recipes in its order, then the learned ones it lacks", function()
+test("item search: crafting rows are the table's recipes in ascending spell order, then the learned ones it lacks", function()
     local S = IS()
     local learned = {
         [800003] = { skillLine = 197, name = "Invented Cloak", made = 900103, reagents = { [900001] = 4 } },
@@ -186,7 +191,7 @@ end)
 
 test("item search: the learner keeps only recipes the table lacks, and counts what it changed", function()
     local S = IS()
-    local shipped = recipes().recipes
+    local shipped = recipes()
     local learned = {}
     local rows = {
         { spell = 800001, skillLine = 171, reagents = { [900001] = 2 }, name = "In the table" },
@@ -209,7 +214,7 @@ end)
 test("item search: an entry the shipped table now covers is dropped from the learned store", function()
     local S = IS()
     local learned = { [800001] = { reagents = {} }, [800009] = { reagents = {} } }
-    assertEqual(S.PruneLearned(learned, recipes().recipes), 1)
+    assertEqual(S.PruneLearned(learned, recipes()), 1)
     assertNil(learned[800001]); assertTrue(learned[800009] ~= nil)
     assertEqual(S.PruneLearned(learned, nil), 0)
 end)

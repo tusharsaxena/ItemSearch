@@ -59,3 +59,10 @@ test("diagnostics: the search section reads ForeverDB's state without moving it 
     assertTrue(emptied == 1, "the acting read still keeps the books")
     IS.Invalidate = real
 end)
+
+test("diagnostics: the recipes line names the library's build and count (ItemSearch#8)", function()
+    local text = flat(NS.DebugLog:BuildDiagnostics())
+    local want = ("recipes: build=%s count=%d"):format(NS.Recipes.Build(), NS.Recipes.Count())
+    -- red under: the old table's `.build` alone, with no count
+    assertTrue(text:find(want, 1, true) ~= nil, "missing '" .. want .. "' in:\n" .. text)
+end)

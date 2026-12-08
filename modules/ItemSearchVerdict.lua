@@ -68,15 +68,16 @@ local _, NS = ...
 -- last four the Auction or Vendor rule's (NS.ItemSearchAuction), `auctionator` whether Auctionator
 -- was loaded (the score's money part with no price).
 --
--- THE EDGE (IVD.For). The tooltip asks for the verdict on every hover, so it is kept per item id and
--- every kept verdict goes stale (IVD.Bump) when what it read can have moved: a quest log update or a
+-- THE EDGE (IVD.For). The tooltip asks for the verdict on every hover, so it is kept per hovered link
+-- (the variant, IS-39; per item id when there is no link) and every kept verdict goes stale (IVD.Bump) when what it read can have moved: a quest log update or a
 -- turn-in, the skill lines, the profession window, a level gained, a recipe, mount, pet or toy
 -- learned, and Item Search's own cache emptied (ForeverDB or ForeverDB_Full loading, a recipe
 -- learned, a vendor's price recorded). A gear verdict is worked out again when your gear's snapshot
 -- moved, and a verdict whose item info or gear verdict was still loading is worked out again
 -- C.ITEM_SEARCH.VERDICT.RETRY seconds on. A warm hover reads the memo and builds no table. The
--- client's facts come from NS.Compat.ItemInfoByID (the sell price and the bind type) and, for the
--- gear and collection verdicts, the engine's item facts and the verdict engine's judge of you (NS.VerdictEngine:Judge, core/VerdictSetup.lua).
+-- client's facts come from NS.Compat.ItemInfoByID (the sell price and the bind type) and, for
+-- Auctionator's price and the gear and collection verdicts, from the hovered link (else the base
+-- item's link), the engine's item facts and the verdict engine's judge of you (NS.VerdictEngine:Judge, core/VerdictSetup.lua).
 
 NS.ItemSearch = NS.ItemSearch or {}
 local IS = NS.ItemSearch
@@ -805,11 +806,14 @@ end
 --- item cached. Without it the quality and classes come from ForeverDB's row (`facts.item`) and the
 --- sell price stays unknown. `inDB` is the static facts' (`facts.item.inDB`): no second read.
 --- `into`, when given, is filled and answered in place of a new table (the hover's one scratch).
+--- `link`, when given (the hovered tooltip's, NS.Compat.PlainLink), is the variant the gear judge and
+--- Auctionator's price read in place of the base item's link (IS-39); the window passes none.
 --- @param itemID number
 --- @param facts table NS.ItemSearch.Get's answer
 --- @param into table|nil
+--- @param link string|nil
 --- @return table item, boolean cached
-function IVD.ClientFacts(itemID, facts, into)
+function IVD.ClientFacts(itemID, facts, into, link)
     local row = type(facts) == "table" and type(facts.item) == "table" and facts.item or EMPTY
     local item = into or {}
     item.inDB = row.inDB == true
@@ -826,11 +830,12 @@ function IVD.ClientFacts(itemID, facts, into)
     -- while the comparison is on (NS.Compat.AuctionPrice: nil without Auctionator).
     local rule = IAU.Rule()
     item.auctionRule = rule
-    item.auctionPrice = rule.on and NS.Compat.AuctionPrice(info.link, itemID) or nil
+    local itemLink = link or info.link
+    item.auctionPrice = rule.on and NS.Compat.AuctionPrice(itemLink, itemID) or nil
     -- whether Auctionator is loaded: with no price, the score's money part (R6-DW-07, IAU.Money)
     item.auctionator = NS.Compat.AuctionatorLoaded()
     item.equippable = C.SLOT_PLAN[info.equipLoc or ""] ~= nil
-    item.gear, item.newCollect = judgeOf(info.link)
+    item.gear, item.newCollect = judgeOf(itemLink)
     return item, true
 end
 
@@ -896,22 +901,26 @@ end
 --- memo empties (IVD.Bump), your gear moves (gear only), or, while its item info or gear verdict
 --- was still loading, C.ITEM_SEARCH.VERDICT.RETRY seconds on. A kept answer is the same table, and
 --- so is one worked out again to the same verdict, score, use value, confidence, reasons, fix and
---- prices (the score's every input among them, R6-DW-07).
+--- prices (the score's every input among them, R6-DW-07). `link`, the hovered tooltip's (IS-39), is
+--- judged and priced in place of the base item, and its answer kept under the link, so two variants
+--- of one id keep two answers.
 --- @param itemID number
 --- @param facts table NS.ItemSearch.Get's answer
 --- @param me table NS.ItemSearch.Me's answer
+--- @param link string|nil
 --- @return table
-function IVD.For(itemID, facts, me)
-    local e = memo[itemID]
+function IVD.For(itemID, facts, me, link)
+    local key = link or itemID
+    local e = memo[key]
     if e and not stale(e) then return e.answer end
-    local item, cached = IVD.ClientFacts(itemID, facts, clientScratch)
+    local item, cached = IVD.ClientFacts(itemID, facts, clientScratch, link)
     e = e or {}
     local fresh = IS.Verdict(facts, me, item, answerScratch)
     if not (e.answer and sameAnswer(e.answer, fresh)) then e.answer = copyAnswer(fresh) end
     e.gen = generation
     e.retryAt = (not cached or (item.equippable and item.gear == nil)) and now() + V.RETRY or nil
     e.gearSig = item.equippable and gearSignature() or nil
-    memo[itemID] = e
+    memo[key] = e
     return e.answer
 end
 

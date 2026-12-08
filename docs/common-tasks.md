@@ -33,8 +33,9 @@
 
 ## Refresh the recipe table
 
-- `/dev-copilot:validate-seeds ItemSearch forever`, following [validate-seeds.md](validate-seeds.md):
-  `seeds.py recipes status`, `derive` into a new dated bundle, `apply`, then the gate.
+- Re-vendor LibKa0s (`/dev-copilot:wow-revendor-libka0s`). The recipe table and the gathering nodes
+  are LibKa0s-Recipes-1.0's (ItemSearch#8); a newer table is refreshed in LibKa0s, by its own
+  seed contract, and arrives here with the tag. `/is diagnostics` names the build and count it carries.
 
 ## Add a locale string
 

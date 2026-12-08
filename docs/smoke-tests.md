@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
-| IS-1..35 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -136,8 +136,8 @@ free number in its theme, and a retired number is never reused.
   import a Pawn scale on Weights → chat names the import; mark an item type unwanted → a matching gear
   item's badge drops its upgrade part. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-16. The gathering nodes.** Hover Copper Ore and Peacebloom → Gathered from names Mining 1 and
-  Herbalism 1; on the live nodes the "Requires ... N" lines match core/GatherNodes.lua's values for a
-  sample of five nodes (docs/validate-seeds.md). Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
+  Herbalism 1; on the live nodes the "Requires ... N" lines match the curated values (since
+  ItemSearch#8, LibKa0s-Recipes-1.0's `GatherNodes.lua`) for a sample of five nodes. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-17. Skins.** `/is skin`, pick each skin in turn → the window, its tabs and the badge follow;
   Ignore fonts keeps the game's faces. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-18. Stand-down.** `/is disable` with the window open and the arrow shown → both go, the tooltip
@@ -276,6 +276,39 @@ free number in its theme, and a retired number is never reused.
   tooltip's headings grow; hover a few unrelated items with no block (a gray vendor item, a quest
   item) → their lines read at the client's own size, none at 13. Put both sizes back (14 and 12).
   No Lua error. Result:
+- **IS-36. ForeverDB_Full loaded by another addon (IS-38).** With ForeverDB_Full and Ka0s TradeCraft
+  installed, set Load ForeverDB (Full) to Never, `/reload` and `/is debug on`. Hover an item so
+  ForeverDB loads, then open TradeCraft's Recipe tree (it loads Full) → the console (`/is debug`)
+  shows one `[SEARCH]` line "ForeverDB_Full already loaded by another addon", and a vendor's Sold by
+  row that read "No known spawn" before now shows its map spot. No Lua error. Result:
+- **IS-37. A suffixed item's badge (IS-39).** On WoW Forever, hover an item whose name carries a
+  random suffix ("... of the Bear") or an upgraded item level, with Auctionator loaded and a scan of
+  that variant → the badge's Auction price is that variant's, not the plain item's, and the gear part
+  judges its own stats. Note in the result whether the client produces such links at all (the
+  question docs/ARCHITECTURE.md's Known Limitations leaves open). No Lua error. Result:
+- **IS-38. A shift-click that opens chat leaves the edit box untainted (audit IS-28,
+  events-frames-taint-§10).** On WoW Forever, with chat closed (no edit box open), open the window on
+  Linen Cloth and shift-click a row → the chat edit box opens with the link (Item Search opened it
+  through `ChatFrameUtil.OpenChat` or `ChatFrame_OpenChat`, `core/Compat.lua`'s `LinkInChat`). Clear
+  the box, type `/target player` in it and press Enter → you target yourself, with no
+  `ADDON_ACTION_BLOCKED` or `ADDON_ACTION_FORBIDDEN` naming Ka0s Item Search (`/console
+  taintLog 1` beforehand shows any in `Logs/taint.log`). Repeat in combat (a training dummy):
+  shift-click a row with chat closed, then `/target player` in that box. Note in the result whether
+  either run was blocked. No Lua error. Result:
+- **IS-39. Waypoints names who draws now (LibKa0s#133).** Settings → Item Search → Waypoints, with
+  TomTom loaded and Waypoints Automatic: hover Waypoints → its tooltip ends "Now: TomTom." Pick Item
+  Search's arrow and hover again → "Now: Item Search's arrow." Disable TomTom, `/reload`, pick TomTom
+  and hover → "Now: Item Search's arrow." (TomTom is not loaded, so the arrow draws). No Lua error.
+  Result:
+- **IS-40. Section order's help clears the list (LibKa0s#127).** Settings → Item Search → Sections →
+  Section order: the line "The order the tooltip writes its sections in. Drag a section by its handle to
+  move it." sits a row gap (8 px) above the first drag row, the same gap a setting row keeps under its
+  line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result:
+- **IS-41. The recipe table is LibKa0s's (ItemSearch#8).** `/is diagnostics` → the report's recipes line
+  reads `recipes: build=1.60.1.71139 count=2494`. Show Heavy Leather and select Crafting → its recipe
+  rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
+  lacks (IS-14); hover Copper Ore and Peacebloom → Gathered from names Mining 1 and Herbalism 1 (IS-16).
+  No Lua error. Result:
 
 ## Panel
 
@@ -316,6 +349,10 @@ free number in its theme, and a retired number is never reused.
   sections. Result:
 - **DIAG-2. Perf.** `/is perf` prints the workflow; a capture stands the addon down (feature verbs
   answer "Not available during a performance capture.") and finishing it stands it back up. Result:
+- **DIAG-3. Feature verbs during a capture (LIB-ABT-6).** Start a perf capture, then type `/is lock`,
+  `/is unlock`, `/is hide` and `/is skin` → each answers "Not available during a performance
+  capture." on one line and nothing changes (the window's lock is as it was after the capture ends).
+  `/is version` and `/is help` still answer. No Lua error. Result:
 
 ## Degraded
 
@@ -326,7 +363,7 @@ free number in its theme, and a retired number is never reused.
 ## Non-English client
 
 - **LOC-1. deDE / frFR client.** What a translation could break: the gathering nodes are keyed by
-  their English names (core/GatherNodes.lua: a localized node shows "?" for its skill), the verdict
+  their English names (LibKa0s-Recipes-1.0's GatherNode: a localized node shows "?" for its skill), the verdict
   engine's tier-token words are read through `NS.L` (LibKa0s-Verdict-1.0's TierTokens.WORDS), and
   the profession window's learner and the merchant read take ids, not names. On a deDE or frFR client
   run IS-1, IS-6, IS-16 and DIAG-1 → the block, the search and the report work with no stray `%s` or
@@ -343,3 +380,4 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
+| IS-38 | audit 2026-12-08, IS-28 (a shift-click opening chat from addon code, events-frames-taint-§10) | whether the edit box Item Search opened is tainted for a later protected chat command is not yet measured in the client; no code change until it is |

@@ -99,6 +99,8 @@ if not SlashLib then
         HelpRows        = function() return rows("  ") end,
         LandingRows     = function() return rows("") end,
         DisabledLine    = function() return DISABLED_LINE_FORMAT:format(NS.Constants.BRAND, "/is enable") end,
+        -- Slash 24 (LibKa0s v1.129.0): the perf-hold refusal line; nothing holds perf without the library.
+        PerfHeldLine    = function() return "Not available during a performance capture." end,
         CliList         = absent("list"),
         CliGet          = absent("get"),
         CliSet          = absent("set"),
@@ -119,6 +121,9 @@ else
         aliases      = { options = "config" },
         -- The disabled gate (slash-commands-§7): every verb but the live ones refuses on one line.
         isEnabled    = function() return not NS.Lifecycle:IsHeld(NS.HOLD_DISABLED) end,
+        -- The perf hold (Slash 24, LIB-ABT-6): under it alone a feature verb answers the capture line
+        -- before its handler runs; the disabled line wins when both holds are taken.
+        isPerfHeld   = function() return NS.Lifecycle:IsHeld(NS.HOLD_PERF) end,
         brandName    = NS.Constants.BRAND,
         print        = function(line) NS.Print(line) end,
         version      = NS.Version,

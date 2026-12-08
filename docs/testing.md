@@ -12,7 +12,7 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 68, from LibKa0s v1.124.1; never edited; a kit problem is fixed
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 72, from LibKa0s v1.129.0; never edited; a kit problem is fixed
 upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's
 files into one shared mocked environment (over `tests/wow_mock.lua`, a thin extender of the kit's base
 mock), runs `OnInitialize`, and declares every suite: the addon's own under `tests/` and the kit's
@@ -31,9 +31,10 @@ also answers the client's `GetOwner` / `IsOwned`, which LibKa0s-Tooltip-1.0's `H
 
 | Suite | Covers |
 |---|---|
-| `test_item_search`, `test_recipe_reagents`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the recipe table's load; the ranking and caps; gathering and test-named sources |
+| `test_item_search`, `test_recipes_seam`, `test_item_search_rank`, `test_item_search_sources` | the model, ForeverDB's first-use load, the cache, the learner; the `NS.Recipes` seam over LibKa0s-Recipes-1.0, its library-absent stand-in, and the crafting rows and curated nodes for real data (ItemSearch#8); the ranking and caps; gathering and test-named sources |
 | `test_item_search_prices`, `test_item_search_auction` | recorded vendor prices; the Auction or Vendor answer and its settings |
-| `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; every section row's bullet; the label, heading and body sizes (`tooltip.labelSize`, `.headingSize`, `.bodySize`) and every changed font put back on the clear and the hide; the split Vendor and Auction price lines; the held tooltip's lines cache (`modules/ItemSearchTipCache.lua`: a refill reuses the lines, each input that moves rebuilds them); the badge, its memo and its breakdown; the verdict host (`core/VerdictSetup.lua`): one row per event `lib.EventsFor("forever")` lists, none with the library absent, and no `host.reads` (LibKa0s#111) |
+| `test_item_search_tip`, `test_item_search_verdict` | the tooltip block and its separator; every section row's bullet; the split Vendor and Auction price lines; the held tooltip's lines cache (`modules/ItemSearchTipCache.lua`: a refill reuses the lines, each input that moves rebuilds them); the badge, its memo and its breakdown; the verdict host (`core/VerdictSetup.lua`): one row per event `lib.EventsFor("forever")` lists, none with the library absent, and no `host.reads` (LibKa0s#111) |
+| `test_item_search_tip_fonts` | the block's text sizes: the label, heading and body sizes (`tooltip.labelSize`, `.headingSize`, `.bodySize`), the client's own lines untouched, every changed font put back on the clear and the hide, no size compounded by a repost or a refill, a size setting on the next paint, and the tooltip font's own size, shadow and justification kept (split out of `test_item_search_tip`, layout-§1's cap) |
 | `test_item_search_tip_block` | the block on LibKa0s-TooltipBlock-1.0 (TB-IS): what the tooltip draws (rows, rule, line fonts, the badge and crafting column kept through a refill and swept after another item, comparison tooltips), the hook unhooked by a stand-down and hooked again by a stand-up, the text sizes repainted per tooltip; read through the block's `RuleOf`, `Held` and `Hung` |
 | `test_item_search_badge` | the verdict badge's look (`modules/ItemSearchTipBadge.lua`): its size and flags, the skin's colors or each verdict's text and background swatches, the Badge rows and their ranges, the pill and the room the tooltip keeps for it following the size and outline, the tooltip's and the verdict panel's badge from the same settings, a profile switch building it from the new profile |
 | `test_item_search_key` | the key's press; Ctrl-Alt-S once per character on a free key (R11); a key that runs something else left alone (Review Focus 3); the hint's Ctrl, Alt, Shift order |
@@ -57,12 +58,9 @@ Several kit suites read `git ls-files`, so a new file must be staged before it i
 
 ## Seeds
 
-```sh
-python3 -m pytest -q tools/seeds   # the recipe table's generator and its gate (no network)
-```
-
-The gate regenerates `core/RecipeReagentsForever.lua` from the bundle its header names and requires
-the shipped bytes to match ([validate-seeds.md](validate-seeds.md)).
+None. The recipe table and the gathering nodes are LibKa0s-Recipes-1.0's (ItemSearch#8): their
+generator, seed bundles and gate live in LibKa0s (its `docs/validate-seeds.md`), and a newer table
+arrives here by re-vendoring LibKa0s.
 
 ## Lint
 
@@ -71,6 +69,8 @@ the shipped bytes to match ([validate-seeds.md](validate-seeds.md)).
 ```
 
 `tests/` is linted; only `libs/`, `tests/_kit/` and the frozen stores are excluded (`.luacheckrc`).
+There is no top-level `ignore` (lint): the one convention it carries, an unused `self` on a colon
+method, is ignored per file, for `core/Database.lua` and `core/ItemSearch.lua` alone.
 The kit bounds the suite on load; `luacheck` loads no kit, so it runs through the bounded runner
 (testing-§15).
 
@@ -82,14 +82,12 @@ All of these, green, before every commit (testing-§4):
 lua tests/run.lua                                  # pinned to the Forever profile: the same run as below
 KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
-python3 -m pytest -q tools/seeds                   # 0 failed
 ```
 
 | Suite | What it is | Checkpoint |
 |---|---|---|
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
-| seeds | `python3 -m pytest -q tools/seeds` | gates every commit and the tag |
 | perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, and the same fill with the block off) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 

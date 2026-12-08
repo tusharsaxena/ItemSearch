@@ -1,8 +1,8 @@
 -- tests/test_item_search_sources.lua — Item Search round 3's source work (spec §4.3, items 6 and 7,
 -- RECON test-rows option A): a creature's rank as its color, the test-named sources left out, and
--- Gathered from (IS.GatherKind, core/GatherNodes.lua, its tab, its ranking, its tooltip section and
+-- Gathered from (IS.GatherKind, LibKa0s-Recipes-1.0's GatherNode, its tab, its ranking, its tooltip section and
 -- schema step 18). Every name and id here is invented, but the curated node names, which are the
--- game's own (core/GatherNodes.lua's header); no ForeverDB row is copied.
+-- game's own (LibKa0s GatherNodes.lua's header); no ForeverDB row is copied.
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertFalse, assertNil =
@@ -206,12 +206,15 @@ test("item search sources: the curated nodes name a herb and a vein with their s
     assertEqual(S.GatherSkill("Ooze Covered Mithril Deposit", "mining"), 175, "an Ooze Covered vein at its base's value")
     assertNil(S.GatherSkill("Invented Vein", "mining"), "a vein the table lacks")
     assertNil(S.GatherSkill("Peacebloom", "fishing")); assertNil(S.GatherSkill("Peacebloom", "mining"), "the wrong profession")
-    local herbs, veins = 0, 0
-    for _, node in pairs(NS.GatherNodes) do
-        if node.prof == "herbalism" then herbs = herbs + 1 elseif node.prof == "mining" then veins = veins + 1 end
+    -- The library has no iterator: the Ooze Covered names the build has, and three it lacks, by name.
+    for _, base in ipairs({ "Silver Vein", "Iron Deposit", "Gold Vein", "Mithril Deposit", "Truesilver Deposit",
+        "Rich Thorium Vein" }) do
+        assertTrue(NS.Recipes.GatherNode("Ooze Covered " .. base) ~= nil, base)
     end
     -- red under: a table entry the build has no object for (the 9 absent Ooze Covered names)
-    assertEqual(herbs, 28); assertEqual(veins, 21)
+    for _, base in ipairs({ "Copper Vein", "Tin Vein", "Small Thorium Vein" }) do
+        assertNil(NS.Recipes.GatherNode("Ooze Covered " .. base), base)
+    end
 end)
 
 test("item search sources: the gathering nodes leave the drops, one row per name, each with its profession and skill", function()

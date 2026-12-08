@@ -19,13 +19,14 @@ local IDS = FDB.IDS
 
 local GUID = "Creature-0-1234-0-12-%d-0000ABCDEF"
 
--- The addon enabled with the ForeverDB fake (opts.full: the ForeverDB_Full fake's preset) and a
--- merchant window that sells `opts.slots` (`{ item, price, quantity, extended }`).
+-- The addon enabled with the ForeverDB fake (opts.full: the ForeverDB_Full fake's preset;
+-- opts.fullLoaded: another addon loaded Full before the case starts) and a merchant window that
+-- sells `opts.slots` (`{ item, price, quantity, extended }`).
 local function enabled(opts)
     opts = opts or {}
     local fake, tdp
     local NS, _, m = T.enableAddon{ mock = function(mm)
-        fake = FDB.install(mm, { preset = opts.preset or "present", full = opts.full })
+        fake = FDB.install(mm, { preset = opts.preset or "present", full = opts.full, fullLoaded = opts.fullLoaded })
         tdp = TDP.install(mm)
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         mm.issecretvalue = function(v) return T.isSecret(v) end
@@ -340,4 +341,80 @@ test("item search prices: the diagnostics name ForeverDB_Full's state and its co
     assertTrue(line ~= nil, "a ForeverDB_Full line")
     assertTrue(line:find("full=loaded", 1, true) ~= nil, line)
     assertTrue(line:find("fullDB=window", 1, true) ~= nil, line)
+end)
+
+test("item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)", function()
+    local NS = enabled()
+    NS.db.global.prices = { [IDS.vendor] = { [IDS.blade] = { 900, 1, 0 }, [IDS.blade + 1] = { 5, 1, 0 } } }
+    NS.db.global.learnedRecipes = { [111] = {}, [222] = {}, [333] = {} }
+    local lines = {}
+    local out = { add = function(_, _, fmt, ...)
+        local args = { ... }
+        for i = 1, select("#", ...) do args[i] = tostring(args[i]) end
+        lines[#lines + 1] = fmt:format(unpack(args))
+    end, joined = function() end, list = function() end, nonDefaults = function() end }
+    local function search()
+        for k in pairs(lines) do lines[k] = nil end
+        for _, s in ipairs(NS.Diagnostics.Sections()) do if s[1] == "search" then s[2](out) end end
+        return table.concat(lines, "\n")
+    end
+    local text = search()
+    -- red under: no prices line, or no learned line, in the search section
+    assertTrue(text:find(("prices: entries=2 cap=%d"):format(NS.Constants.ITEM_SEARCH.PRICE_CAP), 1, true) ~= nil, text)
+    assertTrue(text:find("learned: recipes=3", 1, true) ~= nil, text)
+    NS.db.global.prices, NS.db.global.learnedRecipes = nil, nil
+    text = search()
+    assertTrue(text:find("prices: entries=0", 1, true) ~= nil, text)
+    assertTrue(text:find("learned: recipes=0", 1, true) ~= nil, text)
+    -- red under: a read that creates the stores (IP's store accessor, IS.Learned) instead of counting them
+    assertEqual(NS.db.global.prices, nil, "the dump creates no price store")
+    assertEqual(NS.db.global.learnedRecipes, nil, "the dump creates no learned store")
+end)
+
+test("item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)", function()
+    local NS, m, fake, tdp = enabled({ full = "present", load = false })
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ToggleTestMode()   -- opens the window for test mode: the open's IS.WantFull, no load
+    assertTrue(NS.ItemSearchWindow.IsShown(), "test mode opened the window")
+    NS.ToggleTestMode()   -- and closes it again
+    assertFalse(NS.ItemSearchWindow.IsShown())
+    assertFalse(NS.ItemSearch.FullState().asked, "a closed window no longer asks for Full")
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    m.__fireTimers(); m.__fireTimers()
+    assertEqual(fake.loads, 1, "the hover's ask loads the base")
+    -- red under: the window's close leaving full.asked set (no IS.UnwantFull) while modules/ItemSearch.lua's
+    -- TryLoad schedules TryFull with no window open (a tooltip hover then loads ForeverDB_Full)
+    assertEqual(fake.fullLoads, 0, "a tooltip hover never loads Full")
+    NS.ItemSearchWindow.Open()
+    assertEqual(fake.fullLoads, 1, "the window's open does")
+end)
+
+test("item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)", function()
+    local NS, m, fake = enabled({ full = "present" })
+    local IS = NS.ItemSearch
+    NS.SchemaRuntime.Set("fullDB", "never")
+    IS.Get(IDS.blade)
+    assertTrue(IS.Kept(IDS.blade) ~= nil, "precondition: the item's facts are kept")
+    local gen = IS.SpotsGeneration()
+    m.C_AddOns.LoadAddOn("ForeverDB_Full")   -- another addon (TradeCraft's Recipe tree) loads it
+    m.fireEvent("ADDON_LOADED", "ForeverDB_Full")
+    -- red under: no ADDON_LOADED row in modules/ItemSearch.lua (TryFull returns on fullDB=never, or
+    -- on no window ask, before it can see FullStatus() == "loaded")
+    assertNil(IS.Kept(IDS.blade), "the per-item cache emptied")
+    assertTrue(IS.SpotsGeneration() ~= gen, "the spot memo emptied")
+    assertTrue(IS.FullState().ok, "Full counts as in")
+    assertEqual(fake.fullLoads, 1, "the other addon's load alone: Item Search loads nothing")
+    m.fireEvent("ADDON_LOADED", "ForeverDB_Full")
+    assertEqual(fake.fullLoads, 1)
+end)
+
+test("item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)", function()
+    local NS, _, fake = enabled({ full = "present", fullLoaded = true, load = false })
+    local IS = NS.ItemSearch
+    assertFalse(IS.FullState().ok)
+    IS.Ask()
+    -- red under: TryLoad not reading FullStatus() after the base's load (only the window's ask did)
+    assertTrue(IS.FullState().ok, "the base's load noticed Full")
+    assertEqual(fake.fullLoads, 0, "and loaded nothing itself")
 end)

@@ -240,15 +240,16 @@ end)
 
 -- The addon enabled with the ForeverDB fake, the tooltip double and an Auctionator double.
 local function enabled(prices)
+    local tdp
     local NS, _, m = T.enableAddon{ mock = function(mm)
         FDB.install(mm, { preset = "present" })
-        TDP.install(mm)
+        tdp = TDP.install(mm)
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         if prices then mm.Auctionator = auctionator(prices) end
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
     NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
-    return NS, m
+    return NS, m, tdp
 end
 
 local ITEM = 990777
@@ -287,6 +288,39 @@ test("auction: the hover reads Auctionator's price and the settings; the switch,
     cachedItem(m, 1)
     IVD.Bump()
     assertEqual(IVD.For(ITEM, f, ME).sellVia, "vendor")
+end)
+
+test("auction: the hover judges and prices the hovered link, not the base item's; two variants of one id keep two answers (IS-39)", function()
+    local SUFFIXED = "|cff1eff00|Hitem:990777::::::1234::60:::::|h[Invented Trinket of the Bear]|h|r"
+    local NS, m, tdp = enabled({ [SUFFIXED] = 5000 })
+    cachedItem(m)   -- the base link, "item:990777", has no auction price
+    local IVD = NS.ItemSearchVerdict
+    local f = { fdb = "loaded", item = { inDB = true } }
+    local v = IVD.For(ITEM, f, ME, SUFFIXED)
+    -- red under: IVD.For / IVD.ClientFacts pricing info.link, the item rebuilt from its id
+    assertEqual(v.sellVia, "auction", "the hovered variant's price"); assertEqual(v.auctionPrice, 5000)
+    -- red under: the memo keyed on the id alone (the variant's answer would stand for the base item)
+    assertEqual(IVD.For(ITEM, f, ME).sellVia, "vendor", "the base item, its own answer")
+    assertEqual(IVD.For(ITEM, f, ME, SUFFIXED).sellVia, "auction", "the variant's answer is still kept")
+
+    -- through the tooltip: the post call's data.hyperlink reaches the engine and Auctionator
+    local engine, judged = NS.VerdictEngine, {}
+    local judge = engine and engine.Judge
+    if engine then engine.Judge = function(self, link) judged[#judged + 1] = link; return judge(self, link) end end
+    local asked = {}
+    local api = m.Auctionator.API.v1
+    local byLink = api.GetAuctionPriceByItemLink
+    api.GetAuctionPriceByItemLink = function(caller, link) asked[#asked + 1] = link; return byLink(caller, link) end
+    local OTHER = "|cff1eff00|Hitem:990777::::::5678::60:::::|h[Invented Trinket of the Owl]|h|r"
+    IVD.Bump()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, ITEM, { type = 0, id = ITEM, hyperlink = OTHER })
+    assertEqual(asked[#asked], OTHER, "Auctionator was asked for the hovered link")
+    if engine then
+        assertEqual(judged[#judged], OTHER, "the engine judged the hovered link")
+        engine.Judge = judge
+    end
+    api.GetAuctionPriceByItemLink = byLink
 end)
 
 test("auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber", function()

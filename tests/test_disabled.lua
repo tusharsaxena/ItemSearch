@@ -82,12 +82,56 @@ test("disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
     enable()
 end)
 
-test("disabled 4: no timer is left armed", function()
+test("disabled 4: no timer is left armed, the addon's own one-shots included (IS-26)", function()
     bringUp()
     NS.addon:ScheduleTimer(function() end, 5)
+    -- The addon's own one-shots, armed the way play arms them (IS-26.1): a first hover's next-frame
+    -- ask for ForeverDB (modules/ItemSearch.lua), the window showing an item the client has not
+    -- cached (modules/ItemSearchWindow.lua's retry), and a bag event while it does (the verdict
+    -- panel's throttle, modules/ItemSearchVerdictPanel.lua).
+    local armedBefore = #M.__timers()
+    NS.ItemSearch.Ask(true)
+    NS.ItemSearchWindow.ShowItem(987654)
+    NS.addon.OnItemSearchPanelEvent()
+    assertTrue(#M.__timers() >= armedBefore + 2, "precondition: the addon's own timers are armed")
     disable()
+    -- red under: putting the window's retry (modules/ItemSearchWindow.lua) or the panel's throttle
+    -- back to C_Timer.After, which no stand-down can cancel (slash-commands-§7)
     assertEqual(#M.__timers(), 0, "timers left armed on a stood-down addon")
     enable()
+    hideEverything()
+    -- The shared addon loaded ForeverDB long ago, so its first-use timers come from fresh ones: a
+    -- first hover's next-frame ask, then a load's index warm-up chain.
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    for _, ask in ipairs({ "hover", "load" }) do
+        local iNS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+        for i = #m.__timers, 1, -1 do m.__timers[i] = nil end
+        if ask == "hover" then iNS.ItemSearch.Ask(true) else iNS.ItemSearch.Ask() end
+        assertTrue(#m.__timers() >= 1, "precondition: the " .. ask .. " armed its one-shot")
+        iNS.SetByPath("enabled", false)
+        -- red under: putting modules/ItemSearch.lua's deferredLoad (the hover) or warmIndexes (the
+        -- load) back to C_Timer.After
+        assertEqual(#m.__timers(), 0, "the " .. ask .. "'s one-shot outlived the stand-down")
+    end
+end)
+
+test("disabled 4b: a raising stand-down step still leaves nothing registered or armed (IS-40)", function()
+    bringUp()
+    NS.addon:ScheduleTimer(function() end, 5)
+    local planted = function() error("planted stand-down failure", 0) end
+    table.insert(NS.STAND_DOWN, 1, planted)
+    local ok, err = pcall(disable)
+    for i = #NS.STAND_DOWN, 1, -1 do
+        if NS.STAND_DOWN[i] == planted then table.remove(NS.STAND_DOWN, i) end
+    end
+    -- red under: the bare runAll in core/ItemSearch.lua, which lets the first raising step abort
+    -- NS.StandDown before the events, timers and bus are torn down
+    assertFalse(ok, "the planted step's error did not reach the caller")
+    assertTrue(tostring(err):find("planted stand-down failure", 1, true) ~= nil, "wrong error: " .. tostring(err))
+    assertEqual(#regSet(), 0, "survivors:\n  " .. joined(regSet()))
+    assertEqual(#M.__timers(), 0, "timers left armed after a raising step")
+    enable()
+    hideEverything()
 end)
 
 test("disabled 5: every frame that was on screen is hidden, and Show refuses", function()
@@ -198,6 +242,37 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
     assertEqual(#out, 1, joined(out))
     assertTrue(out[1]:find("Not available during a performance capture.", 1, true) ~= nil, out[1])
     assertFalse(out[1]:find(refusal, 1, true) ~= nil, "the perf hold answered the disabled line")
+    NS.Window.Hide()
+end)
+
+-- LIB-ABT-6 (Slash 24, isPerfHeld): under the perf hold alone, the dispatcher refuses every
+-- feature verb on the capture line before its handler runs, so a verb whose handler writes a setting
+-- (lock, unlock) writes nothing while a capture holds the addon down.
+test("disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing", function()
+    local LIVE = {
+        help = true, config = true, version = true, enable = true, disable = true, debug = true,
+        perf = true, get = true, set = true, list = true, reset = true, resetall = true,
+        diagnostics = true,
+    }
+    bringUp()
+    enable()
+    local line = NS.Slash:PerfHeldLine()
+    T.assertLibraryConstant(line, "LibKa0s-Slash-1.0", "PERF_HELD_LINE")
+    for _, entry in ipairs(NS.COMMANDS) do
+        local verb = entry[1]
+        if not LIVE[verb] then
+            NS.Lifecycle:Hold(NS.HOLD_PERF)
+            M.__resetSvWrites()
+            M.__resetPrinted()
+            NS.Slash:OnSlash(verb)
+            local out, writes = M.__printed(), #M.__svWrites()
+            NS.Lifecycle:Release(NS.HOLD_PERF)
+            -- red under: no isPerfHeld in the descriptor (/is lock writes `locked` under the hold)
+            assertEqual(#out, 1, "/is " .. verb .. " refuses on ONE line: " .. joined(out))
+            assertTrue(out[1]:find(line, 1, true) ~= nil, "/is " .. verb .. ": " .. tostring(out[1]))
+            assertEqual(writes, 0, "/is " .. verb .. " wrote SavedVariables under the perf hold")
+        end
+    end
     NS.Window.Hide()
 end)
 

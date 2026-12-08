@@ -53,8 +53,19 @@ function addon:OnSharedFeatureEvent(event, ...)
     if first ~= nil then error(first, 0) end
 end
 
+--- Run every step of a stand-down or stand-up list. A step that raises is logged and the rest
+--- still run, so one broken step cannot strand the addon half torn down (IS-40); the first error
+--- is answered for the caller to re-raise once its own remaining work is done.
 local function runAll(list)
-    for _, fn in ipairs(list) do fn() end
+    local first
+    for i, fn in ipairs(list) do
+        local ok, err = pcall(fn)
+        if not ok then
+            NS.Debug("Init", "step %d raised: %s", i, NS.SafeToString(err))
+            if first == nil then first = err end
+        end
+    end
+    return first
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -136,20 +147,22 @@ end
 function NS.StandDown()
     NS.State.testMode = false
     openedForTest = false
-    runAll(NS.STAND_DOWN)
+    local first = runAll(NS.STAND_DOWN)
     NS.Window.StandDown()
     NS.HideSkinPicker()
     addon:UnregisterAllEvents()
     addon:CancelAllTimers()
     NS.BusStandDown()
+    if first ~= nil then error(first, 0) end
 end
 
 --- Rebuild from current state.
 function NS.StandUp()
     NS.BusStandUp()
     NS.RegisterRuntime()
-    runAll(NS.STAND_UP)
+    local first = runAll(NS.STAND_UP)
     NS.Window.ApplySettings()
+    if first ~= nil then error(first, 0) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -191,15 +204,17 @@ function addon:OnInitialize()
 end
 
 function addon:OnEnable()
+    local stepError
     NS.Launcher:Register()
     NS.SyncEnabledHold()
     if not NS.IsStoodDown() then
         NS.RegisterRuntime()
-        runAll(NS.STAND_UP)
+        stepError = runAll(NS.STAND_UP)
     end
     -- The item tooltip block's one post call (modules/ItemSearchTip.lua): installed once a session;
-    -- it reads the switch and the stand-down on every tooltip, so nothing here takes it down.
+    -- the stand-down unhooks it and the stand-up hooks it again (modules/ItemSearchTip.lua).
     if NS.ItemSearchTip then NS.ItemSearchTip.Install() end
     NS.Window.ApplySettings()
     NS.MaybeShowSkinPicker()
+    if stepError ~= nil then error(stepError, 0) end
 end

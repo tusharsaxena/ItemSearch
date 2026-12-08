@@ -59,6 +59,15 @@ library's `LineFont`, which on each refill's first touch of a line reads the str
 object's font more times than the host's own helper did; it is the library's to trim, and an
 in-game `tooltipBlock` capture still decides whether it matters.
 
+Re-measured at IS-43 (2026-12-08), after the re-vendor of LibKa0s v1.129.0, whose TooltipBlock minor 2
+reads each font once per `LineFont` call (LIB-IS-43). The tree before the re-vendor (v1.124.1) and after it
+were run in turn, three times each, in one session (`KA0S_KIT_CLIENT=forever lua tests/perf.lua`): WARM minus
+FILL ONLY fell from 0.230 / 0.212 / 0.285 ms (mean about 0.24) to 0.193 / 0.193 / 0.220 ms (mean about 0.20),
+and bytes an iteration did not move (WARM 7259.5, FILL ONLY 544.7). The review's run of the old tree read
+0.2571 / 0.0052 ms. The offline gain is about a sixth of the warm hover; whether the remainder matters
+in the client is still the in-game `tooltipBlock` capture's to say (`/dev-copilot:wow-perf-analysis`), which
+is not recorded yet.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more, and measured 449 bytes an
 iteration (2026-11-28). The load it asks for is the data addon's own cost and is not measured

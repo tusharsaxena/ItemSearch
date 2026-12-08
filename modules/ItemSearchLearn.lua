@@ -9,7 +9,7 @@ local _, NS = ...
 -- Only while Item Search is on (IS.Wanted) and only out of combat: a read asked for in combat waits
 -- for PLAYER_REGEN_ENABLED.
 --
--- WHAT. Every listed recipe the shipped table (core/RecipeReagentsForever.lua) does NOT carry goes
+-- WHAT. Every listed recipe the shipped table (LibKa0s-Recipes-1.0's, NS.Recipes) does NOT carry goes
 -- into IS.Learned(), account-wide: `learnedRecipes[spell] = { skillLine, reagents, made, name,
 -- build }`, `build` the client's (NS.Compat.ClientBuild). A recipe the table carries is never
 -- written, and an entry the table later covers is dropped (IS.Learned's prune). Item Search reads
@@ -37,20 +37,21 @@ local function sameEntry(old, row, build)
         and old.name == row.name and old.build == build and sameReagents(old.reagents, row.reagents)
 end
 
---- Write `rows` (NS.Compat.TradeSkillRecipes' answer) into `learned`, skipping every spell
---- `shipped` (the table's recipes) carries. Pure. Answers how many entries were added or changed.
+--- Write `rows` (NS.Compat.TradeSkillRecipes' answer) into `learned`, skipping every spell the
+--- shipped table carries: `R` is a recipe reader (`R.Get(spell)`, NS.Recipes), nil meaning nothing
+--- is shipped. Pure. Answers how many entries were added or changed.
 --- @param learned table
 --- @param rows table|nil
---- @param shipped table|nil
+--- @param R table|nil
 --- @param build string|nil
 --- @return number
-function LR.Merge(learned, rows, shipped, build)
+function LR.Merge(learned, rows, R, build)
     if type(learned) ~= "table" or type(rows) ~= "table" then return 0 end
-    shipped = type(shipped) == "table" and shipped or {}
+    local get = type(R) == "table" and type(R.Get) == "function" and R.Get or function() return nil end
     local n = 0
     for _, row in ipairs(rows) do
         local spell = type(row) == "table" and row.spell
-        if type(spell) == "number" and shipped[spell] == nil and type(row.reagents) == "table"
+        if type(spell) == "number" and get(spell) == nil and type(row.reagents) == "table"
             and not sameEntry(learned[spell], row, build) then
             local reagents = {}
             for item, count in pairs(row.reagents) do reagents[item] = count end
@@ -73,9 +74,7 @@ function LR.Scan()
     end
     pending.combat = false
     local learned = IS.Learned()
-    local RR = NS.RecipeReagents
-    local recipes = RR and RR.Get()
-    local n = LR.Merge(learned, NS.Compat.TradeSkillRecipes(), recipes and recipes.recipes, NS.Compat.ClientBuild())
+    local n = LR.Merge(learned, NS.Compat.TradeSkillRecipes(), NS.Recipes, NS.Compat.ClientBuild())
     if n > 0 then
         IS.Invalidate()
         NS.Debug("SEARCH", "profession window: %d recipe(s) learned", n)

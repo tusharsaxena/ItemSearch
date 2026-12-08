@@ -105,13 +105,20 @@ without `--strip-trailing-cr` must be empty; after the prune, only `Only in <scr
 
 ## Consumption map (3e)
 
-`grep -rnoE 'LibStub\("LibKa0s-[A-Za-z]+-1\.0", true\)' . --include='*.lua' | grep -v '/libs/' | grep -v '/tests/'`
-counts lookups of Bus 2, Callout 3, Charts 1, Compat 13, Core 56, DebugLog 4, Env 1, Feed 5, ForeverDB 3,
-IconBrowser 3, Item 3, Launcher 1, Lifecycle 2, Media 14, Options 24, Perf 4, Pool 7, Role 1,
-Schema 2, Sim 3, Skin 39, Slash 3, Tooltip 14, TooltipBlock 2, Verdict 13, WaypointArrow 2, Widgets 26.
+`grep -rnoE 'LibStub\("LibKa0s-[A-Za-z]+-1\.0", true\)' . --include='*.lua'`, with every `libs/` and `tests/` path
+left out, counts lookup sites of Bus 1, Compat 1, Core 1, DebugLog 1, Env 1, ForeverDB 1, Launcher 1, Lifecycle 1,
+Media 1, Options 1, Perf 1, Pool 1, Schema 1, Skin 2, Slash 1, Tooltip 1, TooltipBlock 2, Verdict 3,
+WaypointArrow 1 and Widgets 2 (each major is reached through its one `core/*Setup.lua` seam).
 
-Majors in the payload with **no** lookup: `LibKa0s-Recipes-1.0` (new; the mandated adoption IS-46 / ISS-IS8),
-`LibKa0s-Export-1.0` (new), `LibKa0s-Toast-1.0` (reached only through Feed). Those feed Step 5.
+Majors in the payload with **no** lookup: `LibKa0s-Recipes-1.0` (new at v1.127.0; the mandated adoption IS-46 /
+ISS-IS8), `LibKa0s-Export-1.0` (new at v1.129.0), and the older Callout, Charts, Feed, IconBrowser, Item, Role,
+Sim and Toast, which this addon has never consumed and which this range does not change the premise of. The two
+new ones feed Step 5.
+
+Correction, written in the same run (RV-ItemSearch, bundle-decisions commit): the first version of this section,
+in commit `71210c6`, filtered with `grep -v '/libs/'`, which kept the `libs/...` paths `grep -r .` prints without a
+leading `./`, so it counted the library's own internal lookups (Core 56, Skin 39, ...). The figures above are
+the addon's own.
 
 ## Kit revision (3f)
 
@@ -123,8 +130,8 @@ New kit members in the range: revision 69 (`mock_foreverdb.lua` gains an ore, 99
 
 ## Contract delta (3g)
 
-The majors read are the moved ones this addon looks up: Core, Lifecycle, Bus, Schema, Verdict, Charts, Skin,
-Widgets, DebugLog, Slash, Launcher, Options, IconBrowser, Perf, Sim, TooltipBlock, ForeverDB, Feed and Callout. Each
+The majors read are the moved ones this addon looks up: Core, Lifecycle, Bus, Schema, Verdict, Skin, Widgets,
+DebugLog, Slash, Launcher, Options, Perf, TooltipBlock and ForeverDB. Each
 CHANGELOG block's *What a consumer owes* line (`git -C ../LibKa0s show v1.129.0:CHANGELOG.md`, `## v1.125.0` to
 `## v1.129.0`) and the per-major API documents' *What changed* sections were read for surfaces that kept their
 shape and changed their behavior:

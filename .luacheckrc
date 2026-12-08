@@ -4,7 +4,6 @@ codes = true
 
 -- Only vendored and frozen trees are out of scope; the test tree is linted (lint).
 exclude_files = { "libs/", "docs/audits/", "docs/reviews/", "docs/revendor/", "_dev/", "tests/_kit/" }
-ignore = { "212/self", "212/event" }
 
 globals = {
   "ItemSearchDB",                -- the SavedVariables write target
@@ -40,3 +39,10 @@ read_globals = {
 files["tests/"] = {
   globals = { "_G.IS_TEST", "_G.ItemSearchDB", "_G.ItemSearchPerfDB" },
 }
+
+-- Receivers a calling convention forces, ignored per file and never at the top level (lint):
+-- NS:InitDB and NS:RunMigrations are colon methods with self unused, and the AceAddon callbacks
+-- (addon:OnInitialize, addon:OnEnable) and the combat event method (addon:OnEnterCombat) are
+-- called with self by AceAddon and AceEvent.
+files["core/Database.lua"] = { ignore = { "212/self" } }
+files["core/ItemSearch.lua"] = { ignore = { "212/self" } }

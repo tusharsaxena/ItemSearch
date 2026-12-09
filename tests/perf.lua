@@ -142,6 +142,18 @@ do
     end
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Byte ceilings (IS-SD-6, 2026-12-10). Bytes an iteration are deterministic here (performance-§9),
+-- so each hover scenario carries one, set as the figure measured at the fix plus 24 bytes: 24 < 64,
+-- so the smallest table anyone adds to the path still trips it. A breach prints the table, writes
+-- the JSON, then fails the run (exit 1). Raise a ceiling only with its reason in docs/performance.md.
+--   itemSearchTipCold  22996 = 22971.7 + 24 (LibKa0s-ForeverDB-1.0 minor 6's ItemSources included:
+--                      its vendorInfo and origin tables are the +672 since v1.129.0, the library's)
+--   itemSearchTipWarm   7284 =  7259.3 + 24
+--   itemSearchTipAsk      24 =     0.6 + 24 (the state reads the adapter's Status() once a session)
+-- ---------------------------------------------------------------------------------------------
+local CEILINGS = { itemSearchTipCold = 22996, itemSearchTipWarm = 7284, itemSearchTipAsk = 24 }
+
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
@@ -161,3 +173,13 @@ if opts.out then
     f:write('{"label":"' .. opts.label .. '","scenarios":[' .. table.concat(parts, ",") .. "]}\n")
     f:close()
 end
+
+local over = 0
+for _, r in ipairs(rows) do
+    local cap = CEILINGS[r.name]
+    if cap and r.bytes > cap then
+        over = over + 1
+        io.stderr:write(("perf: %s allocated %.1f bytes/iter, over its %d-byte ceiling\n"):format(r.name, r.bytes, cap))
+    end
+end
+if over > 0 then os.exit(1) end

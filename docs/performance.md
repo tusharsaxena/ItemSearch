@@ -68,10 +68,38 @@ and bytes an iteration did not move (WARM 7259.5, FILL ONLY 544.7). The review's
 in the client is still the in-game `tooltipBlock` capture's to say (`/dev-copilot:wow-perf-analysis`), which
 is not recorded yet.
 
+Bisected at IS-SD-6 (2026-12-10). The side finding read COLD 17113.3 to 22971.7 and WARM 6088.6 to
+7259.3 bytes an iteration since da73c74 (the 20261128-015157 bundle against 20261209-191216). Each
+commit from 213b8f6 to 85ca8d6 was extracted with `git archive` and run through `tests/perf.lua`:
+
+| Step | COLD | WARM | ASK | Cause |
+|---|---|---|---|---|
+| da73c74 to f8e52ab | 17113 to 22297 | 6089 to 7257 | 449 | the scenario's shape: 213b8f6 moved the hover off the bare `{ lines = 0 }` stub onto the tooltip double (review F-005) and f8e52ab's review fixes (the role font objects of C-2) settled it at the figures recorded above, so 17113 / 6089 are not comparable |
+| 62d3e2f, the TooltipBlock-1.0 port | 22297 to 22300 | 7257 to 7260 | 449 | none worth naming: +3 bytes |
+| af70fee, the hovered-link badge | 22300 | 7260 | 449 | none: level with the commit before it |
+| 71210c6, the re-vendor of LibKa0s v1.129.0 | 22300 to 22972 | 7260 | 449 to 769 | LibKa0s-ForeverDB-1.0 minor 4 to 6: putting back that one file's minor 4 alone brings both figures back |
+| 36cb853, the recipes seam | 22972 | 7259 | 769 | none: level with the commit before it |
+
+So the warm hover did not move, and none of the three suspected commits did either. The +672 cold
+bytes are ForeverDB minor 5's `ItemSources`, which now builds `vendorInfo` (a table per vendor) and
+a per-call table for `origin`. That shape belongs to the library, and Item Search reads none of it yet
+(side finding IS-SD-1), so it stays. Trimming it is the library's job, and it is recorded here
+instead of filed. The +320 ask bytes were avoidable and were cut. Before the load, `IS.State` read
+the adapter's `Status()` on every hover just for `present`, and minor 6 added a key (`sources`) to
+the table `Status()` builds each time. The state now reads `present` once a session, because the
+client's addon list cannot change until a reload (`tests/test_item_search.lua` holds the read to at
+most one in five). ASK went from 768.6 to 0.6 bytes an iteration. COLD 22971.7 and WARM 7259.3 did
+not move.
+
+Before IS-SD-6 the hover scenarios had no byte ceiling. Each now has one in `tests/perf.lua`, set
+to the figure at the fix plus 24 bytes. That margin is smaller than the smallest table, so any added
+allocation trips it, and a breach fails the perf suite. The ceilings are COLD 22996, WARM 7284 and
+ASK 24. A raise needs its reason recorded here.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
-hover's ask pending: it writes no block and schedules nothing more, and measured 449 bytes an
-iteration (2026-11-28). The load it asks for is the data addon's own cost and is not measured
-offline.
+hover's ask pending: it writes no block and schedules nothing more. It measured 449 bytes an
+iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The
+load it asks for is the data addon's own cost and is not measured offline.
 
 ## Capture
 

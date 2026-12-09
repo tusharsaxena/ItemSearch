@@ -506,6 +506,18 @@ test("item search: without ForeverDB the state says so, nothing loads, and craft
     end
 end)
 
+test("item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)", function()
+    for _, case in ipairs({ { preset = "present", state = "loading" }, { preset = "missing", state = "missing" } }) do
+        local NS = enabled({ preset = case.preset })
+        local FDBLib, status, calls = NS.ForeverDB, NS.ForeverDB.Status, 0
+        FDBLib.Status = function(...) calls = calls + 1; return status(...) end
+        for _ = 1, 5 do assertEqual(NS.ItemSearch.PeekState(), case.state, case.preset) end
+        FDBLib.Status = status
+        -- red under: stateNow calling Status() on every read (a new table each pre-load hover)
+        assertTrue(calls <= 1, case.preset .. ": Status() read " .. calls .. " times in five")
+    end
+end)
+
 test("item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing", function()
     local NS, m, fake = enabled()
     m.inCombat = true

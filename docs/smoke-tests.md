@@ -64,7 +64,7 @@ free number in its theme, and a retired number is never reused.
   the Item Search block under it, its second line *Test data: these sources are made up*; click a Drops
   from row's pin → a waypoint is set in Elwynn Forest; hover an item
   in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
-  reopens empty. Result:
+  reopens empty. Result: pass (owner-marked 2026-12-10)
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
   window*, with no key, and *Item Search* (IS-2); bind one to the first → it toggles the window. The
   same rows are on General → Keybindings. Result:
@@ -79,7 +79,7 @@ free number in its theme, and a retired number is never reused.
   turn → the verdict panel's badge reads Keep for Light Leather, Hold for Tough Jerky, Auction for
   Greater Shadow Protection Potion, Vendor for Ruined Pelt and Toss for Broken Fang. Each item's icon and
   name draw, never a blank icon. Repeat on a character with professions and Auctionator loaded → the
-  same five words. Result:
+  same five words. Result: pass (owner-marked 2026-12-10)
 - **WINDOW-8. Test mode's tabs and kinds (TS-3 to TS-6).** `/is test`, then: Light Leather → its
   Skinned from tab lists two Sample beasts, the Ridge Bear's Skill in red on a low skinner; its Quests
   tab shows *In your log*, *Requires level 60* (under level 60), a reward row and a starts row. Mild
@@ -87,7 +87,7 @@ free number in its theme, and a retired number is never reused.
   a red Faction cell. Tigerseye → Drops from shows a Rare and a Rare Elite, and Gathered from shows a
   Mithril Deposit at 175, red for a low miner. Small Glimmering Shard → Drops from shows the Ornate
   Bronze Lockbox (Container) and a Sample Supply Crate (Object), and Gathered from shows Floating
-  Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result:
+  Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result: pass (owner-marked 2026-12-10)
 
 ## Item Search
 
@@ -230,7 +230,7 @@ free number in its theme, and a retired number is never reused.
   Search → Waypoints, without TomTom loaded: Waypoints Automatic → Arrow look, Arrow text and
   Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
   disappear at once, Map pins (Waypoint pins, then Waypoints) stays. Pick Item Search's arrow → they come back,
-  live. With TomTom loaded and Waypoints Automatic → the blocks show, dimmed. Result:
+  live. With TomTom loaded and Waypoints Automatic → the blocks show, dimmed. Result: pass (owner-marked 2026-12-10)
 - **IS-28. Item tooltips grow in place and a leave hides only Item Search's own tooltip (RV124A-IS).**
   Open Item Search on an item whose recipe makes something you have never seen, select Crafting and
   hover its Makes cell → the item's tooltip opens beside the window, level with the row, and stays
@@ -316,11 +316,11 @@ free number in its theme, and a retired number is never reused.
   its closing "Needs Waypoint pins." Pick Item Search's arrow and hover again → "Now: Item Search's
   arrow." Disable TomTom, `/reload`, pick TomTom and hover → "Now: Item Search's arrow." (TomTom is not
   loaded, so the arrow draws). No Lua error.
-  Result:
+  Result: pass (owner-marked 2026-12-10)
 - **IS-40. Section order's help clears the list (LibKa0s#127).** Settings → Item Search → Contents →
   Section order: the line "The order the tooltip writes its sections in. Drag a section by its handle to
   move it." sits a row gap (8 px) above the first drag row, the same gap a setting row keeps under its
-  line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result:
+  line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result: pass (owner-marked 2026-12-10)
 - **IS-41. The recipe table is LibKa0s's (ItemSearch#8).** `/is diagnostics` → the report's recipes line
   reads `recipes: build=1.60.1.71139 count=2494`. Show Heavy Leather and select Crafting → its recipe
   rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
@@ -342,7 +342,7 @@ free number in its theme, and a retired number is never reused.
   not loaded; Profiles works. On Badge, untick Add Item Search to item tooltips first (on Item
   tooltip) → Show the badge and Explain the badge dim, Look's rows do not. Each page's Defaults resets
   its own tabs only: Keep or Sell's puts the auction prices back, Item Search's does not touch
-  them. Result:
+  them. Result: pass (owner-marked 2026-12-10)
 - **PANEL-2. Minimap button.** Uncheck Minimap button → the button hides; Reset all settings does not
   bring it back. Hovering the button (checked again) shows the status tooltip; right-click shows
   Enabled, Locked, Test mode, Show window. Result:
@@ -351,7 +351,7 @@ free number in its theme, and a retired number is never reused.
   test mode ends, and the first-run skin picker opens again with the window behind it in test mode
   as its preview (INSTALL-3). Close the picker → test mode is off and the window is hidden; the
   minimap button's right-click menu shows Test mode unchecked. Failure: test mode or the window
-  survives the close. Result:
+  survives the close. Result: pass (owner-marked 2026-12-10)
 
 ## Profile
 
@@ -373,7 +373,7 @@ free number in its theme, and a retired number is never reused.
   page's combat cover). Enter combat and press Yes → one gray "settings are locked during combat"
   notice, no "All settings reset to defaults." line, and after combat Master scale still reads 1.5.
   Failure: the reset line, a setting back at its default, a second notice, or a Lua error.
-  Result:
+  Result: pass (owner-marked 2026-12-10)
 
 ## Diagnostics
 
@@ -407,12 +407,9 @@ free number in its theme, and a retired number is never reused.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
-| INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) | the v0.1.0 scaffold | no client run has been recorded yet |
+| INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-3, WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
-| IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
-| PANEL-3, COMBAT-2 | the LibKa0s v1.130.0 re-vendor's adoptions C1 and C3 (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`) | Reset all settings ending test mode and the re-armed picker's close, and O.RefuseInCombat on the confirmation's press and OnAccept, are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
-| WINDOW-3, WINDOW-7, WINDOW-8 | test and sim mode re-look 2026-12-09 (TS-1 to TS-7, TS-10) | the larger canned set, its held counts, badge words, tabs and the map 1429 waypoint are not yet run in the client |
 | IS-38 | audit 2026-12-08, IS-28 (a shift-click opening chat from addon code, events-frames-taint-§10) | whether the edit box Item Search opened is tainted for a later protected chat command is not yet measured in the client; no code change until it is |

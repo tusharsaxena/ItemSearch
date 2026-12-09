@@ -231,9 +231,10 @@ None. `validate-seeds.md` was retired with Item Search's own recipe table and ga
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/test-sim/<date>/` (the test and sim mode re-looks,
-`/dev-copilot:wow-test-sim-mode-data`), `docs/superpowers/`, `docs/investigations/` and
+`/dev-copilot:wow-test-sim-mode-data`), `docs/settings-rework/<date>/` (the settings-panel reworks,
+`/dev-copilot:wow-settings-rework`), `docs/superpowers/`, `docs/investigations/` and
 `docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen; historical since ItemSearch#8 moved the table into LibKa0s). `docs/automated-tests/<run>/`,
-`docs/seed-research/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`, `docs/test-sim/` and `docs/superpowers/` exist today; the split's design, plan and research live in Drop Watcher's
+`docs/seed-research/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`, `docs/test-sim/`, `docs/settings-rework/` and `docs/superpowers/` exist today; the split's design, plan and research live in Drop Watcher's
 `docs/superpowers/`.
 
 ## Documented deviations

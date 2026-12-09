@@ -437,3 +437,25 @@ test("test mode: Reset all settings previews it through the re-armed picker; the
         assertFalse(W.IsShown(), label .. ": and the window with it")
     end
 end)
+
+-- G-11 (LibKa0s v1.130.0, OptionsComposeMaster 2): the composed Test mode row declares default = false,
+-- so Reset all settings' per-row walk (NS.ApplyDefault) ends test mode (options-ui-§15). The bound set
+-- takes a value: set(false) while off does nothing and prints nothing.
+test("test mode: Reset all settings ends test mode (the composed row's default, a value-taking set)", function()
+    local NS, m = enabled()
+    local row
+    for _, r in ipairs(NS.Schema) do if r.path == "state.testMode" then row = r end end
+    assertTrue(row ~= nil, "the composed Test mode row is registered")
+    -- red under: OptionsComposeMaster minor 1 (no default, so ApplyDefault restores nothing)
+    assertEqual(row.default, false, "the row declares default = false")
+    assertTrue(row.sessionOnly == true, "and is session-only, so the reset-all walk reaches it")
+    local before = #m.prints
+    row.set(false)
+    assertFalse(NS.IsTestMode(), "set(false) while off leaves it off")
+    assertEqual(#m.prints, before, "and prints nothing")
+    NS.ToggleTestMode()
+    assertTrue(NS.IsTestMode() and NS.ItemSearchWindow.IsShown(), "precondition: on, the window up")
+    NS.ApplyDefault(row)
+    assertFalse(NS.IsTestMode(), "the reset's walk ended test mode")
+    assertFalse(NS.ItemSearchWindow.IsShown(), "and took down the window test mode put up")
+end)

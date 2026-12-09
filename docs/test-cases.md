@@ -19,7 +19,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (ItemSearch#3)
 
-### test_schema.lua (6)
+### test_schema.lua (7)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -27,6 +27,7 @@ Total.
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+- schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
 ### test_locale.lua (5)
 
@@ -702,7 +703,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 8 |
-| test_schema.lua | 6 |
+| test_schema.lua | 7 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
@@ -749,4 +750,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **547** |
+| **Total** | **548** |

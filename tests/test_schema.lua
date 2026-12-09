@@ -55,3 +55,32 @@ test("schema: the reset-all veto keeps the minimap row and every profile row out
     assertFalse(NS.GetSetting("locked"), "the profile reset restored `locked`")
     NS.SetByPath(NS.Constants.MINIMAP_PATH, true)
 end)
+
+-- options-ui-§2 (LibKa0s v1.130.0, Options 41): the Reset all settings confirmation is a StaticPopup
+-- at DIALOG, above the page's combat cover, so its press and its OnAccept each ask the library's
+-- O.RefuseInCombat; a refused act writes nothing, and the library prints its gray notice once.
+test("schema: Reset all settings refuses in combat on the press and on the accept, through the library", function()
+    local iNS, _, m = T.enableAddon()
+    local popup = m.StaticPopupDialogs.ITEMSEARCH_RESET_ALL
+    iNS.SetByPath("scale", 1.5)
+    m.inCombat = true
+    local before = #m.prints
+    iNS.ConfirmResetAll()
+    -- red under: a press that shows the confirmation in combat
+    assertEqual(#m.popupsShown, 0, "no confirmation in combat")
+    popup.OnAccept()
+    -- red under: an accept that resets the profile mid-combat, past the library's lock
+    assertEqual(iNS.GetSetting("scale"), 1.5, "the accept wrote nothing")
+    local notice, notices = m.LibStub("LibKa0s-Options-1.0").STRINGS.COMBAT_LOCKED_NOTICE, 0
+    for i = before + 1, #m.prints do
+        if m.prints[i]:find(notice, 1, true) then notices = notices + 1 end
+        assertTrue(not m.prints[i]:find(iNS.L["All settings reset to defaults."], 1, true), "no reset line")
+    end
+    assertEqual(notices, 1, "the library's notice (through the addon's printer), once for both refusals")
+    -- out of combat the same press and accept run
+    m.inCombat = false
+    iNS.ConfirmResetAll()
+    assertEqual(m.popupsShown[1] and m.popupsShown[1][1], "ITEMSEARCH_RESET_ALL", "the confirmation shows")
+    popup.OnAccept()
+    assertEqual(iNS.GetSetting("scale"), iNS.defaults.profile.scale, "the accept reset the profile")
+end)

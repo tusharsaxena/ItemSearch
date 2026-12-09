@@ -40,7 +40,7 @@ and no Sim mode row (Item Search ships no simulator):
 | Minimap button | `global.minimap.shown` (inverts onto `global.minimap.hide`) |
 | Test mode | `state.testMode` (session) |
 | Reset position | button: `NS.Window.ResetPosition` |
-| Reset all settings | button: the confirmation, then the profile reset |
+| Reset all settings | button: the confirmation, then the profile reset; in combat the press and the accept are refused through the library (`O.RefuseInCombat`, options-ui-§2) |
 
 ### Skin
 

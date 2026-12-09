@@ -14,10 +14,10 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..8 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds |
 | IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
-| PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
+| PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
-| COMBAT-1 | Combat | Combat ends test mode; the panel refuses in combat |
+| COMBAT-1..2 | Combat | Combat ends test mode; the panel refuses in combat; Reset all settings refused in combat |
 | DIAG-1..2 | Diagnostics | The report, the perf workflow |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -346,6 +346,12 @@ free number in its theme, and a retired number is never reused.
 - **PANEL-2. Minimap button.** Uncheck Minimap button → the button hides; Reset all settings does not
   bring it back. Hovering the button (checked again) shows the status tooltip; right-click shows
   Enabled, Locked, Test mode, Show window. Result:
+- **PANEL-3. Reset all settings ends test mode (LibKa0s v1.130.0, C1).** `/is test`, then Settings →
+  AddOns → Ka0s Item Search → Reset all settings → Yes → one "All settings reset to defaults." line,
+  test mode ends, and the first-run skin picker opens again with the window behind it in test mode
+  as its preview (INSTALL-3). Close the picker → test mode is off and the window is hidden; the
+  minimap button's right-click menu shows Test mode unchecked. Failure: test mode or the window
+  survives the close. Result:
 
 ## Profile
 
@@ -362,6 +368,12 @@ free number in its theme, and a retired number is never reused.
 
 - **COMBAT-1. Combat.** Turn test mode on, then enter combat → the band and test mode end. In combat,
   `/is config` → a gray refusal, the panel stays closed. Result:
+- **COMBAT-2. Reset all settings accepted in combat (LibKa0s v1.130.0, C3).** Out of combat, set
+  Master scale to 1.5, press Reset all settings and leave its confirmation up (it sits above the
+  page's combat cover). Enter combat and press Yes → one gray "settings are locked during combat"
+  notice, no "All settings reset to defaults." line, and after combat Master scale still reads 1.5.
+  Failure: the reset line, a setting back at its default, a second notice, or a Lua error.
+  Result:
 
 ## Diagnostics
 
@@ -399,6 +411,7 @@ free number in its theme, and a retired number is never reused.
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
+| PANEL-3, COMBAT-2 | the LibKa0s v1.130.0 re-vendor's adoptions C1 and C3 (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`) | Reset all settings ending test mode and the re-armed picker's close, and O.RefuseInCombat on the confirmation's press and OnAccept, are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
 | WINDOW-3, WINDOW-7, WINDOW-8 | test and sim mode re-look 2026-12-09 (TS-1 to TS-7, TS-10) | the larger canned set, its held counts, badge words, tabs and the map 1429 waypoint are not yet run in the client |

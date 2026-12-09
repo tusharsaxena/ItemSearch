@@ -3,64 +3,108 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-535%2F535_passing-green)
+![Tests](https://img.shields.io/badge/Tests-550%2F550_passing-green)
 
-WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only on WoW Forever, so there is nothing for it to read on Retail.
+WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only
+on WoW Forever, so there is nothing for it to read on Retail.
 
-Ka0s Item Search looks up any item for you: where it drops, how it is crafted or gathered, who sells it, what it fetches at a vendor or on the auction house, and whether it would be an upgrade for your character. It used to be a part of Ka0s Drop Watcher and now stands on its own, so you don't need Drop Watcher installed to use it. Settings live under the game's Settings, AddOns, Ka0s Item Search, and `/is` (or `/itemsearch`) opens them.
+Ka0s Item Search tells you two things about any item: where it comes from, and whether you should
+keep it. Every item tooltip gets a short block listing where the item drops, which herbs, veins or
+fishing spots give it, who sells it, which quests want it and which recipes use it, topped by a badge
+that says **Keep**, **Hold**, **Auction**, **Vendor** or **Toss**. Press a key over any item and the
+Item Search window opens on it, with every source in a table you can sort and filter and a map pin
+on each row that points you there.
+
+The badge weighs what the item is still good for to this character: its quests, your recipes, an
+upgrade for your gear, a collectible you don't have yet, and what it sells for at a vendor or on the
+auction house. It's advice only, and Item Search never moves, sells or deletes anything. It started
+as part of Ka0s Drop Watcher and now stands on its own, so you don't need Drop Watcher to use it.
+
+## Screenshots
+
+Screenshots will be added here before the first CurseForge release.
 
 ## Usage
 
-### The tooltip
+Install the ForeverDB addon alongside Item Search and hover any item: in your bags, in a chat link,
+in the loot window or in another addon's tooltip. The first hover after you log in loads ForeverDB
+and shows nothing. From the next hover on, a thin line and an **Item Search** label appear under the
+game's own lines, with the badge on the right. The badge carries a score out of 100 for how sure it
+is of its word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown),
+and a line or two under it say why. Then come the item's sources, three rows each with the most useful
+first: drops with their chances, gathering nodes with the skill each needs, your faction's vendors,
+quests (with the game's `!` and `?` marks), the recipes it goes into with their skill levels, and
+what it's skinned from. The last line names the key that opens it in the window,
+`Ctrl-Alt-S: open in Item Search`.
 
-With the ForeverDB addon installed, every item tooltip gets a short block at the bottom, in your bags, chat links, the loot window and other addons' tooltips alike. It opens under a thin line with the label **Item Search** and a badge on the right that says what to do with the item: **Keep**, **Hold**, **Auction**, **Vendor** or **Toss**, with a score out of 100 for how sure it is of that word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown), and a line or two on why, each row of the block under a small bullet. The word comes from what the item is still good for to this character: its quests, your recipes, an upgrade, a new collectible. It's advice only: Item Search never moves, sells or deletes anything, and when it isn't sure it never says Toss. The badge's size, an optional outline (off by default) and each word's text and background colors are settings, and so are the sizes of the label, the section headings and the rest of the block (Settings, Item Search, on the Badge and Item tooltip tabs).
+When the badge says to sell, it picks between **Vendor** and **Auction**. With Auctionator installed,
+an item says Auction when the price Auctionator last saw, less the auction house's cut and your
+deposit, beats the vendor price by more than 10%. Both prices then sit on their own lines under the
+badge (`Vendor: 80s`, then `Auction: ~1g 20s`). A bound item, or one Auctionator has no price for,
+says Vendor. For gear, the upgrade check uses Pawn when you have it and your own stat weights when
+you don't. It's the same check Ka0s Drop Watcher judges your loot with, so the two addons agree.
 
-Under the badge come the item's sources, three rows each by default, the most useful to you first: where it drops with the chances, the herbs, veins and fishing spots it's gathered from with the skill each needs, who sells it (your faction's vendors, with a count of the rest), the quests that want it (with the game's own `!` and `?` marks), the recipes it goes into (with their skill levels in their colors) and what it's skinned from. The last line names the key that opens Item Search on it, `Ctrl-Alt-S: open in Item Search`.
+Hover an item and press **Ctrl-Alt-S** to open the Item Search window on it; with nothing under the
+pointer the key opens or closes the window. Item Search sets Ctrl-Alt-S once, and only if that key
+isn't already bound to something else. If it's taken, pick your own on General → Keybindings, where
+a second binding, Toggle Item Search window, starts unbound. `/is toggle` and the minimap button's
+right-click menu open the window too, and `/is search linen` (or an item id, as in
+`/is search 2589`) searches straight from chat. In the window, search by name or item id, then move
+between the Drops from, Gathered from, Sold by, Quests, Crafting and Skinned from tabs. Each one is a
+table you can sort by any column, filter and reset. The map pin on a row sets a waypoint: TomTom's
+arrow when TomTom is installed, Item Search's own arrow when it isn't. When you hold the item, the
+bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
+title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
+holds it in place. It remembers its size, its spot and the tab you were on.
 
-An item worth selling says **Vendor**, unless you have the Auctionator addon and the price it last saw, less the house's cut and the deposit, beats the vendor's by more than 10%: then it says **Auction**, with the vendor's price and the auction's each on its own line under the badge (`Vendor: 80s`, then `Auction: ~1g 20s`, the auction figure already less the cut and the deposit), in the tooltip and the window alike. A bound item, or one Auctionator has no price for, always says Vendor.
+Test mode lets you see all of this without ForeverDB. Turn it on with `/is test`, the Test mode box
+on General → Master controls, or the minimap menu. The window opens on eleven sample items with
+made-up sources, enough to show every tab and all five badge words on any character, and a sample
+tooltip opens beside it with the block under it. An amber band under the window's title and a
+*Test data* line in the block mark it all as samples. Type `/is test` again to turn it off, and
+entering combat turns it off as well. `/is skin` opens the skin picker, the small window that also
+offers the skins the first time you log in. While it's up the Item Search window shows in test mode,
+so you can see each skin on it. **Apply** saves the one you picked; close the picker without it and
+your old skin stays.
 
-The upgrade part of the verdict is the same engine Ka0s Drop Watcher judges your loot with, so the two addons agree. It uses Pawn when you have it, else your own stat weights, set under Settings, Keep or Sell.
+Everything else is on the addon's page under Settings → AddOns, which `/is` on its own opens, and
+`/is help` (or `/itemsearch help`) lists every command.
 
-### The window and the key
+## How the search and the badge work
 
-Hover an item and press **Ctrl-Alt-S** to open the Item Search window on it. With nothing under the pointer the key opens or closes the window. Item Search sets Ctrl-Alt-S once, and only when that key isn't already bound to something else; if it's taken, pick your own under Options, Keybindings, Ka0s Item Search, or on the Keybindings tab of the General settings page. `/is toggle`, `/is search` followed by a name or an item id, a second key binding (Toggle Item Search window, unbound to start with) and the minimap button's menu open it too.
-
-Search by name or item id, and the item's facts sit in tabs (Drops from, Gathered from, Sold by, Quests, Crafting, Skinned from), each a table you can sort by any column, filter and reset. A map pin on a row sets a waypoint there: TomTom's when it's installed, otherwise Item Search's own small arrow. When you hold the item, the bottom of the left column shows the same badge with the reasons explained. The window remembers its size, its spot and the tab you picked; the lock mark at its top right stops it moving (`/is lock`, `/is unlock`).
-
-Item Search writes down the price of everything a vendor sells when you open one, so the next search of that item names it. When you open a profession window, it learns any recipe the shipped table lacks.
-
-### Test mode and skins
-
-Test mode shows sample items, without needing ForeverDB: turn it on with `/is test`, the Test mode checkbox on the General page, or the minimap menu. The window opens on four sample items with invented sources, a sample tooltip shows the block beside it, and an amber band under the title says you are looking at sample content. Turning it off, or entering combat, puts everything back. With the Item Search window switched off, test mode does not start: you get the window's "switched off" line and the checkbox stays unticked.
-
-`/is skin` opens the skin picker. While it is up the window shows in test mode, so you can see each skin on it; Apply saves your pick.
-
-## How it works
-
-- ForeverDB loads the first time Item Search needs it: the first item you hover, or the first time you open the window. Never at login, and never in combat (it waits for the fight to end). The first hover after a login shows no block; the next one does. ForeverDB (Full), if installed, loads the first time you open the window in a session, never in combat (it is large, some 80 MB, and you can tell it never to load).
-- Without ForeverDB the tooltip shows nothing of Item Search, and the window still finds an item by id and shows its recipes.
-- Item Search keeps its own settings, separate from every other addon. Nothing is copied over from Drop Watcher, so you start fresh.
-- When you disable the addon (`/is disable`, or Enabled in the minimap menu), it stops completely: the window closes, the tooltip block goes and nothing runs until you enable it again with `/is enable`.
+- ForeverDB holds the game's items, creatures, vendors and quests. Item Search loads it the first time you need it, on your first hover or when you first open the window, and never at login or in combat.
+- For each item it collects the sources from ForeverDB and from its own recipe and gathering lists, then puts the best ones for you first: spots in your zone, quests already in your log, recipes you know and can still skill up on. Vendors your side can't use go last.
+- It adds what it sees for itself. Opening a vendor writes down the price of everything that vendor sells, so a later search names it, and opening a profession window teaches it any recipe its own list is missing.
+- The badge's word comes from how useful the item still is to this character. When nothing gives it a reason to stay, the price decides between Auction and Vendor. While something is still unknown (ForeverDB loading, the item's details, Pawn's score) the badge says Hold with a low score and works the word out again once that arrives.
+- ForeverDB (Full), if you have it, knows where far more creatures and vendors stand, so more rows get a zone and a map pin. It is large (some 80 MB), so Item Search loads it only on the window's first open of a session and never in combat, and you can tell it never to load at all.
 
 ## FAQ
 
 | Question | Answer |
-|---|---|
-| Does it work on Retail? | No. It reads ForeverDB, which only exists on WoW Forever, so the game does not list it on Retail. |
-| Do I need Drop Watcher? | No. Item Search is its own addon now and runs without it. |
-| Will my Item Search settings from Drop Watcher carry over? | No. Item Search keeps its own settings and starts fresh; your recorded vendor prices start over too. |
-| Do I need ForeverDB? | For the tooltip block and name search, yes. Without it the window still searches by item id and shows recipes. |
-| Why does the badge say Hold with a low score? | Something it needs is still unknown: ForeverDB loading, the item's info, or Pawn's score. It works it out again once it is known. |
+|----------|--------|
+| Does it work on Retail? | No. It reads ForeverDB, which only exists on WoW Forever, so the game doesn't list it on Retail. |
+| Do I need ForeverDB? | For the tooltip block and name search, yes. Without it the window still searches by item id and shows the recipes an item goes into. |
+| Do I need Drop Watcher? | No. Item Search is its own addon and runs without it. |
+| Will my Item Search settings from Drop Watcher carry over? | No. Item Search keeps its own settings and starts fresh, and so do its recorded vendor prices. |
+| Why does the badge say Hold with a low score? | Something it needs is still unknown: ForeverDB loading, the item's details, or Pawn's score. It works the word out again once it knows. |
+| Will it ever sell or delete my items? | No. The badge is advice. Item Search never moves, sells or deletes anything, and when it isn't sure it never says Toss. |
+| Can I get Auction prices without Auctionator? | No. Without Auctionator every sale says Vendor. The auction length, the house's cut and how much the auction must beat the vendor by are on Settings → Keep or Sell → Prices. |
+| How does it decide gear is an upgrade? | Through Pawn when Pawn is installed, otherwise through your own stat weights on Settings → Keep or Sell → Weights, where you can also import a Pawn scale. Unwanted types, on the same page, marks the item types that should never count as an upgrade for you. |
+| Why don't I see the other faction's vendors? | Hide the other faction's vendors is on by default (Settings → Item Search → Contents). The tooltip counts them on one line, and the window's Sold by tab shows them when you turn off its Only my faction filter. |
+| Can I make the tooltip block shorter? | Yes. Settings → Item Search → Item tooltip sets Rows per section, and Only while holding Shift shows the block only when you want it. The Contents tab turns single sections off and changes their order. |
+| Why won't the settings open in combat? | The game protects its settings window during combat, so `/is config` prints a gray line instead of opening it. Try again once combat ends. |
 
 ## Troubleshooting
 
 | Symptom | Fix |
-|---|---|
-| No block on item tooltips | ForeverDB isn't installed or enabled, or Add Item Search to item tooltips is off (Settings, Item Search). The first hover of a session loads ForeverDB and shows nothing: hover the item again. |
-| Ctrl-Alt-S does nothing | It was already bound to something else, so Item Search left it. Bind the Item Search key under Options, Keybindings, Ka0s Item Search. |
-| The window won't move | It is locked. Click the lock mark at its top right, or type `/is unlock`. |
+|---------|-----|
+| No block on item tooltips | Check that ForeverDB is installed and enabled, and that Add Item Search to item tooltips is ticked on Settings → Item Search → Item tooltip. The first hover of a session loads ForeverDB and shows nothing, so hover the item again. |
+| Ctrl-Alt-S does nothing | It was already bound to something else, so Item Search left it alone. Pick a key for Item Search on General → Keybindings. |
+| The window won't move | It's locked. Click the lock mark at its top right, or type `/is unlock`. |
+| Chat says Item Search's window is switched off | Tick Enable the Item Search window on Settings → Item Search → Item Search window. Test mode needs the window too. |
+| I only see sample items | Test mode is on. Type `/is test`, or untick Test mode on General → Master controls. |
 | Every command says the addon is disabled | Type `/is enable`. |
-| The minimap button is gone | Tick Minimap button on the General page. |
+| The minimap button is gone | Tick Minimap button on General → Master controls. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
 
 ## Reporting a bug
@@ -73,7 +117,9 @@ The report is added after the debug trace in the same window, so one copy carrie
 
 ## Issues and feature requests
 
-Ideas and problems go on the GitHub issues page, https://github.com/tusharsaxena/ItemSearch/issues. That list is what the work gets planned from, so please file there rather than in comments.
+Bugs, ideas and planned work all go in the GitHub issue tracker:
+[https://github.com/tusharsaxena/ItemSearch/issues](https://github.com/tusharsaxena/ItemSearch/issues).
+Please file reports there rather than in comments, so nothing gets lost.
 
 ## Version History
 
@@ -83,4 +129,4 @@ Ideas and problems go on the GitHub issues page, https://github.com/tusharsaxena
 
 ## Credits
 
-The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the verdict badges, the verdict panel's (?) help mark, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized and recolored white). Only the icons the addon draws are shipped, with their license text and credits beside them.
+The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the verdict badges, the verdict panel's (?) help mark, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). Only the icons the addon draws are shipped, with their license text and credits beside them.

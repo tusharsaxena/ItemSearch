@@ -5,7 +5,7 @@ local _, NS = ...
 -- The rows are LibKa0s-WaypointArrow-1.0's own (WaypointArrowSettings, docs/api/WaypointArrow/
 -- version-3.3-docs.md), the same blocks Skill Master shows, composed by this addon's Options
 -- instance (NS.Helpers), so this file loads after settings/OptionsSetup.lua: the look (Arrow
--- style, Use the skin's colors, Far color, Near color, Arrow scale) under Waypoint arrow, the Text
+-- style, Use the skin's colors, Far color, Near color, Arrow scale) under Arrow look, the Text
 -- block (the canonical Font block with its Use the skin's font, color and shadow companions, Text
 -- position, Show the target's name, Distance units) under Arrow text, and the Position block (X
 -- offset, Y offset, Lock the arrow, and the Reset position button, an afterSubgroup hook that
@@ -109,7 +109,7 @@ local function checkOf(row)
 end
 
 local rows, hooks = WP.SettingsRows({
-    page = "itemSearch", group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = L["Waypoint arrow"],
+    page = "itemSearch", group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = L["Arrow look"],
     textSubgroup = L["Arrow text"], positionSubgroup = WORDS.POSITION, L = WORDS,
     options = NS.Helpers,
     encodeColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a or 1 } end,

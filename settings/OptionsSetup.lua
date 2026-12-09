@@ -86,6 +86,8 @@ if not lib then
         H[name] = function() end
     end
     H.ResolveId          = function() return nil end
+    -- No library, no combat lock to refuse by (O.RefuseInCombat, LibKa0s Options 41).
+    H.RefuseInCombat     = function() return false end
     H.UnnamedCandidates  = function() return nil end
     H.ID_NAME_HINT       = {}
     H.KeybindingsTab     = function() return nil end

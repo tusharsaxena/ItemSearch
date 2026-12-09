@@ -19,7 +19,8 @@ local _, NS = ...
 -- "failed" when it answered false (disabled, or a reshaped database), "missing" when the client
 -- does not know the addon, "off" while Item Search is off, and "loading" before the load; "loaded"
 -- too while test mode is on (its canned reader, modules/TestMode.lua, IS.Reader). IS.Get reads
--- ForeverDB only in "loaded".
+-- ForeverDB only in "loaded". A canned quest's state is the canned set's while test mode is on
+-- (NS.TestMode.QuestState): the live quest log never holds an invented id.
 --
 -- THE CACHE (spec §4.3). IS.Get(itemID) keeps IS.Static's answer per item for the session and adds
 -- the live reads (quest states, known recipes, ranks) on every call. The cache is emptied when
@@ -354,6 +355,8 @@ end
 -- A quest's state for the player (round 3 spec §4.2): turned in, then in the log and complete
 -- (waiting to be turned in), then in the log, else not picked up.
 local function questState(questID)
+    local canned = NS.TestMode.QuestState(questID)   -- a canned quest while test mode is on (TS-2)
+    if canned then return canned end
     local Compat = NS.Compat
     if Compat.QuestDone(questID) then return "done" end
     if Compat.QuestInLog(questID) then

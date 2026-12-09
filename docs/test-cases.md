@@ -19,7 +19,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (ItemSearch#3)
 
-### test_schema.lua (6)
+### test_schema.lua (7)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -27,6 +27,7 @@ Total.
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+- schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
 ### test_locale.lua (5)
 
@@ -478,7 +479,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (20)
+### test_item_search_settings.lua (22)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -489,7 +490,9 @@ Total.
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
 - item search settings: a render parks the list first; its host never rides a released placeholder
-- item search settings: the strip is Item tooltip, Sections, Badge, Item Search window, Waypoints; no Keybindings tab
+- item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
+- item search settings: each tab's subsections in strip order; none restates its tab's name or a stem
+- item search settings: the pins and the Waypoints choice each name the row they need (options-ui-§21)
 - item search settings: the arrow's blocks show while Waypoints can pick the arrow, hidden under TomTom (options-ui-§22)
 - item search settings: the Item Search window's gear opens the settings panel
 - keep or sell: the Prices rows lead, then the library's six at comparison.*, defaulted from defaults/Profile.lua
@@ -508,7 +511,7 @@ Total.
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (10)
+### test_test_mode.lua (20)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
@@ -520,6 +523,16 @@ Total.
 - test mode: the tooltip block carries its test-data marker only while test mode is on
 - test mode: a stand-down with the window switched off leaves no canned fact in the cache (review F-001)
 - test mode: with the window switched off every surface refuses, once, and stays off (review F-008)
+- test mode: the verdict panel shows for the first canned item with none held
+- test mode: the canned set draws Keep, Hold, Auction, Vendor and Toss, whatever the character
+- test mode: a canned item is skinned from canned creatures: the Skinned from tab and the tooltip's section
+- test mode: the Quests tab shows a reward and a starts role, and the block an Also section
+- test mode: Mild Spices has a vendor only the other side can use
+- test mode: the canned drops and nodes hold every kind the tabs filter on
+- test mode: the canned matches overflow the list and span four qualities
+- test mode: with no Widgets library the title carries the mode word
+- test mode: Reset all settings previews it through the re-armed picker; the picker's close leaves it off
+- test mode: Reset all settings ends test mode (the composed row's default, a value-taking set)
 
 ### test_launcher.lua (4)
 
@@ -587,13 +600,14 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (5)
+### test_diagnostics.lua (6)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
 - diagnostics: the recipes line names the library's build and count (ItemSearch#8)
+- diagnostics: the search section's lines, word for word, with every store present and with none (RG, CCN split)
 
 ### test_diagnostics_contract.lua (9)
 
@@ -612,7 +626,7 @@ Total.
 - eol: every tracked file carries the terminator .gitattributes declares for it
 - eol: .gitattributes is line-endings-§5's canonical body for this repo kind
 
-### test_prose.lua (15)
+### test_prose.lua (16)
 
 - prose: no authored file carries a British spelling from localization-§5's published list
 - prose: the gate carries localization-§5's two lists whole, and nothing of its own
@@ -628,6 +642,7 @@ Total.
 - prose self-test: the scan and the refusals read the added exclusions through one reader
 - prose self-test: a narrowing is refused by what it suppresses, not by how it is written
 - prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
 - prose self-test: a malformed waived is a failure, not a silence
 
 ### test_layout_cap.lua (13)
@@ -690,7 +705,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 8 |
-| test_schema.lua | 6 |
+| test_schema.lua | 7 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
@@ -716,9 +731,9 @@ Total.
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 20 |
+| test_item_search_settings.lua | 22 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 10 |
+| test_test_mode.lua | 20 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -726,10 +741,10 @@ Total.
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 5 |
+| test_diagnostics.lua | 6 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
-| test_prose.lua | 15 |
+| test_prose.lua | 16 |
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
@@ -737,4 +752,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **535** |
+| **Total** | **550** |

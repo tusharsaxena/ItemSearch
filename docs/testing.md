@@ -12,7 +12,7 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 72, from LibKa0s v1.129.0; never edited; a kit problem is fixed
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 73, from LibKa0s v1.130.0; never edited; a kit problem is fixed
 upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's
 files into one shared mocked environment (over `tests/wow_mock.lua`, a thin extender of the kit's base
 mock), runs `OnInitialize`, and declares every suite: the addon's own under `tests/` and the kit's
@@ -20,8 +20,8 @@ mock), runs `OnInitialize`, and declares every suite: the addon's own under `tes
 `test_skin_values`, `test_skin_switch`, `test_client_globals`, and `test_toc_paths` since kit revision
 68: every `core\`, `modules\` or `settings\` path a TOC comment names must exist) by directory.
 
-**Two environments.** The scaffold's suites (schema, slash, window chrome, launcher, keybinds, perf,
-parity, disabled, diagnostics) read the shared one (`T.NS`, `T.mocks`). The Item Search suites, moved
+**Two environments.** The scaffold's suites (load order, schema, database, bus, skin setup, slash,
+window chrome, launcher, keybinds, perf, parity, disabled, diagnostics) read the shared one (`T.NS`, `T.mocks`). The Item Search suites, moved
 from Ka0s Drop Watcher (DropWatcher#19), build a FRESH instance per case through `T.newAddon`,
 `T.bootAddon` and `T.enableAddon` (`tests/loader.lua` over `tests/wow_mock_search.lua`, the item,
 tooltip, gear and clock surfaces they read), so no file-local state leaks between cases. They drive
@@ -41,9 +41,9 @@ also answers the client's `GetOwner` / `IsOwned`, which LibKa0s-Tooltip-1.0's `H
 | `test_tip_marks`, `test_row_tooltip`, `test_tooltip_placement` | a tooltip line's shapes; where each tooltip opens; the placement sweep over the window |
 | `test_item_search_window`, `test_item_search_tabs`, `test_item_search_panel`, `test_item_search_round7` | the window, its tabs and cells, the verdict panel, the round 7 fixes |
 | `test_item_search_header_marks` | the section headers' Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip (HB-IS): their order and packing, a hidden Reset leaving no hole, the strip's pad and gap, the matches' header with Sort alone, the filter's badge through a skin switch, each mark's tooltip and click, and a header with no library drawing no marks |
-| `test_item_search_settings` | the Item Search page, its five tabs and its section order list; the Keep or Sell page, its Prices rows and LibKa0s-Verdict-1.0's section (R10) |
+| `test_item_search_settings` | the Item Search page, its five tabs, each tab's subsections in strip order (none restating its tab, options-ui-§7), the dependent-row tails on Waypoint pins and Waypoints, and its section order list; the Keep or Sell page, its Prices rows and LibKa0s-Verdict-1.0's section (R10) |
 | `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
-| `test_test_mode` | test mode's canned set, sample tooltip and edges; every canned creature an invented "Sample" name (ItemSearch#2) |
+| `test_test_mode` | test mode's canned set, sample tooltip and edges; every canned creature an invented "Sample" name (ItemSearch#2); what the set covers (docs/test-sim/2026-12-09): the verdict panel from the canned held count, the five badge words the same on every character, the Skinned from tab, every Quests role, a vendor for the other side, every drop and gathering kind a tab filters on, a Matches list that overflows in four qualities; the title-bar fallback with no strip; what Reset all settings leaves it in, and that the reset ends it (G-11) |
 | `test_locale` | localization-§3 both ways: every routed `L[...]` key is in `locales/enUS.lua`, and every key there is read by the addon's or the library's files (LibKa0s-Verdict-1.0 labels through the host's `L`) |
 
 Three suites are named by the

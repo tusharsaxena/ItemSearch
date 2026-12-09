@@ -18,7 +18,12 @@ NS.LANDING = {
     } },
 }
 
--- The global reset's confirmation (options-ui-§12).
+-- The global reset's confirmation (options-ui-§12). The popup sits at DIALOG, above the page's
+-- combat cover, so the press and the accept each ask the library's refusal (options-ui-§2,
+-- O.RefuseInCombat from LibKa0s Options 41): true in combat, having printed its notice once.
+local function refusedInCombat()
+    return type(H.RefuseInCombat) == "function" and H.RefuseInCombat("reset", "all") == true
+end
 StaticPopupDialogs.ITEMSEARCH_RESET_ALL = {
     text         = L["Reset this profile to the addon's defaults? Everything you have configured in it is discarded \226\128\148 your other profiles are not affected."],
     button1      = YES,
@@ -27,11 +32,16 @@ StaticPopupDialogs.ITEMSEARCH_RESET_ALL = {
     whileDead    = true,
     hideOnEscape = true,
     OnAccept     = function()
+        if refusedInCombat() then return end
         NS.Helpers.RestoreAllDefaults()
         NS.Print(L["All settings reset to defaults."])
     end,
 }
-local function confirmResetAll() StaticPopup_Show("ITEMSEARCH_RESET_ALL") end
+local function confirmResetAll()
+    if refusedInCombat() then return end
+    StaticPopup_Show("ITEMSEARCH_RESET_ALL")
+end
+NS.ConfirmResetAll = confirmResetAll   -- the Reset all settings button's press (tests/test_schema.lua)
 
 -- ---------------------------------------------------------------------------------------------
 -- Master controls: one declaration, composed by the library (options-ui-§15). No General

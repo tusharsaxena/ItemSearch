@@ -13,6 +13,16 @@ local _, NS = ...
 -- not "Test", which IS.IsTestSource drops from every list as the database's dev data.
 -- The crafting rows are the shipped recipe table's (LibKa0s-Recipes-1.0, NS.Recipes), as always.
 --
+-- WHAT IT COVERS (docs/test-sim/2026-12-09). Eleven items in four qualities, enough to fill and
+-- scroll the Matches list; every drop type (creature, elite, rare, rare elite, boss, object,
+-- container) and gathering kind (herb, vein, a deposit above a new miner's skill, fishing); a vendor
+-- for each side and one for both; every Quests role (needs it, in your log, too high, rewards it,
+-- starts it) and the Skinned from tab. Three answers stand in for the client while test mode is on,
+-- for canned ids only: TMODE.Held (the count the verdict panel reads, so it shows), TMODE.QuestState
+-- (each canned quest's state, read by NS.ItemSearch's quest-state reader) and TMODE.ClientFacts (the
+-- sell price, bind type and auction price the verdict reads, NS.ItemSearchVerdict's
+-- IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
+--
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
 -- facts through its usual path; the per-item cache is emptied on each edge, so no canned fact
@@ -26,34 +36,111 @@ NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
 
 -- The canned items, in the matches list's order. Real item ids; invented sources (ids and facts).
+-- Eleven, so the list (C.ITEM_SEARCH.PANEL.MIN_ROWS rows at the default size) fills and scrolls,
+-- in four qualities, one with a long name (TS-7). Five of them draw one badge word each, the same on
+-- every character (TS-2): Light Leather Keep, Tough Jerky Hold, Greater Shadow Protection Potion
+-- Auction, Ruined Pelt Vendor, Broken Fang Toss. No recipe in the shipped table uses any of the
+-- five, so no profession moves them; the other six read whatever word the character gets.
 TMODE.ITEMS = {
     { id = 2589, name = "Linen Cloth", quality = 1, classID = 7, subclassID = 5, level = 5 },
     { id = 2770, name = "Copper Ore", quality = 1, classID = 7, subclassID = 7, level = 10 },
     { id = 2447, name = "Peacebloom", quality = 1, classID = 7, subclassID = 9, level = 5 },
     { id = 2678, name = "Mild Spices", quality = 1, classID = 7, subclassID = 8, level = 5 },
+    { id = 2318, name = "Light Leather", quality = 1, classID = 7, subclassID = 6, level = 10 },
+    { id = 818, name = "Tigerseye", quality = 2, classID = 7, subclassID = 7, level = 15 },
+    { id = 10978, name = "Small Glimmering Shard", quality = 3, classID = 7, subclassID = 12, level = 20 },
+    { id = 117, name = "Tough Jerky", quality = 1, classID = 0, subclassID = 5, level = 5 },
+    { id = 13459, name = "Greater Shadow Protection Potion", quality = 1, classID = 0, subclassID = 1, level = 48 },
+    { id = 4865, name = "Ruined Pelt", quality = 0, classID = 15, subclassID = 0, level = 1 },
+    { id = 7073, name = "Broken Fang", quality = 0, classID = 15, subclassID = 0, level = 1 },
 }
 
 -- The first item test mode opens the window on.
 TMODE.FIRST = TMODE.ITEMS[1].id
 
+-- How many of each canned item test mode holds (TS-1): the window's verdict panel shows only while
+-- you hold the item shown, so a character holding none of them still sees it. Read through
+-- TMODE.Held, never the client's count.
+TMODE.HELD = {
+    [2589] = 12, [2770] = 8, [2447] = 5, [2678] = 20, [2318] = 14, [818] = 1, [10978] = 3, [117] = 6,
+    [13459] = 2, [4865] = 9, [7073] = 4,
+}
+
+-- The client's facts the verdict reads for each canned item (TS-2; NS.ItemSearchVerdict's
+-- IVD.ClientFacts asks TMODE.ClientFacts first): the sell price (0: no vendor buys it), the bind
+-- type, the stack size and an auction price in copper (nil: none), all invented. The quality and
+-- classes are the item's row above. Auctionator counts as loaded.
+local CLIENT = {
+    [2589] = { sellPrice = 13, bindType = 0, stackCount = 20 },
+    [2770] = { sellPrice = 5, bindType = 0, stackCount = 20 },
+    [2447] = { sellPrice = 10, bindType = 0, stackCount = 20 },
+    [2678] = { sellPrice = 2, bindType = 0, stackCount = 20 },
+    [2318] = { sellPrice = 15, bindType = 0, stackCount = 20 },
+    [818] = { sellPrice = 100, bindType = 0, stackCount = 20 },
+    [10978] = { sellPrice = 200, bindType = 0, stackCount = 20 },
+    [117] = { sellPrice = 1, bindType = 0, stackCount = 20 },
+    [13459] = { sellPrice = 0, bindType = 0, stackCount = 5, auctionPrice = 60000 },
+    [4865] = { sellPrice = 5, bindType = 0, stackCount = 10 },
+    [7073] = { sellPrice = 0, bindType = 0, stackCount = 10 },
+}
+
 -- What search text lists every canned item (matched by name, case-insensitive substring).
 TMODE.QUERY = ""
 
+-- Ranks: 1 elite, 2 rare elite, 3 boss, 4 rare (TS-6). Skinned beasts at levels either side of a
+-- typical character's Skinning, so the Skill column shows one red (TS-3). Vendors for both sides,
+-- the Alliance only and the Horde only, so one is always the other side's (TS-5).
 local CREATURES = {
     [990001] = { name = "Sample Gnoll Scout", minLevel = 7, maxLevel = 8, faction = nil, rank = 0 },
     [990002] = { name = "Sample Shore Brigand", minLevel = 9, maxLevel = 10, faction = nil, rank = 0 },
     [990003] = { name = "Sample Murk Elder", minLevel = 12, maxLevel = 12, faction = nil, rank = 1 },
+    [990004] = { name = "Sample Ridge Prowler", minLevel = 24, maxLevel = 24, faction = nil, rank = 4 },
+    [990005] = { name = "Sample Quarry Overseer", minLevel = 26, maxLevel = 27, faction = nil, rank = 2 },
+    [990006] = { name = "Sample Den Mother", minLevel = 18, maxLevel = 18, faction = nil, rank = 3 },
     [990011] = { name = "Sample Grocer", minLevel = 30, maxLevel = 30, faction = "AH", subname = "Trade Goods" },
+    [990012] = { name = "Sample Trade Supplier", minLevel = 30, maxLevel = 30, faction = "A", subname = "Trade Goods" },
+    [990013] = { name = "Sample Spice Merchant", minLevel = 30, maxLevel = 30, faction = "H", subname = "Spices" },
+    [990021] = { name = "Sample Plains Stalker", minLevel = 11, maxLevel = 12, faction = nil, rank = 0 },
+    [990022] = { name = "Sample Ridge Bear", minLevel = 37, maxLevel = 38, faction = nil, rank = 0 },
 }
 
+-- Gathering nodes keep the game's node names (IS.GatherKind files them by name): a herb, a vein at
+-- skill 1, a deposit at 175 (red for a new miner) and a fishing node. The crate is invented and
+-- stays a drop (TS-6).
 local OBJECTS = {
     [990101] = { name = "Copper Vein" },
     [990102] = { name = "Peacebloom" },
+    [990103] = { name = "Mithril Deposit" },
+    [990104] = { name = "Floating Wreckage" },
+    [990105] = { name = "Sample Supply Crate" },
+}
+
+-- A container is an item: the canned reader names it (Item) without listing it as a match.
+local CONTAINERS = {
+    [4632] = { id = 4632, name = "Ornate Bronze Lockbox", quality = 1, classID = 15, subclassID = 0, level = 20 },
 }
 
 local QUESTS = {
     [990201] = { id = 990201, title = "Herbs for the Healer", level = 8, minLevel = 5,
         givers = { { kind = "npc", id = 990011 } } },
+    [990202] = { id = 990202, title = "Hides for the Tanner", level = 10, minLevel = 6,
+        givers = { { kind = "npc", id = 990012 } } },
+    [990203] = { id = 990203, title = "A Tanner's Thanks", level = 12, minLevel = 8,
+        givers = { { kind = "npc", id = 990012 } } },
+    [990204] = { id = 990204, title = "The Stitched Hide", level = 14, minLevel = 10,
+        givers = { { kind = "npc", id = 990013 } } },
+    [990205] = { id = 990205, title = "Hides of the Ancients", level = 60, minLevel = 60,
+        givers = { { kind = "npc", id = 990013 } } },
+    [990206] = { id = 990206, title = "Rations for the Watch", level = 6, minLevel = 1,
+        givers = { { kind = "npc", id = 990011 } } },
+}
+
+-- Every canned quest's state while test mode is on (TS-2): the live quest log never holds an
+-- invented id, so these are what the Quests tab and the verdict read. Hides for the Tanner is in
+-- your log (Light Leather's Keep); the rest you could pick up, or are too high.
+local QUEST_STATE = {
+    [990201] = "todo", [990202] = "log", [990203] = "todo", [990204] = "todo", [990205] = "todo",
+    [990206] = "todo",
 }
 
 -- [itemID] = the reader's ItemSources shape.
@@ -62,18 +149,45 @@ local SOURCES = {
         { id = 990003, chance = 0.6 } }, objects = {}, items = {}, vendors = {}, worldMinLevel = 5 },
     [2770] = { creatures = {}, objects = { { id = 990101, chance = 1 } }, items = {}, vendors = {} },
     [2447] = { creatures = {}, objects = { { id = 990102, chance = 1 } }, items = {}, vendors = {} },
-    [2678] = { creatures = {}, objects = {}, items = {}, vendors = { 990011 } },
+    [2678] = { creatures = {}, objects = {}, items = {}, vendors = { 990011, 990012, 990013 } },
+    [2318] = { creatures = {}, objects = {}, items = {}, vendors = {} },
+    [818] = { creatures = { { id = 990004, chance = 0.05 }, { id = 990005, chance = 0.08 } },
+        objects = { { id = 990103, chance = 0.03 } }, items = {}, vendors = {} },
+    [10978] = { creatures = {}, objects = { { id = 990104, chance = 0.1 }, { id = 990105, chance = 0.15 } },
+        items = { { id = 4632, chance = 0.25 } }, vendors = {} },
+    [117] = { creatures = { { id = 990002, chance = 0.12 } }, objects = {}, items = {}, vendors = {} },
+    [13459] = { creatures = { { id = 990006, chance = 0.04 } }, objects = {}, items = {}, vendors = {} },
+    [4865] = { creatures = { { id = 990001, chance = 0.45 }, { id = 990021, chance = 0.3 } }, objects = {},
+        items = {}, vendors = {} },
+    [7073] = { creatures = { { id = 990006, chance = 0.7 }, { id = 990022, chance = 0.5 } }, objects = {},
+        items = {}, vendors = {} },
 }
 
-local QUESTS_FOR = { [2447] = { { id = 990201, title = "Herbs for the Healer", level = 8, minLevel = 5 } } }
+local QUESTS_FOR = {
+    [2447] = { { id = 990201, title = "Herbs for the Healer", level = 8, minLevel = 5 } },
+    [2318] = { { id = 990202, title = "Hides for the Tanner", level = 10, minLevel = 6 },
+        { id = 990205, title = "Hides of the Ancients", level = 60, minLevel = 60 } },
+    [117] = { { id = 990206, title = "Rations for the Watch", level = 6, minLevel = 1 } },
+}
 
-local PRICES = { ["990011:2678"] = 10 }
+-- The quests that reward an item, and the quest an item starts (TS-4).
+local REWARD_FROM = { [2318] = { { id = 990203, title = "A Tanner's Thanks", level = 12 } } }
+local STARTS = { [2318] = { id = 990204, title = "The Stitched Hide", level = 14 } }
+
+-- [itemID] = the creatures it is skinned from (TS-3).
+local SKINNED = {
+    [2318] = { { id = 990021, name = "Sample Plains Stalker", chance = 0.85 },
+        { id = 990022, name = "Sample Ridge Bear", chance = 0.6 } },
+}
+
+local PRICES = { ["990011:2678"] = 10, ["990012:2678"] = 10, ["990013:2678"] = 12 }
 
 -- One spot per source, on Elwynn Forest (map 1429), so a row carries a waypoint pin.
 local SPOT_MAP = 1429
 
 local BY_ID = {}
 for _, it in ipairs(TMODE.ITEMS) do BY_ID[it.id] = it end
+for id, it in pairs(CONTAINERS) do BY_ID[id] = it end
 
 local function copy(t)
     if type(t) ~= "table" then return t end
@@ -92,15 +206,47 @@ function R.NPC(id) return copy(CREATURES[id]) end
 function R.Object(id) return copy(OBJECTS[id]) end
 function R.Quest(id) return copy(QUESTS[id]) end
 function R.QuestsForItem(id) return copy(QUESTS_FOR[id]) or {} end
-function R.RewardFrom() return {} end
-function R.StartsQuest() return nil end
-function R.SkinnedFrom() return {} end
+function R.RewardFrom(id) return copy(REWARD_FROM[id]) or {} end
+function R.StartsQuest(id) return copy(STARTS[id]) end
+function R.SkinnedFrom(id) return copy(SKINNED[id]) or {} end
 function R.Meta() return { version = "test" } end
 
 function R.VendorPriceAt(npc, item)
     local p = PRICES[tostring(npc) .. ":" .. tostring(item)]
     if p then return p, "vendx" end
     return nil, nil
+end
+
+--- How many of `itemID` test mode holds: the canned count while test mode is on and the item is a
+--- canned one, else nil (the caller asks the client).
+--- @param itemID number
+--- @return number|nil
+function TMODE.Held(itemID)
+    if not NS.IsTestMode() then return nil end
+    return TMODE.HELD[itemID]
+end
+
+--- A canned quest's state while test mode is on ("log", "todo", ...), else nil (the caller reads
+--- the live quest log).
+--- @param questID number
+--- @return string|nil
+function TMODE.QuestState(questID)
+    if not NS.IsTestMode() then return nil end
+    return QUEST_STATE[questID]
+end
+
+--- The client's facts for a canned item while test mode is on (a new table: the item row's quality
+--- and classes, then CLIENT's sell price, bind type, stack size and auction price), else nil (the
+--- caller reads the client).
+--- @param itemID number
+--- @return table|nil
+function TMODE.ClientFacts(itemID)
+    if not NS.IsTestMode() then return nil end
+    local it, c = BY_ID[itemID], CLIENT[itemID]
+    if not (it and c) then return nil end
+    local out = copy(c)
+    out.quality, out.classID, out.subclassID = it.quality, it.classID, it.subclassID
+    return out
 end
 
 function R.SearchItems(text, limit)

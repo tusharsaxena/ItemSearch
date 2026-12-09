@@ -47,22 +47,33 @@ local function read(fn, ...)
     return v
 end
 
--- Item Search's data: ForeverDB's state for Item Search (never a load), a pending ask, ForeverDB_Full's
--- state (the library's FullStatus) and what its load cost, the policy, the recipe table's build, the
--- price store's size against its cap, the learned-recipe count and the per-character key default.
-local function search(out)
-    local IS, FDB = NS.ItemSearch, NS.ForeverDB
-    local pending, waiting = IS.LoadPending()
-    local cost = read(FDB.FullCost)
+-- ForeverDB_Full's load cost in MB (one decimal) and ms (whole), each nil when unmeasured.
+local function fullCost()
+    local cost = read(NS.ForeverDB.FullCost)
     cost = type(cost) == "table" and cost or {}
     local mb = type(cost.kb) == "number" and math.floor(cost.kb / 102.4 + 0.5) / 10 or nil
     local ms = type(cost.ms) == "number" and math.floor(cost.ms + 0.5) or nil
+    return mb, ms
+end
+
+-- ForeverDB's state for Item Search (never a load), a pending ask, ForeverDB_Full's state (the
+-- library's FullStatus), the policy and what Full's load cost.
+local function foreverDBLines(out)
+    local IS, FDB = NS.ItemSearch, NS.ForeverDB
+    local pending, waiting = IS.LoadPending()
+    local mb, ms = fullCost()
     out:add(TAG, "foreverDB: state=%s reason=%s pending=%s waitingForCombat=%s", read(IS.PeekState),
         IS.FailReason(), pending, waiting)
     out:add(TAG, "foreverDB: full=%s fullDB=%s fullMB=%s fullMs=%s", read(FDB.FullStatus), read(IS.FullPolicy), mb, ms)
+end
+
+local function recipesLine(out)
     local R = NS.Recipes
     out:add(TAG, "recipes: build=%s count=%s", R and read(R.Build) or "none", R and read(R.Count) or 0)
-    -- The stores read as they stand: IP's accessor and IS.Learned create (and prune) on a first read.
+end
+
+-- The stores read as they stand: IP's accessor and IS.Learned create (and prune) on a first read.
+local function storeLines(out)
     local g = NS.db and NS.db.global
     g = type(g) == "table" and g or {}
     local IP = NS.ItemSearchPrices
@@ -71,9 +82,21 @@ local function search(out)
     local learned = 0
     if type(g.learnedRecipes) == "table" then for _ in pairs(g.learnedRecipes) do learned = learned + 1 end end
     out:add(TAG, "learned: recipes=%s", learned)
+end
+
+local function keyLine(out)
     local c = NS.db and NS.db.char
     out:add(TAG, "key: bound=%s defaulted=%s", read(NS.Compat.BindingKeyText, NS.Constants.ITEM_SEARCH.BINDING),
         type(c) == "table" and c.keyDefaulted == true)
+end
+
+-- Item Search's data, one reader per report line: ForeverDB and Full, the recipe table's build, the
+-- price store's size against its cap, the learned-recipe count and the per-character key default.
+local function search(out)
+    foreverDBLines(out)
+    recipesLine(out)
+    storeLines(out)
+    keyLine(out)
 end
 
 -- The verdict engine and the optional addons it and the window read, each by presence alone.

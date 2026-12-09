@@ -51,7 +51,13 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
   mode does not start: `NS.ToggleTestMode` prints the window's own refusal (*Item Search's window is
   switched off.*) once and answers false before anything flips, so the `test` verb, the launcher's
   Test mode entry and the Master-controls box refuse alike and the box re-reads unticked (review
-  F-008). Switching the window off while test mode is on leaves test mode on until it ends.
+  F-008). Switching the window off while test mode is on leaves test mode on until it ends. Three
+  more answers stand in for the client while it is on, for canned ids only (TS-1, TS-2 of
+  docs/test-sim/2026-12-09): `NS.TestMode.Held` gives the count the verdict panel reads, so the panel
+  shows; `NS.TestMode.QuestState` gives each canned quest's state to the quest-state reader in
+  modules/ItemSearch.lua; and `NS.TestMode.ClientFacts` gives the sell price, bind type and auction
+  price `IVD.ClientFacts` reads. So the five badge words come out the same on every character, and
+  `IS.Verdict` stays pure.
 - **The verdict engine** is LibKa0s-Verdict-1.0's instance (`core/VerdictSetup.lua`, `client =
   "forever"`): its events are rows of the one dispatcher, its config the six `comparison.*` values
   read per judgment.

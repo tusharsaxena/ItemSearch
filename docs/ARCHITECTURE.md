@@ -55,9 +55,10 @@ the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.129.0, whole apart from the declared
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.130.0, whole apart from the declared
 icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
-DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Tooltip (the placers,
+DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Recipes (the recipe table and the gathering nodes, through
+`core/RecipesSetup.lua`), Tooltip (the placers,
 `PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
 tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`) and
 WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
@@ -230,9 +231,11 @@ None. `validate-seeds.md` was retired with Item Search's own recipe table and ga
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
-`docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
+`docs/revendor/<date>-v<tag>/`, `docs/test-sim/<date>/` (the test and sim mode re-looks,
+`/dev-copilot:wow-test-sim-mode-data`), `docs/settings-rework/<date>/` (the settings-panel reworks,
+`/dev-copilot:wow-settings-rework`), `docs/superpowers/`, `docs/investigations/` and
 `docs/seed-research/<date>-<flavor>/` (the seed bundles, frozen; historical since ItemSearch#8 moved the table into LibKa0s). `docs/automated-tests/<run>/`,
-`docs/seed-research/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/` and `docs/superpowers/` exist today; the split's design, plan and research live in Drop Watcher's
+`docs/seed-research/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`, `docs/test-sim/`, `docs/settings-rework/` and `docs/superpowers/` exist today; the split's design, plan and research live in Drop Watcher's
 `docs/superpowers/`.
 
 ## Documented deviations

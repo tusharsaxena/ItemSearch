@@ -12,12 +12,12 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..6 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face |
+| WINDOW-1..8 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds |
 | IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
-| PANEL-1..2 | Panel | The landing page, General's tabs, the Minimap button row |
+| PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
-| COMBAT-1 | Combat | Combat ends test mode; the panel refuses in combat |
+| COMBAT-1..2 | Combat | Combat ends test mode; the panel refuses in combat; Reset all settings refused in combat |
 | DIAG-1..2 | Diagnostics | The report, the perf workflow |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -57,9 +57,12 @@ free number in its theme, and a retired number is never reused.
   dropped. Click its lock mark → the mark turns to the lock, the window no longer drags, and
   `/is get locked` says true. Result:
 - **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
-  with an amber band under the title bar, four sample items in Matches (Linen Cloth first, shown with
-  its Drops from tab of invented creatures, each named "Sample ..."), and Linen Cloth's game tooltip beside the window with
-  the Item Search block under it, its second line *Test data: these sources are made up*; hover an item
+  with an amber band under the title bar, eleven sample items in Matches (the list scrolls; gray,
+  white, green and blue names, Greater Shadow Protection Potion the longest; Linen Cloth first, shown with
+  its Drops from tab of invented creatures, each named "Sample ...", the Zone reading Elwynn Forest),
+  the verdict panel under Matches headed *You have 12*, and Linen Cloth's game tooltip beside the window with
+  the Item Search block under it, its second line *Test data: these sources are made up*; click a Drops
+  from row's pin → a waypoint is set in Elwynn Forest; hover an item
   in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
   reopens empty. Result:
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
@@ -72,6 +75,19 @@ free number in its theme, and a retired number is never reused.
   the open padlock. Click it → the closed padlock, at the same size and color as the settings and close
   marks beside it; click again → the open padlock. Switch the skin (General → Skin) with the window
   open → the mark keeps the padlock of the lock's state. Result:
+- **WINDOW-7. Test mode's badge words (TS-2).** On any character, `/is test`, then click each match in
+  turn → the verdict panel's badge reads Keep for Light Leather, Hold for Tough Jerky, Auction for
+  Greater Shadow Protection Potion, Vendor for Ruined Pelt and Toss for Broken Fang. Each item's icon and
+  name draw, never a blank icon. Repeat on a character with professions and Auctionator loaded → the
+  same five words. Result:
+- **WINDOW-8. Test mode's tabs and kinds (TS-3 to TS-6).** `/is test`, then: Light Leather → its
+  Skinned from tab lists two Sample beasts, the Ridge Bear's Skill in red on a low skinner; its Quests
+  tab shows *In your log*, *Requires level 60* (under level 60), a reward row and a starts row. Mild
+  Spices → Sold by lists three Sample vendors, and *Only my faction* off shows the other side's one with
+  a red Faction cell. Tigerseye → Drops from shows a Rare and a Rare Elite, and Gathered from shows a
+  Mithril Deposit at 175, red for a low miner. Small Glimmering Shard → Drops from shows the Ornate
+  Bronze Lockbox (Container) and a Sample Supply Crate (Object), and Gathered from shows Floating
+  Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result:
 
 ## Item Search
 
@@ -211,9 +227,9 @@ free number in its theme, and a retired number is never reused.
   opacity; untick Use class color → red at half opacity; tick Use the skin's color → the skin's accent,
   still at half opacity. Reset the Bars rows. Result:
 - **IS-27. The arrow's settings follow the Waypoints choice (options-ui-§22).** Settings → Item
-  Search → Waypoints, without TomTom loaded: Waypoints Automatic → Waypoint arrow, Arrow text and
+  Search → Waypoints, without TomTom loaded: Waypoints Automatic → Arrow look, Arrow text and
   Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
-  disappear at once, Waypoints and Waypoint pins stay. Pick Item Search's arrow → they come back,
+  disappear at once, Map pins (Waypoint pins, then Waypoints) stays. Pick Item Search's arrow → they come back,
   live. With TomTom loaded and Waypoints Automatic → the blocks show, dimmed. Result:
 - **IS-28. Item tooltips grow in place and a leave hides only Item Search's own tooltip (RV124A-IS).**
   Open Item Search on an item whose recipe makes something you have never seen, select Crafting and
@@ -296,11 +312,12 @@ free number in its theme, and a retired number is never reused.
   shift-click a row with chat closed, then `/target player` in that box. Note in the result whether
   either run was blocked. No Lua error. Result:
 - **IS-39. Waypoints names who draws now (LibKa0s#133).** Settings → Item Search → Waypoints, with
-  TomTom loaded and Waypoints Automatic: hover Waypoints → its tooltip ends "Now: TomTom." Pick Item
-  Search's arrow and hover again → "Now: Item Search's arrow." Disable TomTom, `/reload`, pick TomTom
-  and hover → "Now: Item Search's arrow." (TomTom is not loaded, so the arrow draws). No Lua error.
+  TomTom loaded and Waypoints Automatic: hover Waypoints → its tooltip says "Now: TomTom." just before
+  its closing "Needs Waypoint pins." Pick Item Search's arrow and hover again → "Now: Item Search's
+  arrow." Disable TomTom, `/reload`, pick TomTom and hover → "Now: Item Search's arrow." (TomTom is not
+  loaded, so the arrow draws). No Lua error.
   Result:
-- **IS-40. Section order's help clears the list (LibKa0s#127).** Settings → Item Search → Sections →
+- **IS-40. Section order's help clears the list (LibKa0s#127).** Settings → Item Search → Contents →
   Section order: the line "The order the tooltip writes its sections in. Drag a section by its handle to
   move it." sits a row gap (8 px) above the first drag row, the same gap a setting row keeps under its
   line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result:
@@ -315,8 +332,12 @@ free number in its theme, and a retired number is never reused.
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
   slash commands; General has the Master controls, Skin and Keybindings tabs, and Keybindings lists
   Toggle Item Search window and Item Search under the line about Ctrl-Alt-S; Item Search has Item
-  tooltip, Sections, Badge, Item Search window and Waypoints (no Keybindings tab), each tab's
-  headings as `docs/settings-panel.md` lists them, the Section order drag list under its own heading;
+  tooltip, Contents, Badge, Item Search window and Waypoints (no Keybindings tab), each tab's
+  headings as `docs/settings-panel.md` lists them, none repeating its tab's name (Contents: Sections
+  shown, Section order, Filters and data; Item Search window: Opening and data, Bars; Waypoints: Map
+  pins, Arrow look, Arrow text, Arrow position), the Section order drag list under its own heading;
+  on Waypoints, Waypoint pins comes before Waypoints, and hovering Waypoint pins ends "Needs Enable the
+  Item Search window (Item Search > Item Search window).";
   Keep or Sell has Prices, Scoring, Weights and Unwanted types, and Prices dims while Auctionator is
   not loaded; Profiles works. On Badge, untick Add Item Search to item tooltips first (on Item
   tooltip) → Show the badge and Explain the badge dim, Look's rows do not. Each page's Defaults resets
@@ -325,6 +346,12 @@ free number in its theme, and a retired number is never reused.
 - **PANEL-2. Minimap button.** Uncheck Minimap button → the button hides; Reset all settings does not
   bring it back. Hovering the button (checked again) shows the status tooltip; right-click shows
   Enabled, Locked, Test mode, Show window. Result:
+- **PANEL-3. Reset all settings ends test mode (LibKa0s v1.130.0, C1).** `/is test`, then Settings →
+  AddOns → Ka0s Item Search → Reset all settings → Yes → one "All settings reset to defaults." line,
+  test mode ends, and the first-run skin picker opens again with the window behind it in test mode
+  as its preview (INSTALL-3). Close the picker → test mode is off and the window is hidden; the
+  minimap button's right-click menu shows Test mode unchecked. Failure: test mode or the window
+  survives the close. Result:
 
 ## Profile
 
@@ -341,6 +368,12 @@ free number in its theme, and a retired number is never reused.
 
 - **COMBAT-1. Combat.** Turn test mode on, then enter combat → the band and test mode end. In combat,
   `/is config` → a gray refusal, the panel stays closed. Result:
+- **COMBAT-2. Reset all settings accepted in combat (LibKa0s v1.130.0, C3).** Out of combat, set
+  Master scale to 1.5, press Reset all settings and leave its confirmation up (it sits above the
+  page's combat cover). Enter combat and press Yes → one gray "settings are locked during combat"
+  notice, no "All settings reset to defaults." line, and after combat Master scale still reads 1.5.
+  Failure: the reset line, a setting back at its default, a second notice, or a Lua error.
+  Result:
 
 ## Diagnostics
 
@@ -378,6 +411,8 @@ free number in its theme, and a retired number is never reused.
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-27 | the arrow's rows hidden under TomTom (2026-11-29) | the switched blocks are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
+| PANEL-3, COMBAT-2 | the LibKa0s v1.130.0 re-vendor's adoptions C1 and C3 (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`) | Reset all settings ending test mode and the re-armed picker's close, and O.RefuseInCombat on the confirmation's press and OnAccept, are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
+| WINDOW-3, WINDOW-7, WINDOW-8 | test and sim mode re-look 2026-12-09 (TS-1 to TS-7, TS-10) | the larger canned set, its held counts, badge words, tabs and the map 1429 waypoint are not yet run in the client |
 | IS-38 | audit 2026-12-08, IS-28 (a shift-click opening chat from addon code, events-frames-taint-§10) | whether the edit box Item Search opened is tainted for a later protected chat command is not yet measured in the client; no code change until it is |

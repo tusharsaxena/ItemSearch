@@ -9,21 +9,24 @@ local _, NS = ...
 --     Search's window switch it decides whether ForeverDB loads at all, spec §2); Display
 --     (Comparison tooltips too, Rows per section, Show the key hint, Only while holding Shift,
 --     Separator line, Show recipe skill levels; round 3 spec §4.2, §5); Text size.
---   * Sections: Sections shown (the sections' switches, Hide completed quests); Section order (a
+--   * Contents: Sections shown (the sections' switches, Hide completed quests); Section order (a
 --     drag list, LibKa0s-Widgets-1.0 ReorderList, drawn by the page's afterSubgroup hook over the
 --     `tooltip.order` map row, skipRender, written whole); Filters and data (Only
 --     professions you know, one switch for the tooltip and the window, feedback spec §4; Hide the
 --     other faction's vendors, the same, R4-DW-08; Record vendor prices, round 3 spec §4.4).
 --   * Badge: In the tooltip (Show the Keep / Hold / Auction / Vendor / Toss badge, Explain the
 --     badge, dimmed with the badge off; round 3 spec §4.5); Look (the badge's size, flags, colors).
---   * Item Search window: its switch and Load ForeverDB (Full) (round 3 spec §4.6), and the bar
---     color (Use class color, else Use the skin's color, else the swatch; IS-18). Density, Font
+--   * Item Search window: Opening and data (its switch and Load ForeverDB (Full), round 3 spec
+--     §4.6); Bars (Use class color, else Use the skin's color, else the swatch; IS-18). Density, Font
 --     size, Zone and level columns and Remember recent searches went in ISF-DW-05 (feedback spec
 --     §5.1, §5.2, §5.4; schema step 17). The window remembers its size and last tab with no
 --     setting; its lock is the Master controls' Lock row.
---   * Waypoints (ISF-DW-07, feedback spec §6): Waypoints (Automatic, TomTom or Item Search's
---     arrow) and Waypoint pins; then Item Search's arrow's own blocks, LibKa0s's
---     WaypointArrowSettings rows (settings/ItemSearchArrowRows.lua, after the Options instance).
+--   * Waypoints (ISF-DW-07, feedback spec §6): Map pins (Waypoint pins, then Waypoints: Automatic,
+--     TomTom or Item Search's arrow, which only a pin's click uses); then Item Search's arrow's own
+--     blocks, LibKa0s's WaypointArrowSettings rows (settings/ItemSearchArrowRows.lua, after the
+--     Options instance), under Arrow look, Arrow text and Arrow position.
+--   The headings restate no tab's name or stem (options-ui-§7; the settings rework of 2026-12-09,
+--   docs/settings-rework/2026-12-09/).
 -- The Item Search key is set on General > Keybindings alone.
 -- The Keep or Sell page's Prices tab (the Auctionator comparison, R5-DW-13..16) is declared here
 -- too, ahead of the verdict's own tabs (settings/Pages.lua).
@@ -255,16 +258,16 @@ local function itemTooltipTab()
     textSizes(sub)
 end
 
--- The Sections tab: Sections shown (the switches and Hide completed quests), Section order (the
--- `tooltip.order` map row alone, skipRender; its heading heads the drag list settings/Pages.lua's
--- afterSubgroup hook draws after it, options-ui-§7's editor heading), then Filters and data (the
--- rows that shape the tooltip and the window alike).
+-- The Contents tab, what Item Search shows: Sections shown (the switches and Hide completed
+-- quests), Section order (the `tooltip.order` map row alone, skipRender; its heading heads the drag
+-- list settings/Pages.lua's afterSubgroup hook draws after it, options-ui-§7's editor heading), then
+-- Filters and data (the rows that shape the tooltip and the window alike).
 Settings.ITEM_SEARCH_SECTION_ORDER = L["Section order"]
 
-local function sectionsTab()
+local function contentsTab()
     local T = D.tooltip
     local off = M.unless("tooltip.enabled", true)
-    local sections = { page = PAGE, group = L["Sections"], subgroup = L["Sections shown"], disabledIf = off }
+    local sections = { page = PAGE, group = L["Contents"], subgroup = L["Sections shown"], disabledIf = off }
     for _, s in ipairs(SECTIONS) do
         M.bool("tooltip.sections." .. s.key, T.sections[s.key], s.label, s.tip .. NEEDS_BLOCK, sections)
     end
@@ -277,7 +280,7 @@ local function sectionsTab()
     M.map("tooltip.order", T.order, validOrder, L["Section order"],
         L["The order the tooltip writes its sections in. Drag a section by its handle to move it."],
         M.with(sections, { subgroup = Settings.ITEM_SEARCH_SECTION_ORDER }))
-    local data = { page = PAGE, group = L["Sections"], subgroup = L["Filters and data"] }
+    local data = { page = PAGE, group = L["Contents"], subgroup = L["Filters and data"] }
     -- One switch for the tooltip and the window's Crafting tab (spec §4).
     M.bool("myProfessionsOnly", D.myProfessionsOnly, L["Only professions you know"],
         L["Show only the recipes of professions you have, in the tooltip and, to start with, in the Item Search window's Crafting tab. The tooltip counts the rest on one line. Until your skills are read, every recipe shows."],
@@ -295,7 +298,7 @@ end
 
 local function window()
     local W = D.window
-    local at = { page = PAGE, group = L["Item Search window"], subgroup = L["Window"],
+    local at = { page = PAGE, group = L["Item Search window"], subgroup = L["Opening and data"],
         onChange = repaintSearchWindow }
     M.bool("window.enabled", W.enabled, L["Enable the Item Search window"],
         L["The Item Search window: search an item by name or id and see every source, quest and recipe. Opened by the Item Search key, the Show window key, the minimap button's menu or /is search. Off, it does not open, and with the tooltip block off too ForeverDB is never loaded."],
@@ -326,14 +329,18 @@ end
 
 -- ── Waypoints (Item Search feedback spec §6, §9) ────────────────────────────────────────────
 
--- Who draws the way to a pin, then the pins' switch. Item Search's arrow's own rows
--- (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) follow on this tab, composed after the
--- Options instance exists (settings/ItemSearchArrowRows.lua).
+-- Map pins: the pins' switch, then who draws the way to a pin, which only a pin's click sets, so the
+-- parent leads and each tooltip names the row it needs (options-ui-§21, Dependent rows). Item
+-- Search's arrow's own rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) follow on this tab,
+-- composed after the Options instance exists (settings/ItemSearchArrowRows.lua).
 Settings.ITEM_SEARCH_WAYPOINTS = L["Waypoints"]
 
 local function waypoints()
-    local at = { page = PAGE, group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = L["Waypoints"] }
+    local at = { page = PAGE, group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = L["Map pins"] }
     local WP = NS.ItemSearchWaypoint
+    M.bool("window.pins", D.window.pins, L["Waypoint pins"],
+        L["Show a map pin on each row of the Item Search window with a known spot. Clicking it sets a waypoint there, with the arrow Waypoints names. Needs Enable the Item Search window (Item Search > Item Search window)."],
+        M.with(at, { onChange = repaintSearchWindow }))
     M.pick(WP.SETTING, D.waypoints, M.choices({
         "auto", L["Automatic"], "tomtom", L["TomTom"], "arrow", L["Item Search's arrow"],
     }), L["Waypoints"],
@@ -342,14 +349,12 @@ local function waypoints()
         function()
             return L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."]
                 .. " " .. L["Now: %s."]:format(WP.MethodLabel(WP.Method()))
+                .. " " .. L["Needs Waypoint pins."]
         end,
         M.with(at, { onChange = function()
             WP.ApplySettings()
             repaintSearchWindow()
         end }))
-    M.bool("window.pins", D.window.pins, L["Waypoint pins"],
-        L["Show a map pin on each row of the Item Search window with a known spot. Clicking it sets a waypoint there, with the arrow Waypoints names."],
-        M.with(at, { onChange = repaintSearchWindow }))
 end
 
 -- The Item Search page's tabs in strip order (the strip partitions by group in declaration order),
@@ -357,7 +362,7 @@ end
 -- verdict's rows so it leads that page's strip.
 NS.SchemaRuntime.AddRows(M.Collect(function()
     itemTooltipTab()
-    sectionsTab()
+    contentsTab()
     badgeTab()
     window()
     waypoints()

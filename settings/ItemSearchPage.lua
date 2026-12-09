@@ -16,7 +16,7 @@ local addonName, NS = ...
 -- settings reorg of 2026-11-29).
 --
 -- THE HOST IS BUILT ONCE and re-parented to a fresh AceGUI placeholder on each render, as Drops ›
--- Situations' table is (settings/PageEditors.lua): its rows are raw frames, and a raw frame left on
+-- Situations' table is (Ka0s Drop Watcher's settings/PageEditors.lua): its rows are raw frames, and a raw frame left on
 -- a released AceGUI container would ride it into whatever AceGUI hands that container to next. The
 -- placeholder's own OnRelease parks it (options-ui-§19, the canonical undo); beforeClear parks it
 -- too. The ReorderList controller lives for one render: Park cancels it BEFORE the page clears,

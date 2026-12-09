@@ -1,6 +1,6 @@
 -- tests/test_item_search_settings.lua — Item Search's settings page (DropWatcher#17, Item Search
 -- spec §4.7, mockup board 3), WoW Forever's alone: its rows (settings/ItemSearchRows.lua), their
--- defaults (defaults/Profile.lua) and reactions, the page's five tabs, the Sections tab's section
+-- defaults (defaults/Profile.lua) and reactions, the page's five tabs, the Contents tab's section
 -- order drag list (settings/ItemSearchPage.lua), the Keep or Sell page, and the window's gear
 -- opening the settings panel.
 
@@ -12,8 +12,9 @@ local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 
 
 -- The page's rows in declaration order: path, tab, subsection ("" for the unheaded master switch).
--- Spec §4.7's rows, in the settings reorg's layout (2026-11-29); the Waypoints tab is the feedback
--- spec's (ISF-DW-07, ISF-DW-08). The arrow's rows are LibKa0s-WaypointArrow-1.0's
+-- Spec §4.7's rows, in the settings reorg's layout (2026-11-29) as the settings rework of 2026-12-09
+-- relabeled it (docs/settings-rework/2026-12-09/); the Waypoints tab is the feedback spec's
+-- (ISF-DW-07, ISF-DW-08). The arrow's rows are LibKa0s-WaypointArrow-1.0's
 -- WaypointArrowSettings, in the library's order. The auction rows are the Keep or Sell page's.
 local ROWS = {
     { "tooltip.enabled",           "Item tooltip", "" },
@@ -26,18 +27,18 @@ local ROWS = {
     { "tooltip.labelSize",         "Item tooltip", "Text size" },
     { "tooltip.headingSize",       "Item tooltip", "Text size" },
     { "tooltip.bodySize",          "Item tooltip", "Text size" },
-    { "tooltip.sections.drops",    "Sections", "Sections shown" },
-    { "tooltip.sections.gathered", "Sections", "Sections shown" },
-    { "tooltip.sections.vendors",  "Sections", "Sections shown" },
-    { "tooltip.sections.quests",   "Sections", "Sections shown" },
-    { "tooltip.sections.crafting", "Sections", "Sections shown" },
-    { "tooltip.sections.skinned",  "Sections", "Sections shown" },
-    { "tooltip.sections.also",     "Sections", "Sections shown" },
-    { "tooltip.hideCompleted",     "Sections", "Sections shown" },
-    { "tooltip.order",             "Sections", "Section order" },
-    { "myProfessionsOnly",         "Sections", "Filters and data" },
-    { "hideOtherFaction",          "Sections", "Filters and data" },
-    { "recordPrices",              "Sections", "Filters and data" },
+    { "tooltip.sections.drops",    "Contents", "Sections shown" },
+    { "tooltip.sections.gathered", "Contents", "Sections shown" },
+    { "tooltip.sections.vendors",  "Contents", "Sections shown" },
+    { "tooltip.sections.quests",   "Contents", "Sections shown" },
+    { "tooltip.sections.crafting", "Contents", "Sections shown" },
+    { "tooltip.sections.skinned",  "Contents", "Sections shown" },
+    { "tooltip.sections.also",     "Contents", "Sections shown" },
+    { "tooltip.hideCompleted",     "Contents", "Sections shown" },
+    { "tooltip.order",             "Contents", "Section order" },
+    { "myProfessionsOnly",         "Contents", "Filters and data" },
+    { "hideOtherFaction",          "Contents", "Filters and data" },
+    { "recordPrices",              "Contents", "Filters and data" },
     { "tooltip.badge",             "Badge", "In the tooltip" },
     { "tooltip.reasons",           "Badge", "In the tooltip" },
     { "tooltip.badgeSize",           "Badge", "Look" },
@@ -53,18 +54,18 @@ local ROWS = {
     { "tooltip.badgeColors.vendor.background", "Badge", "Look" },
     { "tooltip.badgeColors.toss.text", "Badge", "Look" },
     { "tooltip.badgeColors.toss.background", "Badge", "Look" },
-    { "window.enabled",            "Item Search window", "Window" },
-    { "fullDB",                    "Item Search window", "Window" },
+    { "window.enabled",            "Item Search window", "Opening and data" },
+    { "fullDB",                    "Item Search window", "Opening and data" },
     { "window.barColor",           "Item Search window", "Bars" },
     { "window.barClassColor",      "Item Search window", "Bars" },
     { "window.barFromSkin",        "Item Search window", "Bars" },
-    { "waypoints",                 "Waypoints", "Waypoints" },
-    { "window.pins",               "Waypoints", "Waypoints" },
-    { "arrow.style",               "Waypoints", "Waypoint arrow" },
-    { "arrow.useSkinColors",       "Waypoints", "Waypoint arrow" },
-    { "arrow.farColor",            "Waypoints", "Waypoint arrow" },
-    { "arrow.nearColor",           "Waypoints", "Waypoint arrow" },
-    { "arrow.scale",               "Waypoints", "Waypoint arrow" },
+    { "window.pins",               "Waypoints", "Map pins" },
+    { "waypoints",                 "Waypoints", "Map pins" },
+    { "arrow.style",               "Waypoints", "Arrow look" },
+    { "arrow.useSkinColors",       "Waypoints", "Arrow look" },
+    { "arrow.farColor",            "Waypoints", "Arrow look" },
+    { "arrow.nearColor",           "Waypoints", "Arrow look" },
+    { "arrow.scale",               "Waypoints", "Arrow look" },
     { "arrow.font",                "Waypoints", "Arrow text" },
     { "arrow.fontSize",            "Waypoints", "Arrow text" },
     { "arrow.fontColor",           "Waypoints", "Arrow text" },
@@ -266,7 +267,7 @@ end)
 test("item search settings: the section order is a drag list in the stored order; a move writes it whole", function()
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
-    local ctx = openPage(NS, "Sections")
+    local ctx = openPage(NS, "Contents")
     -- red under: no afterSubgroup hook (no list), or a list in a fixed order
     -- The list sits under its own Section order subsection heading, drawn once, as a Heading.
     local found = {}
@@ -304,7 +305,7 @@ end)
 test("item search settings: a render parks the list first; its host never rides a released placeholder", function()
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
-    local ctx = openPage(NS, "Sections")
+    local ctx = openPage(NS, "Contents")
     local host = ctx.isSectionOrder.host
     assertTrue(host:IsShown())
     ISP.Park(ctx)
@@ -316,16 +317,78 @@ test("item search settings: a render parks the list first; its host never rides 
     assertTrue(ctx.isSectionOrder.host == host, "built once")
 end)
 
-test("item search settings: the strip is Item tooltip, Sections, Badge, Item Search window, Waypoints; no Keybindings tab", function()
+test("item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab", function()
     local NS = enabled()
     local ctx = openPage(NS)
     -- red under: the old three tabs and the page's own Keybindings tab (the key is General's alone)
     assertEqual(#ctx.__tabLayout.buttons, 5, "five tabs")
     local groups = NS.Helpers.RenderTabbedSchema(ctx, "itemSearch", nil, nil, {})
-    assertEqual(table.concat(groups, ","), "Item tooltip,Sections,Badge,Item Search window,Waypoints")
+    -- red under: the tab still labeled Sections (the settings rework of 2026-12-09, D-2)
+    assertEqual(table.concat(groups, ","), "Item tooltip,Contents,Badge,Item Search window,Waypoints")
     local saw = false
     for _, b in ipairs(NS.BINDINGS) do saw = saw or b.command == NS.Constants.ITEM_SEARCH.BINDING end
     assertTrue(saw, "the Item Search key is still bound through General > Keybindings")
+end)
+
+-- The subsections each tab draws, in strip order: one heading per contiguous subgroup run, so a
+-- subgroup split by another would show up twice here. The arrow's three blocks are the library's,
+-- headed by this addon's words (settings/ItemSearchArrowRows.lua).
+local SUBSECTIONS = {
+    { "Item tooltip", ",Display,Text size" },
+    { "Contents", "Sections shown,Section order,Filters and data" },
+    { "Badge", "In the tooltip,Look" },
+    { "Item Search window", "Opening and data,Bars" },
+    { "Waypoints", "Map pins,Arrow look,Arrow text,Arrow position" },
+}
+
+test("item search settings: each tab's subsections in strip order; none restates its tab's name or a stem", function()
+    local NS = enabled()
+    local runs, order, last = {}, {}, {}
+    for _, row in ipairs(NS.SchemaForPage("itemSearch")) do
+        local g, sg = row.group, row.subgroup or ""
+        if not runs[g] then runs[g] = {}; order[#order + 1] = g end
+        if last[g] ~= sg then runs[g][#runs[g] + 1] = sg; last[g] = sg end
+    end
+    -- red under: the rework undone (Sections / Window / Waypoints / Waypoint arrow headings), the
+    -- pins switch declared after the Waypoints choice it gates, or a subgroup drawn twice
+    assertEqual(#order, #SUBSECTIONS, "five schema tabs")
+    for i, want in ipairs(SUBSECTIONS) do
+        assertEqual(order[i], want[1], "tab " .. i)
+        assertEqual(table.concat(runs[want[1]], ","), want[2], want[1])
+    end
+    local at = {}
+    for i, row in ipairs(NS.SchemaForPage("itemSearch")) do at[row.path] = i end
+    assertTrue(at["window.pins"] < at["waypoints"], "Waypoint pins leads the Waypoints choice that needs it")
+    -- options-ui-§7: a subgroup MUST NOT restate its tab's name, stems included. A stem is a word of
+    -- the tab's name of four letters or more, cut back to its first five (Waypoints -> waypo,
+    -- Sections -> secti, Window -> windo).
+    -- red under: Sections shown / Section order under Sections, Window under Item Search window,
+    -- Waypoints or Waypoint arrow under Waypoints
+    for g, subs in pairs(runs) do
+        for _, sg in ipairs(subs) do
+            local low = sg:lower()
+            for word in g:lower():gmatch("%a+") do
+                if #word >= 4 then
+                    local stem = word:sub(1, 5)
+                    assertTrue(not low:find(stem, 1, true), ("%q restates %q (stem %q)"):format(sg, g, stem))
+                end
+            end
+        end
+    end
+end)
+
+test("item search settings: the pins and the Waypoints choice each name the row they need (options-ui-§21)", function()
+    local NS = enabled()
+    local R = NS.SchemaRuntime.FindRow
+    -- red under: a dependent row whose tooltip does not say what it needs, or a parent on another
+    -- tab named with no location
+    local pins = R("window.pins").tooltip
+    local tail = " Needs Enable the Item Search window (Item Search > Item Search window)."
+    assertEqual(pins:sub(-#tail), tail, "Waypoint pins names the window's switch and where it is")
+    local tip = R("waypoints").tooltip
+    tip = tip(R("waypoints"))
+    tail = " Needs Waypoint pins."
+    assertEqual(tip:sub(-#tail), tail, "Waypoints names the pins, on its own subsection")
 end)
 
 -- Every label and text a rendered page put in its scroll, depth first.
@@ -449,7 +512,7 @@ test("item search settings: no tab has a note flush on the control under it (Lib
     -- this instance's own Options copy recorded the spacers it drew, so ask it, not the run's
     local O = m.LibStub("LibKa0s-Options-1.0")
     local isSpacer = function(w) return O.__isSpacer(w) end
-    for _, tab in ipairs({ "Item tooltip", "Sections", "Badge", "Item Search window", "Waypoints" }) do
+    for _, tab in ipairs({ "Item tooltip", "Contents", "Badge", "Item Search window", "Waypoints" }) do
         local ctx = openPage(NS, tab)
         local flush = T.flushNotes(NS.Helpers.EnsureScroll(ctx), nil, isSpacer)
         local names = {}
@@ -462,6 +525,9 @@ end)
 -- ── Waypoints names its pick (LibKa0s#133, Options 40: a row's tooltip may be a function) ─────
 
 local WAYPOINTS_TIP = "Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."
+
+-- The dependent-row tail (options-ui-§21), after who draws now: only a pin's click sets a waypoint.
+local NEEDS_PINS = " Needs Waypoint pins."
 
 local function waypointsTip(NS)
     for _, row in ipairs(NS.SchemaForPage("itemSearch")) do
@@ -482,14 +548,14 @@ test("item search settings: Waypoints names TomTom while Automatic resolves to i
     local NS, m = enabled()
     withTomTom(m)
     assertEqual(NS.GetSetting("waypoints"), "auto", "the default is Automatic")
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom.", "the sentence, then who draws now")
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom." .. NEEDS_PINS, "the sentence, then who draws now")
 end)
 
 test("item search settings: Waypoints names Item Search's arrow without TomTom", function()
     local NS = enabled()
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow.", "Automatic without TomTom")
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow." .. NEEDS_PINS, "Automatic without TomTom")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow.",
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow." .. NEEDS_PINS,
         "TomTom picked while it is not loaded: the arrow draws, and the tooltip says so")
 end)
 
@@ -497,7 +563,7 @@ test("item search settings: Waypoints names the forced choice under TomTom or ar
     local NS, m = enabled()
     withTomTom(m)
     assertTrue((NS.SchemaRuntime.Set("waypoints", "arrow")))
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow.", "the arrow, with TomTom loaded")
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow." .. NEEDS_PINS, "the arrow, with TomTom loaded")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom.", "TomTom picked and loaded")
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom." .. NEEDS_PINS, "TomTom picked and loaded")
 end)

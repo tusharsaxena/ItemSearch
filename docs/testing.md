@@ -20,8 +20,8 @@ mock), runs `OnInitialize`, and declares every suite: the addon's own under `tes
 `test_skin_values`, `test_skin_switch`, `test_client_globals`, and `test_toc_paths` since kit revision
 68: every `core\`, `modules\` or `settings\` path a TOC comment names must exist) by directory.
 
-**Two environments.** The scaffold's suites (schema, slash, window chrome, launcher, keybinds, perf,
-parity, disabled, diagnostics) read the shared one (`T.NS`, `T.mocks`). The Item Search suites, moved
+**Two environments.** The scaffold's suites (load order, schema, database, bus, skin setup, slash,
+window chrome, launcher, keybinds, perf, parity, disabled, diagnostics) read the shared one (`T.NS`, `T.mocks`). The Item Search suites, moved
 from Ka0s Drop Watcher (DropWatcher#19), build a FRESH instance per case through `T.newAddon`,
 `T.bootAddon` and `T.enableAddon` (`tests/loader.lua` over `tests/wow_mock_search.lua`, the item,
 tooltip, gear and clock surfaces they read), so no file-local state leaks between cases. They drive

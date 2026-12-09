@@ -180,12 +180,12 @@ settings\General.lua
 # LOAD-BEARING: appends the Item Search page's rows at FILE SCOPE and publishes
 # NS.Settings.ITEM_SEARCH_SECTIONS and ITEM_SEARCH_WAYPOINTS, read by the two files below.
 settings\ItemSearchRows.lua
-# LOAD-BEARING: publishes NS.Settings.ItemSearchPage (the section order list, the Keybindings tab),
+# LOAD-BEARING: publishes NS.Settings.ItemSearchPage (the Contents tab's section order list and its park),
 # which settings\Pages.lua (below) takes at load.
 settings\ItemSearchPage.lua
 # LOAD-BEARING: calls NS.ItemSearchWaypoint.SettingsRows with NS.Helpers at FILE SCOPE and publishes
 # NS.Settings.ITEM_SEARCH_ARROW_HOOKS, which settings\Pages.lua takes at load.
 settings\ItemSearchArrowRows.lua
-# LOAD-BEARING: registers the Item Search and Comparison pages after General and before Profiles.
+# LOAD-BEARING: registers the Item Search and Keep or Sell pages after General and before Profiles.
 settings\Pages.lua
 settings\Profiles.lua

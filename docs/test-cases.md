@@ -530,7 +530,7 @@ Total.
 - test mode: the canned drops and nodes hold every kind the tabs filter on
 - test mode: the canned matches overflow the list and span four qualities
 - test mode: with no Widgets library the title carries the mode word
-- test mode: Reset all settings previews it through the re-armed picker; the picker's close hands back the state before
+- test mode: Reset all settings previews it through the re-armed picker; the picker's close leaves it off
 
 ### test_launcher.lua (4)
 
@@ -623,7 +623,7 @@ Total.
 - eol: every tracked file carries the terminator .gitattributes declares for it
 - eol: .gitattributes is line-endings-§5's canonical body for this repo kind
 
-### test_prose.lua (15)
+### test_prose.lua (16)
 
 - prose: no authored file carries a British spelling from localization-§5's published list
 - prose: the gate carries localization-§5's two lists whole, and nothing of its own
@@ -639,6 +639,7 @@ Total.
 - prose self-test: the scan and the refusals read the added exclusions through one reader
 - prose self-test: a narrowing is refused by what it suppresses, not by how it is written
 - prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
 - prose self-test: a malformed waived is a failure, not a silence
 
 ### test_layout_cap.lua (13)
@@ -740,7 +741,7 @@ Total.
 | test_diagnostics.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
-| test_prose.lua | 15 |
+| test_prose.lua | 16 |
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
@@ -748,4 +749,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **546** |
+| **Total** | **547** |

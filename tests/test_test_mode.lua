@@ -417,9 +417,10 @@ end)
 
 -- TS-13: what Reset all settings leaves test mode in. The reset re-arms the first-run skin picker,
 -- whose preview is test mode: test mode stays on (or comes on) on the canned set while the picker
--- shows, and the picker's close hands back the state from before it: off when the reset found it
--- off, still on when it was on. Pinned as the code does it today.
-test("test mode: Reset all settings previews it through the re-armed picker; the picker's close hands back the state before", function()
+-- shows. From LibKa0s v1.130.0 (OptionsComposeMaster 2) the composed Test mode row declares
+-- default = false, so the reset itself ends test mode first (options-ui-§15), and the picker's close
+-- hands back that post-reset state: off, whatever the state before the reset.
+test("test mode: Reset all settings previews it through the re-armed picker; the picker's close leaves it off", function()
     for _, wasOn in ipairs({ true, false }) do
         local NS = enabled()
         local W, TM = NS.ItemSearchWindow, NS.TestMode
@@ -431,7 +432,8 @@ test("test mode: Reset all settings previews it through the re-armed picker; the
         assertTrue(NS.IsTestMode(), label .. ": the picker's preview is test mode")
         assertEqual(W.ShownItem(), TM.FIRST, label .. ": the window on the canned set")
         NS.HideSkinPicker()
-        assertEqual(NS.IsTestMode(), wasOn, label .. ": the picker's close hands back the state before")
-        assertEqual(W.IsShown(), wasOn, label .. ": and the window with it")
+        -- red under: OptionsComposeMaster minor 1 (no default on the row, so the reset never ended it)
+        assertFalse(NS.IsTestMode(), label .. ": the reset ended it, so the picker's close leaves it off")
+        assertFalse(W.IsShown(), label .. ": and the window with it")
     end
 end)

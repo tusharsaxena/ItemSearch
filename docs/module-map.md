@@ -67,4 +67,4 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6).
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.129.0 and never edited.
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.130.0 and never edited.

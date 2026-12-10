@@ -50,6 +50,9 @@ local cache = {}
 local load = { deferred = false, waitCombat = false, done = false, ok = false, reason = nil }
 local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
 local lastState
+-- Whether the client knows ForeverDB, read once: its addon list is fixed for the session, and the
+-- adapter's Status() builds a new table on every call (IS-SD-6: a pre-load hover paid for it each time).
+local present
 local pruned = false
 -- The one-shot timers this file arms, each a cancelable handle the stand-down cancels
 -- (slash-commands-§7, IS-26): the index warm-up chain, Full's next-frame try, the hover's deferred load.
@@ -106,7 +109,8 @@ end
 -- ForeverDB's state for Item Search, outside test mode, computed and nothing more.
 local function stateNow()
     if load.done then return load.ok and "loaded" or "failed" end
-    if NS.ForeverDB.Status().present ~= true then return "missing" end
+    if present == nil then present = NS.ForeverDB.Status().present == true end
+    if not present then return "missing" end
     if not IS.Wanted() then return "off" end
     return "loading"
 end

@@ -1,0 +1,554 @@
+  PASS  loadorder: the runner loads exactly the TOC's files and the library XML's files
+  PASS  loadorder: the badge's look and frames load before the tooltip block that takes them at load
+  PASS  loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
+  PASS  loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
+  PASS  toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order
+  PASS  clients-§9: no Retail branch, no client read and no retail declaration in the addon's source
+  PASS  loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+  PASS  hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (ItemSearch#3)
+  PASS  schema: every row resolves against the defaults tree
+  PASS  schema: every row carries a group, a label and a desc (options-ui-§13)
+  PASS  schema: the Master controls come first, General visibility omitted, Test mode present
+  PASS  schema: a write through the seam lands in the profile and reaches its reaction
+  PASS  schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
+  PASS  schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+  PASS  schema: Reset all settings refuses in combat on the press and on the accept, through the library
+  PASS  locale: the TOC loads one enUS file, locales/enUS.lua
+  PASS  locale: every enUS key is written once
+  PASS  locale: the scan finds routed literals in the addon's files
+  PASS  locale: enUS carries every string routed through NS.L
+  PASS  locale: every enUS key is still read by the addon's or the library's files
+  PASS  database: the defaults stamp 0 and the runner raises it to the code's target
+  PASS  database: the runner is idempotent
+  PASS  database: the store is the addon's own; nothing names another addon's SavedVariables
+  PASS  database: a fresh profile wears the library's per-client default skin (skinning-§2)
+  PASS  bus: the message is declared once, PascalCase on the wire
+  PASS  bus: the catalog is strict, so a misspelled constant raises instead of going silent
+  PASS  bus: a subscriber on its own target receives a published message
+  PASS  slash: every entry is a positional triple
+  PASS  slash: the reserved verbs are all present, `skin` directly after `config`
+  PASS  slash: /is lock and /is unlock write `locked` through the seam and echo it
+  PASS  slash: /is test flips test mode, and again turns it off
+  PASS  slash: the stub's one library string is pinned to the live major
+  PASS  slash: on a library-absent load, /is enable still lands through writeThrough
+  PASS  window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
+  PASS  window: the title-bar marks are lock, settings, close, left to right (standalone-windows)
+  PASS  window: the lock mark writes `locked` through the seam, and the lock holds the drag
+  PASS  window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
+  PASS  window: a title-bar drag's end stores the drop point, and Reset position clears it
+  PASS  window: a locked window does not start a drag
+  PASS  window: test mode opens the window on the canned set with the strip, and off takes both down
+  PASS  window: combat ends test mode (preview-mode)
+  PASS  window: test mode refuses to start in combat
+  PASS  window: Master scale and opacity reach the window
+  PASS  item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
+  PASS  item search: a race or class mask lets in its bits, and nil or 0 means any
+  PASS  item search: SF-DW-01's percent and source merge moved here, and the retired chip's module is gone
+  PASS  item search: crafting rows are the table's recipes in ascending spell order, then the learned ones it lacks
+  PASS  item search: the static facts read ForeverDB's drops, vendors, quests and also-rows when loaded
+  PASS  item search: before the load (or without ForeverDB) the reader is never asked; crafting still answers
+  PASS  item search: the live half adds quest states, known marks, ranks, colors and the drops past the shown
+  PASS  item search: the learner keeps only recipes the table lacks, and counts what it changed
+  PASS  item search: an entry the shipped table now covers is dropped from the learned store
+  PASS  compat search: a quest's log and completion reads, nil for no API or a secret
+  PASS  compat search: QuestReady tries ReadyForTurnIn, then IsComplete, then the log title's flag; each guarded
+  PASS  item search: a quest's state is done, then ready, then in the log, else not picked up
+  PASS  compat search: the skill-line ranks answer a child line under its parent, else the professions
+  PASS  compat search: a known spell reads IsPlayerSpell, then C_SpellBook, then IsSpellKnown
+  PASS  compat search: a cached item by id, the build, and the player's race and class ids
+  PASS  compat search: the profession window's recipes and their basic reagents
+  PASS  item search: nothing loads ForeverDB at login, not the file load, OnEnable, PLAYER_ENTERING_WORLD or a timer after (clients-§11)
+  PASS  item search: the first ask loads ForeverDB, once; a second ask loads nothing
+  PASS  item search: a deferred ask loads the next frame, not this one, and twice in a frame is one load
+  PASS  item search: an ask in combat waits for PLAYER_REGEN_ENABLED
+  PASS  item search: a read before the load never loads, and shows no ForeverDB facts
+  PASS  item search: switched off entirely, an ask loads nothing; switched back on, a switch alone loads nothing
+  PASS  item search: test mode's canned reader stands in, so an ask under it loads nothing
+  PASS  item search: without ForeverDB the state says so, nothing loads, and crafting still answers
+  PASS  item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
+  PASS  item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing
+  PASS  item search: the facts read the fake: drops, vendors, each vendor's price, the quest it rewards
+  PASS  item search: the quests are filtered by the player's race and class, each with its live state
+  PASS  item search: an item's facts are kept for the session; a repeat read asks ForeverDB nothing
+  PASS  item search: crafting from the shipped table, known through IsPlayerSpell, colored by the rank
+  PASS  item search: the profession window teaches a recipe the table lacks, out of combat, after the burst
+  PASS  item search: a profession read in combat waits for its end; switched off, nothing is read
+  PASS  item search: the first read of a session drops learned entries the shipped table covers
+  PASS  item search: same-named objects merge into one row: the highest chance, every id, creatures untouched
+  PASS  item search: an object with no name is dropped and counted, never an Object <id> row
+  PASS  item search: the fake's strongboxes are one row at the higher chance; the husk and the scrap go
+  PASS  item search: an item's unnamed objects are logged once, when its facts are kept
+  PASS  item search: a merged object's window row unions its parts' spots and counts its kinds
+  PASS  item search: crafting rows for Linen Cloth (2589) list the shipped recipes as a set
+  PASS  item search sources: every curated node answers its profession and skill
+  PASS  recipes seam: NS.Recipes is the live LibKa0s-Recipes-1.0 on WoW Forever
+  PASS  recipes seam: the library-absent stand-in answers the empty forms
+  PASS  item search: the crafting rows never write to the shared records or lists
+  PASS  item search: a learned entry for a recipe the newer table carries is pruned on the first session
+  PASS  item search rank: the level band is [level - 5, level + 3], a range overlapping it is in
+  PASS  item search rank: drops: your zone first, then band creatures with objects and containers, then the rest
+  PASS  item search rank: drops: within a tier the higher chance first, an unknown chance last, then the name
+  PASS  item search rank: a source's spots are read once, whatever the zone, until ForgetSpots
+  PASS  item search rank: vendors: your zone, your continent, elsewhere, and last the other side's
+  PASS  item search rank: quests: in your log, can pick up, too high, completed; the lower level first
+  PASS  item search rank: quests: ready to turn in shares the log's tier and comes first in it
+  PASS  item search rank: crafting: known skill-ups orange, yellow, green, then gray, then not known, then other professions
+  PASS  item search rank: crafting: a row with no known mark asks the context, and its color comes from the rank
+  PASS  item search rank: skinned: your zone, then your band, then the rest; the higher chance first
+  PASS  item search rank: only the professions you know: the others counted; off, or skills unread, everything passes
+  PASS  item search rank: Ranked filters crafting before ranking it and ranks every section
+  PASS  item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
+  PASS  item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
+  PASS  item search sources: a test or dev name is caught, and a word that only contains "test" is not
+  PASS  item search sources: a quest's giver skips a test-named one for the next
+  PASS  item search sources: one giver helper for the tooltip and the window: the first named, non-test giver (R4-DW-09)
+  PASS  item search sources: the static facts resolve each quest's giver once (R4-DW-09)
+  PASS  item search sources: a quest's giver is read from ForeverDB once, until its state moves (R4-REV)
+  PASS  item search sources: a test-named creature, object, vendor and skinned creature are left out and counted
+  PASS  item search sources: the test-named count reaches the debug log once per item
+  PASS  item search sources: GatherKind files fishing, then mining, then herbalism, else a drop
+  PASS  item search sources: the curated nodes name a herb and a vein with their skill; fishing has none
+  PASS  item search sources: the gathering nodes leave the drops, one row per name, each with its profession and skill
+  PASS  item search sources: Gathered from ranks a profession you have at your skill, then above it, then one you lack
+  PASS  item search sources: the Gathered from tab sits after Drops from with its columns and filters
+  PASS  item search sources: Gathered from's rows: the node, its profession, its skill against yours, zone and chance
+  PASS  item search sources: an unknown rate's Chance cell is a muted ?, its hover says the rate is unknown (R6-DW-04)
+  PASS  item search sources: every profession has its own fixed tone, clear of the skill-up hues, red and the Type tones
+  PASS  item search sources: the window's Crafting and Gathered from Profession cells carry the profession's tone
+  PASS  item search sources: the tooltip's crafting row names its profession in that profession's tone
+  PASS  item search sources: every Type has its own fixed tone; a source's name is plain everywhere
+  PASS  item search sources: the tooltip's Gathered from section, after Drops from, capped by Rows per section
+  PASS  item search sources: the tooltip draws every source's name plain, an unnamed one muted
+  PASS  item search sources: on WoW Forever a hovered herb's Gathered from section comes from the kit fake
+  PASS  item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
+  PASS  item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
+  PASS  item search prices: MERCHANT_SHOW records each slot's price, quantity and time, account-wide
+  PASS  item search prices: MERCHANT_UPDATE is debounced while open; a nil GUID, the setting off or a close records nothing
+  PASS  item search prices: a merchant opened in combat records at combat's end, if still open
+  PASS  item search prices: past the cap the oldest tenth goes, and an emptied vendor with it
+  PASS  item search prices: a row's price: seen, else vendx, else vp, else the dash, each with its note
+  PASS  item search prices: the tooltip's vendor rows carry each one's price, and the other side's in red
+  PASS  item search prices: hiding the other faction's vendors: counted on one dim line, the unknown side kept (R4-DW-08)
+  PASS  item search prices: a source with no spot anywhere says No known spawn on its row tooltip
+  PASS  item search prices: the window's first open loads ForeverDB_Full once, empties the caches and the footer says Full
+  PASS  item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
+  PASS  item search prices: the window's first open loads the base, and Full follows the frame after
+  PASS  item search prices: the diagnostics name ForeverDB_Full's state and its cost
+  PASS  item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
+  PASS  item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
+  PASS  item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
+  PASS  item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)
+  PASS  auction: the deposit is the vendor price's share by the auction's length, at least 1 silver a full stack
+  PASS  auction: Auction when the net beats the vendor by over the margin; else Vendor; bound, off or no price is Vendor
+  PASS  auction: the rule reads the settings, bounded; the words and the reason line
+  PASS  auction: the seam asks Auctionator's public API by link, then by id, as ItemSearch; nil without it or on an error
+  PASS  auction: a Sell keeps its key and says Auction or Vendor, with the prices; the reason names both
+  PASS  auction: no vendor price but an auction price: Auction where it was Toss, at any confidence (R6-DW-06)
+  PASS  auction: the hover reads Auctionator's price and the settings; the switch, a bind and the house closing move it
+  PASS  auction: the hover judges and prices the hovered link, not the base item's; two variants of one id keep two answers (IS-39)
+  PASS  auction: the badge says Auction under the gavel in its own tone, Vendor under the coins in amber
+  PASS  auction: the (?) help explains Auction and Vendor from the live settings
+  PASS  auction: the verdict panel shows Vendor: and Auction: ~<net>, one price a line, after the word's line
+  PASS  auction settings: four rows on Keep or Sell > Prices, dimmed without Auctionator, the client's lengths, a change re-judges
+  PASS  auction: a profile switch, copy or reset makes every kept verdict stale (its auction settings came with it)
+  PASS  auction settings: the Prices tab leads Keep or Sell, and no subgroup is drawn twice on either page
+  PASS  auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
+  PASS  auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
+  PASS  item search tip: one Item post call is registered at OnEnable, once a session
+  PASS  item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
+  PASS  item search tip: a hover asks only for the block it would draw: switch off, Shift-only without Shift, or test mode ask nothing
+  PASS  item search tip: without ForeverDB (or a failed load) no block, not even Crafting
+  PASS  item search tip: separator, label line, Drops from and Sold by, in order; Also off; no hint unbound
+  PASS  item search tip: an unknown drop rate reads a ? on the right, never "rate unknown" (R6-DW-04)
+  PASS  item search tip: a Horde player's Sold by hides the Alliance trainer by default and counts it (R4-DW-08)
+  PASS  item search tip: the hint names the bound key as the client writes it, and its switch hides it
+  PASS  item search tip: the separator stays one physical pixel when the UI scale moves between two shows (R4-REV)
+  PASS  item search tip: the separator's pixel is LibKa0s-Core's public PixelSize
+  PASS  item search tip: the separator hangs from the spacer line on two invisible edges, 8 in, one pixel, is.tipRule
+  PASS  item search tip: a refill of the same item keeps the separator up: no one-frame gap
+  PASS  item search tip: a refill never draws the separator at a second height: no ghost line
+  PASS  item search tip: the post call never shows the tooltip mid-fill; a paint outside a fill does
+  PASS  item search tip: Separator line off: no spacer and no hairline; the label line stays
+  PASS  item search tip: sections follow their switches and the stored order; Also lists the rewarding quest
+  PASS  item search tip: every section's rows start with the reasons' muted gold bullet; headings stay bare (the owner, 2026-11-28)
+  PASS  item search tip: the drop count setting caps the rows, the rest is "and N more"
+  PASS  item search tip: a quest row reads mark, Title (Level) in its tone on the left, Giver - Zone on the right (R4-DW-09)
+  PASS  item search tip: quest marks in the game's style: yellow !, dim !, gray ?, green ?, a green check; completed hidden by default
+  PASS  item search tip: the window's quest marks are the tooltip's, at MARK_SIZE
+  PASS  item search tip: crafting glyphs: a fat up arrow for a skill-up, a thick gray dash for none, a dark gray lock for not known
+  PASS  item search tip: recipe rows show their skill breakpoints in their hues, memoized per recipe and emptied by a skin switch
+  PASS  item search tip: an item with nothing to show gets no block, title and hint included
+  PASS  item search tip: never twice per show; the client's refresh, a hide and another item write it again
+  PASS  item search tip: every item tooltip, comparison tooltips only with their setting
+  PASS  item search tip: Shift-only writes the block only while Shift is held
+  PASS  item search tip: the tooltip switch, a stand-down and a forbidden tooltip write nothing
+  PASS  item search tip: a fill nested in the post call (Pawn's private scan tooltip) is skipped, never recursed (R5-DW-00)
+  PASS  item search tip: an error inside the post call releases the guard (R5-DW-00)
+  PASS  item search tip: it reads only data.id and data.hyperlink, and a secret id writes nothing
+  PASS  item search tip: the rows follow the player: the level band and the zone move a creature up
+  PASS  item search tip: every section stops at Rows per section, the rest one "and N more" line
+  PASS  item search tip: only the professions you know: the rest counted on one dim line, or that line alone
+  PASS  item search tip: crafting rows are a table: glyph and name left, skill levels and profession right in fixed columns (R5-DW-09, R5-DW-10)
+  PASS  item search tip: a larger body text widens the crafting profession column instead of cutting the name short (R5-REV)
+  PASS  item search tip: the options are one table, refilled from the settings on every call (review F-003)
+  PASS  item search tip: a held item's refill reuses its lines and still paints them (ItemSearch#4)
+  PASS  item search tip: every input the lines read forces a rebuild (ItemSearch#4)
+  PASS  item search tip: test mode's edges rebuild the canned item's lines; facts not kept are never cached (ItemSearch#4)
+  PASS  item search tip: the lines cache holds one entry per tooltip: another item replaces it (ItemSearch#4)
+  PASS  item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched
+  PASS  item search tip: the client's own lines above the block are never touched
+  PASS  item search tip: every font string the block sized is put back on a clear and on a hide
+  PASS  item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal
+  PASS  item search tip: a size setting shows on the next paint, kept lines or not, clamped to its range
+  PASS  item search tip: after a hover and a clear, a change to the tooltip font's size reaches every line (review F-002)
+  PASS  item search tip: a line drawn in a role font keeps the tooltip font's shadow and justification (review T10, F1)
+  PASS  tip block: a fill draws the rule, the label and rows in role fonts, and the badge on the label line
+  PASS  tip block: the badge and the crafting column survive a refill of the same item and are swept after another
+  PASS  tip block: a comparison tooltip draws nothing by default, the whole block with its setting
+  PASS  tip block: stood down, a fill draws nothing; stood up again, the next fill draws the block
+  PASS  tip block: the block is LibKa0s-TooltipBlock-1.0's, one hook in its Item list, read through RuleOf, Held and Hung
+  PASS  tip block: a stand-down takes the block down at once and unhooks it; a stand-up hooks it again
+  PASS  tip block: the key reads an item tooltip that answers only its tooltip data
+  PASS  tip block: a repaint after a hover on one tooltip and a block on another never touches the first one's lines
+  PASS  tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
+  PASS  tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
+  PASS  verdict: quest parts: +60 in the log or ready, +35 one you can pick up, +50 a quest it starts, 80 in all
+  PASS  verdict: crafting parts: known orange 30, yellow 20, green 8, gray 0; learnable +10; 50 in all; others +3 to 9
+  PASS  verdict: gear: +70 an upgrade, +20 a sidegrade, nothing for an item you cannot wear
+  PASS  verdict: dampers: -20 easy to buy again (3 vendors, or 500 copper a unit), -15 every use gray or done
+  PASS  verdict: a poor item stays at 15 unless a quest wants it; a quest item is floored at 20
+  PASS  verdict: the bars: 19 sells, 20 and 49 hold, 50 keeps; Sell, Toss or Hold under 20 by the sell price
+  PASS  verdict: a new collectible is a Keep at 100, nothing else worked out
+  PASS  verdict: confidence tiers: High at 80, Medium from 50 to 79, Low under 50
+  PASS  verdict: each confidence input is needed only when the score needs it, and counts when answered
+  PASS  verdict: under High the hint names the heaviest unanswered input's fix
+  PASS  verdict: a Low confidence never says Toss: it holds
+  PASS  verdict: gear whose gear verdict has not answered never says Toss, at any confidence
+  PASS  verdict: the reasons are the top two by points; Sell and Toss name the price first
+  PASS  compat: money reads in gold, silver and copper coins on both clients, never a bare number (R5-DW-11)
+  PASS  verdict: the scoring help's collectible number is the scorer's own constant (R5-REV)
+  PASS  verdict: the scoring help reads in sections: gold headers, bulleted entries, a blank line between (R6-DW-03)
+  PASS  verdict: the reasons always carry the largest negative part, so the shown parts explain the score
+  PASS  verdict score: the use value picks the word, unclamped; the score is how sure (R6-DW-07)
+  PASS  verdict score: the design's worked examples (R6-DW-07)
+  PASS  verdict score: each word's evidence, edges 0.5 and clear calls 1 (R6-DW-07)
+  PASS  verdict score: the money part for Auction, Vendor and Toss (R6-DW-07, IAU.Money)
+  PASS  verdict score: Toss, Auction for no vendor, and a Low hold read their money and data known (R6-DW-07)
+  PASS  verdict score: the breakdown's lines add up to the use value; its score is the badge's (R6-DW-07)
+  PASS  verdict breakdown: How sure says each evidence part, the data known and the score (R6-DW-08)
+  PASS  verdict: the badge is one pill: icon and <Verdict> <score> in dark ink on the verdict's tone; no tier (R5-DW-02)
+  PASS  verdict: on the tooltip the pill hangs on the tooltip's right side, smooth, never measured, never over the label (R5-DW-01, R5-DW-02)
+  PASS  verdict: the client's sell price and bind type reach the verdict; a cached item answers the item info
+  PASS  verdict: the memo keeps one answer per item until a quest, skill, level or cache event, or its retry
+  PASS  verdict breakdown: the score's parts in the order the score adds them, adding up to the score (R4-DW-11)
+  PASS  verdict breakdown: a zero part is left out; the dampers, the poor cap and the quest-item floor are listed
+  PASS  verdict breakdown: the word's line for each bar, a plain hint for a missing input, never the tier
+  PASS  verdict breakdown: the tooltip's verdict is unchanged by it, and builds no breakdown
+  PASS  verdict score: the memo keeps a new answer when the use value moves under the same score (R6-DW-07)
+  PASS  verdict host: every event the instance listens to has its row, and no row is dead (ItemSearch#6)
+  PASS  verdict host: with the library absent the stand-in lists no event, so no row is registered (ItemSearch#6)
+  PASS  verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)
+  PASS  verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)
+  PASS  verdict: a Sell's price pair, Vendor then Auction, counts as one reason; the tooltip draws each on its own line (the owner, 2026-11-28)
+  PASS  badge look: the Look rows on the Badge tab, their ranges and values
+  PASS  badge look: the defaults draw today's colors, the swatches hold them; flags default none
+  PASS  badge look: each look's own colors, the skin's off, on the tooltip's pill and the panel's
+  PASS  badge look: a size or flags change resizes the pill and the room the tooltip keeps for it
+  PASS  badge look: a profile switch builds the badge from the new profile's look
+  PASS  item search key: the press's decision follows the owner's table
+  PASS  item search key: a pinned chat link's tooltip is not a hover; only GameTooltip and its comparisons are read
+  PASS  item search key: with no item tooltip a press opens the window empty, and the next press closes it
+  PASS  item search key: over an item tooltip it opens that item; over another it switches, over the same one it stays
+  PASS  item search key: a comparison tooltip counts; a hidden one and a pinned chat link's do not
+  PASS  item search key: with the window open on an item and a chat link pinned, a press with no hover closes it
+  PASS  item search key: stood down, a press refuses with the one line and opens nothing
+  PASS  item search key: Ctrl-Alt-S (ALT-CTRL-S) is bound at the first PLAYER_ENTERING_WORLD on a free key, saved to the set in force
+  PASS  item search key: a bound ALT-CTRL-S that is not ours is left alone, and the hint is omitted until a key is bound
+  PASS  item search key: a binding that already has a key keeps it
+  PASS  item search key: once per character: a key the player clears is not put back
+  PASS  item search key: in combat the default waits for the combat's end
+  PASS  item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
+  PASS  item search key: every key constant the addon binds is in the client's canonical modifier order
+  PASS  tip marks: the escape is the whole 64x64 canvas at the text's height, tinted as 0..255
+  PASS  tip marks: a non-wrapping line and its text; names in quality colors
+  PASS  tip marks: a row is `• Label: value`, the bullet and label muted gold, the value plain or in its tone
+  PASS  row tooltip: it opens beside the window, TOPLEFT a TIP_GAP right of its edge, level with the row
+  PASS  row tooltip: with no room on the right it opens left of the window, TOPRIGHT a TIP_GAP left
+  PASS  row tooltip: the room is measured at each frame's effective scale
+  PASS  row tooltip: unreadable geometry places nothing; the fallback attaches it above the row
+  PASS  row tooltip: a window row's tooltip goes beside the docked Offer panel, not over it
+  PASS  row tooltip: the docked Rolls panel is part of the window group; an Offer row prefers its own side
+  PASS  row tooltip: a window row below a short Rolls panel opens flush beside the window (AF-DW-TIP)
+  PASS  row tooltip: flush on the left too, beyond a left Rolls panel only where it overlaps (AF-DW-TIP)
+  PASS  row tooltip: a hidden panel or a panel's own row keeps today's rule; an unmeasured flush keeps the group
+  PASS  row tooltip: a docked panel's row never opens over the window; a hidden or floating panel is ignored
+  PASS  row tooltip: GroupOf is the outermost frame and its docked panels, in name order
+  PASS  row tooltip: a cell, a button or an icon in a marked row opens at the row's top, not its own
+  PASS  row tooltip: a group as wide as the screen falls back above the row, centered (body rule 4)
+  PASS  chrome tooltip: centered TIP_GAP above the control, below only without room above
+  PASS  row tooltip: the chrome and the body rules are the library's PlaceOr, remembered as one call
+  PASS  row tooltip: a match row's and a table row's item tooltips open beside the window, level with the row
+  PASS  row tooltip: with no room on the right a row tooltip opens left of the window
+  PASS  row tooltip: a tab is attached above itself (the chrome rule)
+  PASS  tooltip placement: every hooked widget is classified by the file that built it
+  PASS  tooltip placement: the grid's section marks and chip are chrome, its rows and column labels body
+  PASS  tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
+  PASS  tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
+  PASS  item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
+  PASS  item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
+  PASS  item search view: a name searches ForeverDB only once it is loaded; before it says loading, without it the spec line
+  PASS  item search view: a source's map is the one with the most spots (the lower id on a tie), its first spot the pin
+  PASS  item search view: the item line names quality, class, subclass, level and id; the footer names ForeverDB's state
+  PASS  item search view: the matches sort by Best match (SearchItems' order), Name or Item id
+  PASS  item search window: the Show window key opens it, with the search box focused, and closes it
+  PASS  item search window: `/is search <id>` shows the item, `/is search <name>` lists the matches, bare opens it
+  PASS  item search window: the search runs 0.25 s after the last key, and Enter shows the first match
+  PASS  item search window: without ForeverDB an id still shows the item, with Crafting and the spec §1 line
+  PASS  item search window: ForeverDB installed but not loading: the matches note agrees with the notice
+  PASS  item search window: the first open loads ForeverDB; opened in combat, a search says loading until combat's end
+  PASS  item search window: the title is the short brand, the footer ForeverDB alone, and the lock holds the title-bar drag
+  PASS  item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size
+  PASS  item search window: a wider window gives the tables' flex columns the room
+  PASS  item search window: every text takes the table font and the one row height
+  PASS  item search window: recent searches are gone: no list and no store
+  PASS  item search window: the matches' header counts them and sorts them; Clear's label is centered
+  PASS  item search window: the selected match wears the selection look; hover is its tooltip; shift-click links it
+  PASS  item search window: the header's icon and name show the item's tooltip and shift-click link it
+  PASS  item search window: the blade has a tab per section with rows, its count in the label, and remembers the pick
+  PASS  item search window: the Quests tab's marks are the tooltip's, game-style at MARK_SIZE: ready, in the log, can pick up
+  PASS  item search window: the section header counts the rows, names the sort and shows Reset only off the default
+  PASS  item search window: a column's title sorts the table, and a second click flips it
+  PASS  item search window: a column title lights under the pointer and shows the triangle its click would give
+  PASS  item search window: every row has a tooltip under the Ka0s rules, a stripe on every other one and the hover wash
+  PASS  item search window: Linen's Crafting tab: the glyphs, the My professions chip and the filtered count
+  PASS  item search window: a known recipe with no skill-up draws the tooltip's thick gray dash (R4-DW-02)
+  PASS  item search window: not-known recipes say Trainer or name their recipe item, and a click opens it (ISR3-DW-08)
+  PASS  item search window: Sold by's Only my faction starts at Hide the other faction's vendors, and Reset returns to it (R4-DW-08)
+  PASS  item search window: the Crafting tab's filter follows Only professions you know when the setting moves
+  PASS  item search window: a corner drag, a sort click or a tab pick re-lays the table without building it again
+  PASS  item search waypoints: who draws the way, by the setting and what is loaded (pure)
+  PASS  item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's
+  PASS  item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom
+  PASS  item search window: a pin is a dim map pin, lit on its row's hover, and its tooltip names the arrow
+  PASS  item search window: a stand-down takes Item Search's arrow down
+  PASS  item search window: the arrow's tooltip opens beside the arrow, owned at ANCHOR_NONE
+  PASS  item search settings: the arrow's rows are LibKa0s's, dimmed while TomTom draws the way
+  PASS  item search window: a stand-down closes it
+  PASS  item search tooltips: the chrome opens attached to its control, every body tooltip beside the window
+  PASS  item search tooltips: the Makes cell's item tooltip opens right of the window, level with its row
+  PASS  item search tooltips: an item tooltip that grows or is moved after Show is placed beside the window again
+  PASS  item search tooltips: an item tooltip is placed by the library's PlaceOr and follows its growth by FollowGrowth
+  PASS  item search tooltips: leaving an item control hides its tooltip, not one another frame took
+  PASS  item search tooltips: leaving a chrome control or the arrow hides its tooltip, not one another frame took
+  PASS  item search window: a close ends the retry chain and the search debounce (review F-008)
+  PASS  item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)
+  PASS  item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
+  PASS  item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
+  PASS  item search tabs: each tab draws exactly the spec's columns, less the two with no client data
+  PASS  item search tabs: fixed columns keep their width, the flex ones share the rest, a narrow table scales the fixed
+  PASS  item search tabs: the columns start TABS.INSET in and end TABS.INSET short; glyphs and marks are centered
+  PASS  item search tabs: a column's click sorts by it, a second flips it; Best for you is the default
+  PASS  item search tabs: the view sorts by a column with unknowns last, ties by the ranking, the World drop row last
+  PASS  item search tabs: each tab's filters narrow its view; the funnel fills and Reset shows while one moved
+  PASS  item search cells: a level's difficulty color against yours, the game's quest colors
+  PASS  item search cells: DROPS FROM's rows: the type from its rank, the colored level, the zone, the container's tooltip
+  PASS  item search cells: SOLD BY's rows: the faction (Horde only for the other side), each row's own price
+  PASS  item search cells: QUESTS' rows join the objectives, the rewards and the one it starts, with a Role
+  PASS  item search cells: a Rewards it row with no level in the facts ranks by its quest row's level
+  PASS  item search cells: the leather's quests from the fake carry their giver and their zone
+  PASS  item search cells: CRAFTING's rows: the breakpoints, the uses, what it makes and the status
+  PASS  item search cells: a not-known recipe's Status says where it is learned: a trainer, a vendor, a quest, a drop (ISR3-DW-08)
+  PASS  item search cells: a recipe source's tooltip caps each kind, and of several recipe items the best source wins
+  PASS  item search cells: Known, Learn at N and No <profession> keep their Status; the last two still open the recipe item
+  PASS  item search cells: the Skill cue: the orange start always, your band bracketed and bright, the rest dimmed
+  PASS  item search cells: a gathering line names its profession; a learned-only recipe's Skill is ? with a tip
+  PASS  item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank
+  PASS  header marks: Filter · Sort read left to right, packed right, a hidden Reset leaving no hole
+  PASS  header marks: the marks are the library's strip, at its pad and gap
+  PASS  header marks: with the library absent the section header draws no marks and still paints
+  PASS  header marks: the matches' header carries Sort alone, the verdict panel's none
+  PASS  header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
+  PASS  header marks: each mark keeps its chrome tooltip and its click
+  PASS  verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
+  PASS  verdict panel: shown when the item is only in your bank (the client's cached count, bank closed)
+  PASS  verdict panel: hidden when you hold none, the Matches list down to the footer
+  PASS  verdict panel: its lines are the verdict module's breakdown, in order, adding up to the score
+  PASS  verdict panel: + points green, - points red, the word's line in plain words, then How sure (R5-DW-04..06, R6-DW-08)
+  PASS  verdict panel: a (?) beside the badge explains the score from the scorer's own numbers (R5-DW-07)
+  PASS  verdict panel: the tooltip's pill, the panel's pill and its (?) are one size, within a tooltip line (R6-DW-02)
+  PASS  verdict panel: a bag change for the item repaints it, throttled, and its hiding restores the Matches height
+  PASS  verdict panel: the Matches list keeps its 5 rows; the panel takes every other pixel, so a resize moves the panel alone (R6-DW-05)
+  PASS  verdict panel: a corner drag re-lays it without working the breakdown out again
+  PASS  verdict panel: while the item's info is still loading it is worked out again on its own, four times at most
+  PASS  verdict panel: an item you only wear is not held; one worn, one in the bags and two banked reads You have 3
+  PASS  verdict panel: a gear change works the breakdown out again, so it and the tooltip's badge agree
+  PASS  verdict panel: still loading after its retries, a repaint or coming back to the item works it out again
+  PASS  verdict panel: the auction house closing repaints it, as the verdict reads Auctionator's prices again (R6-REV)
+  PASS  item search window: a corner drag moves the columns and the panel, painting nothing until the mouse comes up (R7-DW-01)
+  PASS  verdict panel: its first header reads Why this verdict (R7-DW-03)
+  PASS  verdict panel: every line but the blank one explains itself on hover (R7-DW-02)
+  PASS  verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
+  PASS  verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
+  PASS  item search settings: every spec §4.7 row is on the page, in order, with its default
+  PASS  item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
+  PASS  item search settings: the seam refuses an out-of-range count, a fractional size and a bad order
+  PASS  item search settings: a dimmed knob names what it needs; the block's switch dims its sub-rows
+  PASS  item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)
+  PASS  item search settings: the switches reach the load, and the window's switch closes an open window
+  PASS  item search settings: the section order is a drag list in the stored order; a move writes it whole
+  PASS  item search settings: Moved is a pure splice, and an index outside the list changes nothing
+  PASS  item search settings: a render parks the list first; its host never rides a released placeholder
+  PASS  item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
+  PASS  item search settings: each tab's subsections in strip order; none restates its tab's name or a stem
+  PASS  item search settings: the pins and the Waypoints choice each name the row they need (options-ui-§21)
+  PASS  item search settings: the arrow's blocks show while Waypoints can pick the arrow, hidden under TomTom (options-ui-§22)
+  PASS  item search settings: the Item Search window's gear opens the settings panel
+  PASS  keep or sell: the Prices rows lead, then the library's six at comparison.*, defaulted from defaults/Profile.lua
+  PASS  comparison: a write through the seam reaches the verdict engine and makes every kept badge stale
+  PASS  comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
+  PASS  comparison: the noStats import line names no addon (the library's string, in this addon's locale)
+  PASS  item search settings: no tab has a note flush on the control under it (LibKa0s#127)
+  PASS  item search settings: Waypoints names TomTom while Automatic resolves to it
+  PASS  item search settings: Waypoints names Item Search's arrow without TomTom
+  PASS  item search settings: Waypoints names the forced choice under TomTom or arrow
+  PASS  no foreverdb: absent, an item tooltip carries no Item Search block and nothing raises
+  PASS  no foreverdb: absent, the window says ForeverDB is missing, and a name search says why it has no match
+  PASS  no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
+  PASS  no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
+  PASS  test mode: without ForeverDB the window shows the canned set and the strip
+  PASS  test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
+  PASS  test mode: off leaves up a tooltip another frame took from the sample
+  PASS  test mode: off clears the window and hands ForeverDB's own state back; the cache holds nothing canned
+  PASS  test mode: the canned reader answers the ForeverDB reader's shapes
+  PASS  test mode: every canned creature is plainly invented, its name marked Sample (ItemSearch#2)
+  PASS  test mode: three surfaces, one handler; combat and a stand-down end it
+  PASS  test mode: the tooltip block carries its test-data marker only while test mode is on
+  PASS  test mode: a stand-down with the window switched off leaves no canned fact in the cache (review F-001)
+  PASS  test mode: with the window switched off every surface refuses, once, and stays off (review F-008)
+  PASS  test mode: the verdict panel shows for the first canned item with none held
+  PASS  test mode: the canned set draws Keep, Hold, Auction, Vendor and Toss, whatever the character
+  PASS  test mode: a canned item is skinned from canned creatures: the Skinned from tab and the tooltip's section
+  PASS  test mode: the Quests tab shows a reward and a starts role, and the block an Also section
+  PASS  test mode: Mild Spices has a vendor only the other side can use
+  PASS  test mode: the canned drops and nodes hold every kind the tabs filter on
+  PASS  test mode: the canned matches overflow the list and span four qualities
+  PASS  test mode: with no Widgets library the title carries the mode word
+  PASS  test mode: Reset all settings previews it through the re-armed picker; the picker's close leaves it off
+  PASS  test mode: Reset all settings ends test mode (the composed row's default, a value-taking set)
+  PASS  launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
+  PASS  launcher: left-click opens the settings panel through the same opener as /is config
+  PASS  launcher: the menu is Enabled, Locked, Test mode, Show window in that order (launcher-§2)
+  PASS  launcher: each entry runs the verb's own handler and reads its state
+  PASS  keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default
+  PASS  keybinds: the bound button is plain and runs the window's one toggle handler
+  PASS  keybinds: a press while stood down refuses on the toggle verb's line
+  PASS  keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+  PASS  skin: this addon is a registered owner wearing its stored choice
+  PASS  skin: writing the skin row applies it through the owner
+  PASS  skin: the picker's preview is the test mode (skinning-§10)
+  PASS  skin: /is skin opens the library's picker
+  PASS  skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+  PASS  perf: the perf window's title is the short brand
+  PASS  perf: windowRender is noted while a capture is on, and nothing is noted while off
+  PASS  perf: tooltipBlock, gear.rebuild and evaluate are each reached by a real bracket
+  PASS  perf: the verdict's buckets name the bracket they ran in, tooltipBlock on a hover and false on a gear event
+  PASS  perf: a bracket puts back the parent it found, inside another and on an error
+  PASS  parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
+  PASS  parity: the DebugLog stub carries the whole live surface
+  PASS  parity: the Options stub carries every helper the degraded build can reach
+  PASS  parity: the Slash stub carries every dispatcher member the addon calls
+  PASS  parity: the Launcher stub carries the whole live surface
+  PASS  parity: the Lifecycle stub carries the whole live surface
+  PASS  parity: the Bus stub carries the library's whole surface
+  PASS  parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
+  PASS  parity: the Perf and Widgets stubs carry every member the addon reaches
+  PASS  parity: the ForeverDB stub carries the library's whole surface (review F-002)
+  PASS  parity: the Recipes stub carries the library's whole surface (ItemSearch#8)
+  PASS  parity: the Verdict stubs carry every member the addon reaches, live and degraded (review F-002)
+  PASS  parity: the degraded load completes: options, slash, launcher and the window answer
+  PASS  libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+  PASS  tests/_kit is the test kit that shipped with that release
+  PASS  the automated-test runner is recorded executable (100755)
+  PASS  disabled 1: the enabled addon registers something to stand down from
+  PASS  disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
+  PASS  disabled 4: no timer is left armed, the addon's own one-shots included (IS-26)
+  PASS  disabled 4b: a raising stand-down step still leaves nothing registered or armed (IS-40)
+  PASS  disabled 5: every frame that was on screen is hidden, and Show refuses
+  PASS  disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
+  PASS  disabled 7: every live verb answers, and each feature verb refuses on one line
+  PASS  disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
+  PASS  disabled 8: the launcher's clicks and the key bindings while disabled
+  PASS  disabled 9: re-enabling restores the registration set from current state
+  PASS  disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+  PASS  diagnostics: the console's title is the short brand, the report's markers the full one
+  PASS  diagnostics: the report carries this addon's sections and raises in none
+  PASS  diagnostics: stood down, the state section says so and reads nothing else
+  PASS  diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
+  PASS  diagnostics: the recipes line names the library's build and count (ItemSearch#8)
+  PASS  diagnostics: the search section's lines, word for word, with every store present and with none (RG, CCN split)
+  PASS  diagnostics contract: both forms run the report
+  PASS  diagnostics contract: the debug word is matched in any case
+  PASS  diagnostics contract: both markers carry the brand and the end counts the report
+  PASS  diagnostics contract: the report appends after what the console already holds
+  PASS  diagnostics contract: the report lands with logging off and turns it on for the session
+  SKIP  diagnostics contract: an addon that opts out lands the report and leaves logging off — this addon keeps the default (Kit.diagnostics.enablesLogging is not false), so its report turns logging on; the case above holds it
+  PASS  diagnostics contract: with logging already on, the report writes no second enable line
+  PASS  diagnostics contract: both forms run while the addon is disabled
+  PASS  diagnostics contract: no other name runs the report
+  PASS  eol: every tracked file carries the terminator .gitattributes declares for it
+  PASS  eol: .gitattributes is line-endings-§5's canonical body for this repo kind
+  PASS  prose: no authored file carries a British spelling from localization-§5's published list
+  PASS  prose: the gate carries localization-§5's two lists whole, and nothing of its own
+  PASS  prose self-test: the carve-out suppresses the named generated folder, and only it
+  PASS  prose self-test: a path the carve-out does not name is not covered by one that looks like it
+  PASS  prose self-test: a carve-out that is not a set of path strings is a failure, not a silence
+  PASS  prose self-test: a TOC's file lines are read as paths, and its directives and comments are not
+  PASS  prose self-test: a .pkgmeta's ignore block is read, and the keys around it are not
+  PASS  prose self-test: an ignore entry covers a path exactly, by folder, and by wildcard
+  PASS  prose self-test: the carve-out admits a generated dump and refuses a file the TOC loads
+  PASS  prose self-test: a waiver-file exclusion meets the same two refusals as the carve-out
+  PASS  prose self-test: each list is refused on the matching rule its own scan uses
+  PASS  prose self-test: the scan and the refusals read the added exclusions through one reader
+  PASS  prose self-test: a narrowing is refused by what it suppresses, not by how it is written
+  PASS  prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+  PASS  prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
+  PASS  prose self-test: a malformed waived is a failure, not a silence
+  PASS  layoutcap: every authored file over the 1500-line cap is named in the census
+  PASS  layoutcap: no census row outlives the breach it records
+  PASS  layoutcap: every over-cap census row carries one of layout-§1's three terminal states
+  PASS  layoutcap: the census and the exempt set agree about which paths were exempted
+  PASS  layoutcap: an empty census is written as a result rather than left standing empty
+  PASS  layoutcap self-test: the parser reads the census nested under the register, and stops there
+  PASS  layoutcap self-test: a census outside its register, or at the wrong level, is not read
+  PASS  layoutcap self-test: an over-cap file missing from the census is reported, and an exempt one is not
+  PASS  layoutcap self-test: a census row that outlives its breach is reported
+  PASS  layoutcap self-test: an over-cap row that names no terminal state is reported
+  PASS  layoutcap self-test: the census and the exempt set are held to naming the same paths
+  PASS  layoutcap self-test: a census that states nothing is told apart from one that states none
+  PASS  layoutcap self-test: the exempt set takes folders as well as paths
+  PASS  lizard sighted: every hazard lizard loses a function over is neutralized
+  PASS  lizard sighted: fields, strings, comments and look-alike names come through unchanged
+  PASS  lizard sighted: a method definition is rewritten to its dot form with self
+  PASS  lizard sighted: no line is added or removed, CRLF included
+  PASS  lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
+  PASS  lizard sighted: listedCounts reads the per-file table, once per file
+  PASS  lizard sighted: parity names every file whose counts differ, and only those
+  PASS  lizard sighted: lizard lists every function of a hazard fixture once it is sanitized
+  PASS  skin values: every host row carries its file, substring, why and a cause id or kit row category
+  PASS  skin values: no typed value outside the kit's categories and the host's rows
+  PASS  skin values: the check is falsifiable, a planted value of each shape is reported
+  PASS  skin switch: the check is falsifiable, a surface that redraws a literal is reported
+  PASS  skin switch: the check is falsifiable, a bar whose texture never moves is reported
+  PASS  skin switch: the Item Search window changes
+  PASS  skin switch: the Item Search window changes with the Scope ignored
+  PASS  skin switch: the Item Search window in test mode changes
+  PASS  skin switch: the Item Search window in test mode changes with the Scope ignored
+  PASS  skin switch: the debug console changes
+  PASS  skin switch: the debug console changes with the Scope ignored
+  PASS  client globals: no call of a global a client lacks
+  PASS  client globals: every allowlist row has a reason and a finding to excuse
+  PASS  client globals: the check is falsifiable, a planted bare call is flagged for both clients
+  PASS  toc paths: every core/modules/settings path a TOC comment names exists
+  PASS  toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+
+551 passed, 0 failed, 1 skipped, 552 total

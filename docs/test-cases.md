@@ -72,7 +72,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (37)
+### test_item_search.lua (38)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -98,6 +98,7 @@ Total.
 - item search: switched off entirely, an ask loads nothing; switched back on, a switch alone loads nothing
 - item search: test mode's canned reader stands in, so an ask under it loads nothing
 - item search: without ForeverDB the state says so, nothing loads, and crafting still answers
+- item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
 - item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing
 - item search: the facts read the fake: drops, vendors, each vendor's price, the quest it rewards
 - item search: the quests are filtered by the player's race and class, each with its live state
@@ -711,7 +712,7 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 37 |
+| test_item_search.lua | 38 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
@@ -752,4 +753,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **550** |
+| **Total** | **551** |

@@ -1,12 +1,10 @@
-# Ka0s Item Search
+# Item Search (Forever)
 
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
+![CurseForge Version](https://img.shields.io/curseforge/v/1864875)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-551%2F551_passing-green)
-
-WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only
-on WoW Forever, so there is nothing for it to read on Retail.
 
 Ka0s Item Search tells you two things about any item: where it comes from, and whether you should
 keep it. Every item tooltip gets a short block listing where the item drops, which herbs, veins or
@@ -17,8 +15,9 @@ on each row that points you there.
 
 The badge weighs what the item is still good for to this character: its quests, your recipes, an
 upgrade for your gear, a collectible you don't have yet, and what it sells for at a vendor or on the
-auction house. It's advice only, and Item Search never moves, sells or deletes anything. It started
-as part of Ka0s Drop Watcher and now stands on its own, so you don't need Drop Watcher to use it.
+auction house. It's advice only, and Item Search never moves, sells or deletes anything.
+
+WoW Forever only. It reads its item, drop and quest data from the ForeverDB addon, which exists only on WoW Forever.
 
 ## Screenshots
 
@@ -49,10 +48,13 @@ pointer the key opens or closes the window. Item Search sets Ctrl-Alt-S once, an
 isn't already bound to something else. If it's taken, pick your own on General → Keybindings, where
 a second binding, Toggle Item Search window, starts unbound. `/is toggle` and the minimap button's
 right-click menu open the window too, and `/is search linen` (or an item id, as in
-`/is search 2589`) searches straight from chat. In the window, search by name or item id, then move
+`/is search 2589`) searches straight from chat.
+
+In the window, search by name or item id, then move
 between the Drops from, Gathered from, Sold by, Quests, Crafting and Skinned from tabs. Each one is a
 table you can sort by any column, filter and reset. The map pin on a row sets a waypoint: TomTom's
-arrow when TomTom is installed, Item Search's own arrow when it isn't. When you hold the item, the
+arrow when TomTom is installed, Item Search's own arrow when it isn't. You can pick one yourself
+on Settings → Item Search → Waypoints, which also sets how Item Search's arrow looks. When you hold the item, the
 bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
 holds it in place. It remembers its size, its spot and the tab you were on.
@@ -86,12 +88,14 @@ Everything else is on the addon's page under Settings → AddOns, which `/is` on
 | Do I need ForeverDB? | For the tooltip block and name search, yes. Without it the window still searches by item id and shows the recipes an item goes into. |
 | Do I need Drop Watcher? | No. Item Search is its own addon and runs without it. |
 | Will my Item Search settings from Drop Watcher carry over? | No. Item Search keeps its own settings and starts fresh, and so do its recorded vendor prices. |
-| Why does the badge say Hold with a low score? | Something it needs is still unknown: ForeverDB loading, the item's details, or Pawn's score. It works the word out again once it knows. |
-| Will it ever sell or delete my items? | No. The badge is advice. Item Search never moves, sells or deletes anything, and when it isn't sure it never says Toss. |
+| Why does the badge say Hold with a low score? | It's still waiting on something: ForeverDB loading, the item's details, or Pawn's score. The badge updates when that arrives. |
+| Will it ever sell or delete my items? | No, the badge is only advice. And when Item Search isn't sure about an item, it won't tell you to toss it. |
 | Can I get Auction prices without Auctionator? | No. Without Auctionator every sale says Vendor. The auction length, the house's cut and how much the auction must beat the vendor by are on Settings → Keep or Sell → Prices. |
 | How does it decide gear is an upgrade? | Through Pawn when Pawn is installed, otherwise through your own stat weights on Settings → Keep or Sell → Weights, where you can also import a Pawn scale. Unwanted types, on the same page, marks the item types that should never count as an upgrade for you. |
 | Why don't I see the other faction's vendors? | Hide the other faction's vendors is on by default (Settings → Item Search → Contents). The tooltip counts them on one line, and the window's Sold by tab shows them when you turn off its Only my faction filter. |
 | Can I make the tooltip block shorter? | Yes. Settings → Item Search → Item tooltip sets Rows per section, and Only while holding Shift shows the block only when you want it. The Contents tab turns single sections off and changes their order. |
+| Can it show which quest rewards an item? | Yes. Turn on Reward from / starts quest on Settings → Item Search → Contents. It's off by default. |
+| Can I change how the badge looks? | Settings → Item Search → Badge sets its font size and outline. Untick Use the skin's colors there to give each word its own text and background color. |
 | Why won't the settings open in combat? | The game protects its settings window during combat, so `/is config` prints a gray line instead of opening it. Try again once combat ends. |
 
 ## Troubleshooting
@@ -129,4 +133,4 @@ Please file reports there rather than in comments, so nothing gets lost.
 
 ## Credits
 
-The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the verdict badges, the verdict panel's (?) help mark, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). Only the icons the addon draws are shipped, with their license text and credits beside them.
+The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the badge icons, the (?) help mark in the window, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). Only the icons the addon draws are shipped, with their license text and credits beside them.

@@ -21,6 +21,11 @@ claiming a containment seen only part of the time; do not add a nested bucket's 
 parent's. The verdict host's `on` is a plain boolean, kept in step with `NS.Perf.on` by the
 descriptor's `onChange` hook (`tests/test_perf.lua` holds the observed parents).
 
+`tooltipBlock` states its own parent too (PF-IS-01, LibKa0s-TooltipBlock-1.0 minor 3): the block's
+perf facade passes the bracket that was open when the hover began, `false` for a hover at top level
+or `windowRender` for a scan tooltip filled inside the window's verdict panel. The library's static
+`perfParent` would claim one of those for both, so the facade ignores Guard's third argument.
+
 Each is reached by a real bracket of the gated shape (performance-§2), and `tests/test_perf.lua`
 holds every declared bucket to being reached and to noting nothing while capture is off:
 

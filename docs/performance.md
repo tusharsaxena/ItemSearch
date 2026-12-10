@@ -115,4 +115,6 @@ the per-item cache, the badge's memo and the lines cache; the window draws only 
 and the load runs the next frame, or the window's first open loads it at once, out of combat either
 way; the memory it adds is unmeasured until an in-game capture records it. ForeverDB_Full (some 80 MB)
 loads only on the window's first open of a session; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
-[perf-analysis/README.md](perf-analysis/README.md); none has been taken.
+[perf-analysis/README.md](perf-analysis/README.md). The first, `20261210-122253` (WoW Forever), fired
+no bucket: no item was hovered and the window was not opened, so the hover and window costs are still
+unmeasured in game.

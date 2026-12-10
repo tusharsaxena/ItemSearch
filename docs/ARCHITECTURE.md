@@ -26,7 +26,7 @@ among others or as a whole: the TOC `## Title` (the AddOns list), the top-level 
 the settings strings, chat lines, the launcher/LDB label, the skin picker's owner label, the
 TomTom waypoint source, the key binding header and the diagnostics markers.
 
-v0.1.0 is the born-compliant scaffold (the Ace3 substrate, the LibKa0s setup files, one descriptor
+v2.0.0, the first release, is the born-compliant scaffold (the Ace3 substrate, the LibKa0s setup files, one descriptor
 and one degradation stub each) with Drop Watcher's Item Search ported onto it whole (plan task C3):
 the tooltip block and its badge, the Item Search window, ForeverDB's load and ForeverDB_Full,
 recorded vendor prices, Auctionator prices, waypoints, the profession window's learner, the Item

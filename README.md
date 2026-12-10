@@ -41,7 +41,7 @@ an item says Auction when the price Auctionator last saw, less the auction house
 deposit, beats the vendor price by more than 10%. Both prices then sit on their own lines under the
 badge (`Vendor: 80s`, then `Auction: ~1g 20s`). A bound item, or one Auctionator has no price for,
 says Vendor. For gear, the upgrade check uses Pawn when you have it and your own stat weights when
-you don't. It's the same check Ka0s Drop Watcher judges your loot with, so the two addons agree.
+you don't.
 
 Hover an item and press **Ctrl-Alt-S** to open the Item Search window on it; with nothing under the
 pointer the key opens or closes the window. Item Search sets Ctrl-Alt-S once, and only if that key
@@ -86,8 +86,6 @@ Everything else is on the addon's page under Settings → AddOns, which `/is` on
 |----------|--------|
 | Does it work on Retail? | No. It reads ForeverDB, which only exists on WoW Forever, so the game doesn't list it on Retail. |
 | Do I need ForeverDB? | For the tooltip block and name search, yes. Without it the window still searches by item id and shows the recipes an item goes into. |
-| Do I need Drop Watcher? | No. Item Search is its own addon and runs without it. |
-| Will my Item Search settings from Drop Watcher carry over? | No. Item Search keeps its own settings and starts fresh, and so do its recorded vendor prices. |
 | Why does the badge say Hold with a low score? | It's still waiting on something: ForeverDB loading, the item's details, or Pawn's score. The badge updates when that arrives. |
 | Will it ever sell or delete my items? | No, the badge is only advice. And when Item Search isn't sure about an item, it won't tell you to toss it. |
 | Can I get Auction prices without Auctionator? | No. Without Auctionator every sale says Vendor. The auction length, the house's cut and how much the auction must beat the vendor by are on Settings → Keep or Sell → Prices. |
@@ -129,7 +127,7 @@ Please file reports there rather than in comments, so nothing gets lost.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | unreleased | - Ka0s Item Search's first build, moved out of Ka0s Drop Watcher: the item tooltip block and its Keep / Hold / Auction / Vendor / Toss badge, the Item Search window with its tabs, waypoints and verdict panel, recorded vendor and Auctionator prices, the Ctrl-Alt-S key, test mode, skins and the settings panel<br>- The tooltip block's rows all take a bullet, its text is a point smaller (the label, the headings and the body each have a size setting), a sale's prices sit on their own Vendor and Auction lines, and the badge's size, an optional outline and each verdict's colors are settings |
+| 0.1.0 | unreleased | - First release: the item tooltip block and its Keep / Hold / Auction / Vendor / Toss badge, the Item Search window with its tabs, waypoints and verdict panel, recorded vendor and Auctionator prices, the Ctrl-Alt-S key, test mode, skins and the settings panel<br>- Size settings for the tooltip block's label, headings and body; a sale's prices on their own Vendor and Auction lines; and settings for the badge's size, an optional outline and each verdict's colors |
 
 ## Credits
 

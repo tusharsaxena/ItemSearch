@@ -557,13 +557,14 @@ Total.
 - skin: /is skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (5)
+### test_perf.lua (6)
 
 - perf: the perf window's title is the short brand
 - perf: windowRender is noted while a capture is on, and nothing is noted while off
 - perf: tooltipBlock, gear.rebuild and evaluate are each reached by a real bracket
 - perf: the verdict's buckets name the bracket they ran in, tooltipBlock on a hover and false on a gear event
 - perf: a bracket puts back the parent it found, inside another and on an error
+- perf: tooltipBlock names the bracket the hover ran in, false at top level and windowRender inside the window
 
 ### test_surface_parity.lua (13)
 
@@ -738,7 +739,7 @@ Total.
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 5 |
+| test_perf.lua | 6 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -753,4 +754,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **551** |
+| **Total** | **552** |

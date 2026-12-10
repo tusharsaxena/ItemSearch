@@ -171,9 +171,17 @@ local UNKNOWN_RATE = "?"
 -- separator, the line fonts, the hung badge and columns, the clear and the re-entry guard. Its colors
 -- are the addon's skin facade's; its Guard notes the `tooltipBlock` perf bucket. Nil without the
 -- library (DEGRADED-1: ForeverDB is the library's too, so there is no block to draw then anyway).
+-- The block's perf facade (PF-IS-01): Guard notes `tooltipBlock` with the bracket that was open when
+-- the hover began (IST.OnTooltip sets tipParent), false at top level or windowRender for a scan
+-- tooltip filled inside the window's verdict. TooltipBlock 3's perfParent is fixed per block, so it
+-- cannot say which; the facade ignores Guard's third argument. `on` reads the capture's live flag.
 local TipBlock = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
+local tipParent = false
+local blockPerf = setmetatable({
+    Note = function(key, ms) Perf.Note(key, ms, tipParent) end,
+}, { __index = function(_, k) if k == "on" then return Perf.on end end })
 local block = TipBlock and TipBlock.NewBlock({
-    name = "ItemSearch", perf = Perf, colorOf = function(token) return NS.SkinColor(token) end,
+    name = "ItemSearch", perf = blockPerf, colorOf = function(token) return NS.SkinColor(token) end,
 }) or nil
 IST.Block = block
 
@@ -1238,7 +1246,8 @@ end
 -- block's Guard refuses a post call that arrives while one is running (another addon's scan inside
 -- ours), releases itself before an error is raised again, and brackets the call into the
 -- `tooltipBlock` perf bucket. The observed parent (NS.PerfParent, performance-§3) is set around it and
--- put back on the exit and on an error, so the verdict's notes inside name the hover.
+-- put back on the exit and on an error, so the verdict's notes inside name the hover; the bracket's
+-- own note names the parent that was open on entry (tipParent, the block's perf facade above).
 
 --- The item tooltip post call (see the header). Answers whether it wrote a block, for the tests.
 --- A call made while another runs (a scan tooltip filled from inside it) answers false.
@@ -1247,10 +1256,11 @@ end
 --- @return boolean
 function IST.OnTooltip(tip, data)
     if not block then return false end
-    local prev = PerfParent.key
+    local prev, prevTip = PerfParent.key, tipParent
+    tipParent = prev or false
     if Perf.on then PerfParent.key = "tooltipBlock" end
     local ok, wrote = pcall(block.Guard, block, onTooltip, tip, data)
-    PerfParent.key = prev
+    PerfParent.key, tipParent = prev, prevTip
     if not ok then error(wrote, 0) end
     return wrote
 end

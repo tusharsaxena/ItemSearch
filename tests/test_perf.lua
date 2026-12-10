@@ -127,3 +127,27 @@ test("perf: a bracket puts back the parent it found, inside another and on an er
     assertTrue(not ok and err == "paint failed", "the paint's error is raised again: " .. tostring(err))
     assertTrue(after == false, "a paint that raised left no key behind: " .. tostring(after))
 end)
+
+-- The tooltip block's own note names the bracket that was open when the hover began (PF-IS-01;
+-- TooltipBlock 3's third Note argument): false for a hover at top level, windowRender for a scan
+-- tooltip's post call inside the window's verdict. A static perfParent would claim one of the two
+-- for both (the 2026-12-10 capture, docs/perf-analysis/20261210-122253/ANALYSIS.md).
+test("perf: tooltipBlock names the bracket the hover ran in, false at top level and windowRender inside the window", function()
+    -- red under: a block whose Guard notes a fixed parent (the library's default false), or none
+    local P, PP = NS.Perf, NS.PerfParent
+    local realNote, seen = P.Note, {}
+    P.Note = function(key, _, parent)
+        if key == "tooltipBlock" then seen[#seen + 1] = parent == nil and "unstated" or tostring(parent) end
+    end
+    P.on = true
+    PP.key = false
+    NS.ItemSearchTip.OnTooltip(T.mocks.GameTooltip, { id = 2589 })
+    PP.key = "windowRender"
+    NS.ItemSearchTip.OnTooltip(T.mocks.GameTooltip, { id = 2589 })
+    local after = PP.key
+    PP.key = false
+    P.on = false
+    P.Note = realNote
+    assertEqual(table.concat(seen, ","), "false,windowRender")
+    assertTrue(after == "windowRender", "the hover put back the window's key: " .. tostring(after))
+end)

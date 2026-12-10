@@ -4,7 +4,7 @@
 ![CurseForge Version](https://img.shields.io/curseforge/v/1864875)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-551%2F551_passing-green)
+![Tests](https://img.shields.io/badge/Tests-552%2F552_passing-green)
 
 Ka0s Item Search tells you two things about any item: where it comes from, and whether you should
 keep it. Every item tooltip gets a short block listing where the item drops, which herbs, veins or

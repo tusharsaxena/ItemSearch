@@ -20,4 +20,6 @@ report and the dump out of the panel.
 
 ## Capture index
 
-No capture has been taken yet: nobody has played the addon.
+| Stamp | Addon version | Label | What it measured | Bundle |
+|---|---|---|---|---|
+| `20261210-122253` | 0.1.0 | `2026-12-10 12:20` | First in-game capture, WoW Forever (interface 16001). Solo level-48 hunter, Desolace, 46.0 s active arm: **no bucket fired** (`buckets: {}`), so **0 ms/s** accounted: no item tooltip was hovered and the window was not opened, and the addon's combat path went unexercised. Delta −1.08 ms/frame is **backwards** (suspended arm slower): the environment, not the addon. | [20261210-122253](20261210-122253/ANALYSIS.md) |

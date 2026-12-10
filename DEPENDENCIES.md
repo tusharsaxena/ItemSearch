@@ -38,8 +38,8 @@ All five are `## OptionalDeps:` lines (load order only); none is a `## Dependenc
 is read only behind a presence check. Ka0s Drop Watcher is neither: the two addons share nothing but
 the vendored LibKa0s (library-stack-§6).
 
-The addon is not published on CurseForge yet: the TOC carries no `X-Curse-Project-ID` (a commented
-line says so, toc-file-§1), and the README carries no published-version badge.
+The addon's CurseForge project is 1864875: the TOC carries it as `X-Curse-Project-ID` (toc-file-§1), and
+the README's published-version badge reads it.
 
 ## Development — the contributor toolchain
 

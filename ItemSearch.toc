@@ -4,7 +4,7 @@
 ## Title: Ka0s Item Search
 ## Notes: Search any item on WoW Forever: where it drops, how it is made or gathered, what it sells for and whether it is an upgrade for you.
 ## Author: add1kted2ka0s
-## Version: 0.1.0
+## Version: 2.0.0
 ## IconTexture: Interface\AddOns\ItemSearch\media\logos\itemsearch.logo.128.tga
 ## SavedVariables: ItemSearchDB, ItemSearchPerfDB
 ## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom

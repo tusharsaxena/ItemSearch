@@ -661,7 +661,7 @@ local function build()
             local on = M.loadedAddons[name] == true
             return on, on
         end,
-        GetAddOnMetadata = function(_, field) return field == "Version" and "0.1.0" or nil end,
+        GetAddOnMetadata = function(_, field) return field == "Version" and "2.0.0" or nil end,
     }
 
     -- What reaches the player, captured so a suite can read it back: the Lua global `print`, and

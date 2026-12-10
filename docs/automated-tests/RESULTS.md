@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261210-233442`](20261210-233442/) | `4257667` | clean | 0.1.0 → 2.0.0 | 0/0 | 105 | 552/1/553 | pass | 21411 | 2915 | 6.7 | 2.6 | 15 | 0 | **green** |
 | [`20261210-023109`](20261210-023109/) | `27c0aac` | clean | 0.1.0 | 0/0 | 105 | 551/1/552 | pass | 21388 | 2911 | 6.7 | 2.6 | 15 | 0 | **green** |
 | [`20261209-220459`](20261209-220459/) | `1c83666` | clean | 0.1.0 | 0/0 | 105 | 550/1/551 | pass | 21366 | 2909 | 6.7 | 2.6 | 15 | 0 | **green** |
 | [`20261209-191216`](20261209-191216/) | `1efb0ef` | clean | 0.1.0 | 0/0 | 105 | 549/1/550 | pass | 21309 | 2895 | 6.7 | 2.6 | 21 | 1 | **green** |
@@ -40,11 +41,11 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 ## Test suite
 
-**552 cases** — 551 passed, 0 failed, 1 skipped. The generated inventory
-[`20261210-023109/test-cases.md`](20261210-023109/test-cases.md) is the authority on which cases existed at this run;
+**553 cases** — 552 passed, 0 failed, 1 skipped. The generated inventory
+[`20261210-233442/test-cases.md`](20261210-233442/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **551 → 552** since the previous run.
+Moved **552 → 553** since the previous run.
 
 **1 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
@@ -61,24 +62,24 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **7 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261210-023109/perf.json`](20261210-023109/perf.json).
+[`20261210-233442/perf.json`](20261210-233442/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `windowRenderOff` | 1000 | 0.01667 | 4.0 | 1657.9 |
-| `windowRenderOn` | 1000 | 0.01704 | 6.0 | 1658.8 |
-| `settingsRead` | 10000 | 0.00045 | 0.0 | 0.0 |
-| `itemSearchTipCold` | 1000 | 0.28564 | 0.0 | 22971.7 |
-| `itemSearchTipWarm` | 1000 | 0.17867 | 0.0 | 7259.3 |
-| `tooltipFillOnly` | 1000 | 0.00644 | 0.0 | 544.7 |
-| `itemSearchTipAsk` | 1000 | 0.01961 | 0.0 | 0.6 |
+| `windowRenderOff` | 1000 | 0.02809 | 4.0 | 1656.2 |
+| `windowRenderOn` | 1000 | 0.03428 | 6.0 | 1656.9 |
+| `settingsRead` | 10000 | 0.00080 | 0.0 | 0.0 |
+| `itemSearchTipCold` | 1000 | 0.49890 | 0.0 | 22971.7 |
+| `itemSearchTipWarm` | 1000 | 0.29479 | 0.0 | 7259.3 |
+| `tooltipFillOnly` | 1000 | 0.00633 | 0.0 | 544.7 |
+| `itemSearchTipAsk` | 1000 | 0.02932 | 0.0 | 0.6 |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261210-023109`](20261210-023109/) — **this run's measurement, not its diff.** Max CCN **15** across 2911
+Current as of [`20261210-233442`](20261210-233442/) — **this run's measurement, not its diff.** Max CCN **15** across 2915
 functions, **0** of them warned on; 5 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
@@ -99,7 +100,7 @@ None.
 | Band | File | LOC | Disposition |
 |---|---|---|---|
 | 1000–1500 (on notice) | `modules/ItemSearchModel.lua` | 1117 | accepted — the pure model as it moved from Drop Watcher; split by concern if it reaches 1250 |
-| 1000–1500 (on notice) | `modules/ItemSearchTip.lua` | 1281 | peeled — the badge pill moved to `modules/ItemSearchTipBadge.lua` (1281 lines here since); split by concern if it reaches 1400 |
+| 1000–1500 (on notice) | `modules/ItemSearchTip.lua` | 1291 | peeled — the badge pill moved to `modules/ItemSearchTipBadge.lua`; 1281 → 1291 from PF-IS-01's bracket note; split by concern if it reaches 1400 |
 | 1000–1500 (on notice) | `modules/ItemSearchWindow.lua` | 1156 | accepted — the window's frame edge as it moved; split the right pane if it reaches 1250 |
 | 1000–1500 (on notice) | `tests/test_item_search_tip.lua` | 1194 | newly crossed — accepted: case count, not tangle; split by concern (badge, block, ask) if it reaches 1400 |
 | 1000–1500 (on notice) | `tests/test_item_search_window.lua` | 1249 | accepted — case count, not tangle |

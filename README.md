@@ -1,7 +1,8 @@
 # Item Search (Forever)
 
-![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
+![Interface](https://img.shields.io/badge/Forever-1.60.1-brown)
 ![CurseForge Version](https://img.shields.io/curseforge/v/1864875)
+<br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-552%2F552_passing-green)

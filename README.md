@@ -51,11 +51,10 @@ a second binding, Toggle Item Search window, starts unbound. `/is toggle` and th
 right-click menu open the window too, and `/is search linen` (or an item id, as in
 `/is search 2589`) searches straight from chat.
 
-In the window, search by name or item id, then move
-between the Drops from, Gathered from, Sold by, Quests, Crafting and Skinned from tabs. Each one is a
+In the window, search by name or item id, then move between the Drops from, Gathered from, Sold by, Quests, Crafting and Skinned from tabs. Each one is a
 table you can sort by any column, filter and reset. The map pin on a row sets a waypoint: TomTom's
-arrow when TomTom is installed, Item Search's own arrow when it isn't. You can pick one yourself
-on Settings → Item Search → Waypoints, which also sets how Item Search's arrow looks. When you hold the item, the
+arrow when TomTom is installed, Item Search's own when it isn't. Settings → Item Search → Waypoints
+lets you choose and sets how Item Search's arrow looks. When you hold the item, the
 bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
 holds it in place. It remembers its size, its spot and the tab you were on.
@@ -64,10 +63,10 @@ Test mode lets you see all of this without ForeverDB. Turn it on with `/is test`
 on General → Master controls, or the minimap menu. The window opens on eleven sample items with
 made-up sources, enough to show every tab and all five badge words on any character, and a sample
 tooltip opens beside it with the block under it. An amber band under the window's title and a
-*Test data* line in the block mark it all as samples. Type `/is test` again to turn it off, and
-entering combat turns it off as well. `/is skin` opens the skin picker, the small window that also
-offers the skins the first time you log in. While it's up the Item Search window shows in test mode,
-so you can see each skin on it. **Apply** saves the one you picked; close the picker without it and
+*Test data* line in the block mark it all as samples. Type `/is test` again, or enter combat, to
+turn it off. `/is skin` opens the skin picker, which also appears
+the first time you log in. While it's up the Item Search window shows in test mode, so you can see
+each skin on it. **Apply** saves the one you picked; close the picker without it and
 your old skin stays.
 
 Everything else is on the addon's page under Settings → AddOns, which `/is` on its own opens, and

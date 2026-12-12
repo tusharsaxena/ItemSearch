@@ -419,5 +419,61 @@
   "capture": {
     "commit": "bef26b48bf1dcecff3039a018a6a11d160e06e54",
     "date": "2026-12-12"
+  },
+  "published": {
+    "curseforge": {
+      "projectId": 1864875,
+      "date": "2026-12-12",
+      "images": [
+        {
+          "id": 2384453,
+          "file": "showcase.gif",
+          "title": "Item Search: Where every item comes from, and whether to keep it",
+          "url": "https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif"
+        },
+        {
+          "id": 2384454,
+          "file": "01-hero.jpg",
+          "title": "Where does it drop, and should I keep it?",
+          "url": "https://media.forgecdn.net/attachments/2384/454/itemsearch-showcase-01-jpg.jpg"
+        },
+        {
+          "id": 2384455,
+          "file": "02-tooltip.jpg",
+          "title": "The answer is already on the tooltip",
+          "url": "https://media.forgecdn.net/attachments/2384/455/itemsearch-showcase-02-jpg.jpg"
+        },
+        {
+          "id": 2384456,
+          "file": "03-sources.jpg",
+          "title": "Every source, sorted your way",
+          "url": "https://media.forgecdn.net/attachments/2384/456/itemsearch-showcase-03-jpg.jpg"
+        },
+        {
+          "id": 2384457,
+          "file": "04-verdict.jpg",
+          "title": "Keep it, or sell it?",
+          "url": "https://media.forgecdn.net/attachments/2384/457/itemsearch-showcase-04-jpg.jpg"
+        },
+        {
+          "id": 2384458,
+          "file": "05-crafting.jpg",
+          "title": "Every recipe that wants it",
+          "url": "https://media.forgecdn.net/attachments/2384/458/itemsearch-showcase-05-jpg.jpg"
+        },
+        {
+          "id": 2384459,
+          "file": "06-quests.jpg",
+          "title": "Quests that need it",
+          "url": "https://media.forgecdn.net/attachments/2384/459/itemsearch-showcase-06-jpg.jpg"
+        },
+        {
+          "id": 2384460,
+          "file": "07-skins.jpg",
+          "title": "Nine skins, one click",
+          "url": "https://media.forgecdn.net/attachments/2384/460/itemsearch-showcase-07-jpg.jpg"
+        }
+      ]
+    }
   }
 }

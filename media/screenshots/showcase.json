@@ -33,10 +33,11 @@
       "file": "03-verdict.png",
       "skin": "ka0s",
       "setup": [
-        "As 01, then click Greater Shadow Protection Potion in the Matches list",
-        "Sold by tab"
+        "As 01, then click Mild Spices in the Matches list",
+        "Sold by tab",
+        "Hover the first vendor row so its tooltip shows"
       ],
-      "shows": "The window on Greater Shadow Protection Potion with the verdict panel at the bottom of the left column reading Auction, its reasons and the Vendor and Auction prices"
+      "shows": "The window on Mild Spices, Sold by tab: the vendors with level, zone, faction, price and a map pin, and the verdict panel at the bottom of the left column reading Hold 83 with its reasons and How sure"
     },
     {
       "id": "04-crafting",
@@ -65,14 +66,19 @@
     {
       "id": "01-hero",
       "layout": "title",
-      "shot": "01-window",
+      "shot": "05-quests",
       "kicker": "ITEM LOOKUP",
       "headline": [
         "Where does it drop,",
         "and should I keep it?"
       ],
       "body": "Every item tooltip says where the item comes from and what it is still worth to you,\nand one key opens it all in a window you can sort, filter and follow.",
-      "crop": "auto"
+      "crop": [
+        1132,
+        360,
+        1176,
+        720
+      ]
     },
     {
       "id": "02-tooltip",
@@ -89,28 +95,41 @@
           "title": "The badge",
           "text": "Keep, Hold, Auction, Vendor or Toss, with a score",
           "target": [
-            0.5,
-            0.5
+            0.984,
+            0.506
           ]
         },
         {
           "title": "Sources",
           "text": "The best three of each kind, nearest first",
           "target": [
-            0.5,
-            0.5
+            0.254,
+            0.652
+          ]
+        },
+        {
+          "title": "Recipes",
+          "text": "The recipes it goes into, with your skill colors",
+          "target": [
+            0.189,
+            0.828
           ]
         },
         {
           "title": "One key",
           "text": "Ctrl-Alt-S opens the item in the window",
           "target": [
-            0.5,
-            0.5
+            0.541,
+            0.971
           ]
         }
       ],
-      "crop": "auto"
+      "crop": [
+        2312,
+        492,
+        386,
+        443
+      ]
     },
     {
       "id": "03-sources",
@@ -127,36 +146,41 @@
           "title": "Search",
           "text": "By name or item id",
           "target": [
-            0.5,
-            0.5
+            0.264,
+            0.1195
           ]
         },
         {
           "title": "Source tabs",
           "text": "Drops, gathering, vendors, quests, crafting, skinning",
           "target": [
-            0.5,
-            0.5
+            0.495,
+            0.1875
           ]
         },
         {
           "title": "Filter and sort",
           "text": "On every column, with a reset",
           "target": [
-            0.5,
-            0.5
+            0.991,
+            0.235
           ]
         },
         {
           "title": "Map pin",
           "text": "A waypoint, through TomTom or the built-in arrow",
           "target": [
-            0.5,
-            0.5
+            0.963,
+            0.304
           ]
         }
       ],
-      "crop": "auto"
+      "crop": [
+        1132,
+        360,
+        1176,
+        720
+      ]
     },
     {
       "id": "04-verdict",
@@ -167,34 +191,47 @@
         "Keep it,",
         "or sell it?"
       ],
-      "body": "For items you hold, the verdict weighs quests, recipes, upgrades and collectibles,\nthen lets the vendor and auction prices pick how to sell.",
+      "body": "For items you hold, the verdict weighs quests, recipes, upgrades and collectibles,\nshows every reason with its weight, and says how sure it is.",
       "callouts": [
         {
-          "title": "Verdict",
-          "text": "The badge word with its reasons spelled out",
-          "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "title": "Prices",
-          "text": "Vendor price and Auctionator's, after the cut",
-          "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
           "title": "Sold by",
-          "text": "Your faction's vendors first",
+          "text": "Each vendor's price, with a map pin",
           "target": [
-            0.5,
-            0.5
+            0.853,
+            0.304
+          ]
+        },
+        {
+          "title": "Verdict",
+          "text": "Keep, Hold, Auction, Vendor or Toss, with a score",
+          "target": [
+            0.102,
+            0.3625
+          ]
+        },
+        {
+          "title": "Why this verdict",
+          "text": "Every reason, with what it adds or takes away",
+          "target": [
+            0.104,
+            0.396
+          ]
+        },
+        {
+          "title": "How sure",
+          "text": "How much of the answer is known",
+          "target": [
+            0.068,
+            0.6056
           ]
         }
       ],
-      "crop": "auto"
+      "crop": [
+        1132,
+        360,
+        1176,
+        720
+      ]
     },
     {
       "id": "05-crafting",
@@ -208,39 +245,44 @@
       "body": "See which recipes use the item, how many each takes and what they make,\nwith your skill-up color and whether you know them.",
       "callouts": [
         {
+          "title": "My professions",
+          "text": "Only the recipes you can use",
+          "target": [
+            0.535,
+            0.235
+          ]
+        },
+        {
           "title": "Recipes",
           "text": "What it goes into, and how many it takes",
           "target": [
-            0.5,
-            0.5
+            0.349,
+            0.271
           ]
         },
         {
           "title": "Skill",
           "text": "Colored by your chance to skill up",
           "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "title": "My professions",
-          "text": "Only the recipes you can use",
-          "target": [
-            0.5,
-            0.5
+            0.796,
+            0.304
           ]
         },
         {
           "title": "Status",
           "text": "Known or still to learn",
           "target": [
-            0.5,
-            0.5
+            0.904,
+            0.335
           ]
         }
       ],
-      "crop": "auto"
+      "crop": [
+        1132,
+        360,
+        1176,
+        720
+      ]
     },
     {
       "id": "06-quests",
@@ -254,39 +296,44 @@
       "body": "Quests that need the item, reward it or start from it, with their level,\nwhether you can take them and where the giver stands.",
       "callouts": [
         {
-          "title": "Role",
-          "text": "Needs it, rewards it or starts a quest",
-          "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "title": "Status",
-          "text": "In your log, can pick up or too high",
-          "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
           "title": "Giver",
           "text": "With a map pin to the quest giver",
           "target": [
-            0.5,
-            0.5
+            0.963,
+            0.304
+          ]
+        },
+        {
+          "title": "Role",
+          "text": "Needs it, rewards it or starts a quest",
+          "target": [
+            0.493,
+            0.335
           ]
         },
         {
           "title": "Keep",
           "text": "A quest in your log makes the badge say Keep",
           "target": [
-            0.5,
-            0.5
+            0.239,
+            0.426
+          ]
+        },
+        {
+          "title": "Status",
+          "text": "In your log, can pick up or too high",
+          "target": [
+            0.774,
+            0.394
           ]
         }
       ],
-      "crop": "auto"
+      "crop": [
+        1132,
+        360,
+        1176,
+        720
+      ]
     },
     {
       "id": "07-skins",
@@ -311,6 +358,66 @@
       "wow": "skin-wow.png",
       "midnight": "skin-midnight.png",
       "forever": "skin-forever.png"
+    },
+    "crop": {
+      "ka0s": [
+        1132,
+        360,
+        1176,
+        719
+      ],
+      "obsidian": [
+        1132,
+        360,
+        1175,
+        720
+      ],
+      "azeroth": [
+        1132,
+        360,
+        1176,
+        720
+      ],
+      "glass": [
+        1130,
+        361,
+        1180,
+        721
+      ],
+      "contrast": [
+        1132,
+        360,
+        1176,
+        720
+      ],
+      "ember": [
+        1132,
+        360,
+        1176,
+        720
+      ],
+      "wow": [
+        1127,
+        357,
+        1186,
+        726
+      ],
+      "midnight": [
+        1132,
+        360,
+        1176,
+        720
+      ],
+      "forever": [
+        1132,
+        360,
+        1176,
+        720
+      ]
     }
+  },
+  "capture": {
+    "commit": "bef26b48bf1dcecff3039a018a6a11d160e06e54",
+    "date": "2026-12-12"
   }
 }

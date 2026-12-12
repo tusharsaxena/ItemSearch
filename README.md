@@ -7,6 +7,8 @@
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-552%2F552_passing-green)
 
+![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
+
 Ka0s Item Search tells you two things about any item: where it comes from, and whether you should
 keep it. Every item tooltip gets a short block listing where the item drops, which herbs, veins or
 fishing spots give it, who sells it, which quests want it and which recipes use it, topped by a badge
@@ -22,7 +24,33 @@ WoW Forever only. It reads its item, drop and quest data from the ForeverDB addo
 
 ## Screenshots
 
-Screenshots will be added here before the first CurseForge release.
+**_Where does it drop, and should I keep it?_**
+
+![Where does it drop, and should I keep it?](https://media.forgecdn.net/attachments/2384/454/itemsearch-showcase-01-jpg.jpg)
+
+**_The answer is already on the tooltip_**
+
+![The answer is already on the tooltip](https://media.forgecdn.net/attachments/2384/455/itemsearch-showcase-02-jpg.jpg)
+
+**_Every source, sorted your way_**
+
+![Every source, sorted your way](https://media.forgecdn.net/attachments/2384/456/itemsearch-showcase-03-jpg.jpg)
+
+**_Keep it, or sell it?_**
+
+![Keep it, or sell it?](https://media.forgecdn.net/attachments/2384/457/itemsearch-showcase-04-jpg.jpg)
+
+**_Every recipe that wants it_**
+
+![Every recipe that wants it](https://media.forgecdn.net/attachments/2384/458/itemsearch-showcase-05-jpg.jpg)
+
+**_Quests that need it_**
+
+![Quests that need it](https://media.forgecdn.net/attachments/2384/459/itemsearch-showcase-06-jpg.jpg)
+
+**_Nine skins, one click_**
+
+![Nine skins, one click](https://media.forgecdn.net/attachments/2384/460/itemsearch-showcase-07-jpg.jpg)
 
 ## Usage
 

@@ -37,6 +37,28 @@
         "Sold by tab"
       ],
       "shows": "The window on Greater Shadow Protection Potion with the verdict panel at the bottom of the left column reading Auction, its reasons and the Vendor and Auction prices"
+    },
+    {
+      "id": "04-crafting",
+      "file": "04-crafting.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 01 (Linen Cloth)",
+        "Crafting tab",
+        "Hover the first recipe row so its tooltip shows"
+      ],
+      "shows": "The window on Linen Cloth, Crafting tab: the recipes that use it with profession, uses, what each makes, the skill colors and Known status, and a recipe row's tooltip with your rank"
+    },
+    {
+      "id": "05-quests",
+      "file": "05-quests.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 01, then click Light Leather in the Matches list",
+        "Quests tab",
+        "Hover the first quest row so its tooltip shows"
+      ],
+      "shows": "The window on Light Leather, Quests tab: each quest's role, level, status and giver with a map pin, the verdict panel reading Keep, and a quest row's tooltip"
     }
   ],
   "slides": [
@@ -63,9 +85,30 @@
       ],
       "body": "Hover any item: its drops, gathering spots, vendors, quests and recipes\nsit under the game's own lines, topped by a Keep or Sell badge.",
       "callouts": [
-        { "title": "The badge", "text": "Keep, Hold, Auction, Vendor or Toss, with a score", "target": [0.5, 0.5] },
-        { "title": "Sources", "text": "The best three of each kind, nearest first", "target": [0.5, 0.5] },
-        { "title": "One key", "text": "Ctrl-Alt-S opens the item in the window", "target": [0.5, 0.5] }
+        {
+          "title": "The badge",
+          "text": "Keep, Hold, Auction, Vendor or Toss, with a score",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Sources",
+          "text": "The best three of each kind, nearest first",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "One key",
+          "text": "Ctrl-Alt-S opens the item in the window",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
       ],
       "crop": "auto"
     },
@@ -80,10 +123,38 @@
       ],
       "body": "Search by name or id, then move between drops, gathering, vendors,\nquests, crafting and skinning. Every row has a map pin to follow.",
       "callouts": [
-        { "title": "Search", "text": "By name or item id", "target": [0.5, 0.5] },
-        { "title": "Source tabs", "text": "Drops, gathering, vendors, quests, crafting, skinning", "target": [0.5, 0.5] },
-        { "title": "Filter and sort", "text": "On every column, with a reset", "target": [0.5, 0.5] },
-        { "title": "Map pin", "text": "A waypoint, through TomTom or the built-in arrow", "target": [0.5, 0.5] }
+        {
+          "title": "Search",
+          "text": "By name or item id",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Source tabs",
+          "text": "Drops, gathering, vendors, quests, crafting, skinning",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Filter and sort",
+          "text": "On every column, with a reset",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Map pin",
+          "text": "A waypoint, through TomTom or the built-in arrow",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
       ],
       "crop": "auto"
     },
@@ -98,14 +169,127 @@
       ],
       "body": "For items you hold, the verdict weighs quests, recipes, upgrades and collectibles,\nthen lets the vendor and auction prices pick how to sell.",
       "callouts": [
-        { "title": "Verdict", "text": "The badge word with its reasons spelled out", "target": [0.5, 0.5] },
-        { "title": "Prices", "text": "Vendor price and Auctionator's, after the cut", "target": [0.5, 0.5] },
-        { "title": "Sold by", "text": "Your faction's vendors first", "target": [0.5, 0.5] }
+        {
+          "title": "Verdict",
+          "text": "The badge word with its reasons spelled out",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Prices",
+          "text": "Vendor price and Auctionator's, after the cut",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Sold by",
+          "text": "Your faction's vendors first",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
       ],
       "crop": "auto"
     },
     {
-      "id": "05-skins",
+      "id": "05-crafting",
+      "layout": "callouts",
+      "shot": "04-crafting",
+      "kicker": "CRAFTING",
+      "headline": [
+        "Every recipe",
+        "that wants it"
+      ],
+      "body": "See which recipes use the item, how many each takes and what they make,\nwith your skill-up color and whether you know them.",
+      "callouts": [
+        {
+          "title": "Recipes",
+          "text": "What it goes into, and how many it takes",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Skill",
+          "text": "Colored by your chance to skill up",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "My professions",
+          "text": "Only the recipes you can use",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Status",
+          "text": "Known or still to learn",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "06-quests",
+      "layout": "callouts",
+      "shot": "05-quests",
+      "kicker": "QUESTS",
+      "headline": [
+        "Quests that",
+        "need it"
+      ],
+      "body": "Quests that need the item, reward it or start from it, with their level,\nwhether you can take them and where the giver stands.",
+      "callouts": [
+        {
+          "title": "Role",
+          "text": "Needs it, rewards it or starts a quest",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Status",
+          "text": "In your log, can pick up or too high",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Giver",
+          "text": "With a map pin to the quest giver",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Keep",
+          "text": "A quest in your log makes the badge say Keep",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "07-skins",
       "layout": "skins",
       "kicker": "SKINS",
       "headline": [

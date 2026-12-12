@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "addon": {
+    "name": "Item Search",
+    "tagline": "Where every item comes from, and whether to keep it",
+    "accent": "#2a86e0"
+  },
+  "shots": [
+    {
+      "id": "01-window",
+      "file": "01-window.png",
+      "skin": "ka0s",
+      "setup": [
+        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
+        "Out of combat, chat frame hidden or empty",
+        "/is test (the window opens on Linen Cloth with the sample tooltip beside it)",
+        "Drops from tab"
+      ],
+      "shows": "The Item Search window on Linen Cloth, Drops from tab, with its rows, map pins and the verdict panel at the bottom left, and the sample item tooltip beside it with the Item Search block and its badge"
+    },
+    {
+      "id": "02-gathered",
+      "file": "02-gathered.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 01, then click Copper Ore in the Matches list",
+        "Gathered from tab"
+      ],
+      "shows": "The window on Copper Ore, Gathered from tab: the veins with the skill each needs, the column headers with their Filter, Sort and Reset marks, and a map pin on each row"
+    },
+    {
+      "id": "03-verdict",
+      "file": "03-verdict.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 01, then click Greater Shadow Protection Potion in the Matches list",
+        "Sold by tab"
+      ],
+      "shows": "The window on Greater Shadow Protection Potion with the verdict panel at the bottom of the left column reading Auction, its reasons and the Vendor and Auction prices"
+    }
+  ],
+  "slides": [
+    {
+      "id": "01-hero",
+      "layout": "title",
+      "shot": "01-window",
+      "kicker": "ITEM LOOKUP",
+      "headline": [
+        "Where does it drop,",
+        "and should I keep it?"
+      ],
+      "body": "Every item tooltip says where the item comes from and what it is still worth to you,\nand one key opens it all in a window you can sort, filter and follow.",
+      "crop": "auto"
+    },
+    {
+      "id": "02-tooltip",
+      "layout": "callouts",
+      "shot": "01-window",
+      "kicker": "TOOLTIP",
+      "headline": [
+        "The answer is",
+        "already on the tooltip"
+      ],
+      "body": "Hover any item: its drops, gathering spots, vendors, quests and recipes\nsit under the game's own lines, topped by a Keep or Sell badge.",
+      "callouts": [
+        { "title": "The badge", "text": "Keep, Hold, Auction, Vendor or Toss, with a score", "target": [0.5, 0.5] },
+        { "title": "Sources", "text": "The best three of each kind, nearest first", "target": [0.5, 0.5] },
+        { "title": "One key", "text": "Ctrl-Alt-S opens the item in the window", "target": [0.5, 0.5] }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "03-sources",
+      "layout": "callouts",
+      "shot": "02-gathered",
+      "kicker": "SEARCH",
+      "headline": [
+        "Every source,",
+        "sorted your way"
+      ],
+      "body": "Search by name or id, then move between drops, gathering, vendors,\nquests, crafting and skinning. Every row has a map pin to follow.",
+      "callouts": [
+        { "title": "Search", "text": "By name or item id", "target": [0.5, 0.5] },
+        { "title": "Source tabs", "text": "Drops, gathering, vendors, quests, crafting, skinning", "target": [0.5, 0.5] },
+        { "title": "Filter and sort", "text": "On every column, with a reset", "target": [0.5, 0.5] },
+        { "title": "Map pin", "text": "A waypoint, through TomTom or the built-in arrow", "target": [0.5, 0.5] }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "04-verdict",
+      "layout": "callouts",
+      "shot": "03-verdict",
+      "kicker": "KEEP OR SELL",
+      "headline": [
+        "Keep it,",
+        "or sell it?"
+      ],
+      "body": "For items you hold, the verdict weighs quests, recipes, upgrades and collectibles,\nthen lets the vendor and auction prices pick how to sell.",
+      "callouts": [
+        { "title": "Verdict", "text": "The badge word with its reasons spelled out", "target": [0.5, 0.5] },
+        { "title": "Prices", "text": "Vendor price and Auctionator's, after the cut", "target": [0.5, 0.5] },
+        { "title": "Sold by", "text": "Your faction's vendors first", "target": [0.5, 0.5] }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "05-skins",
+      "layout": "skins",
+      "kicker": "SKINS",
+      "headline": [
+        "Nine skins,",
+        "one click"
+      ],
+      "body": "The window, the tooltip badge and the debug console follow your skin.\nPreview each one live with /is skin before you apply it."
+    }
+  ],
+  "skins": {
+    "surface": "the Item Search window in test mode (/is skin shows it in test mode while the picker is up); pick each skin in /is skin, Apply, then capture",
+    "shots": {
+      "ka0s": "skin-ka0s.png",
+      "obsidian": "skin-obsidian.png",
+      "azeroth": "skin-azeroth.png",
+      "glass": "skin-glass.png",
+      "contrast": "skin-contrast.png",
+      "ember": "skin-ember.png",
+      "wow": "skin-wow.png",
+      "midnight": "skin-midnight.png",
+      "forever": "skin-forever.png"
+    }
+  }
+}

@@ -83,6 +83,9 @@ core\VerdictSetup.lua
 # Conventional: NS.Recipes, the LibKa0s-Recipes-1.0 seam (or its library-absent stand-in), read at
 # call time; the library builds its indexes on the first lookup.
 core\RecipesSetup.lua
+# Conventional: NS.IconBrowserLib (LibKa0s-IconBrowser-1.0, or its library-absent stand-in), read at
+# call time by the section headings' icons and the Section icons rows (IS-7).
+core\IconBrowserSetup.lua
 
 # Defaults (the only place a default is written -- savedvariables-§2)
 # LOAD-BEARING: NS.defaults, read at FILE SCOPE by settings\General.lua; reads NS.DEFAULT_SKIN
@@ -125,6 +128,10 @@ modules\ItemSearchTipFonts.lua
 # LOAD-BEARING: takes NS.Constants at load and publishes NS.ItemSearchTipBadge (the verdict badge's
 # look and frames, the tooltip's and the verdict panel's), which modules\ItemSearchTip.lua (below) takes at load.
 modules\ItemSearchTipBadge.lua
+# LOAD-BEARING: takes NS.Constants (C.ITEM_SEARCH.HEAD_ICONS) at load and publishes
+# NS.ItemSearchHeadIcons (each section heading's icon, IS-7), read at call time by modules\ItemSearchTip.lua,
+# modules\ItemSearchWindow.lua and settings\ItemSearchPage.lua.
+modules\ItemSearchHeadIcons.lua
 # LOAD-BEARING: takes NS.ItemSearch (above), NS.ItemSearchTipFonts and NS.ItemSearchTipBadge (above), NS.Constants,
 # NS.L and NS.Compat at load; the item tooltip block, whose post call core\ItemSearch.lua's OnEnable
 # installs.

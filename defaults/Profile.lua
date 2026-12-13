@@ -68,6 +68,10 @@ NS.defaults = {
             sections = { drops = true, gathered = true, vendors = true, quests = true, crafting = true,
                 skinned = true },
             order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" },
+            -- Each section heading's icon (IS-7, ItemSearch#7), keyed by section and written whole:
+            -- the player's pick, a texture path or FileDataID (none: the shipped icon,
+            -- C.ITEM_SEARCH.HEAD_ICONS), and a picked glyph's color, six lowercase hex digits (none: white).
+            icons = {}, iconColors = {},
         },
         -- Record the prices the merchant window shows (into global.prices,
         -- modules/ItemSearchPrices.lua), and when ForeverDB_Full loads: "window" (the window's first

@@ -556,6 +556,7 @@ end
 local function block(tdp, tip)
     local out = tdp.texts(tip)
     table.remove(out, 1)
+    for i, s in ipairs(out) do out[i] = s:gsub("^|T[^|]*|t ", "") end   -- a heading's icon (IS-7)
     return out
 end
 

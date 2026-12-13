@@ -41,7 +41,10 @@ end
 
 -- A block line's text with the rows' bullet ("·" in muted gold, the owner's 2026-11-28 bullet for every
 -- section) written plain, so a case reads "  · <row>".
-local function plain(s) return (s:gsub("|cff%x%x%x%x%x%x·|r", "·")) end
+-- A heading's icon (IS-7, NS.ItemSearchHeadIcons) is dropped too, so a case reads the heading's words;
+-- tests/test_item_search_head_icons.lua pins the icon itself.
+local function bare(s) return (s:gsub("^|T[^|]*|t ", "")) end
+local function plain(s) return (bare(s):gsub("|cff%x%x%x%x%x%x·|r", "·")) end
 
 -- The block's lines on `tip` (the double writes one client line first: the item's name), the bullet plain.
 local function block(tdp, tip)
@@ -502,7 +505,8 @@ test("item search tip: every section's rows start with the reasons' muted gold b
         local section
         for n = 3, #tip.__lines do   -- 1 the item's name, 2 the label
             local text = tip.__lines[n].text
-            if HEADINGS[text] then
+            if HEADINGS[bare(text)] then
+                text = bare(text)
                 section = text
                 seen[text] = true
             else

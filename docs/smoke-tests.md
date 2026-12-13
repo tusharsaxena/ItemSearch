@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..9 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player |
-| IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -354,6 +354,27 @@ free number in its theme, and a retired number is never reused.
   Settings → Item Search → Contents → Sections shown lists six switches (no "Reward from / starts
   quest") and Section order six rows. A profile that had the old switch on keeps Quests on after the
   update; Defaults puts the six back in their order. No Lua error on login. Result:
+- **IS-46. Every section heading carries its shipped icon (IS-7, ItemSearch#7).** With the
+  defaults, hover an item with several sections (Thorium Bar, Linen Cloth) → each heading starts with
+  a small game icon at the heading's own height, its border cropped: Drops from a skull, Gathered from
+  the herbalism flower, Sold by a coin, Quests a note, Crafting the blacksmith's hammer, Skinned from a
+  wolf pelt. Show the item in the window → the section header above the table carries the same icon
+  for the tab shown. Raise Section headings (Item tooltip → Text size) to 18 → the icon grows with the
+  text. Failure: a green question-mark box (an icon WoW Forever lacks), a heading with no icon, or a
+  Lua error. Result:
+- **IS-47. Pick a section's icon (IS-7).** Settings → Item Search → Contents → Section icons: six rows,
+  each a preview, Choose icon..., a reset mark and an Icon color swatch (grayed). Click Drops from's
+  Choose icon... → the icon browser opens over the page on Game icons; pick any icon and Choose → the
+  preview, the next tooltip's Drops from heading and the window's Drops from header all show it, and
+  the reset mark lights. Open it again, pick a glyph on the Glyphs tab, set the swatch to red → the
+  heading's glyph is red. Pick a game icon again → the swatch grays (the color is dropped). Click the
+  reset mark → the skull is back. Failure: a pick that shows in one place and not the other, a color on
+  a game icon, or a Lua error. Result:
+- **IS-48. Section icons reset, survive and stand down (IS-7).** Pick two sections' icons, `/reload` →
+  both kept. The page's Defaults button → every section back to its shipped icon. Switch profile →
+  the other profile's icons show (and the browser, if open, closes). Open the browser, then `/is
+  disable` → it closes and Choose icon... does nothing until `/is enable`. Enter combat and click
+  Choose icon... → refused with the gray in-combat notice. Result:
 
 ## Panel
 
@@ -442,6 +463,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-3, WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
+| IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |

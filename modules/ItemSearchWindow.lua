@@ -802,7 +802,8 @@ end
 local function paintSection(tab, st, shown, total)
     local def = TABS.DEF[tab]
     ISG.PaintHeader(frame.section, {
-        title = def.title, count = TABS.CountText(tab, shown, total),
+        -- The heading's icon is the tooltip's (IS-7, NS.ItemSearchHeadIcons), for parity.
+        title = NS.ItemSearchHeadIcons.Title(tab, def.title), count = TABS.CountText(tab, shown, total),
         note = L["sorted: %s"]:format(TABS.SortLabel(tab, st.sort)),
         marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(tab, st) }, sort = { shown = true },
             reset = { shown = not TABS.IsDefault(tab, st, IS.ViewDefaults()) } },

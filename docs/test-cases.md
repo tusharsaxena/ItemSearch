@@ -459,6 +459,15 @@ Total.
 - header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
 - header marks: each mark keeps its chrome tooltip and its click
 
+### test_item_search_head_icons.lua (6)
+
+- head icons: every section ships an icon, drawn cropped at the text's height in front of its tooltip heading
+- head icons: a pick shows on the next tooltip and the window header; the shipped icon is stored as none
+- head icons: a glyph keeps its color, drawn whole and tinted; a reset drops both
+- head icons: the rows refuse an unknown section, an empty pick and a color not six lowercase hex digits
+- head icons: Contents draws Section icons, one icon chooser per section; the page's Defaults resets the picks
+- head icons: the addon's stand-down stands the icon browser down until the stand-up
+
 ### test_item_search_panel.lua (15)
 
 - verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
@@ -737,6 +746,7 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
+| test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 22 |
@@ -760,4 +770,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **558** |
+| **Total** | **564** |

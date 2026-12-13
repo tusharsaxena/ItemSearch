@@ -55,13 +55,14 @@ the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.131.1, whole apart from the declared
-icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.132.0, whole, its icon catalog
+included (`LibKa0s icons: all`, IS-7: the Section icons rows' browser offers every glyph). The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
 DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Recipes (the recipe table and the gathering nodes, through
 `core/RecipesSetup.lua`), Tooltip (the placers,
 `PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
-tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`) and
-WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
+tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`),
+IconBrowser (the section headings' icons, `core/IconBrowserSetup.lua`; the browser is Options'
+`O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
 marks on Widgets' `HeaderButtons` strip (`modules/ItemSearchGrid.lua`), and the block's `Separator` takes its
 pixel from Core's `PixelSize`. Optional addons, each presence-guarded at its one read
 ([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom.
@@ -83,7 +84,13 @@ The tooltip's look rows (2026-11-28): the block's text sizes (`tooltip.labelSize
 badge's look (`tooltip.badgeSize` 10, `tooltip.badgeFlags` `""` (no outline), `tooltip.badgeColorsFromSkin`
 on, `tooltip.badgeColors.<look>.text` / `.background` per verdict), the badge's read by both the
 tooltip and the window's verdict panel; a badge row's change empties the badge memo
-(`IST.ForgetLooks`) and repaints the window. The panel rows: [settings-panel.md](settings-panel.md).
+(`IST.ForgetLooks`) and repaints the window. The section headings' icons (IS-7, ItemSearch#7):
+`tooltip.icons` and `tooltip.iconColors`, map rows keyed by section and written whole, the player's
+pick in front of each tooltip heading and the window's section header alike
+(`modules/ItemSearchHeadIcons.lua`; the shipped icons are `C.ITEM_SEARCH.HEAD_ICONS`); the escape is
+kept per pick, and the lines cache keys on both tables. The recipe glyphs, quest marks and badge
+icons are semantic and stay fixed (the owner's ruling, 2026-12-13). The panel rows:
+[settings-panel.md](settings-panel.md).
 
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size` and `.tab`
 (owner `modules/ItemSearchWindow.lua`), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),

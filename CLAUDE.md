@@ -44,4 +44,4 @@ recipe table and the gathering nodes are LibKa0s-Recipes-1.0's (ItemSearch#8), g
 without an explicit instruction.
 
 Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.132.0 (MIT).
-LibKa0s icons: chevron-down, chevron-up, clear, close, confirm, copy, dash, gi:help, info, lock, move, ph:arrow-fat-up, ph:arrows-down-up, ph:check-fat, ph:coins, ph:funnel, ph:gavel, ph:hourglass, ph:lock, ph:map-pin, ph:question, ph:trash, reset, settings, sort-down, sort-up, unlock, volume-high.
+LibKa0s icons: all (icon browser).

@@ -49,7 +49,7 @@ end
 -- The first line of `tip` whose left text is `text`.
 local function lineOf(tip, text)
     for n, line in ipairs(tip.__lines) do
-        if line.text == text then return n end
+        if line.text == text or (line.text or ""):gsub("^|T[^|]*|t ", "") == text then return n end
     end
     return nil
 end

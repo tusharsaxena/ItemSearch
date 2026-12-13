@@ -35,6 +35,8 @@ local ROWS = {
     { "tooltip.sections.skinned",  "Contents", "Sections shown" },
     { "tooltip.hideCompleted",     "Contents", "Sections shown" },
     { "tooltip.order",             "Contents", "Section order" },
+    { "tooltip.icons",             "Contents", "Section icons" },
+    { "tooltip.iconColors",        "Contents", "Section icons" },
     { "myProfessionsOnly",         "Contents", "Filters and data" },
     { "hideOtherFaction",          "Contents", "Filters and data" },
     { "recordPrices",              "Contents", "Filters and data" },
@@ -336,7 +338,7 @@ end)
 -- headed by this addon's words (settings/ItemSearchArrowRows.lua).
 local SUBSECTIONS = {
     { "Item tooltip", ",Display,Text size" },
-    { "Contents", "Sections shown,Section order,Filters and data" },
+    { "Contents", "Sections shown,Section order,Section icons,Filters and data" },
     { "Badge", "In the tooltip,Look" },
     { "Item Search window", "Opening and data,Bars" },
     { "Waypoints", "Map pins,Arrow look,Arrow text,Arrow position" },

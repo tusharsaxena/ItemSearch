@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-558%2F558_passing-green)
+![Tests](https://img.shields.io/badge/Tests-564%2F564_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -98,6 +98,10 @@ the first time you log in. While it's up the Item Search window shows in test mo
 each skin on it. **Apply** saves the one you picked; close the picker without it and
 your old skin stays.
 
+Each section heading in the tooltip and the window carries a small icon. Pick your own on Settings →
+Item Search → Contents → Section icons: a game icon, a raid marker or a glyph in any color, or
+Reset icon to put the original back.
+
 Everything else is on the addon's page under Settings → AddOns, which `/is` on its own opens, and
 `/is help` (or `/itemsearch help`) lists every command.
 
@@ -160,4 +164,4 @@ Please file reports there rather than in comments, so nothing gets lost.
 
 ## Credits
 
-The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the badge icons, the (?) help mark in the window, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). Only the icons the addon draws are shipped, with their license text and credits beside them.
+The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the badge icons, the (?) help mark in the window, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). The Section icons browser offers the whole of all three sets as glyphs, so every icon ships, each set with its license text and credits beside it. The Game-icons.net marks are by many authors; `AUTHORS.txt` names each mark's author, and the icon browser's tooltip does too.

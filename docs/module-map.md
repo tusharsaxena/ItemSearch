@@ -29,6 +29,7 @@ position says so beside its TOC line (toc-file-§5).
 | `core/ForeverDBSetup.lua` | `NS.ForeverDB` (LibKa0s-ForeverDB-1.0, or its all-absent stand-in) | read inside functions; nothing here loads ForeverDB |
 | `core/VerdictSetup.lua` | `NS.Verdict` (LibKa0s-Verdict-1.0) and `NS.VerdictEngine`, this addon's `client = "forever"` instance; `NS.VerdictConfig` | after `core/ItemSearch.lua`: appends event rows and stand-up / stand-down steps at load |
 | `core/RecipesSetup.lua` | `NS.Recipes` (LibKa0s-Recipes-1.0: the recipe table and the gathering nodes, or the library-absent stand-in answering empty forms) | read inside functions; the library builds on the first lookup |
+| `core/IconBrowserSetup.lua` | `NS.IconBrowserLib` (LibKa0s-IconBrowser-1.0, or the library-absent stand-in: Resolve, IsGlyph, ValidColor, ColorFrom), IS-7 | read inside functions; the browser itself is the Section icons rows' lease, built on the first click |
 | `defaults/Profile.lua` | `NS.defaults`, the only place a default is written (the comparison block from the library's DEFAULTS) | read by the schema rows at load |
 | `modules/Chrome.lua` | `NS.Chrome` (a widget's tooltip, the flat text button), `NS.Rows` (row metrics, tones, the table font, the hover wash), `NS.Colored` | taken at load by the window files; registers a skin listener |
 | `modules/TipMarks.lua` | `NS.TipMarks`: a tooltip line's shapes (escape, row, hint) | conventional |
@@ -41,6 +42,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchVerdict.lua` | the Keep / Hold / Auction / Vendor / Toss badge and its memo; the gear part from `NS.VerdictEngine` | takes the model and the auction rule |
 | `modules/ItemSearchTipFonts.lua` | the tooltip block's text sizes (label, headings, body) and each line's role; LibKa0s-TooltipBlock-1.0's LineFont draws them and puts them back on a clear or a hide | before the block, which takes it at load |
 | `modules/ItemSearchTipBadge.lua` | the verdict badge's look (text size and flags, each look's text and background colors, or the skin's) and its frames, one builder for the tooltip and the window's verdict panel | before the block, which takes it at load |
+| `modules/ItemSearchHeadIcons.lua` | each section heading's icon (IS-7): the player's pick or the shipped one (`C.ITEM_SEARCH.HEAD_ICONS`) as an inline escape, kept per pick, for the tooltip's headings and the window's section header; the writes behind the Section icons rows and their checks | before the block, which reads it at call time |
 | `modules/ItemSearchTip.lua` | the item tooltip block and its badge pill, on a LibKa0s-TooltipBlock-1.0 block (hook, mark, separator, line fonts, hung badge and columns, guard) | its hook is installed OnEnable, unhooked by a stand-down, hooked again by a stand-up |
 | `modules/ItemSearchTipCache.lua` | the tooltip block's lines cache, one entry per tooltip (ItemSearch#4) | takes `NS.ItemSearchTip` at load |
 | `modules/ItemSearchView.lua` | the window's pure search and header | before Cells and the window |

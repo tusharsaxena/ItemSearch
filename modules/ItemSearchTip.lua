@@ -540,10 +540,11 @@ local function add(out, text, tone, right, rightTone)
     out[#out + 1] = { text = text, tone = tone, right = right, rightTone = rightTone }
 end
 
--- A section's heading (Drops from, Crafting, ...): unbulleted, in the label's muted gold, drawn at the
+-- A section's heading (Drops from, Crafting, ...): its icon (the player's pick or the shipped one,
+-- NS.ItemSearchHeadIcons; IS-7), then the text, unbulleted, in the label's muted gold, drawn at the
 -- heading size (IST.Paint, NS.ItemSearchTipFonts).
-local function heading(out, text)
-    add(out, text, "mutedGold")
+local function heading(out, text, key, o)
+    add(out, NS.ItemSearchHeadIcons.Title(key, text, o.icons, o.iconColors), "mutedGold")
     out[#out].heading = true
 end
 
@@ -567,7 +568,7 @@ end
 
 local function dropsLines(f, r, o, out)
     if #r.drops == 0 and not f.worldMinLevel then return end
-    heading(out, L["Drops from"])
+    heading(out, L["Drops from"], "drops", o)
     local shown, rest = capped(r.drops, o.rows)
     for i = 1, shown do
         local s = r.drops[i]
@@ -595,7 +596,7 @@ end
 local function gatheredLines(_, r, o, out, me)
     local rows = r.gathered or {}
     if #rows == 0 then return end
-    heading(out, L["Gathered from"])
+    heading(out, L["Gathered from"], "gathered", o)
     local shown, rest = capped(rows, o.rows)
     local ranks = me and me.ranks
     for i = 1, shown do
@@ -627,7 +628,7 @@ end
 local function vendorLines(_, r, o, out, me)
     local vendors = r.vendors
     if #vendors == 0 then return end
-    heading(out, L["Sold by"])
+    heading(out, L["Sold by"], "vendors", o)
     local hide = o.hideOtherFaction and me ~= nil
     local cap, own, other = IS.ClampRows(o.rows), 0, 0
     for i = 1, #vendors do
@@ -700,12 +701,12 @@ local function questLines(f, r, o, out, me)
     end
     if #rows == 0 then
         if #r.quests == 0 and f.fdb == "loaded" and IS.IsQuestItem(f.item) then
-            heading(out, L["Quests"])
+            heading(out, L["Quests"], "quests", o)
             add(out, bullet() .. L["Quest item (quest unknown)"], "muted")
         end
         return
     end
-    heading(out, L["Quests"])
+    heading(out, L["Quests"], "quests", o)
     local shown, rest = capped(rows, o.rows)
     local cells, level = NS.ItemSearchCells, me and me.level
     for i = 1, shown do
@@ -769,7 +770,7 @@ end
 local function craftingLines(_, r, o, out)
     local hidden = r.craftHidden or 0
     if #r.crafting == 0 and hidden == 0 then return end
-    heading(out, L["Crafting"])
+    heading(out, L["Crafting"], "crafting", o)
     local shown, rest = capped(r.crafting, o.rows)
     local width = columnWidth(r.crafting, shown, o.craftChar)
     for i = 1, shown do
@@ -785,7 +786,7 @@ end
 
 local function skinnedLines(_, r, o, out)
     if #r.skinned == 0 then return end
-    heading(out, L["Skinned from"])
+    heading(out, L["Skinned from"], "skinned", o)
     local shown, rest = capped(r.skinned, o.rows)
     for i = 1, shown do
         local s = r.skinned[i]
@@ -905,7 +906,7 @@ local opts = {}
 
 --- The tooltip block's settings, read now (spec §4.7; every key under tooltip):
 --- `{ enabled, shiftOnly, header, hint, comparison, hideCompleted, craftSkill, badge, reasons, rows,
---- mine, hideOtherFaction, craftChar, sections, order, test }` (`mine`: myProfessionsOnly, feedback spec
+--- mine, hideOtherFaction, craftChar, sections, order, icons, iconColors, test }` (`mine`: myProfessionsOnly, feedback spec
 --- §4; `hideOtherFaction`: hideOtherFaction, R4-DW-08; `craftSkill`: round 3 §4.2;
 --- `badge` and `reasons`: round 3 §4.5; `craftChar`: IST.CraftChar at the body text size, read now,
 --- R5-REV; `test`:
@@ -924,6 +925,8 @@ function IST.Options()
     o.mine, o.hideOtherFaction = IS.MyProfessionsOnly(), IS.HideOtherFaction()
     o.craftChar = IST.CraftChar(F.Sizes().body)
     o.sections, o.order = sectionsOf(setting("sections")), orderOf(setting("order"))
+    -- The headings' icon picks (IS-7): the stored tables themselves, so the lines cache sees a write.
+    o.icons, o.iconColors = setting("icons"), setting("iconColors")
     o.test = NS.IsTestMode ~= nil and NS.IsTestMode() == true
     return o
 end

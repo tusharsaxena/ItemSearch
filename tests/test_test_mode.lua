@@ -304,7 +304,7 @@ test("test mode: a canned item is skinned from canned creatures: the Skinned fro
     assertEqual(#W.TableRows(), 2)
     local found = false
     for _, l in ipairs(IST.Lines(facts, IST.Options(), nil, IS.Me())) do
-        if l.text == NS.L["Skinned from"] then found = true end
+        if l.text:gsub("^|T[^|]*|t ", "") == NS.L["Skinned from"] then found = true end
     end
     assertTrue(found, "the tooltip block's Skinned from heading")
 end)

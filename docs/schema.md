@@ -48,6 +48,8 @@ ItemSearchDB
       badgeColors = { keep, hold, auction, vendor, toss = { text = {r,g,b}, background = {r,g,b} } },
       sections = { drops, gathered, vendors, quests, crafting, skinned = true },   -- Quests: every quest the item ties to (IS-9)
       order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" },
+      icons = {},                -- IS-7: [section] = a texture path or FileDataID; none: the shipped icon
+      iconColors = {},           -- IS-7: [section] = "rrggbb", a picked glyph's color; none: white
     }
     recordPrices = true          -- Record vendor prices
     fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"

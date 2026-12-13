@@ -509,7 +509,8 @@ test("item search window: the section header counts the rows, names the sort and
     local W = NS.ItemSearchWindow
     W.ShowItem(IDS.blade)
     local h = W.Frame().section
-    assertEqual(h.title:GetText(), "Drops from"); assertEqual(h.count:GetText(), "· 4 sources")
+    -- The heading's icon, the tooltip's (IS-7), in front of its words.
+    assertEqual(h.title:GetText(), NS.ItemSearchHeadIcons.Escape("drops") .. " Drops from"); assertEqual(h.count:GetText(), "· 4 sources")
     assertEqual(h.note:GetText(), "sorted: Best for you")
     -- red under: a Reset with nothing to reset (spec §5.5)
     assertFalse(h.marks.reset:IsShown()); assertTrue(h.marks.filter:IsShown()); assertTrue(h.marks.sort:IsShown())

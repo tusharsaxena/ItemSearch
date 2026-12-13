@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "categories": {
+    "main": "Bags & Inventory",
+    "additional": [
+      "Professions",
+      "Auction & Economy"
+    ]
+  },
+  "flags": {
+    "allowComments": true,
+    "unlisted": false,
+    "projectPages": true,
+    "thirdPartyDistribution": true,
+    "automaticPackaging": true
+  },
+  "wiki": "",
+  "donation": null,
+  "socials": [],
+  "relations": [
+    {
+      "project": "EllesmereUI",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "ForeverDB",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "ForeverDB_Full",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "Auctionator",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "Pawn",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "TomTom",
+      "type": "Optional Dependency"
+    }
+  ],
+  "logo": {
+    "sha256": "9f495c92b0874baa669a6c92928adddc1e4f772e64da4219b679047bda9852bd",
+    "date": "2026-12-13"
+  }
+}

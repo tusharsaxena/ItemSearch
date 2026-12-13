@@ -1,0 +1,10 @@
+IS-REV independent review of feat/2026-12-13-issue-batch (RV-IS, IS-9, IS-7), 2026-12-14. Verdict: PASS after one fix commit (f24a55c).
+Payload: libs/LibKa0s and tests/_kit match LibKa0s archive v1.132.0 (only difference: media/sounds/callout pruned, undeclared, as the revendor bundle records); provenance line v1.132.0; 'LibKa0s icons: all' with the full icon catalog shipped; client pin forever.
+Findings:
+1. CONFIRMED, FIXED (f24a55c): tests/perf.lua hover byte ceilings breached by IS-9 (COLD 25587.9 > 22996, WARM 8523.3 > 7284). Bisected to f01352d; the rise is the blade's Reward from line now drawn by default (live copy 464 B + ranking ~800 B warm), not waste. Ceilings raised to figure+24 (25612 / 8548) with the reason in docs/performance.md.
+2. CONFIRMED, FIXED (f24a55c): docs drift, docs/testing.md and docs/module-map.md named LibKa0s v1.131.1 / kit revision 74.
+3. DISMISSED (nit): schema v2 foldAlso cannot remove 'also' from a non-active profile's sparse stored order (AceDB stripped default indices, so #order is 0); harmless because orderOf drops unknown keys and nothing validates stored order at load.
+4. DISMISSED (nit): the window's Quests tab counts the 'Quest item (quest unknown)' row as 1 quest; owner ruling wants the row shown.
+5. OWNER/LEAD (not code): IS-9 spec asks to file a LibKa0s issue for the 'Given by quest' qx source-item field and to report the 221314 ForeverDB data gap upstream; neither is filed (executors cannot write GitHub).
+Checked clean: relation precedence and merge (QuestLinks), hide-completed on merged rows, row tooltip Role label, migration v1->v2 on the active profile and its test, IconChooser spec/lease/stand-down/combat refusal, escape memo per pick, cache keys on icons tables, whole-value writes never mutate defaults, vanilla-era default icons for Forever, no hover-path string building, US English, smoke rows present with empty Result.
+Gate: 564 passed, 0 failed, 1 skipped (565); luacheck 0 warnings / 0 errors in 108 files; largest file 1305 lines (cap 1500); perf COLD 25587.9 WARM 8523.3 ASK 0.6, all under ceilings.

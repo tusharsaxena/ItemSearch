@@ -226,7 +226,11 @@ panel never opens in combat (the library refuses, options-ui-§2).
 
 ### Addon-specific (documentation-§3, Tier 3)
 
-None. `validate-seeds.md` was retired with Item Search's own recipe table and gathering nodes
+| Doc | Covers |
+|---|---|
+| `curseforge.json` | The CurseForge-only project settings (categories, flags, relations, logo hash) that `/dev-copilot:wow-update-curseforge-project` manages; absent keys are unmanaged |
+
+`validate-seeds.md` was retired with Item Search's own recipe table and gathering nodes
 (ItemSearch#8): both are LibKa0s-Recipes-1.0's, and their seed contract is LibKa0s's.
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):

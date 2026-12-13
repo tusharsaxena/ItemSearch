@@ -33,7 +33,6 @@ local ROWS = {
     { "tooltip.sections.quests",   "Contents", "Sections shown" },
     { "tooltip.sections.crafting", "Contents", "Sections shown" },
     { "tooltip.sections.skinned",  "Contents", "Sections shown" },
-    { "tooltip.sections.also",     "Contents", "Sections shown" },
     { "tooltip.hideCompleted",     "Contents", "Sections shown" },
     { "tooltip.order",             "Contents", "Section order" },
     { "myProfessionsOnly",         "Contents", "Filters and data" },
@@ -154,9 +153,11 @@ test("item search settings: the defaults are the spec's (on, off, on, on, off; 3
     assertTrue(S("tooltip.header")); assertTrue(S("tooltip.hint"))
     assertTrue(S("tooltip.craftSkill"), "the recipe rows' skill levels on (round 3 spec §4.2)")
     assertFalse(S("tooltip.comparison"), "comparison tooltips off (the owner)")
-    for key, on in pairs({ drops = true, vendors = true, quests = true, crafting = true, also = false }) do
+    for key, on in pairs({ drops = true, vendors = true, quests = true, crafting = true }) do
         assertEqual(S("tooltip.sections." .. key), on, key)
     end
+    -- red under: the old "also" section's switch (IS-9: Reward from and Starts quest live in Quests)
+    assertNil(S("tooltip.sections.also"), "no also section")
     assertEqual(S("tooltip.rows"), 3, "3 rows (ISR3-DW-07)"); assertTrue(S("tooltip.hideCompleted"))
     assertTrue(S("myProfessionsOnly"), "only the professions you know (feedback spec §4)")
     assertTrue(S("hideOtherFaction"), "the other faction's vendors hidden (R4-DW-08, the owner)")
@@ -202,7 +203,7 @@ test("item search settings: the seam refuses an out-of-range count, a fractional
     assertFalse((Set("tooltip.order", { "drops", "loot" })), "an unknown section")
     assertFalse((Set("tooltip.order", {})), "no section")
     assertTrue((Set("tooltip.order", { "quests", "drops" })), "a partial order: the rest follow")
-    assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), "quests,drops,gathered,vendors,crafting,skinned,also")
+    assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), "quests,drops,gathered,vendors,crafting,skinned")
 end)
 
 test("item search settings: a dimmed knob names what it needs; the block's switch dims its sub-rows", function()
@@ -279,14 +280,14 @@ test("item search settings: the section order is a drag list in the stored order
     walk(NS.Helpers.EnsureScroll(ctx))
     -- red under: the list's own plain label beside (or instead of) the subsection heading
     assertEqual(table.concat(found, ","), "Heading", "one Section order heading")
-    assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from,Reward from / starts quest")
+    assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from")
     assertTrue(ctx.isSectionList ~= nil, "a ReorderList controller for this render")
     assertTrue(ISP.Move(1, 3))
-    assertEqual(table.concat(NS.GetSetting("tooltip.order"), ","), "gathered,vendors,drops,quests,crafting,skinned,also")
-    assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), "gathered,vendors,drops,quests,crafting,skinned,also",
+    assertEqual(table.concat(NS.GetSetting("tooltip.order"), ","), "gathered,vendors,drops,quests,crafting,skinned")
+    assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), "gathered,vendors,drops,quests,crafting,skinned",
         "the tooltip writes the sections in the new order")
     NS.Helpers.RefreshPanel(ctx, true)
-    assertEqual(labels(ctx), "Gathered from,Sold by,Drops from,Quests,Crafting,Skinned from,Reward from / starts quest", "repainted")
+    assertEqual(labels(ctx), "Gathered from,Sold by,Drops from,Quests,Crafting,Skinned from", "repainted")
     -- The page's Defaults puts the default order back.
     NS.Helpers.RestoreDefaults("itemSearch", ctx)
     assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), table.concat(NS.ItemSearchTip.ORDER, ","))

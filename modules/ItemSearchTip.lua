@@ -78,13 +78,17 @@ local _, NS = ...
 --                     from are left out and counted on one dim line, "+N other-faction vendors",
 --                     after "and N more" (the heading and that line alone when every vendor is
 --                     the other side's); off, they show "Horde only" / "Alliance only" in red;
---       Quests        the game's marks (IST.QuestMark, round 3 item 13): the yellow `!` not picked
+--       Quests        every quest the item ties to (NS.ItemSearch.QuestLinks, IS-9), one per line,
+--                     by relation (Starts quest, Drop for quest, Used in quest, Reward from), then
+--                     ranked: the game's marks (IST.QuestMark, round 3 item 13): the yellow `!` not picked
 --                     up (dimmed while your level is too low), the gray `?` in your log, the green
 --                     `?` complete and waiting to be turned in, a green check turned in (left out
---                     while "Hide completed quests" is on), then "<Title> (<Level>)" in the quest's
+--                     while "Hide completed quests" is on), then the relation, muted ("Starts
+--                     quest:"), and "<Title> (<Level>)" in the quest's
 --                     difficulty tone; on the right "<Giver> - <Zone>" (R4-DW-09), muted: the first
 --                     giver not test-named (NS.ItemSearch.QuestGiver, resolved once per item), its
---                     text memoized per giver and map;
+--                     text memoized per giver and map. A quest item (NS.ItemSearch.IsQuestItem)
+--                     ForeverDB ties to no quest reads one muted "Quest item (quest unknown)" row;
 --       Crafting      a table (R5-DW-09, R5-DW-10): the recipe glyph (IST.CraftMark, §5.7) and the
 --                     name on the left; on the right the recipe's skill breakpoints, each in its
 --                     skill-up hue (round 3 item 4, the window's Skill column's parts, memoized
@@ -98,7 +102,6 @@ local _, NS = ...
 --                     one dim line, "+N in professions you don't know", after "and N more" (the
 --                     heading and that line alone when every recipe is filtered);
 --       Skinned from  the creatures (name in its rank's color, level range; chance on the right);
---       Also          the quests that reward the item and the quest it starts;
 --   * the hint "<key>: open in Item Search", naming the key bound to C.ITEM_SEARCH.BINDING as the
 --     client writes it (GetBindingKey through GetBindingText, so `ALT-CTRL-D` reads `Alt-Ctrl-D`),
 --     left out when nothing is bound (the "Show the key hint" setting, feedback spec §1).
@@ -131,9 +134,11 @@ local Compat = NS.Compat
 local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
 
 --- The sections' default order, and which are on by default (spec §4.7).
-IST.ORDER = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" }
-IST.SECTIONS = { drops = true, gathered = true, vendors = true, quests = true, crafting = true, skinned = true,
-    also = false }
+-- The Quests section holds every quest the item ties to, each line labeled with its relation (IS-9:
+-- the old "also" section, Reward from and Starts quest, folded into it; schema v2 moved a stored
+-- "also" onto "quests", core/Database.lua).
+IST.ORDER = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" }
+IST.SECTIONS = { drops = true, gathered = true, vendors = true, quests = true, crafting = true, skinned = true }
 
 -- The separator's texture: the client's plain white square, tinted `is.tipRule`.
 IST.RULE_TEXTURE = "Interface\\Buttons\\WHITE8X8"
@@ -196,12 +201,12 @@ local tipMe = {}   -- the hover's ranking context, refilled by IS.Me on each pos
 -- rather than by answer, so a verdict worked out again draws the same strings: the badge per verdict,
 -- tier and score, each reason's line per reason text and each confidence line per tier and fix (at
 -- most C.ITEM_SEARCH.VERDICT.LINE_CAP reason lines, then emptied). They go with the skin's tones.
-local markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
+local markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo, relationMemo = {}, {}, {}, {}, {}, {}, {}
 local reasonCount = 0
 local bulletText   -- the rows' bullet (bullet(), below), built on first use
 local looksGeneration = 0   -- moves on every skin switch: the lines cache's key (ItemSearch#4)
 local function forgetLooks()
-    markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo = {}, {}, {}, {}, {}, {}
+    markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo, relationMemo = {}, {}, {}, {}, {}, {}, {}
     reasonCount, bulletText = 0, nil
     looksGeneration = looksGeneration + 1
     if block then block:Repaint() end   -- the separator in the new skin's is.tipRule
@@ -670,22 +675,43 @@ local function giverRight(g, me)
     return text or nil
 end
 
--- A quest row (R4-DW-09, the owner's layout): "<mark> <Title> (<Level>)" on the left in the title's
--- difficulty tone (NS.ItemSearchCells.LevelTone, the window's Quest cell's), "<Giver> - <Zone>" on
--- the right, muted.
-local function questLines(_, r, o, out, me)
+-- A relation's label, muted, with its colon and a space (IS-9): "Starts quest: ". Memoized per
+-- relation (the skin's muted tone, emptied with the marks), so a hover builds no string for it.
+local function relationText(relation)
+    if relation == nil then return "" end
+    local text = relationMemo[relation]
+    if not text then
+        local label = NS.ItemSearchCells.RELATION_LABEL[relation]
+        text = label and colored(L["%s:"]:format(label), "muted") .. " " or ""
+        relationMemo[relation] = text
+    end
+    return text
+end
+
+-- A quest row (R4-DW-09, the owner's layout; IS-9 the relation): "<mark> <Relation>: <Title>
+-- (<Level>)" on the left, the relation muted and the title in its difficulty tone
+-- (NS.ItemSearchCells.LevelTone, the window's Quest cell's), "<Giver> - <Zone>" on the right, muted.
+-- A quest item ForeverDB ties to no quest (IS-9, the owner's ruling): the heading and one muted
+-- "Quest item (quest unknown)" row, never a seed of Item Search's own.
+local function questLines(f, r, o, out, me)
     local rows = {}
     for _, q in ipairs(r.quests) do
         if not (o.hideCompleted and q.state == "done") then rows[#rows + 1] = q end
     end
-    if #rows == 0 then return end
+    if #rows == 0 then
+        if #r.quests == 0 and f.fdb == "loaded" and IS.IsQuestItem(f.item) then
+            heading(out, L["Quests"])
+            add(out, bullet() .. L["Quest item (quest unknown)"], "muted")
+        end
+        return
+    end
     heading(out, L["Quests"])
     local shown, rest = capped(rows, o.rows)
     local cells, level = NS.ItemSearchCells, me and me.level
     for i = 1, shown do
         local q = rows[i]
         local mark = IST.QuestMark(cells.QuestStatus(q.state, q.minLevel, level), C.ITEM_SEARCH.MARK_SIZE)
-        local text = bullet() .. mark .. " " .. (q.title or L["Quest %d"]:format(q.id))
+        local text = bullet() .. mark .. " " .. relationText(q.relation) .. (q.title or L["Quest %d"]:format(q.id))
         if q.level then text = text .. L[" (%d)"]:format(q.level) end
         add(out, text, cells.LevelTone(q.level, level), giverRight(q.giver, me), "muted")
     end
@@ -769,23 +795,8 @@ local function skinnedLines(_, r, o, out)
     more(out, rest)
 end
 
-local function alsoLines(f, _, o, out)
-    local starts = f.startsQuest
-    if #f.rewardFrom == 0 and not starts then return end
-    heading(out, L["Also"])
-    local shown, rest = capped(f.rewardFrom, o.rows)
-    for i = 1, shown do
-        local q = f.rewardFrom[i]
-        add(out, bullet() .. L["Reward from"], "muted", q.title or L["Quest %d"]:format(q.id), "plain")
-    end
-    more(out, rest)
-    if starts then
-        add(out, bullet() .. L["Starts quest"], "muted", starts.title or L["Quest %d"]:format(starts.id), "plain")
-    end
-end
-
 local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendorLines, quests = questLines, crafting = craftingLines,
-    skinned = skinnedLines, also = alsoLines }
+    skinned = skinnedLines }
 
 -- The block's head: the separator's spacer (the "Separator line" setting), the label line with the
 -- badge after the label (the "Show the Keep / Hold / Auction / Vendor / Toss badge" setting; the line's `badge`,

@@ -63,9 +63,11 @@ NS.defaults = {
             -- points, its font flags ("", "OUTLINE" or "THICKOUTLINE"), whether its colors follow the
             -- skin, and each look's text and background colors, read while they do not.
             badgeSize = 10, badgeFlags = "", badgeColorsFromSkin = true, badgeColors = badgeColors(),
+            -- Quests holds every quest the item ties to (IS-9: the old "also" section folded in;
+            -- schema v2, core/Database.lua).
             sections = { drops = true, gathered = true, vendors = true, quests = true, crafting = true,
-                skinned = true, also = false },
-            order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },
+                skinned = true },
+            order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" },
         },
         -- Record the prices the merchant window shows (into global.prices,
         -- modules/ItemSearchPrices.lua), and when ForeverDB_Full loads: "window" (the window's first

@@ -125,7 +125,7 @@ end)
 
 -- ── what it writes ──────────────────────────────────────────────────────────────────────────
 
-test("item search tip: separator, label line, Drops from and Sold by, in order; Also off; no hint unbound", function()
+test("item search tip: separator, label line, Drops from, Sold by and Quests, in order; no hint unbound", function()
     local _, _, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
@@ -148,9 +148,12 @@ test("item search tip: separator, label line, Drops from and Sold by, in order; 
     -- neither vendor is in your zone or on your continent: the cheaper first, each with its own
     -- price (round 3 spec §4.4: the trainer's vp 1200, the vendor's vendx 1400)
     assertEqual(b[10], "  · Fixture Trainer | 1200c"); assertEqual(b[11], "  · Fixture Vendor | 1400c")
-    -- red under: the Also section on by default, or a hint with nothing bound
-    assertEqual(#b, 11)
-    assertTrue(find(b, "Reward from") == nil)
+    -- IS-9: the quest that rewards the blade is a Quests line of its own, labeled (the old Also
+    -- section, off by default, folded in)
+    assertEqual(b[12], "Quests")
+    assertTrue(b[13]:find("Reward from:|r Fixture Errand (12)", 1, true) ~= nil, b[13])
+    -- red under: a hint with nothing bound
+    assertEqual(#b, 13)
     assertTrue(find(b, "open in Item Search") == nil)
 end)
 
@@ -396,21 +399,87 @@ test("item search tip: Separator line off: no spacer and no hairline; the label 
     assertTrue(row.tooltip:find("thin line", 1, true) ~= nil)
 end)
 
-test("item search tip: sections follow their switches and the stored order; Also lists the rewarding quest", function()
+test("item search tip: sections follow their switches and the stored order; Quests labels each quest's relation (IS-9)", function()
     local NS, _, tdp = enabled()
     local p = tipSettings(NS)
-    p.header, p.sections.drops, p.sections.also = false, false, true
-    p.order = { "also", "bogus", "vendors", "also" }
+    p.header, p.sections.drops = false, false
+    p.order = { "quests", "bogus", "vendors", "quests", "also" }
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
-    -- red under: a switched-off section drawn, an unknown key failing, or the stored order ignored
+    -- red under: a switched-off section drawn, an unknown key (or the retired "also") failing, or the
+    -- stored order ignored
     assertEqual(b[1], "Item Search")
-    assertEqual(b[2], "Also"); assertEqual(b[3], "  · Reward from | Fixture Errand")
+    assertEqual(b[2], "Quests")
+    -- red under: the old Also section's "Reward from | <Title>", the relation as a heading to infer
+    assertTrue(b[3]:find("|t |c%x+Reward from:|r Fixture Errand %(12%)") ~= nil, b[3])
     assertEqual(b[4], "Sold by")
     assertTrue(find(b, "Drops from") == nil)
+    assertTrue(find(b, "Also") == nil, "no Also section")
     tdp.show(tip, IDS.letter)
-    assertEqual(block(tdp, tip)[3], "  · Starts quest | Fixture Summons")
+    assertTrue(block(tdp, tip)[3]:find("|t |c%x+Starts quest:|r Fixture Summons %(15%)") ~= nil, block(tdp, tip)[3])
+    -- two quests: each its own line, by level
+    tdp.show(tip, IDS.cloak)
+    b = block(tdp, tip)
+    assertTrue(b[3]:find("Reward from:|r Fixture Errand (12)", 1, true) ~= nil, b[3])
+    assertTrue(b[4]:find("Reward from:|r Fixture Hunt (14)", 1, true) ~= nil, b[4])
+    -- an objective with no drop row: Used in quest
+    tdp.show(tip, IDS.leather)
+    assertTrue(block(tdp, tip)[3]:find("Used in quest:|r Fixture", 1, true) ~= nil, block(tdp, tip)[3])
+end)
+
+-- A facts table for IST.Lines (ForeverDB loaded), every section empty but what `extra` sets.
+local function bareFacts(extra)
+    local f = { fdb = "loaded", item = {}, drops = {}, gathered = {}, vendors = {}, quests = {}, crafting = {},
+        rewardFrom = {}, skinnedFrom = {} }
+    for k, v in pairs(extra or {}) do f[k] = v end
+    return f
+end
+
+local function texts(lines)
+    local out = {}
+    for _, l in ipairs(lines) do out[#out + 1] = plain(l.text) end
+    return out
+end
+
+test("item search tip: an objective that drops reads Drop for quest; a quest the item starts and needs reads Starts quest, once (IS-9)", function()
+    local NS = enabled()
+    local IST = NS.ItemSearchTip
+    local o = IST.Options()
+    o.header, o.hint = false, false
+    local q = { id = 7, title = "Invented Hunt", level = 10, state = "todo" }
+    local b = texts(IST.Lines(bareFacts({ drops = { { name = "Invented Wolf", chance = 0.5 } }, quests = { q } }), o))
+    -- red under: the objective read as Used in quest though a creature drops it
+    assertTrue(b[find(b, "Quests") + 1]:find("Drop for quest:|r Invented Hunt (10)", 1, true) ~= nil)
+    -- the quest the item starts is also one of its objectives: one line, Starts quest (the precedence)
+    b = texts(IST.Lines(bareFacts({ quests = { q }, startsQuest = { id = 7, title = "Invented Hunt", level = 10 },
+        rewardFrom = { { id = 8, title = "Invented Errand", level = 4 } } }), o))
+    local at = find(b, "Quests")
+    assertTrue(b[at + 1]:find("Starts quest:|r Invented Hunt (10)", 1, true) ~= nil, b[at + 1])
+    -- the relation before the level: Starts before a lower Reward from
+    assertTrue(b[at + 2]:find("Reward from:|r Invented Errand (4)", 1, true) ~= nil, b[at + 2])
+    assertEqual(#b, at + 2, "the started quest once")
+end)
+
+test("item search tip: a quest item ForeverDB ties to no quest reads Quest item (quest unknown) (IS-9, the owner)", function()
+    local NS = enabled()
+    local IST = NS.ItemSearchTip
+    local o = IST.Options()
+    o.header, o.hint = false, false
+    -- Wanted Notice 221314's shape: a drop row and bind type 4, but no start, rew or qx row
+    local f = bareFacts({ item = { bindType = 4 }, drops = { { name = "Invented Patrol", chance = 0.1 } } })
+    local b = texts(IST.Lines(f, o))
+    local at = find(b, "Quests")
+    -- red under: the quest item with no Quests line at all (the issue's screenshot)
+    assertTrue(at ~= nil, "a Quests section")
+    assertEqual(b[at + 1], "  · Quest item (quest unknown)")
+    f.item = { classID = 12 }
+    assertTrue(find(texts(IST.Lines(f, o)), "quest unknown") ~= nil, "class 12 too")
+    -- not a quest item, or ForeverDB not read: nothing
+    f.item = { classID = 7 }
+    assertNil(find(texts(IST.Lines(f, o)), "Quests"), "not a quest item")
+    f.item, f.fdb = { classID = 12 }, "missing"
+    assertNil(find(texts(IST.Lines(f, o)), "Quests"), "ForeverDB not loaded")
 end)
 
 test("item search tip: every section's rows start with the reasons' muted gold bullet; headings stay bare (the owner, 2026-11-28)", function()
@@ -423,9 +492,9 @@ test("item search tip: every section's rows start with the reasons' muted gold b
     local gold = C.TONE.mutedGold
     local bullet = "  " .. NS.Colored("·", gold.r, gold.g, gold.b) .. " "
     local HEADINGS = { ["Drops from"] = true, ["Gathered from"] = true, ["Sold by"] = true, ["Quests"] = true,
-        ["Crafting"] = true, ["Skinned from"] = true, ["Also"] = true }
+        ["Crafting"] = true, ["Skinned from"] = true }
     local p = tipSettings(NS)
-    p.header, p.rows, p.sections.also = false, 1, true
+    p.header, p.rows = false, 1
     local tip = tdp.tooltip("GameTooltip")
     local seen = {}
     for _, id in ipairs({ IDS.blade, IDS.leather, IDS.letter, LINEN }) do
@@ -450,7 +519,7 @@ test("item search tip: every section's rows start with the reasons' muted gold b
             end
         end
     end
-    for _, h in ipairs({ "Drops from", "Sold by", "Quests", "Crafting", "Also" }) do
+    for _, h in ipairs({ "Drops from", "Sold by", "Quests", "Crafting" }) do
         assertTrue(seen[h], h .. " drawn (and its heading unbulleted)")
     end
     -- the badge's reasons share the one bullet
@@ -502,8 +571,9 @@ test("item search tip: a quest row reads mark, Title (Level) in its tone on the 
     end
     -- red under: the old "level 12" on the right, and no giver (the owner: "[Quest Icon] [Quest Name]
     -- ([Quest Level])    [Giver - e.g. Odd Child - Westfall]")
-    assertTrue(errand:find("|t Fixture Errand (12) | Fixture Gnoll - Fixture Vale", 1, true) ~= nil, errand)
-    assertEqual(hunt:sub(-#"|t Fixture Hunt (14)"), "|t Fixture Hunt (14)", "no giver: nothing on the right")
+    -- IS-9: the relation between the mark and the title, muted
+    assertTrue(errand:find("Used in quest:|r Fixture Errand (12) | Fixture Gnoll - Fixture Vale", 1, true) ~= nil, errand)
+    assertEqual(hunt:sub(-#"Used in quest:|r Fixture Hunt (14)"), "Used in quest:|r Fixture Hunt (14)", "no giver: nothing on the right")
     assertTrue(find(b, "level 12") == nil and find(b, "level 14") == nil, "no level on the right")
     -- the level in the title's difficulty tone: the line's own color (the mark keeps its tint)
     local lines = NS.ItemSearchTip.Lines(NS.ItemSearch.Get(IDS.leather), NS.ItemSearchTip.Options(), nil,
@@ -533,6 +603,9 @@ test("item search tip: quest marks in the game's style: yellow !, dim !, gray ?,
     local states = {}
     local NS, m, tdp = enabled({ setup = function(mm) questLog(mm, states) end })
     local IST, C = NS.ItemSearchTip, NS.Constants
+    local muted = C.TONE.muted
+    -- the mark, then the relation, muted (IS-9), then the title
+    local USED = "|t " .. NS.Colored("Used in quest:", muted.r, muted.g, muted.b) .. " "
     local tip = tdp.tooltip("GameTooltip")
     tipSettings(NS).header = false
     tdp.show(tip, IDS.leather)
@@ -540,7 +613,7 @@ test("item search tip: quest marks in the game's style: yellow !, dim !, gray ?,
     local q = find(b, "Quests")
     assertTrue(q ~= nil, "a Quests section")
     -- red under: the old text `?` for a quest not picked up (round 3 item 13: the game's yellow `!`)
-    assertTrue(b[q + 1]:find(GOSSIP .. "AvailableQuestIcon:14:14:0:0:64:64:0:64:0:64:255:255:255|t Fixture Errand", 1, true) ~= nil,
+    assertTrue(b[q + 1]:find(GOSSIP .. "AvailableQuestIcon:14:14:0:0:64:64:0:64:0:64:255:255:255" .. USED .. "Fixture Errand", 1, true) ~= nil,
         "not picked up: the yellow !, untinted, 14 px")
     assertTrue(b[q + 2]:find("AvailableQuestIcon:14:14:", 1, true) ~= nil and b[q + 2]:find("Fixture Hunt", 1, true) ~= nil)
     m.__context.level = 9
@@ -549,7 +622,7 @@ test("item search tip: quest marks in the game's style: yellow !, dim !, gray ?,
     b = block(tdp, tip)
     q = find(b, "Quests")
     -- red under: the tooltip not telling can from high (it reads the quest's minimum level now)
-    assertTrue(b[q + 2]:find("AvailableQuestIcon:14:14:0:0:64:64:0:64:0:64:128:128:128|t Fixture Hunt", 1, true) ~= nil,
+    assertTrue(b[q + 2]:find("AvailableQuestIcon:14:14:0:0:64:64:0:64:0:64:128:128:128" .. USED .. "Fixture Hunt", 1, true) ~= nil,
         "level 9 under the hunt's 10: the ! dimmed by half")
     m.__context.level = 80
     states[IDS.errand], states[IDS.hunt] = "done", "log"
@@ -557,7 +630,7 @@ test("item search tip: quest marks in the game's style: yellow !, dim !, gray ?,
     b = block(tdp, tip)
     q = find(b, "Quests")
     -- red under: a completed quest shown with Hide completed quests on, or the state cached
-    assertTrue(b[q + 1]:find(GOSSIP .. "IncompleteQuestIcon:14:14:0:0:64:64:0:64:0:64:255:255:255|t Fixture Hunt", 1, true) ~= nil,
+    assertTrue(b[q + 1]:find(GOSSIP .. "IncompleteQuestIcon:14:14:0:0:64:64:0:64:0:64:255:255:255" .. USED .. "Fixture Hunt", 1, true) ~= nil,
         "in the log: the gray ?")
     assertTrue(find(b, "Fixture Errand") == nil, "completed: hidden")
     tipSettings(NS).hideCompleted = false

@@ -185,6 +185,13 @@ panel never opens in combat (the library refuses, options-ui-§2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
   tooltip was measured. Smoke IS-20 passed (ItemSearch#5, 2026-11-28), but no `tooltipBlock` capture
   numbers are recorded in the repo yet; a `/is perf` run recorded as a perf-analysis bundle would add them.
+- A quest line names the item's relation from what ForeverDB links (IS-9, ItemSearch#9): Starts quest
+  (`start`), Drop for quest (a `qx` objective that also has drop rows), Used in quest (any other
+  objective) and Reward from (`rew`). There is no "Given by quest" line: it would need a LibKa0s
+  ForeverDB minor exposing a further `qx` field once its meaning is confirmed against forever-db's
+  generator. A quest item ForeverDB links to no quest (Wanted Notice 221314 has only `item` and
+  `drop` rows) reads "Quest item (quest unknown)": the gap is ForeverDB's data, and Item Search keeps
+  no quest seed of its own (the owner's ruling).
 
 ## Documentation map
 

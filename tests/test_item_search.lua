@@ -560,6 +560,39 @@ test("item search: the facts read the fake: drops, vendors, each vendor's price,
     assertEqual(NS.ItemSearch.Get(IDS.letter).startsQuest.title, "Fixture Summons")
 end)
 
+test("item search: every quest the item ties to, once, with its relation (IS-9)", function()
+    local S = IS()
+    local links = S.QuestLinks({
+        startsQuest = { id = 3, title = "Summons" },
+        quests = { { id = 1, title = "Errand", minLevel = 8 }, { id = 3, minLevel = 12, state = "log" } },
+        rewardFrom = { { id = 2, title = "Hunt" }, { id = 1 } },
+    })
+    local got = {}
+    for i, q in ipairs(links) do got[i] = q.id .. "=" .. q.relation end
+    -- red under: a quest listed twice, or the later relation winning over the earlier one
+    assertEqual(table.concat(got, ","), "3=starts,1=used,2=reward")
+    assertEqual(links[1].minLevel, 12, "the objective's fields merged into the started quest's row")
+    assertEqual(links[1].state, "log"); assertEqual(links[1].title, "Summons")
+    -- an objective a creature drops: Drop for quest
+    assertEqual(S.QuestLinks({ drops = { { name = "Wolf" } }, quests = { { id = 5 } } })[1].relation, "drop")
+    assertEqual(#S.QuestLinks(nil), 0)
+    assertEqual(table.concat(S.RELATIONS, ","), "starts,drop,used,reward")
+    assertTrue(S.IsQuestItem({ classID = 12 })); assertTrue(S.IsQuestItem({ bindType = 4 }))
+    assertFalse(S.IsQuestItem({ classID = 7, bindType = 1 })); assertFalse(S.IsQuestItem(nil))
+end)
+
+test("item search: a reward's and a started quest's rows carry the quest's giver and minimum level (IS-9)", function()
+    local NS = loaded()
+    local f = NS.ItemSearch.Get(IDS.blade)
+    -- red under: the reader's bare { id, title, level } (no mark by the minimum, no giver on the right)
+    assertEqual(f.rewardFrom[1].minLevel, 8)
+    assertEqual(f.rewardFrom[1].giver and f.rewardFrom[1].giver.name, "Fixture Gnoll")
+    assertEqual(f.questLinks[1].relation, "reward"); assertTrue(f.questLinks[1].state ~= nil, "a live state")
+    local letter = NS.ItemSearch.Get(IDS.letter)
+    assertEqual(letter.startsQuest.minLevel, 12)
+    assertEqual(letter.questLinks[1].relation, "starts")
+end)
+
 test("item search: the quests are filtered by the player's race and class, each with its live state", function()
     local states = {}
     local NS, m = loaded(function(mm)

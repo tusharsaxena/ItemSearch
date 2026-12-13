@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-553%2F553_passing-green)
+![Tests](https://img.shields.io/badge/Tests-558%2F558_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -61,7 +61,8 @@ game's own lines, with the badge on the right. The badge carries a score out of 
 is of its word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown),
 and a line or two under it say why. Then come the item's sources, three rows each with the most useful
 first: drops with their chances, gathering nodes with the skill each needs, your faction's vendors,
-quests (with the game's `!` and `?` marks), the recipes it goes into with their skill levels, and
+quests (with the game's `!` and `?` marks, and each line saying how the item ties to that quest:
+Starts quest, Drop for quest, Used in quest or Reward from), the recipes it goes into with their skill levels, and
 what it's skinned from. The last line names the key that opens it in the window,
 `Ctrl-Alt-S: open in Item Search`.
 
@@ -120,7 +121,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/is` on
 | How does it decide gear is an upgrade? | Through Pawn when Pawn is installed, otherwise through your own stat weights on Settings → Keep or Sell → Weights, where you can also import a Pawn scale. Unwanted types, on the same page, marks the item types that should never count as an upgrade for you. |
 | Why don't I see the other faction's vendors? | Hide the other faction's vendors is on by default (Settings → Item Search → Contents). The tooltip counts them on one line, and the window's Sold by tab shows them when you turn off its Only my faction filter. |
 | Can I make the tooltip block shorter? | Yes. Settings → Item Search → Item tooltip sets Rows per section, and Only while holding Shift shows the block only when you want it. The Contents tab turns single sections off and changes their order. |
-| Can it show which quest rewards an item? | Yes. Turn on Reward from / starts quest on Settings → Item Search → Contents. It's off by default. |
+| Can it show which quest rewards an item? | Yes. The Quests section lists every quest the item ties to, and each line says how: Starts quest, Drop for quest, Used in quest or Reward from. A quest item ForeverDB links to no quest reads Quest item (quest unknown). |
 | Can I change how the badge looks? | Settings → Item Search → Badge sets its font size and outline. Untick Use the skin's colors there to give each word its own text and background color. |
 | Why won't the settings open in combat? | The game protects its settings window during combat, so `/is config` prints a gray line instead of opening it. Try again once combat ends. |
 

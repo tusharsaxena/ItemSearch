@@ -16,7 +16,7 @@ starts fresh here, and Drop Watcher deletes its own copy.
 ```
 ItemSearchDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (1)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (2)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
     prices = { [npcID] = { [itemID] = { p, q, t } } }   -- recorded vendor prices; no default
     learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
@@ -46,8 +46,8 @@ ItemSearchDB
       badgeFlags = "",          -- "" (none), "OUTLINE" or "THICKOUTLINE"
       badgeColorsFromSkin = true,   -- off: the swatches below
       badgeColors = { keep, hold, auction, vendor, toss = { text = {r,g,b}, background = {r,g,b} } },
-      sections = { drops, gathered, vendors, quests, crafting, skinned = true, also = false },
-      order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },
+      sections = { drops, gathered, vendors, quests, crafting, skinned = true },   -- Quests: every quest the item ties to (IS-9)
+      order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" },
     }
     recordPrices = true          -- Record vendor prices
     fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"
@@ -93,6 +93,7 @@ writers (architecture-§5):
 | Version | Step | What it does |
 |---|---|---|
 | 0 → 1 | pre-versioning | nothing to reshape; the stamp itself |
+| 1 → 2 | `foldAlso`, per profile (IS-9, ItemSearch#9) | the tooltip's "also" section (Reward from / starts quest) folded into Quests: `tooltip.sections.also` removed, Quests switched on when it was on, and "also" taken out of `tooltip.order` (Quests keeps its place) |
 
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
 raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's

@@ -329,6 +329,31 @@ free number in its theme, and a retired number is never reused.
   rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
   lacks (IS-14); hover Copper Ore and Peacebloom → Gathered from names Mining 1 and Herbalism 1 (IS-16).
   No Lua error. Result:
+- **IS-42. Each quest line says how the item ties to it (IS-9, ItemSearch#9).** With the defaults,
+  link and hover these (or search each id in the window and hover its header icon): Hoof of
+  Lakota'mani (5099) → a Quests section with `<mark> Starts quest: Lakota'mani (22)`; Hetaera's
+  Beaten Head (10599) → `Drop for quest: The Name of the Beast (58)`; Thorium Bar (12359) → several
+  `Used in quest:` lines, then "and N more"; Berylline Pads (4197) → two `Reward from:` lines (The
+  Crone of the Kraul, A Vengeful Fate). Each line keeps the game's `!`/`?` mark before the label, the
+  label is muted and the title in its level's color, the giver and zone on the right; no "Also"
+  heading anywhere. Turn in (or have turned in) one of the quests → with Hide completed quests on its
+  line is gone. Failure: a line with no label, a quest listed twice, an "Also" section, or a Lua
+  error. Result:
+- **IS-43. The window's Quests tab names the same relation (IS-9).** Show Hoof of Lakota'mani,
+  Thorium Bar and Berylline Pads in the window and select Quests → the Role column reads Starts
+  quest, Used in quest and Reward from, matching the tooltip; sort by Role → Starts, Drop for, Used
+  in, Reward from. Turn test mode on, show Light Leather → Starts quest, Used in quest (twice) and
+  Reward from; Tough Jerky → Drop for quest. Hover a row → its tooltip's Role line says the same.
+  Result:
+- **IS-44. A quest item ForeverDB links to no quest (IS-9, the owner's ruling).** Link and hover
+  Wanted Notice (221314) → under Drops from (Anvilrage Patrol), a Quests section with one muted line,
+  "Quest item (quest unknown)"; in the window its Quests tab has that one row, no mark or status, and
+  its tooltip says ForeverDB ties the item to no quest. Failure: no Quests section (the issue's
+  screenshot), or a made-up quest. Result:
+- **IS-45. The old "Reward from / starts quest" switch folded into Quests (IS-9, schema v2).**
+  Settings → Item Search → Contents → Sections shown lists six switches (no "Reward from / starts
+  quest") and Section order six rows. A profile that had the old switch on keeps Quests on after the
+  update; Defaults puts the six back in their order. No Lua error on login. Result:
 
 ## Panel
 
@@ -416,6 +441,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-3, WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |

@@ -464,7 +464,7 @@ end
 test("item search sources: the tooltip's Gathered from section, after Drops from, capped by Rows per section", function()
     local NS = T.newAddon()
     local IST = NS.ItemSearchTip
-    assertEqual(table.concat(IST.ORDER, ","), "drops,gathered,vendors,quests,crafting,skinned,also")
+    assertEqual(table.concat(IST.ORDER, ","), "drops,gathered,vendors,quests,crafting,skinned")
     assertTrue(IST.SECTIONS.gathered)
     local facts = { drops = {}, vendors = {}, quests = {}, crafting = {}, skinnedFrom = {}, rewardFrom = {}, gathered = {
         { kind = "object", id = 1, name = "Peacebloom", gather = "herbalism", skill = 1, chance = 1 },

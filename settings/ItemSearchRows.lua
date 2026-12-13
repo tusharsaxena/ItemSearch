@@ -57,13 +57,11 @@ local SECTIONS = {
     { key = "vendors", label = L["Sold by"],
       tip = L["The vendors that sell the item, each with its price where one is known; the ones only the other faction can buy from are counted on one line, or listed in red with Hide the other faction's vendors off."] },
     { key = "quests", label = L["Quests"],
-      tip = L["The quests that ask for the item: in your log, not picked up yet, or completed."] },
+      tip = L["Every quest the item ties to, each line saying how: Starts quest, Drop for quest, Used in quest or Reward from. A quest item ForeverDB ties to no quest says Quest item (quest unknown)."] },
     { key = "crafting", label = L["Crafting"],
       tip = L["The recipes the item is a reagent in, with the skill-up color your rank gives a recipe you know."] },
     { key = "skinned", label = L["Skinned from"],
       tip = L["The creatures the item is skinned from, likeliest first, with their chance."] },
-    { key = "also", label = L["Reward from / starts quest"],
-      tip = L["The quests that reward the item, and the quest the item starts."] },
 }
 Settings.ITEM_SEARCH_SECTIONS = SECTIONS
 

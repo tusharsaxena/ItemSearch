@@ -33,7 +33,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/Chrome.lua` | `NS.Chrome` (a widget's tooltip, the flat text button), `NS.Rows` (row metrics, tones, the table font, the hover wash), `NS.Colored` | taken at load by the window files; registers a skin listener |
 | `modules/TipMarks.lua` | `NS.TipMarks`: a tooltip line's shapes (escape, row, hint) | conventional |
 | `modules/RowTooltip.lua` | `NS.RowTooltip`: where every tooltip opens (LibKa0s-Tooltip-1.0's placers, `PlaceOr` and `FollowGrowth`) and `RT.HideFor`, a leave that hides the game tooltip only while the control still owns it | conventional |
-| `modules/ItemSearchModel.lua` | `NS.ItemSearch`'s pure model: the facts, the ranking, the caps | first of the model |
+| `modules/ItemSearchModel.lua` | `NS.ItemSearch`'s pure model: the facts, the quest links (each quest the item ties to, with its relation: `IS.QuestLinks`), the ranking, the caps | first of the model |
 | `modules/ItemSearch.lua` | the gate, ForeverDB's first-use load (`IS.Ask`), ForeverDB_Full, the per-item cache, `IS.Reader` (test mode's canned reader) | extends the model; appends event rows |
 | `modules/ItemSearchLearn.lua` | the profession window's reagents, learned | takes `NS.ItemSearch` at load |
 | `modules/ItemSearchPrices.lua` | the vendor prices the merchant window shows, recorded | takes `NS.ItemSearch` at load |

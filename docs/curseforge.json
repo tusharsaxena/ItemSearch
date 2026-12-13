@@ -27,10 +27,6 @@
       "type": "Optional Dependency"
     },
     {
-      "project": "ForeverDB_Full",
-      "type": "Optional Dependency"
-    },
-    {
       "project": "Auctionator",
       "type": "Optional Dependency"
     },

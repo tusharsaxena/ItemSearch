@@ -105,7 +105,12 @@ end
 
 -- ── the escape ──────────────────────────────────────────────────────────────────────────────
 
-local function byte(v) return floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
+-- A tint channel (0..1) as the escape's byte; no tint (a game icon, or no library) is the texture's own
+-- colors, the full byte.
+local function byte(v)
+    if type(v) ~= "number" then return 255 end
+    return floor(math.max(0, math.min(1, v)) * 255 + 0.5)
+end
 
 local function cropped(texture)
     if type(texture) == "number" then return true end
@@ -123,10 +128,9 @@ local function build(key, icon, color)
     if texture == nil then return "" end
     local lo, hi = 0, TEX
     if cropped(texture) then lo, hi = CROP_IN, TEX - CROP_IN end
-    local r, g, b = 1, 1, 1
-    if type(tint) == "table" then r, g, b = tint[1] or 1, tint[2] or 1, tint[3] or 1 end
+    if type(tint) ~= "table" then tint = EMPTY end
     return ("|T%s:0:0:0:0:%d:%d:%d:%d:%d:%d:%d:%d:%d|t"):format(tostring(texture), TEX, TEX, lo, hi, lo, hi,
-        byte(r), byte(g), byte(b))
+        byte(tint[1]), byte(tint[2]), byte(tint[3]))
 end
 
 local memo = {}   -- section -> { icon, color, text }: the escape and the pick it was built from

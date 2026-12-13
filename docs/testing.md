@@ -12,7 +12,7 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 74, from LibKa0s v1.131.0; never edited; a kit problem is fixed
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 74, from LibKa0s v1.131.1; never edited; a kit problem is fixed
 upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's
 files into one shared mocked environment (over `tests/wow_mock.lua`, a thin extender of the kit's base
 mock), runs `OnInitialize`, and declares every suite: the addon's own under `tests/` and the kit's
@@ -88,7 +88,7 @@ KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
 |---|---|---|
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
-| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, and the same fill with the block off) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, the same fill with the block off, and a hover before ForeverDB has loaded; the three hover scenarios carry byte ceilings, and a breach fails the suite, see [performance.md](performance.md)) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 
 The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release

@@ -155,7 +155,7 @@ Please file reports there rather than in comments, so nothing gets lost.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 2.0.0 | 2026-12-10 | - First release, for WoW Forever. Added an Item Search block to item tooltips with where the item drops, how it is made or gathered, what it sells for and a Keep / Hold / Auction / Vendor / Toss badge<br>- Added the Item Search window on Ctrl-Alt-S, with its tabs, waypoints through TomTom or the built-in arrow, and a verdict panel for items you hold<br>- Added vendor prices recorded at merchants and Auctionator prices, shown on separate Vendor and Auction lines<br>- Added settings for tooltip text sizes, section order, the badge's look and skins, on a settings page with a Contents tab<br>- Added a test mode that shows every badge word, every tab and the verdict panel on any character |
+| 2.0.0 | 2026-12-13 | - First release, for WoW Forever. Added an Item Search block to item tooltips with where the item drops, how it is made or gathered, what it sells for and a Keep / Hold / Auction / Vendor / Toss badge<br>- Added the Item Search window on Ctrl-Alt-S, with its tabs, waypoints through TomTom or the built-in arrow, and a verdict panel for items you hold<br>- Added vendor prices recorded at merchants and Auctionator prices, shown on separate Vendor and Auction lines<br>- Added settings for tooltip text sizes, section order, the badge's look and skins, on a settings page with a Contents tab<br>- Added a test mode that shows every badge word, every tab and the verdict panel on any character |
 
 ## Credits
 

@@ -917,7 +917,7 @@ end
 --- SOLD BY: in your zone, then on your continent, then elsewhere, last a vendor your side can't
 --- use. Within a tier, the cheaper for one of the item (IS.UnitPrice), an unknown price last, then
 --- the name. (The spec's "unlimited stock before limited" waits on LibKa0s exposing ForeverDB's
---- vendor stock, docs/known-limitations.md: the adapter gives no stock today.)
+--- vendor stock, docs/ARCHITECTURE.md's Known Limitations: the adapter gives no stock today.)
 --- @param rows table facts.vendors
 --- @param me table
 --- @return table

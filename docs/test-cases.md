@@ -512,7 +512,7 @@ Total.
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (20)
+### test_test_mode.lua (21)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
@@ -534,6 +534,7 @@ Total.
 - test mode: with no Widgets library the title carries the mode word
 - test mode: Reset all settings previews it through the re-armed picker; the picker's close leaves it off
 - test mode: Reset all settings ends test mode (the composed row's default, a value-taking set)
+- test mode: never draws the player's real name or realm
 
 ### test_launcher.lua (4)
 
@@ -735,7 +736,7 @@ Total.
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 22 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 20 |
+| test_test_mode.lua | 21 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -754,4 +755,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **552** |
+| **Total** | **553** |

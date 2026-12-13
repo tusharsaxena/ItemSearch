@@ -12,13 +12,13 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..8 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds |
+| WINDOW-1..9 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player |
 | IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1..2 | Combat | Combat ends test mode; the panel refuses in combat; Reset all settings refused in combat |
-| DIAG-1..2 | Diagnostics | The report, the perf workflow |
+| DIAG-1..4 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 
@@ -88,6 +88,9 @@ free number in its theme, and a retired number is never reused.
   Mithril Deposit at 175, red for a low miner. Small Glimmering Shard → Drops from shows the Ornate
   Bronze Lockbox (Container) and a Sample Supply Crate (Object), and Gathered from shows Floating
   Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result: pass (owner-marked 2026-12-10)
+- **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
+  its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
+  player row). Result:
 
 ## Item Search
 
@@ -386,6 +389,10 @@ free number in its theme, and a retired number is never reused.
   `/is unlock`, `/is hide` and `/is skin` → each answers "Not available during a performance
   capture." on one line and nothing changes (the window's lock is as it was after the capture ends).
   `/is version` and `/is help` still answer. No Lua error. Result:
+- **DIAG-4. A capture names its client (RV-IS, LibKa0s v1.132.0 Perf 19).** `/is perf start`, wait a
+  few seconds, `/is perf finish`, then `/is perf report` → the report's context opens with
+  `client:    WoW Forever (<interface>)`, and its `who:` line reads your full name with its surname
+  and the realm's ruleset in brackets, not `Name-`. Result:
 
 ## Degraded
 
@@ -409,6 +416,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-3, WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |

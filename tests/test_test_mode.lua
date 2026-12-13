@@ -459,3 +459,17 @@ test("test mode: Reset all settings ends test mode (the composed row's default, 
     assertFalse(NS.IsTestMode(), "the reset's walk ended test mode")
     assertFalse(NS.ItemSearchWindow.IsShown(), "and took down the window test mode put up")
 end)
+
+-- RV-IS (LibKa0s#138, kit revision 75): test mode stages screenshots, so nothing it draws names the
+-- player. Item Search's canned set has no player row, so there is nothing to swap for Sim.SampleYouAs;
+-- this case keeps it that way. The guard answers a sentinel for the player's name and realm and
+-- records every string the window, the sample tooltip and chat are told while test mode turns on.
+test("test mode: never draws the player's real name or realm", function()
+    local NS, m = enabled()
+    T.assertNoRealName(m, function()
+        assertEqual(m.UnitName("player"), T.REAL_NAME.name, "precondition: the guard answers the sentinel")
+        assertTrue(NS.ToggleTestMode(), "on")
+        assertTrue(NS.ItemSearchWindow.IsShown() and m.GameTooltip:IsShown(), "the window and the sample are up")
+    end)
+    NS.ToggleTestMode()
+end)

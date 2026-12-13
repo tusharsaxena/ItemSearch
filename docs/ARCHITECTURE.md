@@ -177,6 +177,9 @@ panel never opens in combat (the library refuses, options-ui-§2).
   window's verdict panel is id-based: it judges the base item rebuilt from the id, so a suffixed or
   upgraded variant can read differently there. Whether WoW Forever produces suffix or bonus links at
   all is unverified (smoke IS-37).
+- Recorded vendor prices are account-wide and keyed by vendor alone, so a reputation discount is
+  not modeled: a price recorded at a discount reads as that vendor's price for every character
+  until a later visit overwrites it (`modules/ItemSearchPrices.lua`).
 - The badge's gear part waits for Pawn to score an item when the scorer is Pawn; until then the badge
   carries no gear part and is worked out again a second on (Review Focus 2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held

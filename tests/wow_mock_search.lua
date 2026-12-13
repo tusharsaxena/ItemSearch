@@ -47,10 +47,8 @@ local WINDOW_NAME = "ItemSearchWindow"
 -- The main window and every frame built inside it, recorded (modules/Window.lua and the tabs it
 -- hosts): the kit's frame answers every unmodeled getter with the frame itself, so "the window went
 -- back to where it started" or "the badge reads `Encounter · 2 queued`" could not fail without this.
--- A frame is decorated when it is the window, a toast (the first `DropWatcherToast`, and each the
--- stack pools after it, `DropWatcherToast2`, ...: LibKa0s-Toast-1.0 minor 4, issue #14), the
--- simulation panel or the Item Search window (`DropWatcherItemSearchFrame`), or when its parent is
--- decorated (`__isTree`), so the whole tree is, and nothing outside it changes.
+-- A frame is decorated when it is the Item Search window (`ItemSearchWindow`, WINDOW_NAME), or when
+-- its parent is decorated (`__isTree`), so the whole tree is, and nothing outside it changes.
 
 -- Text, color, font, texture, vertex color and check state, recorded on any widget or region of
 -- the tree (a font string never given a font answers the game's default face at 10 points).
@@ -208,7 +206,8 @@ local CLASS_NAMES = {
     MONK = "Monk", DRUID = "Druid", DEMONHUNTER = "Demon Hunter", EVOKER = "Evoker",
 }
 
--- The item cache behind C_Item's readers and the transmog collection (Ka0s Drop Watcher's modules/ItemFacts.lua).
+-- The item cache behind C_Item's readers and the transmog collection (core/CompatSearch.lua and
+-- LibKa0s-Verdict-1.0's libs/LibKa0s/VerdictReads.lua read it).
 -- Each reader answers only for a cached item (loadsNeeded 0 or nil); GetItemInfo's seventeen
 -- returns are the client's order.
 local function cachedItem(M, link)
@@ -308,7 +307,7 @@ local function installCompatSurface(M)
         IsItemBindToAccountUntilEquip = function(link) return M.accountBoundUE[link] == true end,
         DoesItemExist = function(loc) return M.bagGUIDs[loc.bag .. ":" .. loc.slot] ~= nil end,
         GetItemGUID = function(loc) return M.bagGUIDs[loc.bag .. ":" .. loc.slot] end,
-        -- The exact reads at a location (Ka0s Drop Watcher's core/CompatItem.lua): bagItemReads["bag:slot"] = { ilvl, quality }.
+        -- The exact reads at a location (LibKa0s-Verdict-1.0's VerdictReads.lua): bagItemReads["bag:slot"] = { ilvl, quality }.
         GetCurrentItemLevel = function(loc)
             local r = M.bagItemReads[loc.bag .. ":" .. loc.slot]
             return r and r.ilvl
@@ -326,7 +325,7 @@ local function installCompatSurface(M)
 
     M.C_Container = {}
 
-    -- What the player wears and carries (Ka0s Drop Watcher's modules/Gear.lua), and the spec the client answers.
+    -- What the player wears and carries (LibKa0s-Verdict-1.0's VerdictReads.lua), and the spec the client answers.
     M.inventory, M.bags = { player = {} }, {}
     M.GetInventoryItemLink = function(unit, slot)
         local worn = M.inventory[unit]
@@ -370,8 +369,9 @@ local function installCompatSurface(M)
     end
 end
 
--- The group's units (Ka0s Drop Watcher's modules/Roster.lua). The player's row is the base's __context, read live, so
--- the perf context and the roster agree; any other token answers only when units[token] is set.
+-- The group's units (the player's class for core/CompatSearch.lua and LibKa0s-Verdict-1.0, the perf
+-- capture's context). The player's row is the base's __context, read live, so the perf context and
+-- the unit reads agree; any other token answers only when units[token] is set.
 local PLAYER_GUID = "Player-1-00000001"
 
 local function installUnits(M)
@@ -445,7 +445,7 @@ local function installUnits(M)
     end
 end
 
--- The inspect surface (Ka0s Drop Watcher's modules/Inspect.lua): every call recorded, every answer settable.
+-- The inspect surface: every call recorded, every answer settable. No Item Search reader inspects today.
 local function installInspect(M)
     M.inspect = { notified = {}, cleared = 0, cannot = {}, far = {}, specs = {} }
     M.inventoryIDs = {}
@@ -554,10 +554,9 @@ local function installClock(M)
         M.__now = target
     end
     -- time() moves with GetTime(), as the client's two clocks do (whole seconds from the load's
-    -- epoch): the Drops tab's This session turns the stored login (time()) into the client clock
-    -- (Ka0s Drop Watcher's modules/Session.lua's StartClock, feedback-15 spec §1), which a still epoch would read as a
-    -- login that keeps moving forward. A case that sets `time` itself replaces it. Given a date
-    -- table, it answers that date's time, as the client's does (the Insights tab's local midnights).
+    -- epoch): the price recorder stamps each entry with time() (modules/ItemSearchPrices.lua) and the
+    -- Sold by tab writes it as a day (core/CompatSearch.lua, Compat.DateText). A case that sets
+    -- `time` itself replaces it. Given a date table, it answers that date's time, as the client's does.
     local epoch0 = os.time()
     M.time = function(t)
         if t ~= nil then return os.time(t) end
@@ -565,8 +564,8 @@ local function installClock(M)
     end
 end
 
--- The drop tables' client surface (Ka0s Drop Watcher's modules/WindowGroup.lua through core/Compat.lua): item icons,
--- class colors, the modifier keys, the chat link, the dressing room and the item tooltip.
+-- The window tables' client surface (core/Compat.lua and core/CompatSearch.lua): item icons, class
+-- colors, the modifier keys, the chat link, the dressing room and the item tooltip.
 local function installTableSurface(M)
     M.itemIcons = {}
     M.C_Item.GetItemIconByID = function(item) return M.itemIcons[item] or 134400 end
@@ -692,7 +691,7 @@ local function build()
     M.fireEvent = function(event, ...) return M.__fireEvent(event, ...) end
 
     installCompatSurface(M)
-    dofile("tests/wow_mock_collect.lua")(M)   -- the collection reads (Ka0s Drop Watcher's core/CompatCollect.lua)
+    dofile("tests/wow_mock_collect.lua")(M)   -- the collection reads (LibKa0s-Verdict-1.0's VerdictReads.lua)
     installUnits(M)
     installInspect(M)
     installClock(M)
@@ -779,7 +778,7 @@ local function build()
 
     -- The kit's frame-layer recorder (frame-layering; item 030), on every frame and UIParent: the
     -- addon sets levels relative to a parent's GetFrameLevel, which the base answers with the frame
-    -- itself, and Ka0s Drop Watcher's tests/test_layers.lua pins each frame class's strata, level and toplevel.
+    -- itself, and tests/test_window.lua pins the window's strata.
     dofile("tests/_kit/mock_layers.lua")(M)
 
     return M

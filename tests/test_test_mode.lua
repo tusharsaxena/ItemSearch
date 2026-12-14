@@ -111,7 +111,7 @@ test("test mode: every canned creature is plainly invented, its name marked Samp
     -- red under: a canned source named after a real creature (a name the game itself uses), or one
     -- IS.IsTestSource would drop from the lists
     for _, id in ipairs({ 990001, 990002, 990003, 990004, 990005, 990006, 990007, 990011, 990012, 990013, 990021,
-        990022 }) do
+        990022, 990023 }) do
         local npc = R.NPC(id)
         assertTrue(npc ~= nil, "canned creature " .. id)
         assertTrue(npc.name:find("^Sample ") ~= nil, "an invented name: " .. npc.name)
@@ -570,5 +570,34 @@ test("test mode: a completed Reward from line hides under Hide completed quests 
     end
     assertEqual(#W.TableRows(), 2, "the Quests tab lists both")
     assertEqual(done, 1, "one Completed row")
+    NS.ToggleTestMode()
+end)
+
+-- TS-3: IS-7's six heading icons on one hover. Tigerseye ties to all six sections, so its block draws every
+-- heading, each with its section's icon, and the window has all six tabs, each header with the same icon.
+test("test mode: one canned item ties to all six sections: its block draws six headings, each with its icon (IS-7)", function()
+    local NS = enabled()
+    local W, IST, IS, C = NS.ItemSearchWindow, NS.ItemSearchTip, NS.ItemSearch, NS.Constants
+    NS.ToggleTestMode()
+    local o = IST.Options()
+    o.hideCompleted = false
+    local headings = {}
+    for _, l in ipairs(IST.Lines(IS.Get(818), o, nil, IS.Me())) do
+        if l.heading then headings[#headings + 1] = l.text end
+    end
+    -- red under: no canned item with all six sections (Tigerseye without Sold by and Skinned from)
+    assertEqual(#headings, #IST.ORDER, "six headings: " .. table.concat(headings, " / "))
+    for i, key in ipairs(IST.ORDER) do
+        local icon = C.ITEM_SEARCH.HEAD_ICONS[key]
+        assertEqual(headings[i]:sub(1, 2 + #icon), "|T" .. icon, key .. ": its shipped icon first: " .. headings[i])
+    end
+    W.ShowItem(818)
+    local f = W.Frame()
+    for _, key in ipairs(NS.ItemSearchTabs.ORDER) do
+        assertTrue(f.tabs[key]:IsShown(), "the " .. key .. " tab")
+    end
+    for _, v in ipairs(IS.Get(818).vendors) do
+        assertTrue(v.name:find("^Sample ") ~= nil, "an invented vendor: " .. v.name)
+    end
     NS.ToggleTestMode()
 end)

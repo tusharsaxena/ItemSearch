@@ -47,14 +47,16 @@ row or a doc line.
   (990207, `todo`) and The Quarry Ledger (990208, `done`).
 - **Tigerseye's badge word may move.** An open quest that needs it adds to the verdict's quest part. No case or
   smoke row pins Tigerseye's word; the five pinned words (WINDOW-7) do not move, and their case stays green.
+- **TS-3's vendor price is 400 copper** at Sample Grocer (990011, both sides), so the Sold by row has a price and
+  no faction case moves. The basilisk is Sample Crag Basilisk (990023, level 30 to 31, skinned at 20%).
 
 ## Ledger
 
 | Row | Status | Commit |
 |---|---|---|
 | TS-1 | done | 4012dfc |
-| TS-2 | done | this commit |
-| TS-3 | pending | |
+| TS-2 | done | 7641658 |
+| TS-3 | done | this commit |
 | TS-4 | pending | |
 | TS-5 | pending | |
 | TS-6 | pending | |

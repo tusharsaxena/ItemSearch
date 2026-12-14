@@ -106,6 +106,7 @@ local CREATURES = {
     [990013] = { name = "Sample Spice Merchant", minLevel = 30, maxLevel = 30, faction = "H", subname = "Spices" },
     [990021] = { name = "Sample Plains Stalker", minLevel = 11, maxLevel = 12, faction = nil, rank = 0 },
     [990022] = { name = "Sample Ridge Bear", minLevel = 37, maxLevel = 38, faction = nil, rank = 0 },
+    [990023] = { name = "Sample Crag Basilisk", minLevel = 30, maxLevel = 31, faction = nil, rank = 0 },
 }
 
 -- Gathering nodes keep the game's node names (IS.GatherKind files them by name): a herb, a vein at
@@ -161,8 +162,11 @@ local SOURCES = {
     [2447] = { creatures = {}, objects = { { id = 990102, chance = 1 } }, items = {}, vendors = {} },
     [2678] = { creatures = {}, objects = {}, items = {}, vendors = { 990011, 990012, 990013 } },
     [2318] = { creatures = {}, objects = {}, items = {}, vendors = {} },
+    -- Tigerseye ties to all six sections (TS-3 of docs/test-sim/2026-12-14, IS-7: one hover shows every
+    -- heading's icon): these drops, the deposit and a vendor here, its quests, the shipped recipe table's
+    -- crafting rows, and a skinned beast below.
     [818] = { creatures = { { id = 990004, chance = 0.05 }, { id = 990005, chance = 0.08 } },
-        objects = { { id = 990103, chance = 0.03 } }, items = {}, vendors = {} },
+        objects = { { id = 990103, chance = 0.03 } }, items = {}, vendors = { 990011 } },
     [10978] = { creatures = {}, objects = { { id = 990104, chance = 0.1 }, { id = 990105, chance = 0.15 } },
         items = { { id = 4632, chance = 0.25 } }, vendors = {} },
     [117] = { creatures = { { id = 990002, chance = 0.12 } }, objects = {}, items = {}, vendors = {} },
@@ -195,9 +199,10 @@ local STARTS = { [2318] = { id = 990204, title = "The Stitched Hide", level = 14
 local SKINNED = {
     [2318] = { { id = 990021, name = "Sample Plains Stalker", chance = 0.85 },
         { id = 990022, name = "Sample Ridge Bear", chance = 0.6 } },
+    [818] = { { id = 990023, name = "Sample Crag Basilisk", chance = 0.2 } },
 }
 
-local PRICES = { ["990011:2678"] = 10, ["990012:2678"] = 10, ["990013:2678"] = 12 }
+local PRICES = { ["990011:2678"] = 10, ["990012:2678"] = 10, ["990013:2678"] = 12, ["990011:818"] = 400 }
 
 -- One spot per source, on Elwynn Forest (map 1429), so a row carries a waypoint pin.
 local SPOT_MAP = 1429

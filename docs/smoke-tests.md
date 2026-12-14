@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..13 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar |
+| WINDOW-1..14 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -109,6 +109,11 @@ free number in its theme, and a retired number is never reused.
   an item in your bags → the window expands on that item. Fold it, type `/is search blade` → it expands
   with the matches. Fold it during combat → it folds and expands with no error line (no secure
   children). Result:
+- **WINDOW-14. A folded window keeps test mode's marker (IS-M6REV, preview-mode).** Open the window
+  (`/is toggle`), turn test mode on (`/is test`) → the amber strip under the title bar and the title
+  reads *Item Search* alone. Click minimize → the strip goes with the body and the title reads
+  *Item Search - Test mode*. Expand → the strip is back and the word gone. Fold again and turn test mode off → the title reads *Item Search* and the
+  window stays folded; expand → no strip. Result:
 
 ## Item Search
 
@@ -487,7 +492,7 @@ free number in its theme, and a retired number is never reused.
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
-| WINDOW-10 .. WINDOW-13 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14) | the mark, the stored fold, the kept size and spot and what expands it are not yet run in the client |
+| WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |
 | DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |

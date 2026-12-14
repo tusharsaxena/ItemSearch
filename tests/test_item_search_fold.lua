@@ -220,3 +220,27 @@ test("item search fold: the window has no secure children, so it folds and expan
     assertFalse(W.IsFolded(), "expanded in combat")
     assertEqual(errors, 0, "no combat refusal")
 end)
+
+test("item search fold: folded in test mode, the title carries the mode word the strip did (preview-mode)", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    local word = NS.L["%s - %s"]:format("Item Search", NS.L["Test mode"])
+    W.Open()   -- opened first, so test mode's end leaves it open
+    assertTrue(NS.ToggleTestMode(), "test mode on")
+    local f = W.Frame()
+    assertTrue(f.strip:IsShown(), "precondition: the strip under the title bar")
+    assertEqual(f.title:GetText(), "Item Search", "one marker: the strip, no word")
+    W.ToggleFold()
+    assertFalse(f.strip:IsShown(), "the fold hides the strip")
+    -- red under: a folded window in test mode with no marker on screen
+    assertEqual(f.title:GetText(), word, "the title bar carries the word while folded")
+    W.ToggleFold()
+    assertTrue(f.strip:IsShown(), "the strip comes back")
+    assertEqual(f.title:GetText(), "Item Search", "and the word goes")
+    W.ToggleFold()
+    NS.ToggleTestMode()
+    assertTrue(W.IsShown() and W.IsFolded(), "test mode off leaves it open and folded")
+    assertEqual(f.title:GetText(), "Item Search", "the word goes with test mode")
+    W.ToggleFold()
+    assertFalse(f.strip:IsShown(), "no strip after test mode ended")
+end)

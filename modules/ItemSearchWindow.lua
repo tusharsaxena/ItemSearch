@@ -53,7 +53,8 @@ local addonName, NS = ...
 -- alone; a fold never writes the saved size or point (the fold's own SetHeight, never onResizeStop), and
 -- the title bar stays put (the window is pinned by its top-left first). Folded, nothing repaints the
 -- hidden body: ISW.Refresh paints nothing, and the search debounce and the retry chain stop; an expand
--- runs a search the fold stopped and repaints. Showing an item or searching for text expands it; a bare
+-- runs a search the fold stopped and repaints. Folded in test mode, the title carries the mode's word,
+-- the marker the hidden strip was (preview-mode, *A minimized window keeps a marker*). Showing an item or searching for text expands it; a bare
 -- open keeps the stored state. No secure children, so it folds in combat. Without the library's Fold
 -- (or with no library) there is no mark and the window never folds.
 --
@@ -288,7 +289,7 @@ end
 local function savePoint()
     -- Folded, the point is saved by the top-left the player dropped it at, so the expanded window
     -- hangs from the same title bar (an anchor read off the folded height would not).
-    if isFolded() then
+    if frame._folded then
         local l, t = coord(frame:GetLeft()), coord(frame:GetTop())
         if l and t then
             geometry().point = { "TOPLEFT", "BOTTOMLEFT", l, t }
@@ -722,6 +723,7 @@ local function onFold(f, down)
         if searchTimer then searchTimer:Cancel(); searchTimer = nil; pendingSearch = true end
         if retryTimer then retryTimer:Cancel(); retryTimer = nil end
         retryGen = retryGen + 1
+        ISW.Refresh()   -- the title takes test mode's word while the fold hides the strip
         return
     end
     if not was then return end
@@ -1017,11 +1019,17 @@ local function paintFooter()
     f.foot:SetRight("")
 end
 
+-- The title: the short brand, with test mode's word while test mode is on and its strip cannot show,
+-- either because there is none (no library) or because the window is folded and the fold hid it
+-- (preview-mode, *A minimized window keeps a marker*).
+local function paintTitle()
+    local word = NS.IsTestMode() and (not frame.strip or frame._folded == true)
+    frame.title:SetText(word and L["%s - %s"]:format(C.BRAND_SHORT, L["Test mode"]) or C.BRAND_SHORT)
+end
+
 -- The window's paint, under ISW.Refresh's bracket.
 local function paint(reuse)
-    local test = NS.IsTestMode()
-    frame.title:SetText(test and not frame.strip and L["%s - %s"]:format(C.BRAND_SHORT, L["Test mode"])
-        or C.BRAND_SHORT)
+    paintTitle()
     local m = NS.Rows.Metrics()
     VP().Paint(frame, shownItem, m)
     paintLeft(m)
@@ -1033,7 +1041,8 @@ end
 function ISW.Refresh()
     local reuse = viewOnly
     viewOnly = false
-    if frame and frame._folded then return end   -- folded: nothing on screen to paint (THE FOLD)
+    -- folded: nothing under the title bar to paint, only the title's test-mode word (THE FOLD)
+    if frame and frame._folded then return paintTitle() end
     if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
     if not (frame and frame:IsShown()) then return end
     local t0 = Perf.on and debugprofilestop()

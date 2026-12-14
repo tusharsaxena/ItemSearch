@@ -49,6 +49,25 @@ row or a doc line.
   smoke row pins Tigerseye's word; the five pinned words (WINDOW-7) do not move, and their case stays green.
 - **TS-3's vendor price is 400 copper** at Sample Grocer (990011, both sides), so the Sold by row has a price and
   no faction case moves. The basilisk is Sample Crag Basilisk (990023, level 30 to 31, skinned at 20%).
+- **TS-5 was not mutated red.** It pins today's behavior; its `-- red under:` comment names the change that
+  would fail it (`ShowTestSet` showing the item without expanding). No temporary code edit was made to see it red.
+- **TS-6's docs:** the TestMode.lua header and its item-list comment (twelve items, the four new states),
+  README.md's test-mode paragraph (twelve) and its badge (578/578), `docs/testing.md`'s `test_test_mode` and
+  `test_item_search_fold` rows, and the regenerated `docs/test-cases.md` (578 run, 1 skipped). `docs/test-sim/` was
+  already registered in `docs/ARCHITECTURE.md`'s Documentation map; `docs/scope.md` names the canned set without a
+  count, so it is unchanged.
+
+## Result
+
+- **Gate (Forever, the only client):** `ka0s-bounded luacheck .` 0 warnings / 0 errors in 109 files;
+  `KA0S_KIT_CLIENT=forever ka0s-bounded lua tests/run.lua` 578 passed, 0 failed, 1 skipped (baseline 573 passed,
+  0 failed, 1 skipped). `modules/TestMode.lua` is well under the 1500-line cap.
+- **Matrix (Forever):** before, 34 rows: 21 covered by `T` or `P`, 5 headless-only, 2 uncovered, 6 n/a. After,
+  28 covered, 0 headless-only, 0 uncovered, 6 n/a.
+- **Smoke owed (Results blank):** WINDOW-3 (its sign-off cleared for the count), WINDOW-14 (extended),
+  WINDOW-15, WINDOW-16, WINDOW-17 and IS-43 (extended).
+- **Next release:** `/dev-copilot:bump-version`'s Step 1b asks whether the preview data is current; this bundle
+  and its TS-1 to TS-6 commits are the evidence for a *Refreshed* answer.
 
 ## Ledger
 
@@ -58,5 +77,5 @@ row or a doc line.
 | TS-2 | done | 7641658 |
 | TS-3 | done | b4c06f2 |
 | TS-4 | done | 5416ac1 |
-| TS-5 | done | this commit |
-| TS-6 | pending | |
+| TS-5 | done | 77c7433 |
+| TS-6 | done | this commit |

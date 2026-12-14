@@ -13,16 +13,19 @@ local _, NS = ...
 -- not "Test", which IS.IsTestSource drops from every list as the database's dev data.
 -- The crafting rows are the shipped recipe table's (LibKa0s-Recipes-1.0, NS.Recipes), as always.
 --
--- WHAT IT COVERS (docs/test-sim/2026-12-09). Eleven items in four qualities, enough to fill and
--- scroll the Matches list; every drop type (creature, elite, rare, rare elite, boss, object,
+-- WHAT IT COVERS (docs/test-sim/2026-12-09, 2026-12-14). Twelve items in four qualities, enough to fill
+-- and scroll the Matches list; every drop type (creature, elite, rare, rare elite, boss, object,
 -- container) and gathering kind (herb, vein, a deposit above a new miner's skill, fishing); a vendor
 -- for each side and one for both; every Quests relation (IS-9: Light Leather starts one quest, is
 -- used in two, one in your log and one too high, and is one's reward; Tough Jerky, an objective a
--- creature drops, drops for one) and the Skinned from tab. Three answers stand in for the client while test mode is on,
--- for canned ids only: TMODE.Held (the count the verdict panel reads, so it shows), TMODE.QuestState
--- (each canned quest's state, read by NS.ItemSearch's quest-state reader) and TMODE.ClientFacts (the
--- sell price, bind type and auction price the verdict reads, NS.ItemSearchVerdict's
--- IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
+-- creature drops, drops for one and is its reward too, so it reads one line; Tigerseye drops for one
+-- and is the reward of one you turned in, hidden under Hide completed quests; Wanted Notice, a quest
+-- item tied to no quest, reads "Quest item (quest unknown)") and the Skinned from tab. Tigerseye ties
+-- to all six sections, so one hover shows every heading's icon (IS-7). Three answers stand in for the
+-- client while test mode is on, for canned ids only: TMODE.Held (the count the verdict panel reads,
+-- so it shows), TMODE.QuestState (each canned quest's state, read by NS.ItemSearch's quest-state
+-- reader) and TMODE.ClientFacts (the sell price, bind type and auction price the verdict reads,
+-- NS.ItemSearchVerdict's IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
 --
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
@@ -37,11 +40,12 @@ NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
 
 -- The canned items, in the matches list's order. Real item ids; invented sources (ids and facts).
--- Eleven, so the list (C.ITEM_SEARCH.PANEL.MIN_ROWS rows at the default size) fills and scrolls,
--- in four qualities, one with a long name (TS-7). Five of them draw one badge word each, the same on
--- every character (TS-2): Light Leather Keep, Tough Jerky Hold, Greater Shadow Protection Potion
--- Auction, Ruined Pelt Vendor, Broken Fang Toss. No recipe in the shipped table uses any of the
--- five, so no profession moves them; the other six read whatever word the character gets.
+-- Twelve, so the list (C.ITEM_SEARCH.PANEL.MIN_ROWS rows at the default size) fills and scrolls,
+-- in four qualities, one with a long name (TS-7), the last a quest item (2026-12-14 TS-1). Five of
+-- them draw one badge word each, the same on every character (TS-2): Light Leather Keep, Tough
+-- Jerky Hold, Greater Shadow Protection Potion Auction, Ruined Pelt Vendor, Broken Fang Toss. No
+-- recipe in the shipped table uses any of the five, so no profession moves them; the other seven
+-- read whatever word the character gets.
 TMODE.ITEMS = {
     { id = 2589, name = "Linen Cloth", quality = 1, classID = 7, subclassID = 5, level = 5 },
     { id = 2770, name = "Copper Ore", quality = 1, classID = 7, subclassID = 7, level = 10 },

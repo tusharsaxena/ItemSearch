@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-573%2F573_passing-green)
+![Tests](https://img.shields.io/badge/Tests-578%2F578_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -90,7 +90,7 @@ holds it in place, and the minimize mark beside it folds the window to its title
 remembers its size, its spot, the tab you were on and whether it was folded.
 
 Test mode lets you see all of this without ForeverDB. Turn it on with `/is test`, the Test mode box
-on General → Master controls, or the minimap menu. The window opens on eleven sample items with
+on General → Master controls, or the minimap menu. The window opens on twelve sample items with
 made-up sources, enough to show every tab and all five badge words on any character, and a sample
 tooltip opens beside it with the block under it. An amber band under the window's title and a
 *Test data* line in the block mark it all as samples. Type `/is test` again, or enter combat, to

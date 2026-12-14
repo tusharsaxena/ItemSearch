@@ -137,14 +137,20 @@ local QUESTS = {
         givers = { { kind = "npc", id = 990013 } } },
     [990206] = { id = 990206, title = "Rations for the Watch", level = 6, minLevel = 1,
         givers = { { kind = "npc", id = 990011 } } },
+    [990207] = { id = 990207, title = "Stones for the Mason", level = 18, minLevel = 12,
+        givers = { { kind = "npc", id = 990012 } } },
+    [990208] = { id = 990208, title = "The Quarry Ledger", level = 16, minLevel = 10,
+        givers = { { kind = "npc", id = 990013 } } },
 }
 
 -- Every canned quest's state while test mode is on (TS-2): the live quest log never holds an
 -- invented id, so these are what the Quests tab and the verdict read. Hides for the Tanner is in
--- your log (Light Leather's Keep); the rest you could pick up, or are too high.
+-- your log (Light Leather's Keep); The Quarry Ledger is turned in (TS-2 of docs/test-sim/2026-12-14: IS-9's
+-- Hide completed quests on a Reward from line, and the window's Completed row); the rest you could pick up, or
+-- are too high.
 local QUEST_STATE = {
     [990201] = "todo", [990202] = "log", [990203] = "todo", [990204] = "todo", [990205] = "todo",
-    [990206] = "todo",
+    [990206] = "todo", [990207] = "todo", [990208] = "done",
 }
 
 -- [itemID] = the reader's ItemSources shape.
@@ -175,10 +181,14 @@ local QUESTS_FOR = {
     [2318] = { { id = 990202, title = "Hides for the Tanner", level = 10, minLevel = 6 },
         { id = 990205, title = "Hides of the Ancients", level = 60, minLevel = 60 } },
     [117] = { { id = 990206, title = "Rations for the Watch", level = 6, minLevel = 1 } },
+    [818] = { { id = 990207, title = "Stones for the Mason", level = 18, minLevel = 12 } },
 }
 
 -- The quests that reward an item, and the quest an item starts (TS-4).
-local REWARD_FROM = { [2318] = { { id = 990203, title = "A Tanner's Thanks", level = 12 } } }
+local REWARD_FROM = {
+    [2318] = { { id = 990203, title = "A Tanner's Thanks", level = 12 } },
+    [818] = { { id = 990208, title = "The Quarry Ledger", level = 16 } },
+}
 local STARTS = { [2318] = { id = 990204, title = "The Stitched Hide", level = 14 } }
 
 -- [itemID] = the creatures it is skinned from (TS-3).

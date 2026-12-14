@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..15 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item |
+| WINDOW-1..16 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item and completed quest |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -119,6 +119,11 @@ free number in its theme, and a retired number is never reused.
   tab has one row, *Quest item (quest unknown)*, with no mark, status or giver. Hover the header's icon → the
   tooltip's block has Drops from (Sample Forge Sentry), then a Quests heading with its icon and one muted
   line, *Quest item (quest unknown)*. Result:
+- **WINDOW-16. Test mode's completed quest (TS-2, docs/test-sim/2026-12-14; IS-9).** `/is test`, click
+  Tigerseye and hover the header's icon → the tooltip's Quests section has one *Drop for quest:* line, Stones for
+  the Mason, and no *Reward from* line. Settings → Item Search → *Hide completed quests* off, hover again → a
+  *Reward from:* line, The Quarry Ledger, shows last with the completed check mark. The window's Quests tab lists
+  both, The Quarry Ledger's Status reading *Completed*. Turn the setting back on. Result:
 
 ## Item Search
 
@@ -497,7 +502,7 @@ free number in its theme, and a retired number is never reused.
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
-| WINDOW-3, WINDOW-15 | TS-1, the canned set's twelfth item, Wanted Notice (docs/test-sim/2026-12-14) | WINDOW-3's count moved from eleven to twelve, so its 2026-12-10 sign-off is cleared; the quest item tied to no quest is not yet run in the client |
+| WINDOW-3, WINDOW-15, WINDOW-16 | TS-1 and TS-2, the canned set's twelfth item, Wanted Notice, and Tigerseye's quests (docs/test-sim/2026-12-14) | WINDOW-3's count moved from eleven to twelve, so its 2026-12-10 sign-off is cleared; the quest item tied to no quest and the completed quest are not yet run in the client |
 | WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |
 | DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |

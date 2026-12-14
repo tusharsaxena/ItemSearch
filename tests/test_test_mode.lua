@@ -533,3 +533,42 @@ test("test mode: a canned quest item tied to no quest reads Quest item (quest un
     assertEqual(TM.HELD[id], 1, "held, so the verdict panel shows")
     NS.ToggleTestMode()
 end)
+
+-- TS-2: IS-9's Hide completed quests on every relation line, and the window's Completed row. Tigerseye is
+-- an objective of one quest you could pick up (a creature drops it, so the line reads Drop for quest) and
+-- is the reward of one you turned in (canned states).
+test("test mode: a completed Reward from line hides under Hide completed quests and shows with it off; the Quests tab reads Completed (IS-9)", function()
+    local NS = enabled()
+    local W, IST, L = NS.ItemSearchWindow, NS.ItemSearchTip, NS.L
+    NS.ToggleTestMode()
+    local function count(lines, label)
+        local n, last = 0, nil
+        for i, s in ipairs(lines) do if s:find(label, 1, true) then n, last = n + 1, i end end
+        return n, last
+    end
+    local o = IST.Options()
+    assertTrue(o.hideCompleted, "precondition: Hide completed quests is on by default")
+    o.rows = 20
+    local b = blockTexts(NS, 818, o)
+    assertEqual((count(b, "Drop for quest:")), 1, "the quest you could pick up: " .. table.concat(b, " / "))
+    -- red under: no canned quest in state done (the reward line would show)
+    assertEqual((count(b, "Reward from:")), 0, "the completed reward is hidden")
+    o.hideCompleted = false
+    b = blockTexts(NS, 818, o)
+    local used, usedAt = count(b, "Drop for quest:")
+    local reward, rewardAt = count(b, "Reward from:")
+    assertEqual(used + reward, 2, "with the setting off, both lines")
+    assertTrue(rewardAt > usedAt, "the completed reward last")
+    W.ShowItem(818)
+    W.SelectTab("quests")
+    local done = 0
+    for _, row in ipairs(W.TableRows()) do
+        if row._row.state == "done" then
+            done = done + 1
+            assertEqual(row._row.cells.status.text, L["Completed"], "the reward row's status")
+        end
+    end
+    assertEqual(#W.TableRows(), 2, "the Quests tab lists both")
+    assertEqual(done, 1, "one Completed row")
+    NS.ToggleTestMode()
+end)

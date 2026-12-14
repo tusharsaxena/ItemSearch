@@ -40,13 +40,20 @@ row or a doc line.
   name too.
 - **WINDOW-3 loses its sign-off in TS-1's commit,** with the count, and the pending-runs table says why, so the
   smoke file is never left claiming a signed-off row that no longer matches its text.
+- **TS-2's open quest reads Drop for quest, not Used in quest.** `03_FIX_LIST.md` called it a *used in* quest,
+  but Tigerseye drops from canned creatures, and IS-9 labels an objective a creature drops *Drop for quest*
+  (`IS.QuestLinks`). The gap it closes is unchanged: one open line shown, the completed *Reward from* line hidden
+  under *Hide completed quests*, and the window's *Completed* row. The canned quests are Stones for the Mason
+  (990207, `todo`) and The Quarry Ledger (990208, `done`).
+- **Tigerseye's badge word may move.** An open quest that needs it adds to the verdict's quest part. No case or
+  smoke row pins Tigerseye's word; the five pinned words (WINDOW-7) do not move, and their case stays green.
 
 ## Ledger
 
 | Row | Status | Commit |
 |---|---|---|
-| TS-1 | done | this commit |
-| TS-2 | pending | |
+| TS-1 | done | 4012dfc |
+| TS-2 | done | this commit |
 | TS-3 | pending | |
 | TS-4 | pending | |
 | TS-5 | pending | |

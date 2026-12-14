@@ -1,0 +1,9 @@
+TS-REV (independent review, 2026-12-15): PASS
+Gate re-run on Forever (the only roster client): 578 passed, 0 failed, 1 skipped; ka0s-bounded luacheck 0/0 in 109 files; TestMode.lua 362 lines; no libs/ or tests/_kit/ edits; all changed files i/lf w/crlf.
+- Live path: TS-1..4 data sits in the canned reader (TestMode.Reader), read through IS.Get -> IST.Lines and W.TableRows, the tooltip block and window tab builders; not the bus or SavedVariables.
+- Markers: canned items draw under the existing strip / Test data line; TS-5 pins expansion under the strip when test mode turns on over a folded window; the folded-title word case already existed.
+- Determinism: static tables only. Invented creatures named Sample ... on 9900xx ids; no player names added.
+- Ids: 221314 (Wanted Notice) and 818 (Tigerseye) are real Forever items; Forever-only addon, so no client gate needed.
+- Red-without-data: TS-1 (listed), TS-2 (done state), TS-3 (six headings), TS-4 (rewarded) each fail without their data; TS-5 is a declared pin and is not new data.
+- Docs: test-cases 578 total (fold 10, test_mode 25), README badge 578/578 and twelve items, testing.md rows; smoke WINDOW-3 sign-off cleared, WINDOW-14 extended, WINDOW-15..17 added, IS-43 extended, all Results blank.
+No defects found; no fix commits.

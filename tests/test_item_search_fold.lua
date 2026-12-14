@@ -5,7 +5,8 @@
 -- Every ForeverDB value is the kit fake's invented data (tests/_kit/mock_foreverdb.lua).
 
 local T = _G.IS_TEST
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue, assertFalse =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 local IDS = FDB.IDS
@@ -67,4 +68,155 @@ test("item search fold: a settings pass leaves the saved size and point as they 
     assertEqual(f:GetHeight(), 640); assertEqual(f:GetWidth(), 1100)
     assertEqual(table.concat(g.size, ","), "1100,640", "the size is not rewritten")
     assertEqual(table.concat(g.point, ","), "TOPLEFT,BOTTOMLEFT,120,700", "the point is not rewritten")
+end)
+
+-- ── the fold (MIN-IS) ───────────────────────────────────────────────────────────────────────
+
+local function noneShown(f)
+    for _, key in ipairs(BODY) do
+        if f[key] and f[key]:IsShown() then return false end
+    end
+    return not f.grid.frame:IsShown()
+end
+
+local function click(b) b:__fire("OnClick", "LeftButton") end
+
+local function foldedHeight(NS) return NS.Constants.WINDOW.TITLE_H + 2 end
+
+test("item search fold: the minimize mark folds the window to its title bar and expands it back", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    W.ShowItem(IDS.blade)
+    local f = W.Frame()
+    local mark = f.minimizeButton
+    -- red under: no minimize mark (lock, settings, close)
+    assertTrue(mark ~= nil and mark == f.headerButtons.minimize, "the stock mark on the title bar")
+    assertFalse(mark:GetMinimized(), "expanded: the minimize face")
+    local noticeShown = f.notice:IsShown()
+    click(mark)
+    assertTrue(W.IsFolded(), "folded")
+    assertTrue(NS.db.profile.window.minimized == true, "stored in the profile, like the lock")
+    assertTrue(mark:GetMinimized(), "folded: the expand face")
+    assertEqual(f:GetHeight(), foldedHeight(NS), "the title bar and its edges")
+    assertEqual(f:GetWidth(), 980, "the width is never touched")
+    assertTrue(f.titleBar:IsShown(), "the title bar stays")
+    assertTrue(noneShown(f), "the body hides: " .. bodyShown(f))
+    assertFalse(f.resizeGrip:IsShown(), "the grip hides")
+    assertTrue(W.IsShown(), "the window stays open")
+    click(mark)
+    assertFalse(W.IsFolded(), "expanded")
+    assertTrue(NS.db.profile.window.minimized == false)
+    assertFalse(mark:GetMinimized())
+    assertEqual(f:GetHeight(), 600, "the height it had")
+    assertTrue(allShown(f), "the body comes back: " .. bodyShown(f))
+    assertEqual(f.notice:IsShown(), noticeShown, "a part that was hidden stays hidden")
+    assertTrue(f.resizeGrip:IsShown(), "the grip comes back")
+end)
+
+test("item search fold: the state lives in the profile; a profile without it opens expanded", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    assertEqual(NS.defaults.profile.window.minimized, false, "the default: expanded")
+    NS.db.profile.window.minimized = true
+    W.Open()
+    local f = W.Frame()
+    assertTrue(W.IsFolded(), "a stored fold opens folded")
+    assertTrue(f.minimizeButton:GetMinimized(), "with the expand face")
+    assertEqual(f:GetHeight(), foldedHeight(NS))
+    assertFalse(f.resizeGrip:IsShown(), "no grip while folded")
+    W.ApplySettings()
+    assertTrue(W.IsFolded(), "a settings pass keeps the fold")
+    assertEqual(f:GetHeight(), foldedHeight(NS), "and its height")
+    W.Close(); W.Open()
+    assertTrue(W.IsFolded(), "a bare open keeps it folded")
+    -- a profile switch to an expanded profile: the saved size, not the height the fold left
+    NS.db.profile.window.minimized = nil
+    NS.db.profile.window.size = { 1000, 640 }
+    W.ApplySettings()
+    assertFalse(W.IsFolded(), "a profile without the key is expanded")
+    assertEqual(f:GetHeight(), 640, "at the profile's saved size")
+    assertTrue(f.searchBox:IsShown() and f.matchHead:IsShown() and f.foot:IsShown(), "with its body: " .. bodyShown(f))
+    assertTrue(f.resizeGrip:IsShown(), "and its grip")
+end)
+
+test("item search fold: a fold never writes the saved size or point, and the title bar stays put", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local g = NS.db.profile.window
+    g.size = { 1000, 620 }
+    g.point = { "CENTER", "CENTER", 10, 20 }
+    W.Open()
+    local f = W.Frame()
+    f.GetLeft = function() return 300 end
+    f.GetTop = function() return 700 end
+    W.ToggleFold()
+    assertEqual(table.concat(g.size, ","), "1000,620", "the saved size is untouched")
+    assertEqual(table.concat(g.point, ","), "CENTER,CENTER,10,20", "the saved point is untouched")
+    local p, rel, relP, x, y = f:GetPoint(1)
+    -- red under: a fold that shrinks the window around its center (the title bar moves)
+    assertEqual(table.concat({ p, relP, x, y }, ","), "TOPLEFT,BOTTOMLEFT,300,700", "pinned by its top-left")
+    assertTrue(rel == m.UIParent, "on the screen")
+    W.ToggleFold()
+    assertEqual(f:GetHeight(), 620, "the expand gives the saved height back")
+    assertEqual(table.concat(g.size, ","), "1000,620")
+    assertEqual(table.concat(g.point, ","), "CENTER,CENTER,10,20")
+    -- a drag while folded saves where the title bar was dropped, by its top-left
+    W.ToggleFold()
+    f.titleBar:__fire("OnDragStop")
+    assertEqual(table.concat(g.point, ","), "TOPLEFT,BOTTOMLEFT,300,700")
+    assertEqual(table.concat(g.size, ","), "1000,620", "the size still untouched")
+end)
+
+test("item search fold: folded, the search debounce and the retry chain stop; the expand runs them", function()
+    local asked = 0
+    local NS, m = enabled({ setup = function(mm)
+        mm.C_Item = mm.C_Item or {}
+        mm.C_Item.RequestLoadItemDataByID = function() asked = asked + 1 end
+    end })
+    local W = NS.ItemSearchWindow
+    assertTrue(W.ShowItem(987654), "an item neither the client nor ForeverDB names yet")
+    W.SetQuery("blade")
+    W.ToggleFold()
+    local first = asked
+    m.advance(5)
+    -- red under: timers that keep repainting a hidden body
+    assertEqual(asked, first, "no retry while folded")
+    assertEqual(#W.Matches().rows, 0, "the debounced search did not run")
+    W.ToggleFold()
+    assertEqual(#W.Matches().rows, 3, "the expand runs the search the fold stopped")
+    assertTrue(asked > first, "and asks for the item again")
+end)
+
+test("item search fold: showing an item or searching for text expands a folded window", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    W.Open()
+    W.ToggleFold()
+    W.ShowItem(IDS.blade)
+    assertFalse(W.IsFolded(), "an item to show expands it")
+    assertEqual(W.ShownItem(), IDS.blade)
+    assertTrue(W.Frame().grid.frame:IsShown(), "its table on screen")
+    W.ToggleFold()
+    W.SlashSearch("blade")
+    assertFalse(W.IsFolded(), "a search for text expands it")
+    assertEqual(#W.Matches().rows, 3)
+end)
+
+test("item search fold: the window has no secure children, so it folds and expands in combat", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    W.Open()
+    local errors = 0
+    local ui = m.UIErrorsFrame
+    local realAdd = ui and ui.AddMessage
+    if ui then ui.AddMessage = function() errors = errors + 1 end end
+    m.InCombatLockdown = function() return true end
+    W.ToggleFold()
+    local folded = W.IsFolded()
+    W.ToggleFold()
+    m.InCombatLockdown = function() return false end
+    if ui then ui.AddMessage = realAdd end
+    assertTrue(folded, "folded in combat")
+    assertFalse(W.IsFolded(), "expanded in combat")
+    assertEqual(errors, 0, "no combat refusal")
 end)

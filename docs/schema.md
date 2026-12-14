@@ -33,6 +33,7 @@ ItemSearchDB
       barFromSkin = true,        -- else the swatch, its opacity kept (IS-18)
       barColor = { r = 0.90, g = 0.75, b = 0.30 },
       pins = true,               -- Waypoint pins
+      minimized = false,         -- folded to its title bar (the minimize mark, MIN-IS); see Writers
       -- drag-, resize- and pick-only state, no default (see Writers): point, size, tab
     }
     myProfessionsOnly = true     -- Only professions you know (tooltip and window)
@@ -85,6 +86,7 @@ writers (architecture-§5):
 | `profile.window.point` | `modules/ItemSearchWindow.lua` | `savePoint` (a title-bar drag's end, a resize's end), `ISW.ResetPosition` (Master controls' Reset position) |
 | `profile.window.size` | `modules/ItemSearchWindow.lua` | `onResizeStop` (the corner grip) |
 | `profile.window.tab` | `modules/ItemSearchWindow.lua` | `ISW.SelectTab` (a tab pick) |
+| `profile.window.minimized` | `modules/ItemSearchWindow.lua` | the fold's `set` (`ISW.ToggleFold`, the minimize mark's click; the expand on showing an item or searching for text). Default `false`, so a profile from before it opens expanded; a fold never writes `point` or `size` |
 | `global.prices` | `modules/ItemSearchPrices.lua` | the merchant window's read (MERCHANT_SHOW, a debounced MERCHANT_UPDATE); the cap's prune |
 | `global.learnedRecipes` | `modules/ItemSearchLearn.lua` (store made by `modules/ItemSearch.lua`'s `IS.Learned`) | the profession window's read; the session's first `IS.Learned` prunes entries the shipped table covers |
 | `char.keyDefaulted` | `modules/ItemSearchKey.lua` | `IK.TryDefaultKey`, once per character |

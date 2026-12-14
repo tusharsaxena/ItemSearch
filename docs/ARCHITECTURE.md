@@ -92,8 +92,9 @@ kept per pick, and the lines cache keys on both tables. The recipe glyphs, quest
 icons are semantic and stay fixed (the owner's ruling, 2026-12-13). The panel rows:
 [settings-panel.md](settings-panel.md).
 
-Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size` and `.tab`
-(owner `modules/ItemSearchWindow.lua`), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
+Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size`, `.tab` and
+`.minimized` (owner `modules/ItemSearchWindow.lua`; `minimized` is the window folded to its title bar by
+the minimize mark, MIN-IS), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
 the learned `global.learnedRecipes` (`modules/ItemSearchLearn.lua`) and `char.keyDefaulted`
 (`modules/ItemSearchKey.lua`); each owner and writer is in [schema.md](schema.md)'s Writers table.
 LibDBIcon also writes its own `minimapPos` into `global.minimap`, the table the Minimap button row

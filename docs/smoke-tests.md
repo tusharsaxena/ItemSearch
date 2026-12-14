@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..9 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player |
+| WINDOW-1..13 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -91,6 +91,24 @@ free number in its theme, and a retired number is never reused.
 - **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
   its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
   player row). Result:
+- **WINDOW-10. The minimize mark folds the window (MIN-IS).** `/is search linen` and pick Linen Cloth.
+  The title bar reads lock, minimize, settings, close from the left. Click minimize → the window folds to
+  its title bar where it stands (the title bar does not move; the search, the panes, the footer and the
+  corner grip are gone, the width is unchanged) and the mark shows expand; hover it → *Expand window*.
+  Click it → the window comes back at the size it had, on the same item and tab, and the mark shows
+  minimize again. Result:
+- **WINDOW-11. The fold is stored (MIN-IS).** Fold the window, `/reload`, `/is toggle` → it opens folded.
+  `/is diagnostics` → the state line reads `minimized=true`. Switch to a profile that never folded (or a
+  new one) → the window is expanded at that profile's size. Change any window setting (Master scale) while
+  folded → it stays folded. Result:
+- **WINDOW-12. A fold keeps the saved size and spot (MIN-IS).** Resize the window from its corner and
+  drag it somewhere off center, fold it, `/reload`, `/is toggle`, expand it → the same size and the same
+  title-bar spot. Fold it, drag it by its title bar, expand it → it hangs from where you dropped the title
+  bar. Result:
+- **WINDOW-13. What expands a folded window (MIN-IS).** Fold the window. Press the Item Search key over
+  an item in your bags → the window expands on that item. Fold it, type `/is search blade` → it expands
+  with the matches. Fold it during combat → it folds and expands with no error line (no secure
+  children). Result:
 
 ## Item Search
 
@@ -469,6 +487,7 @@ free number in its theme, and a retired number is never reused.
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
+| WINDOW-10 .. WINDOW-13 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14) | the mark, the stored fold, the kept size and spot and what expands it are not yet run in the client |
 | DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |

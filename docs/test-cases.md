@@ -63,7 +63,7 @@ Total.
 ### test_window.lua (10)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
-- window: the title-bar marks are lock, settings, close, left to right (standalone-windows)
+- window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
 - window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
@@ -459,10 +459,16 @@ Total.
 - header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
 - header marks: each mark keeps its chrome tooltip and its click
 
-### test_item_search_fold.lua (2)
+### test_item_search_fold.lua (8)
 
 - item search fold: an open window shows its title bar, its body and its grip
 - item search fold: a settings pass leaves the saved size and point as they were
+- item search fold: the minimize mark folds the window to its title bar and expands it back
+- item search fold: the state lives in the profile; a profile without it opens expanded
+- item search fold: a fold never writes the saved size or point, and the title bar stays put
+- item search fold: folded, the search debounce and the retry chain stop; the expand runs them
+- item search fold: showing an item or searching for text expands a folded window
+- item search fold: the window has no secure children, so it folds and expands in combat
 
 ### test_item_search_head_icons.lua (6)
 
@@ -751,7 +757,7 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
-| test_item_search_fold.lua | 2 |
+| test_item_search_fold.lua | 8 |
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
@@ -776,4 +782,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **566** |
+| **Total** | **572** |

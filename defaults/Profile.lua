@@ -37,10 +37,12 @@ NS.defaults = {
         -- resize- and pick-only state no control sets (`point`, `size`, `tab`), written by
         -- modules/ItemSearchWindow.lua alone (architecture-§5's named-owner rule; docs/ARCHITECTURE.md
         -- names the writer), with no default: it opens centered at C.ITEM_SEARCH.WINDOW's size on the
-        -- first tab.
+        -- first tab. `minimized` is the window folded to its title bar (MIN-IS; the minimize mark's
+        -- state, stored like the lock and written by modules/ItemSearchWindow.lua alone): a profile from
+        -- before it reads this default, so it opens expanded.
         window = {
             enabled = true, barFromSkin = true, barClassColor = false,
-            barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true,
+            barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true, minimized = false,
         },
         -- Only the professions you know, in the tooltip and as the window's default.
         myProfessionsOnly = true,

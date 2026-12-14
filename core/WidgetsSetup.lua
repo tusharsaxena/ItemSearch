@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- it: the Item Search window's search box, footer, popup menus and selection color (each stamped
 -- with this addon's skin owner), with honest degraded answers when the library is absent. Reached
 -- too: TestStrip (the window's test strip, `dock = "title"`), HeaderButtons with HEADER (the
--- window's title-bar marks), ReorderList (the section order list on the settings page).
+-- window's title-bar marks), Fold (the window's fold to its title bar; absent here, so no fold), ReorderList (the section order list on the settings page).
 
 local W = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 

@@ -277,8 +277,8 @@ test("item search window: the title is the short brand, the footer ForeverDB alo
     -- red under: the key hint in the footer (W2)
     assertEqual(f.foot.right:GetText(), "")
     assertNil(W.LinkInChat); assertNil(W.Recent)
-    -- the title-bar marks: lock, settings, close (standalone-windows)
-    assertEqual(table.concat(f.headerButtons.order, ","), "lock,settings,close")
+    -- the title-bar marks: lock, minimize, settings, close (standalone-windows; MIN-IS)
+    assertEqual(table.concat(f.headerButtons.order, ","), "lock,minimize,settings,close")
     local moved = 0
     f.StartMoving = function() moved = moved + 1 end
     NS.SetByPath("locked", true)

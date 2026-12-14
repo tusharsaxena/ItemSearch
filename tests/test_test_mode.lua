@@ -110,7 +110,8 @@ test("test mode: every canned creature is plainly invented, its name marked Samp
     local R = NS.TestMode.Reader
     -- red under: a canned source named after a real creature (a name the game itself uses), or one
     -- IS.IsTestSource would drop from the lists
-    for _, id in ipairs({ 990001, 990002, 990003, 990004, 990005, 990006, 990011, 990012, 990013, 990021, 990022 }) do
+    for _, id in ipairs({ 990001, 990002, 990003, 990004, 990005, 990006, 990007, 990011, 990012, 990013, 990021,
+        990022 }) do
         local npc = R.NPC(id)
         assertTrue(npc ~= nil, "canned creature " .. id)
         assertTrue(npc.name:find("^Sample ") ~= nil, "an invented name: " .. npc.name)
@@ -480,5 +481,55 @@ test("test mode: never draws the player's real name or realm", function()
         assertTrue(NS.ToggleTestMode(), "on")
         assertTrue(NS.ItemSearchWindow.IsShown() and m.GameTooltip:IsShown(), "the window and the sample are up")
     end)
+    NS.ToggleTestMode()
+end)
+
+-- ── the 2026-12-13 batch's features in the canned set (docs/test-sim/2026-12-14, TS-1 to TS-4) ──
+
+-- A block line's text with its heading icon and the bullet's color escape taken off.
+local function plainLine(s)
+    return (s:gsub("^|T[^|]*|t ", ""):gsub("|cff%x%x%x%x%x%x·|r", "·"))
+end
+
+local function blockTexts(NS, itemID, o)
+    local IST, IS = NS.ItemSearchTip, NS.ItemSearch
+    local out = {}
+    for _, l in ipairs(IST.Lines(IS.Get(itemID), o or IST.Options(), nil, IS.Me())) do out[#out + 1] = plainLine(l.text) end
+    return out
+end
+
+local function indexOf(lines, text)
+    for i, s in ipairs(lines) do if s == text then return i end end
+    return nil
+end
+
+-- TS-1: IS-9's unknown-quest line. A canned quest item (class 12, bind type 4) the canned reader ties
+-- to no quest, as ForeverDB ties Wanted Notice to none (IS-44).
+test("test mode: a canned quest item tied to no quest reads Quest item (quest unknown) in the block and the Quests tab (IS-9)", function()
+    local NS = enabled()
+    local W, IS, TM, L = NS.ItemSearchWindow, NS.ItemSearch, NS.TestMode, NS.L
+    local id = 221314
+    local listed = false
+    for _, it in ipairs(TM.ITEMS) do listed = listed or it.id == id end
+    -- red under: no canned item of class 12 or bind type 4 with no quest
+    assertTrue(listed, "Wanted Notice is a canned match")
+    NS.ToggleTestMode()
+    local facts = IS.Get(id)
+    assertTrue(IS.IsQuestItem(facts.item), "the client's quest item")
+    assertEqual(#facts.quests + #facts.rewardFrom, 0, "no quest uses or rewards it")
+    assertTrue(facts.startsQuest == nil, "and it starts none")
+    local b = blockTexts(NS, id)
+    local at = indexOf(b, L["Quests"])
+    assertTrue(at ~= nil, "the block's Quests heading: " .. table.concat(b, " / "))
+    assertEqual(b[at + 1], "  · " .. L["Quest item (quest unknown)"])
+    assertTrue(indexOf(b, L["Drops from"]) < at, "a section above Quests, as the live item has")
+    W.ShowItem(id)
+    W.SelectTab("quests")
+    assertEqual(W.ShownTab(), "quests")
+    local rows = W.TableRows()
+    assertEqual(#rows, 1, "one row")
+    assertTrue(rows[1]._row.unknown == true, "the unknown-quest row")
+    assertEqual(rows[1]._tip.title, L["Quest item (quest unknown)"])
+    assertEqual(TM.HELD[id], 1, "held, so the verdict panel shows")
     NS.ToggleTestMode()
 end)

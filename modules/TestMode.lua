@@ -54,6 +54,7 @@ TMODE.ITEMS = {
     { id = 13459, name = "Greater Shadow Protection Potion", quality = 1, classID = 0, subclassID = 1, level = 48 },
     { id = 4865, name = "Ruined Pelt", quality = 0, classID = 15, subclassID = 0, level = 1 },
     { id = 7073, name = "Broken Fang", quality = 0, classID = 15, subclassID = 0, level = 1 },
+    { id = 221314, name = "Wanted Notice", quality = 1, classID = 12, subclassID = 0, level = 1 },
 }
 
 -- The first item test mode opens the window on.
@@ -64,7 +65,7 @@ TMODE.FIRST = TMODE.ITEMS[1].id
 -- TMODE.Held, never the client's count.
 TMODE.HELD = {
     [2589] = 12, [2770] = 8, [2447] = 5, [2678] = 20, [2318] = 14, [818] = 1, [10978] = 3, [117] = 6,
-    [13459] = 2, [4865] = 9, [7073] = 4,
+    [13459] = 2, [4865] = 9, [7073] = 4, [221314] = 1,
 }
 
 -- The client's facts the verdict reads for each canned item (TS-2; NS.ItemSearchVerdict's
@@ -83,6 +84,7 @@ local CLIENT = {
     [13459] = { sellPrice = 0, bindType = 0, stackCount = 5, auctionPrice = 60000 },
     [4865] = { sellPrice = 5, bindType = 0, stackCount = 10 },
     [7073] = { sellPrice = 0, bindType = 0, stackCount = 10 },
+    [221314] = { sellPrice = 0, bindType = 4, stackCount = 1 },
 }
 
 -- What search text lists every canned item (matched by name, case-insensitive substring).
@@ -98,6 +100,7 @@ local CREATURES = {
     [990004] = { name = "Sample Ridge Prowler", minLevel = 24, maxLevel = 24, faction = nil, rank = 4 },
     [990005] = { name = "Sample Quarry Overseer", minLevel = 26, maxLevel = 27, faction = nil, rank = 2 },
     [990006] = { name = "Sample Den Mother", minLevel = 18, maxLevel = 18, faction = nil, rank = 3 },
+    [990007] = { name = "Sample Forge Sentry", minLevel = 52, maxLevel = 54, faction = nil, rank = 0 },
     [990011] = { name = "Sample Grocer", minLevel = 30, maxLevel = 30, faction = "AH", subname = "Trade Goods" },
     [990012] = { name = "Sample Trade Supplier", minLevel = 30, maxLevel = 30, faction = "A", subname = "Trade Goods" },
     [990013] = { name = "Sample Spice Merchant", minLevel = 30, maxLevel = 30, faction = "H", subname = "Spices" },
@@ -162,6 +165,9 @@ local SOURCES = {
         items = {}, vendors = {} },
     [7073] = { creatures = { { id = 990006, chance = 0.7 }, { id = 990022, chance = 0.5 } }, objects = {},
         items = {}, vendors = {} },
+    -- Wanted Notice (TS-1, docs/test-sim/2026-12-14): one drop and no quest anywhere below, so it reads
+    -- IS-9's "Quest item (quest unknown)" (a class 12, bind type 4 item ForeverDB ties to no quest).
+    [221314] = { creatures = { { id = 990007, chance = 0.08 } }, objects = {}, items = {}, vendors = {} },
 }
 
 local QUESTS_FOR = {

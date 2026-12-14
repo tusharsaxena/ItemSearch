@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..14 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word |
+| WINDOW-1..15 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -57,14 +57,14 @@ free number in its theme, and a retired number is never reused.
   dropped. Click its lock mark → the mark turns to the lock, the window no longer drags, and
   `/is get locked` says true. Result:
 - **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
-  with an amber band under the title bar, eleven sample items in Matches (the list scrolls; gray,
+  with an amber band under the title bar, twelve sample items in Matches (the list scrolls; gray,
   white, green and blue names, Greater Shadow Protection Potion the longest; Linen Cloth first, shown with
   its Drops from tab of invented creatures, each named "Sample ...", the Zone reading Elwynn Forest),
   the verdict panel under Matches headed *You have 12*, and Linen Cloth's game tooltip beside the window with
   the Item Search block under it, its second line *Test data: these sources are made up*; click a Drops
   from row's pin → a waypoint is set in Elwynn Forest; hover an item
   in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
-  reopens empty. Result: pass (owner-marked 2026-12-10)
+  reopens empty. Result:
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
   window*, with no key, and *Item Search* (IS-2); bind one to the first → it toggles the window. The
   same rows are on General → Keybindings. Result:
@@ -114,6 +114,11 @@ free number in its theme, and a retired number is never reused.
   reads *Item Search* alone. Click minimize → the strip goes with the body and the title reads
   *Item Search - Test mode*. Expand → the strip is back and the word gone. Fold again and turn test mode off → the title reads *Item Search* and the
   window stays folded; expand → no strip. Result:
+- **WINDOW-15. Test mode's quest item tied to no quest (TS-1, docs/test-sim/2026-12-14; IS-9).** `/is test`,
+  click Wanted Notice in Matches → its icon and name draw (never a blank icon or *Item 221314*); its Quests
+  tab has one row, *Quest item (quest unknown)*, with no mark, status or giver. Hover the header's icon → the
+  tooltip's block has Drops from (Sample Forge Sentry), then a Quests heading with its icon and one muted
+  line, *Quest item (quest unknown)*. Result:
 
 ## Item Search
 
@@ -488,10 +493,11 @@ free number in its theme, and a retired number is never reused.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
-| INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-3, WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
+| INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
+| WINDOW-3, WINDOW-15 | TS-1, the canned set's twelfth item, Wanted Notice (docs/test-sim/2026-12-14) | WINDOW-3's count moved from eleven to twelve, so its 2026-12-10 sign-off is cleared; the quest item tied to no quest is not yet run in the client |
 | WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |
 | DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |

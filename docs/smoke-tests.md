@@ -18,7 +18,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1..2 | Combat | Combat ends test mode; the panel refuses in combat; Reset all settings refused in combat |
-| DIAG-1..4 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line |
+| DIAG-1..5 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 
@@ -439,6 +439,11 @@ free number in its theme, and a retired number is never reused.
   few seconds, `/is perf finish`, then `/is perf report` → the report's context opens with
   `client:    WoW Forever (<interface>)`, and its `who:` line reads your full name with its surname
   and the realm's ruleset in brackets, not `Name-`. Result:
+- **DIAG-5. The debug console folds (RV133-IS, LibKa0s v1.133.0 DebugLogWindow 6).** `/is debug` →
+  the console's title bar reads Copy, Clear, minimize, settings, close from the left. Click minimize →
+  the console folds to its title bar where it stands (the log, scrollbar, footer and grip hide; the title
+  bar does not move) and the mark turns to expand; click it → the console comes back at the height it had,
+  width unchanged. `/reload` and reopen → it opens expanded. Result:
 
 ## Degraded
 
@@ -464,6 +469,7 @@ free number in its theme, and a retired number is never reused.
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
+| DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |

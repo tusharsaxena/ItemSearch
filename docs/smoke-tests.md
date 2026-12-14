@@ -382,7 +382,9 @@ free number in its theme, and a retired number is never reused.
   Thorium Bar and Berylline Pads in the window and select Quests → the Role column reads Starts
   quest, Used in quest and Reward from, matching the tooltip; sort by Role → Starts, Drop for, Used
   in, Reward from. Turn test mode on, show Light Leather → Starts quest, Used in quest (twice) and
-  Reward from; Tough Jerky → Drop for quest. Hover a row → its tooltip's Role line says the same.
+  Reward from; Tough Jerky → one Drop for quest row for Rations for the Watch and no Reward from row, though
+  the quest also rewards it (TS-4, docs/test-sim/2026-12-14: one line per quest); its tooltip block names the
+  quest once too. Hover a row → its tooltip's Role line says the same.
   Result:
 - **IS-44. A quest item ForeverDB links to no quest (IS-9, the owner's ruling).** Link and hover
   Wanted Notice (221314) → under Drops from (Anvilrage Patrol), a Quests section with one muted line,

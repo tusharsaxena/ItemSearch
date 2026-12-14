@@ -192,6 +192,10 @@ local QUESTS_FOR = {
 local REWARD_FROM = {
     [2318] = { { id = 990203, title = "A Tanner's Thanks", level = 12 } },
     [818] = { { id = 990208, title = "The Quarry Ledger", level = 16 } },
+    -- Tough Jerky drops for Rations for the Watch and is also its reward (TS-4 of docs/test-sim/2026-12-14): IS-9's
+    -- precedence draws one Drop for quest line, never a second Reward from. The verdict reads the objectives and
+    -- the start, not the reward, so its Hold stands.
+    [117] = { { id = 990206, title = "Rations for the Watch", level = 6 } },
 }
 local STARTS = { [2318] = { id = 990204, title = "The Stitched Hide", level = 14 } }
 

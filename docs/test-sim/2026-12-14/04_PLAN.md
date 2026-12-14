@@ -56,7 +56,7 @@ row or a doc line.
 |---|---|---|
 | TS-1 | done | 4012dfc |
 | TS-2 | done | 7641658 |
-| TS-3 | done | this commit |
-| TS-4 | pending | |
+| TS-3 | done | b4c06f2 |
+| TS-4 | done | this commit |
 | TS-5 | pending | |
 | TS-6 | pending | |

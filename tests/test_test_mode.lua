@@ -601,3 +601,31 @@ test("test mode: one canned item ties to all six sections: its block draws six h
     end
     NS.ToggleTestMode()
 end)
+
+-- TS-4: IS-9's precedence, one line per quest. Tough Jerky drops for Rations for the Watch and is also its
+-- reward; the block and the Quests tab name the quest once, as Drop for quest (the relation first in
+-- IS.RELATIONS), never a second Reward from line.
+test("test mode: Tough Jerky drops for and is the reward of one quest: one line, Drop for quest (IS-9)", function()
+    local NS = enabled()
+    local W, IST, IS = NS.ItemSearchWindow, NS.ItemSearchTip, NS.ItemSearch
+    NS.ToggleTestMode()
+    local facts = IS.Get(117)
+    local rewarded = false
+    for _, q in ipairs(facts.rewardFrom) do rewarded = rewarded or q.id == 990206 end
+    -- red under: no canned item tied to one quest twice
+    assertTrue(rewarded, "Rations for the Watch rewards it too")
+    local o = IST.Options()
+    o.rows = 20
+    local named = {}
+    for _, s in ipairs(blockTexts(NS, 117, o)) do
+        if s:find("Rations for the Watch", 1, true) then named[#named + 1] = s end
+    end
+    assertEqual(#named, 1, "one line: " .. table.concat(named, " / "))
+    assertTrue(named[1]:find("Drop for quest:", 1, true) ~= nil, named[1])
+    W.ShowItem(117)
+    W.SelectTab("quests")
+    local rows = W.TableRows()
+    assertEqual(#rows, 1, "one row in the Quests tab")
+    assertEqual(rows[1]._row.role, "drop")
+    NS.ToggleTestMode()
+end)

@@ -244,3 +244,22 @@ test("item search fold: folded in test mode, the title carries the mode word the
     W.ToggleFold()
     assertFalse(f.strip:IsShown(), "no strip after test mode ended")
 end)
+
+-- TS-5 (docs/test-sim/2026-12-14): test mode turned on over a folded window opens the canned set expanded,
+-- through TestMode's ShowTestSet -> ShowItem -> expand. Pins today's behavior: it passed before any change.
+test("item search fold: test mode turned on over a folded window expands it on the canned set under the strip", function()
+    local NS = enabled()
+    local W, TM = NS.ItemSearchWindow, NS.TestMode
+    W.Open()
+    W.ToggleFold()
+    assertTrue(W.IsFolded(), "precondition: folded, test mode off")
+    assertTrue(NS.ToggleTestMode(), "test mode on")
+    local f = W.Frame()
+    -- red under: ShowTestSet showing the item without expanding (the canned set behind a title bar)
+    assertFalse(W.IsFolded(), "test mode expands it")
+    assertTrue(allShown(f), "the body: " .. bodyShown(f))
+    assertTrue(f.strip:IsShown(), "the strip under the title bar")
+    assertEqual(f.title:GetText(), "Item Search", "one marker: the strip, the title bare")
+    assertEqual(W.ShownItem(), TM.FIRST, "the first canned item")
+    NS.ToggleTestMode()
+end)

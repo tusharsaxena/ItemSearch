@@ -113,7 +113,10 @@ free number in its theme, and a retired number is never reused.
   (`/is toggle`), turn test mode on (`/is test`) → the amber strip under the title bar and the title
   reads *Item Search* alone. Click minimize → the strip goes with the body and the title reads
   *Item Search - Test mode*. Expand → the strip is back and the word gone. Fold again and turn test mode off → the title reads *Item Search* and the
-  window stays folded; expand → no strip. Result:
+  window stays folded; expand → no strip. With test mode off, fold the window, then `/is test` → the window
+  expands on the sample items (Linen Cloth shown) under the strip, the title *Item Search* alone (TS-5,
+  docs/test-sim/2026-12-14). Turn test mode off, fold the window again and type `/is skin` → the picker's preview
+  expands it the same way; close the picker. Result:
 - **WINDOW-15. Test mode's quest item tied to no quest (TS-1, docs/test-sim/2026-12-14; IS-9).** `/is test`,
   click Wanted Notice in Matches → its icon and name draw (never a blank icon or *Item 221314*); its Quests
   tab has one row, *Quest item (quest unknown)*, with no mark, status or giver. Hover the header's icon → the

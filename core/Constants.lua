@@ -33,7 +33,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T4 window  the Item Search window (modules/Window.lua), MEDIUM, toplevel, clamped; its title-bar
 --              marks + CHROME and its test strip + OVERLAY over the window's own level
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
--- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
+-- and perf panel DIALOG, toplevel; the icon browser DIALOG (the Section icons rows' lease, its
+-- popup tier FULLSCREEN, IS-7); the copy window FULLSCREEN; the skin picker and menus
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
     STRATA = { WINDOW = "MEDIUM" },
@@ -151,6 +152,18 @@ C.ITEM_SEARCH = {
     -- wide as the longest profession name shown at CHAR units a character for tooltip text of BASE
     -- points, scaled by the column font's size now, GAP more between it and the skill levels.
     CRAFT_COL   = { CHAR = 7, BASE = 12, GAP = 10 },
+    -- Each section heading's shipped icon (IS-7, ItemSearch#7; modules/ItemSearchHeadIcons.lua), the
+    -- tooltip's headings and the window's section header alike: the icon a section draws until the
+    -- player picks another (tooltip.icons), and what Reset icon puts back. Game icons present on WoW
+    -- Forever since the original game, drawn with their built-in border cropped.
+    HEAD_ICONS  = {
+        drops    = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
+        gathered = "Interface\\Icons\\Trade_Herbalism",
+        vendors  = "Interface\\Icons\\INV_Misc_Coin_01",
+        quests   = "Interface\\Icons\\INV_Misc_Note_01",
+        crafting = "Interface\\Icons\\Trade_BlackSmithing",
+        skinned  = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",
+    },
     -- The verdict badge, the tooltip's and the verdict panel's: at least HEIGHT tall (the text's size
     -- plus TEXT_PAD, when that is more) with RADIUS corners, PAD inside either end, GAP from the label;
     -- the icon ICON square and ICON_GAP before the text; the text in INK times the fill's tone while

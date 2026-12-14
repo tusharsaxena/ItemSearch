@@ -304,13 +304,13 @@ test("test mode: a canned item is skinned from canned creatures: the Skinned fro
     assertEqual(#W.TableRows(), 2)
     local found = false
     for _, l in ipairs(IST.Lines(facts, IST.Options(), nil, IS.Me())) do
-        if l.text == NS.L["Skinned from"] then found = true end
+        if l.text:gsub("^|T[^|]*|t ", "") == NS.L["Skinned from"] then found = true end
     end
     assertTrue(found, "the tooltip block's Skinned from heading")
 end)
 
--- TS-4: the Quests tab's other roles, too high, and the block's Also section.
-test("test mode: the Quests tab shows a reward and a starts role, and the block an Also section", function()
+-- TS-4: the Quests tab's other roles, too high; IS-9: every relation labeled, in the tab and the block.
+test("test mode: the Quests tab and the block label every relation: starts, drop for, used in, reward (IS-9)", function()
     local NS = enabled()
     local W, IS, IST = NS.ItemSearchWindow, NS.ItemSearch, NS.ItemSearchTip
     NS.ToggleTestMode()
@@ -324,17 +324,26 @@ test("test mode: the Quests tab shows a reward and a starts role, and the block 
     W.ShowItem(2318)
     W.SelectTab("quests")
     assertEqual(W.ShownTab(), "quests")
-    assertEqual(#W.TableRows(), #facts.quests + 2, "the needs rows, the reward and the start")
-    -- the Also section is off by default (IST.SECTIONS): a player who turns it on sees it
+    assertEqual(#W.TableRows(), #facts.quests + 2, "the used-in rows, the reward and the start")
+    -- the block's Quests section (on by default) labels each line; rows 20 so none is capped
     local o = IST.Options()
-    local sections = {}
-    for k, v in pairs(o.sections) do sections[k] = v end
-    sections.also, o.sections = true, sections
-    local also = false
+    o.rows = 20
+    local seen = {}
     for _, l in ipairs(IST.Lines(facts, o, nil, IS.Me())) do
-        if l.text == NS.L["Also"] then also = true end
+        for _, label in ipairs({ "Starts quest:", "Used in quest:", "Reward from:", "Drop for quest:" }) do
+            if l.text:find(label, 1, true) then seen[label] = (seen[label] or 0) + 1 end
+        end
     end
-    assertTrue(also, "the tooltip block's Also section")
+    -- red under: the old Also section (off by default) hiding the reward and the start
+    assertEqual(seen["Starts quest:"], 1, "Light Leather starts The Stitched Hide")
+    assertEqual(seen["Used in quest:"], 2, "and is used in two")
+    assertEqual(seen["Reward from:"], 1, "and is A Tanner's Thanks' reward")
+    -- Tough Jerky: an objective a creature drops
+    local jerky = false
+    for _, l in ipairs(IST.Lines(IS.Get(117), o, nil, IS.Me())) do
+        jerky = jerky or l.text:find("Drop for quest:", 1, true) ~= nil
+    end
+    assertTrue(jerky, "Tough Jerky drops for Rations for the Watch")
 end)
 
 -- TS-5: Mild Spices has a vendor only the other side can use, whichever side plays.
@@ -458,4 +467,18 @@ test("test mode: Reset all settings ends test mode (the composed row's default, 
     NS.ApplyDefault(row)
     assertFalse(NS.IsTestMode(), "the reset's walk ended test mode")
     assertFalse(NS.ItemSearchWindow.IsShown(), "and took down the window test mode put up")
+end)
+
+-- RV-IS (LibKa0s#138, kit revision 75): test mode stages screenshots, so nothing it draws names the
+-- player. Item Search's canned set has no player row, so there is nothing to swap for Sim.SampleYouAs;
+-- this case keeps it that way. The guard answers a sentinel for the player's name and realm and
+-- records every string the window, the sample tooltip and chat are told while test mode turns on.
+test("test mode: never draws the player's real name or realm", function()
+    local NS, m = enabled()
+    T.assertNoRealName(m, function()
+        assertEqual(m.UnitName("player"), T.REAL_NAME.name, "precondition: the guard answers the sentinel")
+        assertTrue(NS.ToggleTestMode(), "on")
+        assertTrue(NS.ItemSearchWindow.IsShown() and m.GameTooltip:IsShown(), "the window and the sample are up")
+    end)
+    NS.ToggleTestMode()
 end)

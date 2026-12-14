@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-552%2F552_passing-green)
+![Tests](https://img.shields.io/badge/Tests-573%2F573_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -61,7 +61,8 @@ game's own lines, with the badge on the right. The badge carries a score out of 
 is of its word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown),
 and a line or two under it say why. Then come the item's sources, three rows each with the most useful
 first: drops with their chances, gathering nodes with the skill each needs, your faction's vendors,
-quests (with the game's `!` and `?` marks), the recipes it goes into with their skill levels, and
+quests (with the game's `!` and `?` marks, and each line saying how the item ties to that quest:
+Starts quest, Drop for quest, Used in quest or Reward from), the recipes it goes into with their skill levels, and
 what it's skinned from. The last line names the key that opens it in the window,
 `Ctrl-Alt-S: open in Item Search`.
 
@@ -85,7 +86,8 @@ arrow when TomTom is installed, Item Search's own when it isn't. Settings → It
 lets you choose and sets how Item Search's arrow looks. When you hold the item, the
 bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
-holds it in place. It remembers its size, its spot and the tab you were on.
+holds it in place, and the minimize mark beside it folds the window to its title bar and back. It
+remembers its size, its spot, the tab you were on and whether it was folded.
 
 Test mode lets you see all of this without ForeverDB. Turn it on with `/is test`, the Test mode box
 on General → Master controls, or the minimap menu. The window opens on eleven sample items with
@@ -96,6 +98,10 @@ turn it off. `/is skin` opens the skin picker, which also appears
 the first time you log in. While it's up the Item Search window shows in test mode, so you can see
 each skin on it. **Apply** saves the one you picked; close the picker without it and
 your old skin stays.
+
+Each section heading in the tooltip and the window carries a small icon. Pick your own on Settings →
+Item Search → Contents → Section icons: a game icon, a raid marker or a glyph in any color, or
+Reset icon to put the original back.
 
 Everything else is on the addon's page under Settings → AddOns, which `/is` on its own opens, and
 `/is help` (or `/itemsearch help`) lists every command.
@@ -120,7 +126,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/is` on
 | How does it decide gear is an upgrade? | Through Pawn when Pawn is installed, otherwise through your own stat weights on Settings → Keep or Sell → Weights, where you can also import a Pawn scale. Unwanted types, on the same page, marks the item types that should never count as an upgrade for you. |
 | Why don't I see the other faction's vendors? | Hide the other faction's vendors is on by default (Settings → Item Search → Contents). The tooltip counts them on one line, and the window's Sold by tab shows them when you turn off its Only my faction filter. |
 | Can I make the tooltip block shorter? | Yes. Settings → Item Search → Item tooltip sets Rows per section, and Only while holding Shift shows the block only when you want it. The Contents tab turns single sections off and changes their order. |
-| Can it show which quest rewards an item? | Yes. Turn on Reward from / starts quest on Settings → Item Search → Contents. It's off by default. |
+| Can it show which quest rewards an item? | Yes. The Quests section lists every quest the item ties to, and each line says how: Starts quest, Drop for quest, Used in quest or Reward from. A quest item ForeverDB links to no quest reads Quest item (quest unknown). |
 | Can I change how the badge looks? | Settings → Item Search → Badge sets its font size and outline. Untick Use the skin's colors there to give each word its own text and background color. |
 | Why won't the settings open in combat? | The game protects its settings window during combat, so `/is config` prints a gray line instead of opening it. Try again once combat ends. |
 
@@ -159,4 +165,4 @@ Please file reports there rather than in comments, so nothing gets lost.
 
 ## Credits
 
-The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the badge icons, the (?) help mark in the window, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). Only the icons the addon draws are shipped, with their license text and credits beside them.
+The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the badge icons, the (?) help mark in the window, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). The Section icons browser offers the whole of all three sets as glyphs, so every icon ships, each set with its license text and credits beside it. The Game-icons.net marks are by many authors; `AUTHORS.txt` names each mark's author, and the icon browser's tooltip does too.

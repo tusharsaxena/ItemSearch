@@ -49,7 +49,7 @@ end
 -- The first line of `tip` whose left text is `text`.
 local function lineOf(tip, text)
     for n, line in ipairs(tip.__lines) do
-        if line.text == text then return n end
+        if line.text == text or (line.text or ""):gsub("^|T[^|]*|t ", "") == text then return n end
     end
     return nil
 end
@@ -78,11 +78,12 @@ test("item search tip: each line is drawn at its role's size: label 14, headings
     -- red under: the label at the old delta alone, or the rows left at the client's 12
     assertEqual(size, 14, "the label"); assertEqual(face, base.face, "the same face"); assertEqual(flags, base.flags)
     assertEqual(sizeOf(m, 3, "Right"), 14, "the label's right side (the badge's room) too")
-    local drops, sold = lineOf(tip, "Drops from"), lineOf(tip, "Sold by")
-    assertTrue(drops ~= nil and sold ~= nil and drops > 4, "the reasons, then the sections")
+    local drops, sold, quests = lineOf(tip, "Drops from"), lineOf(tip, "Sold by"), lineOf(tip, "Quests")
+    assertTrue(drops ~= nil and sold ~= nil and quests ~= nil and drops > 4, "the reasons, then the sections")
     assertEqual(sizeOf(m, drops), 12, "a heading"); assertEqual(sizeOf(m, sold), 12, "every heading")
+    assertEqual(sizeOf(m, quests), 12, "the Quests heading (IS-9: the blade's reward quest)")
     for n = 4, #tip.__lines do
-        if n ~= drops and n ~= sold then
+        if n ~= drops and n ~= sold and n ~= quests then
             assertEqual(sizeOf(m, n), 11, "a body line: " .. tostring(tip.__lines[n].text))
             if tip.__lines[n].right then assertEqual(sizeOf(m, n, "Right"), 11, "and its right side") end
             assertEqual(select(3, fontOf(m, n)), base.flags, "the line's own flags")

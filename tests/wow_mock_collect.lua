@@ -1,8 +1,9 @@
 -- tests/wow_mock_collect.lua
 --
--- The collection surface Ka0s Drop Watcher's core/CompatCollect.lua reads (Drop Watcher issue #13, categories design spec §2, §9),
--- split out of tests/wow_mock.lua to keep that file out of the 1000-line band. tests/wow_mock.lua's
--- builder calls this with the mock after its C_Item exists; every field is settable by a case.
+-- The collection surface LibKa0s-Verdict-1.0 reads (libs/LibKa0s/VerdictReads.lua: mounts, pets,
+-- toys, cosmetics, professions; core/CompatSearch.lua reads the professions too), kept apart from
+-- tests/wow_mock_search.lua, whose builder calls this with the mock after its C_Item exists; every
+-- field is settable by a case.
 --
 -- Mock fields:
 --   mounts       C_MountJournal: mounts.byItem[itemID] = mountID (GetMountFromItem);

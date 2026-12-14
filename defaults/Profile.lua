@@ -37,10 +37,12 @@ NS.defaults = {
         -- resize- and pick-only state no control sets (`point`, `size`, `tab`), written by
         -- modules/ItemSearchWindow.lua alone (architecture-§5's named-owner rule; docs/ARCHITECTURE.md
         -- names the writer), with no default: it opens centered at C.ITEM_SEARCH.WINDOW's size on the
-        -- first tab.
+        -- first tab. `minimized` is the window folded to its title bar (MIN-IS; the minimize mark's
+        -- state, stored like the lock and written by modules/ItemSearchWindow.lua alone): a profile from
+        -- before it reads this default, so it opens expanded.
         window = {
             enabled = true, barFromSkin = true, barClassColor = false,
-            barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true,
+            barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true, minimized = false,
         },
         -- Only the professions you know, in the tooltip and as the window's default.
         myProfessionsOnly = true,
@@ -63,9 +65,15 @@ NS.defaults = {
             -- points, its font flags ("", "OUTLINE" or "THICKOUTLINE"), whether its colors follow the
             -- skin, and each look's text and background colors, read while they do not.
             badgeSize = 10, badgeFlags = "", badgeColorsFromSkin = true, badgeColors = badgeColors(),
+            -- Quests holds every quest the item ties to (IS-9: the old "also" section folded in;
+            -- schema v2, core/Database.lua).
             sections = { drops = true, gathered = true, vendors = true, quests = true, crafting = true,
-                skinned = true, also = false },
-            order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },
+                skinned = true },
+            order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" },
+            -- Each section heading's icon (IS-7, ItemSearch#7), keyed by section and written whole:
+            -- the player's pick, a texture path or FileDataID (none: the shipped icon,
+            -- C.ITEM_SEARCH.HEAD_ICONS), and a picked glyph's color, six lowercase hex digits (none: white).
+            icons = {}, iconColors = {},
         },
         -- Record the prices the merchant window shows (into global.prices,
         -- modules/ItemSearchPrices.lua), and when ForeverDB_Full loads: "window" (the window's first

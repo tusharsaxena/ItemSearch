@@ -29,11 +29,12 @@ position says so beside its TOC line (toc-file-§5).
 | `core/ForeverDBSetup.lua` | `NS.ForeverDB` (LibKa0s-ForeverDB-1.0, or its all-absent stand-in) | read inside functions; nothing here loads ForeverDB |
 | `core/VerdictSetup.lua` | `NS.Verdict` (LibKa0s-Verdict-1.0) and `NS.VerdictEngine`, this addon's `client = "forever"` instance; `NS.VerdictConfig` | after `core/ItemSearch.lua`: appends event rows and stand-up / stand-down steps at load |
 | `core/RecipesSetup.lua` | `NS.Recipes` (LibKa0s-Recipes-1.0: the recipe table and the gathering nodes, or the library-absent stand-in answering empty forms) | read inside functions; the library builds on the first lookup |
+| `core/IconBrowserSetup.lua` | `NS.IconBrowserLib` (LibKa0s-IconBrowser-1.0, or the library-absent stand-in: Resolve, IsGlyph, ValidColor, ColorFrom), IS-7 | read inside functions; the browser itself is the Section icons rows' lease, built on the first click |
 | `defaults/Profile.lua` | `NS.defaults`, the only place a default is written (the comparison block from the library's DEFAULTS) | read by the schema rows at load |
 | `modules/Chrome.lua` | `NS.Chrome` (a widget's tooltip, the flat text button), `NS.Rows` (row metrics, tones, the table font, the hover wash), `NS.Colored` | taken at load by the window files; registers a skin listener |
 | `modules/TipMarks.lua` | `NS.TipMarks`: a tooltip line's shapes (escape, row, hint) | conventional |
 | `modules/RowTooltip.lua` | `NS.RowTooltip`: where every tooltip opens (LibKa0s-Tooltip-1.0's placers, `PlaceOr` and `FollowGrowth`) and `RT.HideFor`, a leave that hides the game tooltip only while the control still owns it | conventional |
-| `modules/ItemSearchModel.lua` | `NS.ItemSearch`'s pure model: the facts, the ranking, the caps | first of the model |
+| `modules/ItemSearchModel.lua` | `NS.ItemSearch`'s pure model: the facts, the quest links (each quest the item ties to, with its relation: `IS.QuestLinks`), the ranking, the caps | first of the model |
 | `modules/ItemSearch.lua` | the gate, ForeverDB's first-use load (`IS.Ask`), ForeverDB_Full, the per-item cache, `IS.Reader` (test mode's canned reader) | extends the model; appends event rows |
 | `modules/ItemSearchLearn.lua` | the profession window's reagents, learned | takes `NS.ItemSearch` at load |
 | `modules/ItemSearchPrices.lua` | the vendor prices the merchant window shows, recorded | takes `NS.ItemSearch` at load |
@@ -41,6 +42,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchVerdict.lua` | the Keep / Hold / Auction / Vendor / Toss badge and its memo; the gear part from `NS.VerdictEngine` | takes the model and the auction rule |
 | `modules/ItemSearchTipFonts.lua` | the tooltip block's text sizes (label, headings, body) and each line's role; LibKa0s-TooltipBlock-1.0's LineFont draws them and puts them back on a clear or a hide | before the block, which takes it at load |
 | `modules/ItemSearchTipBadge.lua` | the verdict badge's look (text size and flags, each look's text and background colors, or the skin's) and its frames, one builder for the tooltip and the window's verdict panel | before the block, which takes it at load |
+| `modules/ItemSearchHeadIcons.lua` | each section heading's icon (IS-7): the player's pick or the shipped one (`C.ITEM_SEARCH.HEAD_ICONS`) as an inline escape, kept per pick, for the tooltip's headings and the window's section header; the writes behind the Section icons rows and their checks | before the block, which reads it at call time |
 | `modules/ItemSearchTip.lua` | the item tooltip block and its badge pill, on a LibKa0s-TooltipBlock-1.0 block (hook, mark, separator, line fonts, hung badge and columns, guard) | its hook is installed OnEnable, unhooked by a stand-down, hooked again by a stand-up |
 | `modules/ItemSearchTipCache.lua` | the tooltip block's lines cache, one entry per tooltip (ItemSearch#4) | takes `NS.ItemSearchTip` at load |
 | `modules/ItemSearchView.lua` | the window's pure search and header | before Cells and the window |
@@ -50,7 +52,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchVerdictTips.lua` | the verdict panel's line tooltips | conventional |
 | `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel; repaints on `GEAR_CHANGED` | takes the verdict and the grid |
 | `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: TomTom or LibKa0s-WaypointArrow-1.0 | before the settings rows, which take it |
-| `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, the search, test mode's set | takes the pure halves and the grid |
+| `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, the search, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS) | takes the pure halves and the grid |
 | `modules/ItemSearchKey.lua` | the Item Search key's press and its one-time Ctrl-Alt-S default | conventional |
 | `modules/TestMode.lua` | test mode's canned reader and its edges (the window's set, the sample tooltip) | registers its `TEST_MODE_CHANGED` receiver at load |
 | `modules/Window.lua` | `NS.Window`, the one surface every opener calls; both key bindings' buttons | publishes `NS.BINDINGS` for the settings pages |
@@ -67,4 +69,4 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6).
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.131.1 and never edited.
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.133.0 and never edited.

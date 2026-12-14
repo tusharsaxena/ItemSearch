@@ -55,13 +55,14 @@ the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.131.1, whole apart from the declared
-icon subset. The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.133.0, whole, its icon catalog
+included (`LibKa0s icons: all`, IS-7: the Section icons rows' browser offers every glyph). The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
 DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Recipes (the recipe table and the gathering nodes, through
 `core/RecipesSetup.lua`), Tooltip (the placers,
 `PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
-tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`) and
-WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
+tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`),
+IconBrowser (the section headings' icons, `core/IconBrowserSetup.lua`; the browser is Options'
+`O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
 marks on Widgets' `HeaderButtons` strip (`modules/ItemSearchGrid.lua`), and the block's `Separator` takes its
 pixel from Core's `PixelSize`. Optional addons, each presence-guarded at its one read
 ([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom.
@@ -83,10 +84,17 @@ The tooltip's look rows (2026-11-28): the block's text sizes (`tooltip.labelSize
 badge's look (`tooltip.badgeSize` 10, `tooltip.badgeFlags` `""` (no outline), `tooltip.badgeColorsFromSkin`
 on, `tooltip.badgeColors.<look>.text` / `.background` per verdict), the badge's read by both the
 tooltip and the window's verdict panel; a badge row's change empties the badge memo
-(`IST.ForgetLooks`) and repaints the window. The panel rows: [settings-panel.md](settings-panel.md).
+(`IST.ForgetLooks`) and repaints the window. The section headings' icons (IS-7, ItemSearch#7):
+`tooltip.icons` and `tooltip.iconColors`, map rows keyed by section and written whole, the player's
+pick in front of each tooltip heading and the window's section header alike
+(`modules/ItemSearchHeadIcons.lua`; the shipped icons are `C.ITEM_SEARCH.HEAD_ICONS`); the escape is
+kept per pick, and the lines cache keys on both tables. The recipe glyphs, quest marks and badge
+icons are semantic and stay fixed (the owner's ruling, 2026-12-13). The panel rows:
+[settings-panel.md](settings-panel.md).
 
-Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size` and `.tab`
-(owner `modules/ItemSearchWindow.lua`), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
+Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size`, `.tab` and
+`.minimized` (owner `modules/ItemSearchWindow.lua`; `minimized` is the window folded to its title bar by
+the minimize mark, MIN-IS), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
 the learned `global.learnedRecipes` (`modules/ItemSearchLearn.lua`) and `char.keyDefaulted`
 (`modules/ItemSearchKey.lua`); each owner and writer is in [schema.md](schema.md)'s Writers table.
 LibDBIcon also writes its own `minimapPos` into `global.minimap`, the table the Minimap button row
@@ -177,11 +185,21 @@ panel never opens in combat (the library refuses, options-ui-§2).
   window's verdict panel is id-based: it judges the base item rebuilt from the id, so a suffixed or
   upgraded variant can read differently there. Whether WoW Forever produces suffix or bonus links at
   all is unverified (smoke IS-37).
+- Recorded vendor prices are account-wide and keyed by vendor alone, so a reputation discount is
+  not modeled: a price recorded at a discount reads as that vendor's price for every character
+  until a later visit overwrites it (`modules/ItemSearchPrices.lua`).
 - The badge's gear part waits for Pawn to score an item when the scorer is Pawn; until then the badge
   carries no gear part and is worked out again a second on (Review Focus 2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
   tooltip was measured. Smoke IS-20 passed (ItemSearch#5, 2026-11-28), but no `tooltipBlock` capture
   numbers are recorded in the repo yet; a `/is perf` run recorded as a perf-analysis bundle would add them.
+- A quest line names the item's relation from what ForeverDB links (IS-9, ItemSearch#9): Starts quest
+  (`start`), Drop for quest (a `qx` objective that also has drop rows), Used in quest (any other
+  objective) and Reward from (`rew`). There is no "Given by quest" line: it would need a LibKa0s
+  ForeverDB minor exposing a further `qx` field once its meaning is confirmed against forever-db's
+  generator. A quest item ForeverDB links to no quest (Wanted Notice 221314 has only `item` and
+  `drop` rows) reads "Quest item (quest unknown)": the gap is ForeverDB's data, and Item Search keeps
+  no quest seed of its own (the owner's ruling).
 
 ## Documentation map
 

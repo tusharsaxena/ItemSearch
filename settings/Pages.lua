@@ -25,12 +25,13 @@ local ISP = NS.Settings.ItemSearchPage
 
 local PAGES = {
     { key = "itemSearch", title = L["Item Search"],
-      tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections, filters and their order, the badge, the Item Search window, the waypoints and Item Search's arrow) to their defaults."],
+      tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections, filters and their order, the section icons, the badge, the Item Search window, the waypoints and Item Search's arrow) to their defaults."],
       beforeClear = function(ctx) ISP.Park(ctx) end,
-      -- The Contents tab's drag list under Section order, and the Waypoints tab's arrow Position
+      -- The Contents tab's drag list under Section order, its icon choosers under Section icons (IS-7), and the Waypoints tab's arrow Position
       -- block's Reset position (settings/ItemSearchArrowRows.lua).
       afterSubgroup = (function()
-          local hooks = { [NS.Settings.ITEM_SEARCH_SECTION_ORDER] = function(ctx) ISP.SectionOrder(ctx) end }
+          local hooks = { [NS.Settings.ITEM_SEARCH_SECTION_ORDER] = function(ctx) ISP.SectionOrder(ctx) end,
+              [NS.Settings.ITEM_SEARCH_SECTION_ICONS] = function(ctx) ISP.SectionIcons(ctx) end }
           for name, fn in pairs(NS.Settings.ITEM_SEARCH_ARROW_HOOKS or {}) do hooks[name] = fn end
           return hooks
       end)() },

@@ -8,9 +8,9 @@ local addonName, NS = ...
 --
 -- THE WINDOW (feedback spec §5.1). A non-secure standalone window (standalone-windows): the skin's
 -- shell and title band (NS.ApplySkin, NS.Skin.Shell, NS.Skin.Header), the brand as its title in the
--- title font (GameFontNormal through NS.Skin.TitleBar), the title bar's marks lock · settings · close
--- (the library's HeaderButtons; the lock is the `locked` Master control, which holds the title-bar
--- drag), the test strip docked under the title bar while test mode is on (the body moves down by
+-- title font (GameFontNormal through NS.Skin.TitleBar), the title bar's marks lock · minimize · settings ·
+-- close (the library's HeaderButtons; the lock is the `locked` Master control, which holds the title-bar
+-- drag; the minimize mark folds the window to its title bar, THE FOLD below), the test strip docked under the title bar while test mode is on (the body moves down by
 -- its offset, `f.top`), the library's footer with ForeverDB's state alone (no key hint, W2), Escape
 -- (UISpecialFrames), raised on a click (SetToplevel), clamped to the screen, at the Master
 -- controls' scale and opacity. It is resizable from the footer's corner grip
@@ -45,6 +45,18 @@ local addonName, NS = ...
 -- header (its title and count, the sort in force, Filter · Sort · Reset; Crafting's My professions
 -- chip) and its table. Each tab's view state (its sort and filters, TABS' state) lives for the
 -- session and is never saved (spec §5.5).
+--
+-- THE FOLD (MIN-IS, the M6 minimize rollout; standalone-windows, WowAddonStandards#31). The stock
+-- minimize mark (HeaderButtons `spec.minimize`) and one LibKa0s-Widgets-1.0 `Fold`: folded, the window
+-- is its title bar alone (the body, the test strip, the footer and its grip hidden; what was shown comes
+-- back on expand). The state is `window.minimized`, stored in the profile like the lock and written here
+-- alone; a fold never writes the saved size or point (the fold's own SetHeight, never onResizeStop), and
+-- the title bar stays put (the window is pinned by its top-left first). Folded, nothing repaints the
+-- hidden body: ISW.Refresh paints nothing, and the search debounce and the retry chain stop; an expand
+-- runs a search the fold stopped and repaints. Folded in test mode, the title carries the mode's word,
+-- the marker the hidden strip was (preview-mode, *A minimized window keeps a marker*). Showing an item or searching for text expands it; a bare
+-- open keeps the stored state. No secure children, so it folds in combat. Without the library's Fold
+-- (or with no library) there is no mark and the window never folds.
 --
 -- READS NEVER LOAD (spec §2). Every ForeverDB read goes through NS.ItemSearch.Get or the reader only
 -- while NS.ItemSearch.State() is "loaded".
@@ -81,6 +93,8 @@ local shownTab              -- the tab on screen now
 -- feedback review's resize finding). Every other repaint builds afresh and replaces them.
 local lastBuild = { item = nil, facts = nil, rows = nil }
 local viewOnly = false      -- the next ISW.Refresh may reuse lastBuild (repaintView sets it)
+local pendingSearch = false -- a fold stopped the search debounce: the expand runs it (THE FOLD)
+local retryUncached         -- defined under "showing an item"; the expand restarts the chain
 
 local function TM() return NS.TipMarks end
 local function VP() return NS.ItemSearchVerdictPanel end
@@ -253,7 +267,35 @@ function ISW.ShownTab() return shownTab end
 
 -- ── building: the title bar ─────────────────────────────────────────────────────────────────
 
+-- The stored fold state (THE FOLD); a profile from before it has none, so it starts expanded.
+local function isFolded() return geometry().minimized == true end
+
+-- `v` as a screen coordinate: a finite number that is not a secret, else nil.
+local function coord(v)
+    if type(issecretvalue) == "function" and issecretvalue(v) then return nil end
+    if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return nil end
+    return v
+end
+
+-- Pin the window by its top-left where it already is, so a fold or an expand changes the height under
+-- the title bar and never moves it (a centered anchor would). Writes nothing to the profile.
+local function pinTopLeft(f)
+    local l, t = coord(f:GetLeft()), coord(f:GetTop())
+    if not (l and t) then return end
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+end
+
 local function savePoint()
+    -- Folded, the point is saved by the top-left the player dropped it at, so the expanded window
+    -- hangs from the same title bar (an anchor read off the folded height would not).
+    if frame._folded then
+        local l, t = coord(frame:GetLeft()), coord(frame:GetTop())
+        if l and t then
+            geometry().point = { "TOPLEFT", "BOTTOMLEFT", l, t }
+            return
+        end
+    end
     local point, _, relativePoint, x, y = frame:GetPoint(1)
     if point then geometry().point = { point, relativePoint, x, y } end
 end
@@ -297,9 +339,10 @@ local function toggleLock()
     NS.SetByPath("locked", not NS.GetSetting("locked"))
 end
 
--- The title-bar marks (standalone-windows, *Title-bar controls*): lock · settings · close, the
--- library's HeaderButtons (the settings mark opens this addon's panel, the launcher's opener). With
--- no library, a plain close through the one wrapper and no other mark.
+-- The title-bar marks (standalone-windows, *Title-bar controls*): lock · minimize · settings · close, the
+-- library's HeaderButtons (the settings mark opens this addon's panel, the launcher's opener; the
+-- minimize mark is the stock one, its face read from the stored state and turned by THE FOLD's onFold
+-- on a change only). With no library, a plain close through the one wrapper and no other mark.
 local function buildMarks(f, bar)
     local hb = NS.Widgets.HeaderButtons(bar, {
         owner = addonName, frame = f, point = "RIGHT", y = 0,
@@ -309,6 +352,7 @@ local function buildMarks(f, bar)
             { key = "lock", icon = "lock", glyph = "L", onClick = toggleLock,
               tip = L["Lock or unlock the window"] },
         },
+        minimize = { get = isFolded, onClick = function() ISW.ToggleFold() end },
     })
     if not hb then
         local close = NS.MakeCloseButton(bar, function() ISW.Close() end)
@@ -316,6 +360,7 @@ local function buildMarks(f, bar)
         hb = { close = close, extras = {}, right = {}, order = { "close" } }
     end
     f.headerButtons, f.lockButton, f.closeButton, f.settingsButton = hb, hb.extras.lock, hb.close, hb.settings
+    f.minimizeButton = hb.minimize
     local level = f:GetFrameLevel() + C.LAYERS.LEVEL.CHROME
     for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
 end
@@ -593,6 +638,7 @@ local function makeResizable(f)
         -- In the footer's bottom-right corner (LibKa0s Widgets' Footer, its `grip` corner).
         gripParent = f.foot,
         onResize = function(w, h)
+            if f._folded then return end   -- the fold's own height change: nothing to lay out
             if type(w) == "number" and w > 0 then f._w = w end
             if type(h) == "number" and h > 0 then f._h = h end
             if f._sizing then return sizeStep(f, width()) end
@@ -634,6 +680,99 @@ local function applyLook()
     end
 end
 
+-- ── the fold (THE FOLD) ─────────────────────────────────────────────────────────────────────
+
+-- What hangs under the title bar. The fold hides the ones shown and gives back exactly those.
+local FOLD_BODY = { "strip", "searchBox", "clearButton", "matchHead", "matchScroll", "matchNote", "verdict",
+    "icon", "name", "nameButton", "line", "linkHint", "notice", "noFacts", "empty", "tabStrip", "section",
+    "foot" }
+
+-- The fold's `body`: one object whose SetShown hides the shown parts and shows them again.
+local function foldBody(f)
+    local hid
+    local function take(part)
+        if type(part) == "table" and part:IsShown() then
+            hid[#hid + 1] = part
+            part:Hide()
+        end
+    end
+    return { SetShown = function(_, on)
+        if on then
+            for _, part in ipairs(hid or {}) do part:Show() end
+            hid = nil
+            return
+        end
+        hid = hid or {}
+        for _, key in ipairs(FOLD_BODY) do take(f[key]) end
+        take(f.grid and f.grid.frame)
+    end }
+end
+
+-- After every lay-out: turn the mark's face on a change only; folding stops whatever would repaint
+-- the hidden body (an in-progress sizing, the search debounce, the retry chain); expanding runs a
+-- search the fold stopped and repaints.
+local function onFold(f, down)
+    local was = f._folded == true
+    f._folded = down
+    local mark = f.minimizeButton
+    if was ~= down and mark and type(mark.SetMinimized) == "function" then mark:SetMinimized(down) end
+    if down then
+        f._sizing = false
+        ISG.HideTip()
+        NS.CloseMenu()
+        if searchTimer then searchTimer:Cancel(); searchTimer = nil; pendingSearch = true end
+        if retryTimer then retryTimer:Cancel(); retryTimer = nil end
+        retryGen = retryGen + 1
+        ISW.Refresh()   -- the title takes test mode's word while the fold hides the strip
+        return
+    end
+    if not was then return end
+    if pendingSearch then
+        pendingSearch = false
+        ISW.SearchNow()
+    else
+        ISW.Refresh()
+    end
+    if shownItem then
+        retries = 0
+        retryUncached(shownItem)
+    end
+end
+
+local function buildFold(f)
+    local W = NS.Widgets
+    if type(W.Fold) ~= "function" then return end
+    f.fold = W.Fold(f, {
+        host = f, header = K.TITLE_H + 2, body = foldBody(f), grip = f.resizeGrip,
+        get = function() return isFolded() end,
+        set = function(_, down) geometry().minimized = down end,
+        onFold = onFold,
+    })
+end
+
+-- Lay the fold out from the stored state (a settings pass, a profile switch, the build): pinned by
+-- the top-left first when it folds.
+local function layFold()
+    if not frame.fold then return end
+    if isFolded() then
+        pinTopLeft(frame)
+        frame.fold:Apply()
+        return
+    end
+    frame.fold:Apply()
+    -- An expand by a settings pass (a profile switch) takes the saved size, never the height the fold
+    -- left behind under the other profile.
+    applySize()
+end
+
+-- Expand a folded window (an item to show, a search to run).
+local function expand()
+    if frame and frame.fold and frame._folded then
+        pinTopLeft(frame)
+        frame.fold:Set(false)
+    end
+end
+
 local function build()
     local f = CreateFrame("Frame", WIN.NAME, UIParent, "BackdropTemplate")
     f:SetFrameStrata(C.LAYERS.STRATA.WINDOW)
@@ -657,6 +796,8 @@ local function build()
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     f:SetScript("OnHide", onHide)
     applyLook()
+    buildFold(f)
+    layFold()
     return f
 end
 
@@ -802,7 +943,8 @@ end
 local function paintSection(tab, st, shown, total)
     local def = TABS.DEF[tab]
     ISG.PaintHeader(frame.section, {
-        title = def.title, count = TABS.CountText(tab, shown, total),
+        -- The heading's icon is the tooltip's (IS-7, NS.ItemSearchHeadIcons), for parity.
+        title = NS.ItemSearchHeadIcons.Title(tab, def.title), count = TABS.CountText(tab, shown, total),
         note = L["sorted: %s"]:format(TABS.SortLabel(tab, st.sort)),
         marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(tab, st) }, sort = { shown = true },
             reset = { shown = not TABS.IsDefault(tab, st, IS.ViewDefaults()) } },
@@ -877,11 +1019,17 @@ local function paintFooter()
     f.foot:SetRight("")
 end
 
+-- The title: the short brand, with test mode's word while test mode is on and its strip cannot show,
+-- either because there is none (no library) or because the window is folded and the fold hid it
+-- (preview-mode, *A minimized window keeps a marker*).
+local function paintTitle()
+    local word = NS.IsTestMode() and (not frame.strip or frame._folded == true)
+    frame.title:SetText(word and L["%s - %s"]:format(C.BRAND_SHORT, L["Test mode"]) or C.BRAND_SHORT)
+end
+
 -- The window's paint, under ISW.Refresh's bracket.
 local function paint(reuse)
-    local test = NS.IsTestMode()
-    frame.title:SetText(test and not frame.strip and L["%s - %s"]:format(C.BRAND_SHORT, L["Test mode"])
-        or C.BRAND_SHORT)
+    paintTitle()
     local m = NS.Rows.Metrics()
     VP().Paint(frame, shownItem, m)
     paintLeft(m)
@@ -893,6 +1041,8 @@ end
 function ISW.Refresh()
     local reuse = viewOnly
     viewOnly = false
+    -- folded: nothing under the title bar to paint, only the title's test-mode word (THE FOLD)
+    if frame and frame._folded then return paintTitle() end
     if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
     if not (frame and frame:IsShown()) then return end
     local t0 = Perf.on and debugprofilestop()
@@ -999,7 +1149,7 @@ end
 -- An item the client has not cached and ForeverDB does not name reads again shortly. A hide (a
 -- close, a stand-down) ends the chain: its one handle is canceled there (slash-commands-§7, IS-26),
 -- and each step still checks the generation it started in.
-local function retryUncached(id)
+retryUncached = function(id)
     local facts = IS.Get(id)
     if (facts and facts.item.name) or retries >= 4 then return end
     retries = retries + 1
@@ -1021,8 +1171,9 @@ end
 function ISW.ShowItem(itemID)
     itemID = tonumber(itemID)
     if not (itemID and itemID > 0) or not ISW.Available() then return false end
-    shownItem, retries = itemID, 0
     if not ISW.IsShown() then ensureFrame():Show() end
+    expand()
+    shownItem, retries = itemID, 0
     -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
     -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
     -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad).
@@ -1082,7 +1233,7 @@ function ISW.Open(opts)
     IS.WantFull()
     IS.Ask()
     ISW.Refresh()
-    if f.searchBox and f.searchBox.SetFocus then f.searchBox:SetFocus() end
+    if f.searchBox and f.searchBox.SetFocus and not f._folded then f.searchBox:SetFocus() end
     return true
 end
 
@@ -1125,6 +1276,7 @@ function ISW.SlashSearch(rest)
     local q = ISV.Classify(t)
     if q.kind == "id" then return ISW.ShowItem(q.id) end
     ISW.Open()
+    expand()
     query = t
     if frame.searchBox then frame.searchBox:SetText(t) end
     ISW.SearchNow()
@@ -1138,14 +1290,32 @@ function ISW.ApplySettings()
         applySize()
         applyPoint()
         applyLook()
+        layFold()
     end
     ISW.Refresh()
 end
 
+--- The minimize mark's click: fold the window to its title bar, or expand it (THE FOLD). Answers
+--- false where there is no window or no fold.
+--- @return boolean
+function ISW.ToggleFold()
+    if not (frame and frame.fold) then return false end
+    pinTopLeft(frame)
+    return frame.fold:Toggle()
+end
+
+--- Whether the window is folded to its title bar now.
+--- @return boolean
+function ISW.IsFolded() return frame ~= nil and frame._folded == true end
+
 --- Master controls' Reset position: the window back to the screen's center (its size is kept).
 function ISW.ResetPosition()
     geometry().point = nil
-    if frame then applyPoint() end
+    if frame then
+        applySize()
+        applyPoint()
+        layFold()
+    end
 end
 
 -- A skin switch repaints an open window: every row's text and glyph takes the new skin's face

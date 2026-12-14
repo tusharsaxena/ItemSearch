@@ -16,7 +16,7 @@ starts fresh here, and Drop Watcher deletes its own copy.
 ```
 ItemSearchDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (1)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (2)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
     prices = { [npcID] = { [itemID] = { p, q, t } } }   -- recorded vendor prices; no default
     learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
@@ -33,6 +33,7 @@ ItemSearchDB
       barFromSkin = true,        -- else the swatch, its opacity kept (IS-18)
       barColor = { r = 0.90, g = 0.75, b = 0.30 },
       pins = true,               -- Waypoint pins
+      minimized = false,         -- folded to its title bar (the minimize mark, MIN-IS); see Writers
       -- drag-, resize- and pick-only state, no default (see Writers): point, size, tab
     }
     myProfessionsOnly = true     -- Only professions you know (tooltip and window)
@@ -46,8 +47,10 @@ ItemSearchDB
       badgeFlags = "",          -- "" (none), "OUTLINE" or "THICKOUTLINE"
       badgeColorsFromSkin = true,   -- off: the swatches below
       badgeColors = { keep, hold, auction, vendor, toss = { text = {r,g,b}, background = {r,g,b} } },
-      sections = { drops, gathered, vendors, quests, crafting, skinned = true, also = false },
-      order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned", "also" },
+      sections = { drops, gathered, vendors, quests, crafting, skinned = true },   -- Quests: every quest the item ties to (IS-9)
+      order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" },
+      icons = {},                -- IS-7: [section] = a texture path or FileDataID; none: the shipped icon
+      iconColors = {},           -- IS-7: [section] = "rrggbb", a picked glyph's color; none: white
     }
     recordPrices = true          -- Record vendor prices
     fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"
@@ -83,6 +86,7 @@ writers (architecture-§5):
 | `profile.window.point` | `modules/ItemSearchWindow.lua` | `savePoint` (a title-bar drag's end, a resize's end), `ISW.ResetPosition` (Master controls' Reset position) |
 | `profile.window.size` | `modules/ItemSearchWindow.lua` | `onResizeStop` (the corner grip) |
 | `profile.window.tab` | `modules/ItemSearchWindow.lua` | `ISW.SelectTab` (a tab pick) |
+| `profile.window.minimized` | `modules/ItemSearchWindow.lua` | the fold's `set` (`ISW.ToggleFold`, the minimize mark's click; the expand on showing an item or searching for text). Default `false`, so a profile from before it opens expanded; a fold never writes `point` or `size` |
 | `global.prices` | `modules/ItemSearchPrices.lua` | the merchant window's read (MERCHANT_SHOW, a debounced MERCHANT_UPDATE); the cap's prune |
 | `global.learnedRecipes` | `modules/ItemSearchLearn.lua` (store made by `modules/ItemSearch.lua`'s `IS.Learned`) | the profession window's read; the session's first `IS.Learned` prunes entries the shipped table covers |
 | `char.keyDefaulted` | `modules/ItemSearchKey.lua` | `IK.TryDefaultKey`, once per character |
@@ -93,6 +97,7 @@ writers (architecture-§5):
 | Version | Step | What it does |
 |---|---|---|
 | 0 → 1 | pre-versioning | nothing to reshape; the stamp itself |
+| 1 → 2 | `foldAlso`, per profile (IS-9, ItemSearch#9) | the tooltip's "also" section (Reward from / starts quest) folded into Quests: `tooltip.sections.also` removed, Quests switched on when it was on, and "also" taken out of `tooltip.order` (Quests keeps its place) |
 
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
 raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's

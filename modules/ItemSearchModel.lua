@@ -6,7 +6,8 @@ local _, NS = ...
 --
 -- IS.Facts(itemID, ctx) answers
 --   { id, item, drops, gathered, worldMinLevel, vendors, quests, crafting, rewardFrom,
---     startsQuest, skinnedFrom, unnamedObjects, testSources, fishingHerbs, ranks, fdb }
+--     startsQuest, questLinks, skinnedFrom, unnamedObjects, testSources, fishingHerbs, ranks, fdb }
+-- (`questLinks`: every quest the item ties to, once each, with its relation, IS.QuestLinks; IS-9)
 -- in two halves. IS.Static(itemID, ctx) is the part that cannot change in a session (ForeverDB is
 -- static data, the recipe table is shipped, a quest's masks and the player's race and class are
 -- fixed), so modules/ItemSearch.lua keeps it per item. IS.Live(static, ctx) copies it and adds what
@@ -408,18 +409,35 @@ end
 -- -> 34720 bytes on WoW Forever, R4-REV). A giver is static data, so the memo is emptied only when
 -- ForeverDB's state moves (IS.SpotsGeneration, the spot memo's). The giver table is shared between
 -- items: read it, never write it. Its spots are not kept: the tooltip reads them once per giver.
+-- The same read keeps the quest's minimum level (IS-9: a Reward from or Starts quest's row carries
+-- none of its own), so `{ giver = <table>|false, minLevel = <number>|nil }` per quest id.
 local giverByQuest, giverGeneration = {}, nil
 
-local function questGiver(db, id)
+local function questInfo(db, id)
     local generation = IS.SpotsGeneration()
     if giverGeneration ~= generation then giverByQuest, giverGeneration = {}, generation end
-    local g = giverByQuest[id]
-    if g == nil then
+    local memo = giverByQuest[id]
+    if memo == nil then
         local info = type(db.Quest) == "function" and db.Quest(id) or nil
-        g = IS.QuestGiver(type(info) == "table" and info.givers or nil, db.NPC, db.Object) or false
-        giverByQuest[id] = g
+        memo = { giver = IS.QuestGiver(type(info) == "table" and info.givers or nil, db.NPC, db.Object) or false,
+            minLevel = type(info) == "table" and num(info.minLevel) or nil }
+        giverByQuest[id] = memo
     end
-    return g or nil
+    return memo
+end
+
+local function questGiver(db, id)
+    return questInfo(db, id).giver or nil
+end
+
+-- A Reward from or Starts row (the reader's `{ id, title, level }`, a new table) with the quest's
+-- giver and minimum level added (IS-9), so its line in the merged Quests section reads like an
+-- objective's: the mark by the minimum, the giver on the right.
+local function briefRow(db, q)
+    if type(q) ~= "table" or not num(q.id) then return nil end
+    local memo = questInfo(db, q.id)
+    q.giver, q.minLevel = memo.giver or nil, num(q.minLevel) or memo.minLevel
+    return q
 end
 
 local function questRows(db, itemID, ctx)
@@ -431,6 +449,63 @@ local function questRows(db, itemID, ctx)
                 preQuests = list(q.preQuests), giver = questGiver(db, q.id) }
         end
     end
+    return out
+end
+
+-- ── how an item ties to a quest (ItemSearch#9) ──────────────────────────────────────────────
+
+--- The relations an item has to a quest, in their precedence (IS-9, the owner's ruling: one labeled
+--- relation per line): it starts the quest, it drops for it (an objective item that also has drop
+--- rows), it is used in it (any other objective), it is the quest's reward.
+IS.RELATIONS = { "starts", "drop", "used", "reward" }
+local RELATION_ORDER = {}
+for i, rel in ipairs(IS.RELATIONS) do RELATION_ORDER[rel] = i end
+
+--- A relation's place in IS.RELATIONS (1 Starts ... 4 Reward from), or nil for none.
+--- @param relation string|nil
+--- @return number|nil
+function IS.RelationOrder(relation)
+    return RELATION_ORDER[relation]
+end
+
+--- Whether the client calls the item a quest item: class 12 (Quest) or bind type 4 (the verdict's
+--- quest floor's own test).
+--- @param item table|nil the facts' `item`
+--- @return boolean
+function IS.IsQuestItem(item)
+    if type(item) ~= "table" then return false end
+    return num(item.classID) == QUEST_CLASS or num(item.bindType) == 4
+end
+
+local function linkRow(out, at, q, relation)
+    if type(q) ~= "table" or not num(q.id) then return end
+    local row = at[q.id]
+    if not row then
+        row = { relation = relation }
+        out[#out + 1], at[q.id] = row, row
+    elseif RELATION_ORDER[relation] < RELATION_ORDER[row.relation] then
+        row.relation = relation
+    end
+    for k, v in pairs(q) do
+        if row[k] == nil then row[k] = v end
+    end
+end
+
+--- Every quest the item ties to, once each, with its relation (IS-9): a new array of new rows, each
+--- the quest's own row (an objective's, a reward's or the started quest's: `{ id, title, level,
+--- minLevel, giver, state, ... }`) plus `relation`, one of IS.RELATIONS. A quest the item ties to
+--- twice (it starts the quest and is one of its objectives) takes the relation that comes first in
+--- IS.RELATIONS, its fields merged. Pure: reads `facts.startsQuest`, `quests`, `rewardFrom` and
+--- `drops` (an objective with a drop row is a Drop for quest).
+--- @param facts table IS.Static's or IS.Live's answer, or a case's
+--- @return table
+function IS.QuestLinks(facts)
+    facts = type(facts) == "table" and facts or {}
+    local out, at = {}, {}
+    linkRow(out, at, facts.startsQuest, "starts")
+    local objective = #list(facts.drops) > 0 and "drop" or "used"
+    for _, q in ipairs(list(facts.quests)) do linkRow(out, at, q, objective) end
+    for _, q in ipairs(list(facts.rewardFrom)) do linkRow(out, at, q, "reward") end
     return out
 end
 
@@ -610,10 +685,12 @@ local function fromForeverDB(out, db, itemID, ctx)
     out.worldMinLevel = type(src) == "table" and num(src.worldMinLevel) or nil
     out.vendors = vendorsOf(db, src, itemID, ctx, out)
     out.quests = questRows(db, itemID, ctx)
-    out.rewardFrom = list(db.RewardFrom(itemID))
-    local starts = db.StartsQuest(itemID)
-    out.startsQuest = type(starts) == "table" and starts or nil
+    local rewards = {}
+    for _, q in ipairs(list(db.RewardFrom(itemID))) do rewards[#rewards + 1] = briefRow(db, q) end
+    out.rewardFrom = rewards
+    out.startsQuest = briefRow(db, db.StartsQuest(itemID))
     out.skinnedFrom = skinRows(db, itemID, out)
+    out.questLinks = IS.QuestLinks(out)
 end
 
 --- The facts about `itemID` that cannot change in a session (see the header for `ctx`). ForeverDB's
@@ -628,7 +705,7 @@ function IS.Static(itemID, ctx)
     local db = ctx.fdb == "loaded" and type(ctx.db) == "table" and ctx.db or nil
     local out = {
         id = itemID, fdb = ctx.fdb or "missing", item = itemFacts(itemID, ctx, db),
-        drops = {}, gathered = {}, vendors = {}, quests = {}, rewardFrom = {}, skinnedFrom = {},
+        drops = {}, gathered = {}, vendors = {}, quests = {}, rewardFrom = {}, skinnedFrom = {}, questLinks = {},
         crafting = IS.CraftingRows(itemID, ctx.recipes, ctx.learned),
     }
     if db then fromForeverDB(out, db, itemID, ctx) end
@@ -675,6 +752,7 @@ function IS.Live(static, ctx)
     ctx = ctx or {}
     local out = copy(static)
     out.quests = liveQuests(static.quests, ctx)
+    out.questLinks = liveQuests(list(static.questLinks), ctx)
     out.crafting = liveCrafting(static.crafting, ctx)
     out.ranks = type(ctx.ranks) == "table" and ctx.ranks or nil
     return out
@@ -916,8 +994,8 @@ end
 
 --- SOLD BY: in your zone, then on your continent, then elsewhere, last a vendor your side can't
 --- use. Within a tier, the cheaper for one of the item (IS.UnitPrice), an unknown price last, then
---- the name. (The spec's "unlimited stock before limited" waits on LibKa0s exposing ForeverDB's
---- vendor stock, docs/ARCHITECTURE.md's Known Limitations: the adapter gives no stock today.)
+--- the name. (The spec's "unlimited stock before limited" is not built: vendorsOf does not read
+--- ForeverDB's vendorInfo yet, so a row carries no stock to rank by.)
 --- @param rows table facts.vendors
 --- @param me table
 --- @return table
@@ -948,12 +1026,14 @@ local function questKey(row, me)
     local tier = questTier(row, me)
     local level = num(row.level) or math.huge
     if tier == 1 and questStateOf(row, me) == "ready" then level = (num(row.level) or 0) - READY_FIRST end
-    return tier, level
+    -- IS-9: the relation outranks the tier (Starts, Drop for, Used in, Reward from)
+    return tier + (RELATION_ORDER[row.relation] or 0) * 10, level
 end
 
---- QUESTS: in your log (ready to turn in first), then can pick up now (your level at least its
---- minimum, not done), then too high for you now, last completed. Within a tier, the lower quest
---- level first.
+--- QUESTS: a row with a relation (IS.QuestLinks, IS-9) by its relation first, in IS.RELATIONS'
+--- order (Starts, Drop for, Used in, Reward from); then in your log (ready to turn in first), then
+--- can pick up now (your level at least its minimum, not done), then too high for you now, last
+--- completed. Within a tier, the lower quest level first.
 --- @param rows table facts.quests (or the Reward from / Starts rows)
 --- @param me table
 --- @return table
@@ -1100,7 +1180,8 @@ function IS.Cap(rows, n)
 end
 
 --- Every section ranked for `me` (spec §3), the crafting rows filtered first when `mine` (spec §4):
---- `{ drops, gathered, vendors, quests, crafting, craftHidden, skinned }`, new arrays.
+--- `{ drops, gathered, vendors, quests, crafting, craftHidden, skinned }`, new arrays. `quests` is
+--- every quest the item ties to, each with its relation (facts.questLinks, else IS.QuestLinks; IS-9).
 --- @param facts table IS.Live's answer
 --- @param me table
 --- @param mine boolean only the professions you know
@@ -1111,7 +1192,7 @@ function IS.Ranked(facts, me, mine)
     return {
         drops = Rank.drops(facts.drops, me), gathered = Rank.gathered(facts.gathered, me),
         vendors = Rank.vendors(facts.vendors, me),
-        quests = Rank.quests(facts.quests, me), crafting = Rank.crafting(crafting, me), craftHidden = hidden,
+        quests = Rank.quests(facts.questLinks or IS.QuestLinks(facts), me), crafting = Rank.crafting(crafting, me), craftHidden = hidden,
         skinned = Rank.skinned(facts.skinnedFrom, me),
     }
 end

@@ -12,13 +12,13 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..8 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds |
-| IS-1..38 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| WINDOW-1..14 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word |
+| IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1..2 | Combat | Combat ends test mode; the panel refuses in combat; Reset all settings refused in combat |
-| DIAG-1..2 | Diagnostics | The report, the perf workflow |
+| DIAG-1..5 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 
@@ -88,6 +88,32 @@ free number in its theme, and a retired number is never reused.
   Mithril Deposit at 175, red for a low miner. Small Glimmering Shard → Drops from shows the Ornate
   Bronze Lockbox (Container) and a Sample Supply Crate (Object), and Gathered from shows Floating
   Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result: pass (owner-marked 2026-12-10)
+- **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
+  its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
+  player row). Result:
+- **WINDOW-10. The minimize mark folds the window (MIN-IS).** `/is search linen` and pick Linen Cloth.
+  The title bar reads lock, minimize, settings, close from the left. Click minimize → the window folds to
+  its title bar where it stands (the title bar does not move; the search, the panes, the footer and the
+  corner grip are gone, the width is unchanged) and the mark shows expand; hover it → *Expand window*.
+  Click it → the window comes back at the size it had, on the same item and tab, and the mark shows
+  minimize again. Result:
+- **WINDOW-11. The fold is stored (MIN-IS).** Fold the window, `/reload`, `/is toggle` → it opens folded.
+  `/is diagnostics` → the state line reads `minimized=true`. Switch to a profile that never folded (or a
+  new one) → the window is expanded at that profile's size. Change any window setting (Master scale) while
+  folded → it stays folded. Result:
+- **WINDOW-12. A fold keeps the saved size and spot (MIN-IS).** Resize the window from its corner and
+  drag it somewhere off center, fold it, `/reload`, `/is toggle`, expand it → the same size and the same
+  title-bar spot. Fold it, drag it by its title bar, expand it → it hangs from where you dropped the title
+  bar. Result:
+- **WINDOW-13. What expands a folded window (MIN-IS).** Fold the window. Press the Item Search key over
+  an item in your bags → the window expands on that item. Fold it, type `/is search blade` → it expands
+  with the matches. Fold it during combat → it folds and expands with no error line (no secure
+  children). Result:
+- **WINDOW-14. A folded window keeps test mode's marker (IS-M6REV, preview-mode).** Open the window
+  (`/is toggle`), turn test mode on (`/is test`) → the amber strip under the title bar and the title
+  reads *Item Search* alone. Click minimize → the strip goes with the body and the title reads
+  *Item Search - Test mode*. Expand → the strip is back and the word gone. Fold again and turn test mode off → the title reads *Item Search* and the
+  window stays folded; expand → no strip. Result:
 
 ## Item Search
 
@@ -326,6 +352,52 @@ free number in its theme, and a retired number is never reused.
   rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
   lacks (IS-14); hover Copper Ore and Peacebloom → Gathered from names Mining 1 and Herbalism 1 (IS-16).
   No Lua error. Result:
+- **IS-42. Each quest line says how the item ties to it (IS-9, ItemSearch#9).** With the defaults,
+  link and hover these (or search each id in the window and hover its header icon): Hoof of
+  Lakota'mani (5099) → a Quests section with `<mark> Starts quest: Lakota'mani (22)`; Hetaera's
+  Beaten Head (10599) → `Drop for quest: The Name of the Beast (58)`; Thorium Bar (12359) → several
+  `Used in quest:` lines, then "and N more"; Berylline Pads (4197) → two `Reward from:` lines (The
+  Crone of the Kraul, A Vengeful Fate). Each line keeps the game's `!`/`?` mark before the label, the
+  label is muted and the title in its level's color, the giver and zone on the right; no "Also"
+  heading anywhere. Turn in (or have turned in) one of the quests → with Hide completed quests on its
+  line is gone. Failure: a line with no label, a quest listed twice, an "Also" section, or a Lua
+  error. Result:
+- **IS-43. The window's Quests tab names the same relation (IS-9).** Show Hoof of Lakota'mani,
+  Thorium Bar and Berylline Pads in the window and select Quests → the Role column reads Starts
+  quest, Used in quest and Reward from, matching the tooltip; sort by Role → Starts, Drop for, Used
+  in, Reward from. Turn test mode on, show Light Leather → Starts quest, Used in quest (twice) and
+  Reward from; Tough Jerky → Drop for quest. Hover a row → its tooltip's Role line says the same.
+  Result:
+- **IS-44. A quest item ForeverDB links to no quest (IS-9, the owner's ruling).** Link and hover
+  Wanted Notice (221314) → under Drops from (Anvilrage Patrol), a Quests section with one muted line,
+  "Quest item (quest unknown)"; in the window its Quests tab has that one row, no mark or status, and
+  its tooltip says ForeverDB ties the item to no quest. Failure: no Quests section (the issue's
+  screenshot), or a made-up quest. Result:
+- **IS-45. The old "Reward from / starts quest" switch folded into Quests (IS-9, schema v2).**
+  Settings → Item Search → Contents → Sections shown lists six switches (no "Reward from / starts
+  quest") and Section order six rows. A profile that had the old switch on keeps Quests on after the
+  update; Defaults puts the six back in their order. No Lua error on login. Result:
+- **IS-46. Every section heading carries its shipped icon (IS-7, ItemSearch#7).** With the
+  defaults, hover an item with several sections (Thorium Bar, Linen Cloth) → each heading starts with
+  a small game icon at the heading's own height, its border cropped: Drops from a skull, Gathered from
+  the herbalism flower, Sold by a coin, Quests a note, Crafting the blacksmith's hammer, Skinned from a
+  wolf pelt. Show the item in the window → the section header above the table carries the same icon
+  for the tab shown. Raise Section headings (Item tooltip → Text size) to 18 → the icon grows with the
+  text. Failure: a green question-mark box (an icon WoW Forever lacks), a heading with no icon, or a
+  Lua error. Result:
+- **IS-47. Pick a section's icon (IS-7).** Settings → Item Search → Contents → Section icons: six rows,
+  each a preview, Choose icon..., a reset mark and an Icon color swatch (grayed). Click Drops from's
+  Choose icon... → the icon browser opens over the page on Game icons; pick any icon and Choose → the
+  preview, the next tooltip's Drops from heading and the window's Drops from header all show it, and
+  the reset mark lights. Open it again, pick a glyph on the Glyphs tab, set the swatch to red → the
+  heading's glyph is red. Pick a game icon again → the swatch grays (the color is dropped). Click the
+  reset mark → the skull is back. Failure: a pick that shows in one place and not the other, a color on
+  a game icon, or a Lua error. Result:
+- **IS-48. Section icons reset, survive and stand down (IS-7).** Pick two sections' icons, `/reload` →
+  both kept. The page's Defaults button → every section back to its shipped icon. Switch profile →
+  the other profile's icons show (and the browser, if open, closes). Open the browser, then `/is
+  disable` → it closes and Choose icon... does nothing until `/is enable`. Enter combat and click
+  Choose icon... → refused with the gray in-combat notice. Result:
 
 ## Panel
 
@@ -386,6 +458,15 @@ free number in its theme, and a retired number is never reused.
   `/is unlock`, `/is hide` and `/is skin` → each answers "Not available during a performance
   capture." on one line and nothing changes (the window's lock is as it was after the capture ends).
   `/is version` and `/is help` still answer. No Lua error. Result:
+- **DIAG-4. A capture names its client (RV-IS, LibKa0s v1.132.0 Perf 19).** `/is perf start`, wait a
+  few seconds, `/is perf finish`, then `/is perf report` → the report's context opens with
+  `client:    WoW Forever (<interface>)`, and its `who:` line reads your full name with its surname
+  and the realm's ruleset in brackets, not `Name-`. Result:
+- **DIAG-5. The debug console folds (RV133-IS, LibKa0s v1.133.0 DebugLogWindow 6).** `/is debug` →
+  the console's title bar reads Copy, Clear, minimize, settings, close from the left. Click minimize →
+  the console folds to its title bar where it stands (the log, scrollbar, footer and grip hide; the title
+  bar does not move) and the mark turns to expand; click it → the console comes back at the height it had,
+  width unchanged. `/reload` and reopen → it opens expanded. Result:
 
 ## Degraded
 
@@ -409,6 +490,11 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-3, WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
+| IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
+| WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |
+| DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
+| WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |

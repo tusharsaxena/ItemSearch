@@ -40,7 +40,7 @@ local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> its last block'
 -- The options the lines read (IST.Options' keys): `enabled`, `shiftOnly` and `comparison` only
 -- decide whether a block is written at all.
 local OPTIONS = { "header", "hint", "hideCompleted", "craftSkill", "badge", "reasons", "rows", "mine",
-    "hideOtherFaction", "craftChar", "sections", "order", "test" }
+    "hideOtherFaction", "craftChar", "sections", "order", "icons", "iconColors", "test" }
 
 local function sameOptions(seen, o)
     for i = 1, #OPTIONS do

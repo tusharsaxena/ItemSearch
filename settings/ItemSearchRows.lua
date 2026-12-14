@@ -11,7 +11,9 @@ local _, NS = ...
 --     Separator line, Show recipe skill levels; round 3 spec §4.2, §5); Text size.
 --   * Contents: Sections shown (the sections' switches, Hide completed quests); Section order (a
 --     drag list, LibKa0s-Widgets-1.0 ReorderList, drawn by the page's afterSubgroup hook over the
---     `tooltip.order` map row, skipRender, written whole); Filters and data (Only
+--     `tooltip.order` map row, skipRender, written whole); Section icons (IS-7: one icon chooser per
+--     section over the `tooltip.icons` and `tooltip.iconColors` map rows, skipRender, written whole,
+--     drawn by the same hook); Filters and data (Only
 --     professions you know, one switch for the tooltip and the window, feedback spec §4; Hide the
 --     other faction's vendors, the same, R4-DW-08; Record vendor prices, round 3 spec §4.4).
 --   * Badge: In the tooltip (Show the Keep / Hold / Auction / Vendor / Toss badge, Explain the
@@ -57,13 +59,11 @@ local SECTIONS = {
     { key = "vendors", label = L["Sold by"],
       tip = L["The vendors that sell the item, each with its price where one is known; the ones only the other faction can buy from are counted on one line, or listed in red with Hide the other faction's vendors off."] },
     { key = "quests", label = L["Quests"],
-      tip = L["The quests that ask for the item: in your log, not picked up yet, or completed."] },
+      tip = L["Every quest the item ties to, each line saying how: Starts quest, Drop for quest, Used in quest or Reward from. A quest item ForeverDB ties to no quest says Quest item (quest unknown)."] },
     { key = "crafting", label = L["Crafting"],
       tip = L["The recipes the item is a reagent in, with the skill-up color your rank gives a recipe you know."] },
     { key = "skinned", label = L["Skinned from"],
       tip = L["The creatures the item is skinned from, likeliest first, with their chance."] },
-    { key = "also", label = L["Reward from / starts quest"],
-      tip = L["The quests that reward the item, and the quest the item starts."] },
 }
 Settings.ITEM_SEARCH_SECTIONS = SECTIONS
 
@@ -263,6 +263,7 @@ end
 -- list settings/Pages.lua's afterSubgroup hook draws after it, options-ui-§7's editor heading), then
 -- Filters and data (the rows that shape the tooltip and the window alike).
 Settings.ITEM_SEARCH_SECTION_ORDER = L["Section order"]
+Settings.ITEM_SEARCH_SECTION_ICONS = L["Section icons"]
 
 local function contentsTab()
     local T = D.tooltip
@@ -280,6 +281,17 @@ local function contentsTab()
     M.map("tooltip.order", T.order, validOrder, L["Section order"],
         L["The order the tooltip writes its sections in. Drag a section by its handle to move it."],
         M.with(sections, { subgroup = Settings.ITEM_SEARCH_SECTION_ORDER }))
+    -- Each section heading's icon (IS-7, ItemSearch#7): two map rows written whole, skipRender, drawn
+    -- as one O.IconChooser per section by the page's afterSubgroup hook under Section icons
+    -- (settings/ItemSearchPage.lua). A write repaints the window's section header; the tooltip's lines
+    -- cache sees the new tables (IST.Options). Not dimmed with the block: the window draws them too.
+    local HI = NS.ItemSearchHeadIcons
+    local icons = { page = PAGE, group = L["Contents"], subgroup = Settings.ITEM_SEARCH_SECTION_ICONS,
+        onChange = repaintSearchWindow }
+    M.map(HI.ICONS_PATH, T.icons, HI.ValidIcons, L["Section icons"],
+        L["The icon in front of each section's heading, in the tooltip and the Item Search window. Reset icon puts the section's own icon back."], icons)
+    M.map(HI.COLORS_PATH, T.iconColors, HI.ValidColors, L["Section icon colors"],
+        L["The color each section's glyph icon is drawn in. Only a glyph takes a color; white is none."], icons)
     local data = { page = PAGE, group = L["Contents"], subgroup = L["Filters and data"] }
     -- One switch for the tooltip and the window's Crafting tab (spec §4).
     M.bool("myProfessionsOnly", D.myProfessionsOnly, L["Only professions you know"],

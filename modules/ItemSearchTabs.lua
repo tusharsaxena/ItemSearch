@@ -109,7 +109,7 @@ TABS.DEF = {
         columns = {
             col("mark", nil, 24, { kind = "mark", sort = false, justify = "CENTER" }),
             col("quest", L["Quest"], "flex", { tip = L["its title, in the color of how hard it is for you"] }),
-            col("role", L["Role"], 110, { tip = L["whether it needs the item, rewards it or the item starts it"] }),
+            col("role", L["Role"], 110, { tip = L["how the item ties to the quest: it starts it, drops for it, is used in it or is its reward"] }),
             col("level", L["Level"], 56, { tip = L["the quest's level"] }),
             col("min", L["Min"], 56, { tip = L["the level needed to pick it up"] }),
             col("status", L["Status"], 130, { tip = L["in your log, can pick up, too high or completed"] }),

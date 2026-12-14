@@ -282,7 +282,7 @@ test("item search cells: SOLD BY's rows: the faction (Horde only for the other s
     assertEqual(A[#A].cells.faction.text, "Alliance only", "the other way round")
 end)
 
-test("item search cells: QUESTS' rows join the objectives, the rewards and the one it starts, with a Role", function()
+test("item search cells: QUESTS' rows join the objectives, the rewards and the one it starts, with a Role (the relation, IS-9)", function()
     local NS = T.newAddon()
     local C = NS.ItemSearchCells
     local quest = { [1] = { title = "Errand", level = 12, minLevel = 8, givers = { { kind = "npc", id = 50 } } },
@@ -292,9 +292,11 @@ test("item search cells: QUESTS' rows join the objectives, the rewards and the o
     local rows = C.Quests(facts, { level = 20, questState = function(id) return id == 3 and "done" or "todo" end },
         { quest = function(id) return quest[id] end, npc = function() return { name = "Gnoll" } end,
           spots = function() return { [9] = { { x = 0.5, y = 0.5 } } } end, mapName = function() return "Vale" end })
-    -- red under: a tab of its own for Rewards from (spec §5.3: rows with a Role)
-    assertEqual(texts(rows, "role"), "Needs it,Rewards it,Starts it")
-    assertEqual(texts(rows, "status"), "In your log,Requires level 40,Completed")
+    -- red under: a tab of its own for Rewards from (spec §5.3: rows with a Role); IS-9: the Role is
+    -- the relation, the tooltip's label, and the rows come by relation (Starts, Used in, Reward from)
+    assertEqual(texts(rows, "role"), "Starts quest,Used in quest,Reward from")
+    assertEqual(texts(rows, "status"), "Completed,In your log,Requires level 40")
+    rows = { rows[2], rows[3], rows[1] }   -- the objective, the reward, the started quest
     assertEqual(rows[1].cells.mark.mark, "log"); assertEqual(rows[2].cells.mark.mark, "high")
     -- red under: the old " · " (R4-DW-09: " - ", as in the tooltip, the owner's "Odd Child - Westfall")
     assertEqual(rows[1].cells.giver.text, "Gnoll - Vale"); assertEqual(rows[1].spot.map, 9)
@@ -302,6 +304,7 @@ test("item search cells: QUESTS' rows join the objectives, the rewards and the o
     facts.quests[1].state = "ready"
     rows = C.Quests(facts, { level = 20, questState = function(id) return id == 3 and "done" or "todo" end },
         { quest = function(id) return quest[id] end })
+    rows = { rows[2], rows[3], rows[1] }
     assertEqual(rows[1].cells.status.text, "Ready to turn in"); assertEqual(rows[1].cells.status.tone, "good")
     assertEqual(rows[1].cells.mark.mark, "ready")
     assertTrue(rows[1].sort.status < C.Quests({ quests = { { id = 1, state = "log" } } }, { level = 20 }, {})[1].sort.status,
@@ -312,7 +315,7 @@ test("item search cells: QUESTS' rows join the objectives, the rewards and the o
     assertEqual(rows[2].cells.quest.tone, "red", "a level-44 quest is red")
 end)
 
-test("item search cells: a Rewards it row with no level in the facts ranks by its quest row's level", function()
+test("item search cells: a Reward from row with no level in the facts ranks by its quest row's level", function()
     local NS = T.newAddon()
     local C = NS.ItemSearchCells
     local quest = { [21] = { title = "Zeta", level = 30, minLevel = 1 }, [22] = { title = "Alpha", level = 60, minLevel = 1 },

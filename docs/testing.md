@@ -12,7 +12,7 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 74, from LibKa0s v1.131.1; never edited; a kit problem is fixed
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 75, from LibKa0s v1.133.0; never edited; a kit problem is fixed
 upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's
 files into one shared mocked environment (over `tests/wow_mock.lua`, a thin extender of the kit's base
 mock), runs `OnInitialize`, and declares every suite: the addon's own under `tests/` and the kit's
@@ -41,6 +41,8 @@ also answers the client's `GetOwner` / `IsOwned`, which LibKa0s-Tooltip-1.0's `H
 | `test_tip_marks`, `test_row_tooltip`, `test_tooltip_placement` | a tooltip line's shapes; where each tooltip opens; the placement sweep over the window |
 | `test_item_search_window`, `test_item_search_tabs`, `test_item_search_panel`, `test_item_search_round7` | the window, its tabs and cells, the verdict panel, the round 7 fixes |
 | `test_item_search_header_marks` | the section headers' Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip (HB-IS): their order and packing, a hidden Reset leaving no hole, the strip's pad and gap, the matches' header with Sort alone, the filter's badge through a skin switch, each mark's tooltip and click, and a header with no library drawing no marks |
+| `test_item_search_fold` | the window's fold to its title bar (MIN-IS, standalone-windows): the stock minimize mark beside the lock, the body and the grip hidden and given back, the folded state stored in `window.minimized` like the lock, the saved size and point never written by a fold, the search and retry timers stopped while folded, the fold in combat (no secure children), and test mode's word in the folded title (preview-mode) |
+| `test_item_search_head_icons` | each section heading's icon (IS-7): the shipped icon cropped at the text's height in front of every tooltip heading and the window's section header, a pick shown on the next tooltip (the lines cache keys on it), the shipped icon stored as none, a color kept only with a glyph, the rows' checks, the Section icons rows (one O.IconChooser per section) and the page's Defaults, and the stand-down of the browser |
 | `test_item_search_settings` | the Item Search page, its five tabs, each tab's subsections in strip order (none restating its tab, options-ui-§7), the dependent-row tails on Waypoint pins and Waypoints, and its section order list; the Keep or Sell page, its Prices rows and LibKa0s-Verdict-1.0's section (R10) |
 | `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
 | `test_test_mode` | test mode's canned set, sample tooltip and edges; every canned creature an invented "Sample" name (ItemSearch#2); what the set covers (docs/test-sim/2026-12-09): the verdict panel from the canned held count, the five badge words the same on every character, the Skinned from tab, every Quests role, a vendor for the other side, every drop and gathering kind a tab filters on, a Matches list that overflows in four qualities; the title-bar fallback with no strip; what Reset all settings leaves it in, and that the reset ends it (G-11) |

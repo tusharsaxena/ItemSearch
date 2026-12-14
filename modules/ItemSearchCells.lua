@@ -460,8 +460,12 @@ end
 
 -- ── Quests ──────────────────────────────────────────────────────────────────────────────────
 
-ISC.ROLE_LABEL = { needs = L["Needs it"], rewards = L["Rewards it"], starts = L["Starts it"] }
-local ROLE_ORDER = { needs = 1, rewards = 2, starts = 3 }
+--- How the item ties to a quest (IS-9, the owner's ruling: one labeled relation per line), by
+--- NS.ItemSearch.RELATIONS' key: the tooltip's quest lines ("Starts quest: <Title>") and the
+--- window's Role column alike.
+ISC.RELATION_LABEL = { starts = L["Starts quest"], drop = L["Drop for quest"], used = L["Used in quest"],
+    reward = L["Reward from"] }
+ISC.ROLE_LABEL = ISC.RELATION_LABEL
 local STATUS_ORDER = { ready = 1, log = 2, can = 3, high = 4, done = 5 }
 local KEPT_STATUS = { ready = true, log = true, done = true }
 
@@ -489,21 +493,25 @@ local function statusText(status, minLevel)
     return L["Can pick up"]
 end
 
--- The quest rows of every role: the objectives, then the rewards, then the quest the item starts.
+-- The quest rows, one per quest the item ties to, each with its relation as its role (IS-9: the
+-- tooltip's NS.ItemSearch.QuestLinks, so the window and the tooltip label a quest alike).
 local function questInputs(facts)
     local out = {}
-    for _, q in ipairs(list(facts.quests)) do
+    for _, q in ipairs(list(facts.questLinks or IS.QuestLinks(facts))) do
         out[#out + 1] = { id = q.id, title = q.title, level = num(q.level), minLevel = num(q.minLevel), state = q.state,
-            role = "needs" }
-    end
-    for _, q in ipairs(list(facts.rewardFrom)) do
-        out[#out + 1] = { id = q.id, title = q.title, level = num(q.level), role = "rewards" }
-    end
-    local s = facts.startsQuest
-    if type(s) == "table" and num(s.id) then
-        out[#out + 1] = { id = s.id, title = s.title, level = num(s.level), role = "starts" }
+            role = q.relation, relation = q.relation }
     end
     return out
+end
+
+-- A quest item ForeverDB ties to no quest (IS-9, the owner's ruling): one row saying so, with no
+-- mark, status or giver (never a seed of Item Search's own), so the Quests tab says it rather than
+-- leaving the item without one.
+local function unknownQuestRow()
+    local text = L["Quest item (quest unknown)"]
+    return { best = 1, unknown = true, cells = { quest = textCell(text, "muted"), role = textCell(nil),
+            level = textCell(nil), min = textCell(nil), status = textCell(nil), giver = textCell(nil) },
+        sort = { quest = lower(text) }, tip = { title = text, rows = {}, hints = { L["ForeverDB ties this quest item to no quest."] } } }
 end
 
 -- The quest's giver (NS.ItemSearch.QuestGiver, the tooltip's too: R4-DW-09): its name and where it
@@ -562,18 +570,22 @@ local function questRow(q, i, me, ctx, info)
     return {
         best = i, id = q.id, state = q.state, role = q.role, spot = where and where.spot or nil,
         cells = questCells(q, status, title, giver, where, me),
-        sort = { mark = STATUS_ORDER[status], quest = lower(title), role = ROLE_ORDER[q.role], level = q.level,
+        sort = { mark = STATUS_ORDER[status], quest = lower(title), role = IS.RelationOrder(q.role), level = q.level,
             min = q.minLevel, status = STATUS_ORDER[status], giver = lower(giver) },
         tip = questTip(q, title, status, giver, where),
     }
 end
 
---- QUESTS' rows: every quest that needs the item, rewards it or the one it starts, as rows with a
---- Role (spec §5.3), best for you first (IS.Rank.quests).
+--- QUESTS' rows: every quest the item ties to, as rows with a Role, the relation (spec §5.3; IS-9:
+--- Starts quest, Drop for quest, Used in quest, Reward from), by relation then best for you first
+--- (IS.Rank.quests). A quest item ForeverDB ties to no quest: one "Quest item (quest unknown)" row.
 --- @return table
 function ISC.Quests(facts, me, ctx)
     me, ctx = me or {}, ctx or {}
     local inputs, infos = questInputs(facts), {}
+    if #inputs == 0 then
+        return (facts.fdb == "loaded" and IS.IsQuestItem(facts.item)) and { unknownQuestRow() } or {}
+    end
     -- Each row's title and levels are filled BEFORE the ranking (the Reward from and Starts rows
     -- carry only what the facts give): Rank.quests orders a tier by the level, then the title.
     for _, q in ipairs(inputs) do
@@ -642,7 +654,7 @@ local function rewardQuests(f, me, ctx)
         if num(q.id) then
             local info = call(ctx.quest, q.id)
             local title = q.title or (type(info) == "table" and info.title) or L["Quest %d"]:format(q.id)
-            rows[#rows + 1] = { id = q.id, title = title, name = title, level = num(q.level), role = "rewards" }
+            rows[#rows + 1] = { id = q.id, title = title, name = title, level = num(q.level), role = "reward" }
         end
     end
     return IS.Rank.quests(rows, me)

@@ -16,8 +16,9 @@ local _, NS = ...
 -- WHAT IT COVERS (docs/test-sim/2026-12-09). Eleven items in four qualities, enough to fill and
 -- scroll the Matches list; every drop type (creature, elite, rare, rare elite, boss, object,
 -- container) and gathering kind (herb, vein, a deposit above a new miner's skill, fishing); a vendor
--- for each side and one for both; every Quests role (needs it, in your log, too high, rewards it,
--- starts it) and the Skinned from tab. Three answers stand in for the client while test mode is on,
+-- for each side and one for both; every Quests relation (IS-9: Light Leather starts one quest, is
+-- used in two, one in your log and one too high, and is one's reward; Tough Jerky, an objective a
+-- creature drops, drops for one) and the Skinned from tab. Three answers stand in for the client while test mode is on,
 -- for canned ids only: TMODE.Held (the count the verdict panel reads, so it shows), TMODE.QuestState
 -- (each canned quest's state, read by NS.ItemSearch's quest-state reader) and TMODE.ClientFacts (the
 -- sell price, bind type and auction price the verdict reads, NS.ItemSearchVerdict's

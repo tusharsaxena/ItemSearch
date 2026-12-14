@@ -30,3 +30,24 @@ test("database: a fresh profile wears the library's per-client default skin (ski
     assertTrue(NS.DEFAULT_SKIN ~= "ka0s", "on the Forever profile the library answers WoW Forever, got "
         .. tostring(NS.DEFAULT_SKIN))
 end)
+
+test("database: v2 folds the tooltip's old also section into Quests, in every stored profile (IS-9)", function()
+    local A = T.newAddon()
+    _G.ItemSearchDB = { global = { schemaVersion = 1 }, profiles = {
+        Main = { tooltip = { sections = { also = true, quests = false }, order = { "also", "drops", "quests" } } },
+        Alt = { tooltip = { sections = { also = false }, order = { "quests", "also", "vendors" } } },
+        Bare = {},
+    } }
+    A.addon:OnInitialize()
+    local p = _G.ItemSearchDB.profiles
+    -- red under: no step 2 (the also key left behind, and a stored order the setting's check refuses)
+    -- (rawget: the store's profile tables read their defaults through a metatable)
+    T.assertNil(rawget(p.Main.tooltip.sections, "also")); T.assertNil(rawget(p.Alt.tooltip.sections, "also"))
+    assertEqual(rawget(p.Main.tooltip.sections, "quests"), true, "also on: Quests on, so the merged section shows what it showed")
+    T.assertNil(rawget(p.Alt.tooltip.sections, "quests"), "also off: Quests as it was")
+    assertEqual(table.concat(p.Main.tooltip.order, ","), "drops,quests")
+    assertEqual(table.concat(p.Alt.tooltip.order, ","), "quests,vendors", "Quests keeps its place")
+    assertEqual(A.db.global.schemaVersion, 2)
+    A:RunMigrations()
+    assertEqual(table.concat(p.Main.tooltip.order, ","), "drops,quests", "idempotent")
+end)

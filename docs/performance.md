@@ -101,6 +101,16 @@ to the figure at the fix plus 24 bytes. That margin is smaller than the smallest
 allocation trips it, and a breach fails the perf suite. The ceilings are COLD 22996, WARM 7284 and
 ASK 24. A raise needs its reason recorded here.
 
+IS-9 (ItemSearch#9, 2026-12-13) raised COLD to 25612 and WARM to 8548 (each the figure at the
+change plus 24; recorded by the branch review, IS-REV). The perf item, the fake's blade, is the
+errand's reward. Before IS-9 its Reward from line sat in the Also section, which was off by default,
+so a default hover never ranked it. Quests now holds every quest an item ties to, so that line is
+drawn by default: each hover copies it live (its quest state, which Hide completed quests reads)
+and ranks it. Measured at the change: COLD 22971.7 to 25587.9, WARM 7259.3 to 8523.3. Taking the
+live copy away alone brings WARM to 8059.3, and ranking the objectives alone, as before, brings it
+back to 7259.3, so the whole rise is the one extra line and none of it is waste. IS-7 (the section
+heading icons) adds nothing: its escapes are memoized per pick.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more. It measured 449 bytes an
 iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The

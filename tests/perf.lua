@@ -151,8 +151,13 @@ end
 --                      its vendorInfo and origin tables are the +672 since v1.129.0, the library's)
 --   itemSearchTipWarm   7284 =  7259.3 + 24
 --   itemSearchTipAsk      24 =     0.6 + 24 (the state reads the adapter's Status() once a session)
+-- Raised by IS-9 (IS-REV, 2026-12-14; reason in docs/performance.md): the blade's Reward from line,
+-- once in the off-by-default Also section, is now a Quests line drawn by default, so every hover
+-- ranks it and copies it live (its state, for Hide completed quests):
+--   itemSearchTipCold  25612 = 25587.9 + 24
+--   itemSearchTipWarm   8548 =  8523.3 + 24
 -- ---------------------------------------------------------------------------------------------
-local CEILINGS = { itemSearchTipCold = 22996, itemSearchTipWarm = 7284, itemSearchTipAsk = 24 }
+local CEILINGS = { itemSearchTipCold = 25612, itemSearchTipWarm = 8548, itemSearchTipAsk = 24 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

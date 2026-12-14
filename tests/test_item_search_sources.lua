@@ -12,7 +12,9 @@ local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 
 -- A block line's text with the rows' bullet ("·" in muted gold, the owner's 2026-11-28 bullet for every
 -- section) written plain, so a case reads "  · <row>".
-local function plain(s) return (s:gsub("|cff%x%x%x%x%x%x·|r", "·")) end
+-- A heading's icon (IS-7, NS.ItemSearchHeadIcons) is dropped too, so a case reads the heading's words;
+-- tests/test_item_search_head_icons.lua pins the icon itself.
+local function plain(s) return (s:gsub("^|T[^|]*|t ", ""):gsub("|cff%x%x%x%x%x%x·|r", "·")) end
 local TDP = dofile("tests/mock_tooltip_data.lua")
 local IDS = FDB.IDS
 
@@ -464,7 +466,7 @@ end
 test("item search sources: the tooltip's Gathered from section, after Drops from, capped by Rows per section", function()
     local NS = T.newAddon()
     local IST = NS.ItemSearchTip
-    assertEqual(table.concat(IST.ORDER, ","), "drops,gathered,vendors,quests,crafting,skinned,also")
+    assertEqual(table.concat(IST.ORDER, ","), "drops,gathered,vendors,quests,crafting,skinned")
     assertTrue(IST.SECTIONS.gathered)
     local facts = { drops = {}, vendors = {}, quests = {}, crafting = {}, skinnedFrom = {}, rewardFrom = {}, gathered = {
         { kind = "object", id = 1, name = "Peacebloom", gather = "herbalism", skill = 1, chance = 1 },

@@ -37,12 +37,13 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (4)
+### test_database.lua (5)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
+- database: v2 folds the tooltip's old also section into Quests, in every stored profile (IS-9)
 
 ### test_bus.lua (3)
 
@@ -62,7 +63,7 @@ Total.
 ### test_window.lua (10)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
-- window: the title-bar marks are lock, settings, close, left to right (standalone-windows)
+- window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
 - window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
@@ -72,7 +73,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (38)
+### test_item_search.lua (40)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -101,6 +102,8 @@ Total.
 - item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
 - item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing
 - item search: the facts read the fake: drops, vendors, each vendor's price, the quest it rewards
+- item search: every quest the item ties to, once, with its relation (IS-9)
+- item search: a reward's and a started quest's rows carry the quest's giver and minimum level (IS-9)
 - item search: the quests are filtered by the player's race and class, each with its live state
 - item search: an item's facts are kept for the session; a repeat read asks ForeverDB nothing
 - item search: crafting from the shipped table, known through IsPlayerSpell, colored by the rank
@@ -203,13 +206,13 @@ Total.
 - auction settings: the badge row says the badge sits on the tooltip's right side (R5-DW-12)
 - auction: How sure's money line stays on its word's side of the margin at the edge (R6-REV)
 
-### test_item_search_tip.lua (41)
+### test_item_search_tip.lua (43)
 
 - item search tip: one Item post call is registered at OnEnable, once a session
 - item search tip: the first item hover loads ForeverDB the next frame, never in the post call; the block from the next hover (clients-§11)
 - item search tip: a hover asks only for the block it would draw: switch off, Shift-only without Shift, or test mode ask nothing
 - item search tip: without ForeverDB (or a failed load) no block, not even Crafting
-- item search tip: separator, label line, Drops from and Sold by, in order; Also off; no hint unbound
+- item search tip: separator, label line, Drops from, Sold by and Quests, in order; no hint unbound
 - item search tip: an unknown drop rate reads a ? on the right, never "rate unknown" (R6-DW-04)
 - item search tip: a Horde player's Sold by hides the Alliance trainer by default and counts it (R4-DW-08)
 - item search tip: the hint names the bound key as the client writes it, and its switch hides it
@@ -220,7 +223,9 @@ Total.
 - item search tip: a refill never draws the separator at a second height: no ghost line
 - item search tip: the post call never shows the tooltip mid-fill; a paint outside a fill does
 - item search tip: Separator line off: no spacer and no hairline; the label line stays
-- item search tip: sections follow their switches and the stored order; Also lists the rewarding quest
+- item search tip: sections follow their switches and the stored order; Quests labels each quest's relation (IS-9)
+- item search tip: an objective that drops reads Drop for quest; a quest the item starts and needs reads Starts quest, once (IS-9)
+- item search tip: a quest item ForeverDB ties to no quest reads Quest item (quest unknown) (IS-9, the owner)
 - item search tip: every section's rows start with the reasons' muted gold bullet; headings stay bare (the owner, 2026-11-28)
 - item search tip: the drop count setting caps the rows, the rest is "and N more"
 - item search tip: a quest row reads mark, Title (Level) in its tone on the left, Giver - Zone on the right (R4-DW-09)
@@ -434,8 +439,8 @@ Total.
 - item search cells: a level's difficulty color against yours, the game's quest colors
 - item search cells: DROPS FROM's rows: the type from its rank, the colored level, the zone, the container's tooltip
 - item search cells: SOLD BY's rows: the faction (Horde only for the other side), each row's own price
-- item search cells: QUESTS' rows join the objectives, the rewards and the one it starts, with a Role
-- item search cells: a Rewards it row with no level in the facts ranks by its quest row's level
+- item search cells: QUESTS' rows join the objectives, the rewards and the one it starts, with a Role (the relation, IS-9)
+- item search cells: a Reward from row with no level in the facts ranks by its quest row's level
 - item search cells: the leather's quests from the fake carry their giver and their zone
 - item search cells: CRAFTING's rows: the breakpoints, the uses, what it makes and the status
 - item search cells: a not-known recipe's Status says where it is learned: a trainer, a vendor, a quest, a drop (ISR3-DW-08)
@@ -453,6 +458,27 @@ Total.
 - header marks: the matches' header carries Sort alone, the verdict panel's none
 - header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
 - header marks: each mark keeps its chrome tooltip and its click
+
+### test_item_search_fold.lua (9)
+
+- item search fold: an open window shows its title bar, its body and its grip
+- item search fold: a settings pass leaves the saved size and point as they were
+- item search fold: the minimize mark folds the window to its title bar and expands it back
+- item search fold: the state lives in the profile; a profile without it opens expanded
+- item search fold: a fold never writes the saved size or point, and the title bar stays put
+- item search fold: folded, the search debounce and the retry chain stop; the expand runs them
+- item search fold: showing an item or searching for text expands a folded window
+- item search fold: the window has no secure children, so it folds and expands in combat
+- item search fold: folded in test mode, the title carries the mode word the strip did (preview-mode)
+
+### test_item_search_head_icons.lua (6)
+
+- head icons: every section ships an icon, drawn cropped at the text's height in front of its tooltip heading
+- head icons: a pick shows on the next tooltip and the window header; the shipped icon is stored as none
+- head icons: a glyph keeps its color, drawn whole and tinted; a reset drops both
+- head icons: the rows refuse an unknown section, an empty pick and a color not six lowercase hex digits
+- head icons: Contents draws Section icons, one icon chooser per section; the page's Defaults resets the picks
+- head icons: the addon's stand-down stands the icon browser down until the stand-up
 
 ### test_item_search_panel.lua (15)
 
@@ -512,7 +538,7 @@ Total.
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (20)
+### test_test_mode.lua (21)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
@@ -527,13 +553,14 @@ Total.
 - test mode: the verdict panel shows for the first canned item with none held
 - test mode: the canned set draws Keep, Hold, Auction, Vendor and Toss, whatever the character
 - test mode: a canned item is skinned from canned creatures: the Skinned from tab and the tooltip's section
-- test mode: the Quests tab shows a reward and a starts role, and the block an Also section
+- test mode: the Quests tab and the block label every relation: starts, drop for, used in, reward (IS-9)
 - test mode: Mild Spices has a vendor only the other side can use
 - test mode: the canned drops and nodes hold every kind the tabs filter on
 - test mode: the canned matches overflow the list and span four qualities
 - test mode: with no Widgets library the title carries the mode word
 - test mode: Reset all settings previews it through the re-armed picker; the picker's close leaves it off
 - test mode: Reset all settings ends test mode (the composed row's default, a value-taking set)
+- test mode: never draws the player's real name or realm
 
 ### test_launcher.lua (4)
 
@@ -709,17 +736,17 @@ Total.
 | test_loadorder.lua | 8 |
 | test_schema.lua | 7 |
 | test_locale.lua | 5 |
-| test_database.lua | 4 |
+| test_database.lua | 5 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 38 |
+| test_item_search.lua | 40 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_prices.lua | 18 |
 | test_item_search_auction.lua | 16 |
-| test_item_search_tip.lua | 41 |
+| test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
 | test_item_search_verdict.lua | 38 |
@@ -731,11 +758,13 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
+| test_item_search_fold.lua | 9 |
+| test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 22 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 20 |
+| test_test_mode.lua | 21 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -754,4 +783,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **552** |
+| **Total** | **573** |

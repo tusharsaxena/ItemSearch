@@ -3,14 +3,35 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 1
+NS.SCHEMA_VERSION = 2
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
 -- is the stamp the run started at (0 on a fresh install). Item Search starts fresh: nothing is read
 -- from any other addon's SavedVariables (library-stack-§6).
+-- 1 -> 2 (IS-9): the tooltip's "also" section (Reward from / starts quest) folded into Quests, whose
+-- lines now carry each quest's relation. A stored `sections.also` goes, and turns Quests on when it
+-- was on (the merged section shows what it showed); "also" leaves the stored order, Quests keeping
+-- its place. Idempotent: a profile with no "also" is left as it is.
+local function foldAlso(_, profile)
+    local tip = type(profile) == "table" and profile.tooltip
+    if type(tip) ~= "table" then return end
+    local sections = tip.sections
+    if type(sections) == "table" and sections.also ~= nil then
+        if sections.also == true then sections.quests = true end
+        sections.also = nil
+    end
+    local order = tip.order
+    if type(order) == "table" then
+        for i = #order, 1, -1 do
+            if order[i] == "also" then table.remove(order, i) end
+        end
+    end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
+    { to = 2, perProfile = true, run = foldAlso },
 }
 
 function NS:InitDB()
@@ -18,7 +39,7 @@ function NS:InitDB()
 end
 
 function NS:RunMigrations()
-    local g, sv = NS.db.global, _G[addonName .. "DB"]
+    local g, sv = NS.db.global, NS.db.sv or _G[addonName .. "DB"]   -- AceDB's raw store (db.sv)
     local from = g.schemaVersion or 0
     for _, step in ipairs(STEPS) do
         if (g.schemaVersion or 0) < step.to then

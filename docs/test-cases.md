@@ -459,6 +459,11 @@ Total.
 - header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
 - header marks: each mark keeps its chrome tooltip and its click
 
+### test_item_search_fold.lua (2)
+
+- item search fold: an open window shows its title bar, its body and its grip
+- item search fold: a settings pass leaves the saved size and point as they were
+
 ### test_item_search_head_icons.lua (6)
 
 - head icons: every section ships an icon, drawn cropped at the text's height in front of its tooltip heading
@@ -746,6 +751,7 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
+| test_item_search_fold.lua | 2 |
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
@@ -770,4 +776,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **564** |
+| **Total** | **566** |

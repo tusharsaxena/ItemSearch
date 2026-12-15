@@ -52,7 +52,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchVerdictTips.lua` | the verdict panel's line tooltips | conventional |
 | `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel; repaints on `GEAR_CHANGED` | takes the verdict and the grid |
 | `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: TomTom or LibKa0s-WaypointArrow-1.0 | before the settings rows, which take it |
-| `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, the search, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS), its open and close through the fader (THE FADE, FF-2) | takes the pure halves and the grid |
+| `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, the search, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS, its test-mode marker `spec.marker`, FF-3), its open and close through the fader (THE FADE, FF-2) | takes the pure halves and the grid |
 | `modules/ItemSearchKey.lua` | the Item Search key's press and its one-time Ctrl-Alt-S default | conventional |
 | `modules/TestMode.lua` | test mode's canned reader and its edges (the window's set, the sample tooltip) | registers its `TEST_MODE_CHANGED` receiver at load |
 | `modules/Window.lua` | `NS.Window`, the one surface every opener calls; both key bindings' buttons | publishes `NS.BINDINGS` for the settings pages |

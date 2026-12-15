@@ -221,26 +221,34 @@ test("item search fold: the window has no secure children, so it folds and expan
     assertEqual(errors, 0, "no combat refusal")
 end)
 
-test("item search fold: folded in test mode, the title carries the mode word the strip did (preview-mode)", function()
+-- FF-3 (plan call C6): the word is the library fold's marker (WidgetsHeader 6, `spec.marker`), after the
+-- title in the strip's amber, the title itself left bare; the hand-built "Item Search - Test mode" suffix
+-- is gone. The word stays Item Search's own, L["Test mode"].
+test("item search fold: folded in test mode, the title bar carries the mode word the strip did (preview-mode)", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
-    local word = NS.L["%s - %s"]:format("Item Search", NS.L["Test mode"])
+    local word = NS.L["Test mode"]
     W.Open()   -- opened first, so test mode's end leaves it open
     assertTrue(NS.ToggleTestMode(), "test mode on")
     local f = W.Frame()
+    local fold = f.fold
     assertTrue(f.strip:IsShown(), "precondition: the strip under the title bar")
-    assertEqual(f.title:GetText(), "Item Search", "one marker: the strip, no word")
+    assertFalse(fold:MarkerShown(), "one marker: the strip, no word")
     W.ToggleFold()
     assertFalse(f.strip:IsShown(), "the fold hides the strip")
-    -- red under: a folded window in test mode with no marker on screen
-    assertEqual(f.title:GetText(), word, "the title bar carries the word while folded")
+    -- red under: a folded window in test mode with no marker on screen (no spec.marker)
+    assertTrue(fold:MarkerShown(), "the title bar carries the word while folded")
+    assertEqual(fold:Marker():GetText(), word, "Item Search's own word")
+    assertEqual(f.title:GetText(), "Item Search", "the title itself stays bare")
     W.ToggleFold()
     assertTrue(f.strip:IsShown(), "the strip comes back")
-    assertEqual(f.title:GetText(), "Item Search", "and the word goes")
+    assertFalse(fold:MarkerShown(), "and the word goes")
     W.ToggleFold()
+    assertTrue(fold:MarkerShown(), "folded again: the word")
     NS.ToggleTestMode()
     assertTrue(W.IsShown() and W.IsFolded(), "test mode off leaves it open and folded")
-    assertEqual(f.title:GetText(), "Item Search", "the word goes with test mode")
+    assertFalse(fold:MarkerShown(), "the word goes with test mode")
+    assertEqual(f.title:GetText(), "Item Search")
     W.ToggleFold()
     assertFalse(f.strip:IsShown(), "no strip after test mode ended")
 end)
@@ -259,7 +267,8 @@ test("item search fold: test mode turned on over a folded window expands it on t
     assertFalse(W.IsFolded(), "test mode expands it")
     assertTrue(allShown(f), "the body: " .. bodyShown(f))
     assertTrue(f.strip:IsShown(), "the strip under the title bar")
-    assertEqual(f.title:GetText(), "Item Search", "one marker: the strip, the title bare")
+    assertFalse(f.fold:MarkerShown(), "one marker: the strip, no folded word")
+    assertEqual(f.title:GetText(), "Item Search", "the title bare")
     assertEqual(W.ShownItem(), TM.FIRST, "the first canned item")
     NS.ToggleTestMode()
 end)

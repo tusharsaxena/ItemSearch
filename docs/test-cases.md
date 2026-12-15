@@ -469,7 +469,7 @@ Total.
 - item search fold: folded, the search debounce and the retry chain stop; the expand runs them
 - item search fold: showing an item or searching for text expands a folded window
 - item search fold: the window has no secure children, so it folds and expands in combat
-- item search fold: folded in test mode, the title carries the mode word the strip did (preview-mode)
+- item search fold: folded in test mode, the title bar carries the mode word the strip did (preview-mode)
 - item search fold: test mode turned on over a folded window expands it on the canned set under the strip
 
 ### test_item_search_fade.lua (6)

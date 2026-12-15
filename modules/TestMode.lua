@@ -13,16 +13,19 @@ local _, NS = ...
 -- not "Test", which IS.IsTestSource drops from every list as the database's dev data.
 -- The crafting rows are the shipped recipe table's (LibKa0s-Recipes-1.0, NS.Recipes), as always.
 --
--- WHAT IT COVERS (docs/test-sim/2026-12-09). Eleven items in four qualities, enough to fill and
--- scroll the Matches list; every drop type (creature, elite, rare, rare elite, boss, object,
+-- WHAT IT COVERS (docs/test-sim/2026-12-09, 2026-12-14). Twelve items in four qualities, enough to fill
+-- and scroll the Matches list; every drop type (creature, elite, rare, rare elite, boss, object,
 -- container) and gathering kind (herb, vein, a deposit above a new miner's skill, fishing); a vendor
 -- for each side and one for both; every Quests relation (IS-9: Light Leather starts one quest, is
 -- used in two, one in your log and one too high, and is one's reward; Tough Jerky, an objective a
--- creature drops, drops for one) and the Skinned from tab. Three answers stand in for the client while test mode is on,
--- for canned ids only: TMODE.Held (the count the verdict panel reads, so it shows), TMODE.QuestState
--- (each canned quest's state, read by NS.ItemSearch's quest-state reader) and TMODE.ClientFacts (the
--- sell price, bind type and auction price the verdict reads, NS.ItemSearchVerdict's
--- IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
+-- creature drops, drops for one and is its reward too, so it reads one line; Tigerseye drops for one
+-- and is the reward of one you turned in, hidden under Hide completed quests; Wanted Notice, a quest
+-- item tied to no quest, reads "Quest item (quest unknown)") and the Skinned from tab. Tigerseye ties
+-- to all six sections, so one hover shows every heading's icon (IS-7). Three answers stand in for the
+-- client while test mode is on, for canned ids only: TMODE.Held (the count the verdict panel reads,
+-- so it shows), TMODE.QuestState (each canned quest's state, read by NS.ItemSearch's quest-state
+-- reader) and TMODE.ClientFacts (the sell price, bind type and auction price the verdict reads,
+-- NS.ItemSearchVerdict's IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
 --
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
@@ -37,11 +40,12 @@ NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
 
 -- The canned items, in the matches list's order. Real item ids; invented sources (ids and facts).
--- Eleven, so the list (C.ITEM_SEARCH.PANEL.MIN_ROWS rows at the default size) fills and scrolls,
--- in four qualities, one with a long name (TS-7). Five of them draw one badge word each, the same on
--- every character (TS-2): Light Leather Keep, Tough Jerky Hold, Greater Shadow Protection Potion
--- Auction, Ruined Pelt Vendor, Broken Fang Toss. No recipe in the shipped table uses any of the
--- five, so no profession moves them; the other six read whatever word the character gets.
+-- Twelve, so the list (C.ITEM_SEARCH.PANEL.MIN_ROWS rows at the default size) fills and scrolls,
+-- in four qualities, one with a long name (TS-7), the last a quest item (2026-12-14 TS-1). Five of
+-- them draw one badge word each, the same on every character (TS-2): Light Leather Keep, Tough
+-- Jerky Hold, Greater Shadow Protection Potion Auction, Ruined Pelt Vendor, Broken Fang Toss. No
+-- recipe in the shipped table uses any of the five, so no profession moves them; the other seven
+-- read whatever word the character gets.
 TMODE.ITEMS = {
     { id = 2589, name = "Linen Cloth", quality = 1, classID = 7, subclassID = 5, level = 5 },
     { id = 2770, name = "Copper Ore", quality = 1, classID = 7, subclassID = 7, level = 10 },
@@ -54,6 +58,7 @@ TMODE.ITEMS = {
     { id = 13459, name = "Greater Shadow Protection Potion", quality = 1, classID = 0, subclassID = 1, level = 48 },
     { id = 4865, name = "Ruined Pelt", quality = 0, classID = 15, subclassID = 0, level = 1 },
     { id = 7073, name = "Broken Fang", quality = 0, classID = 15, subclassID = 0, level = 1 },
+    { id = 221314, name = "Wanted Notice", quality = 1, classID = 12, subclassID = 0, level = 1 },
 }
 
 -- The first item test mode opens the window on.
@@ -64,7 +69,7 @@ TMODE.FIRST = TMODE.ITEMS[1].id
 -- TMODE.Held, never the client's count.
 TMODE.HELD = {
     [2589] = 12, [2770] = 8, [2447] = 5, [2678] = 20, [2318] = 14, [818] = 1, [10978] = 3, [117] = 6,
-    [13459] = 2, [4865] = 9, [7073] = 4,
+    [13459] = 2, [4865] = 9, [7073] = 4, [221314] = 1,
 }
 
 -- The client's facts the verdict reads for each canned item (TS-2; NS.ItemSearchVerdict's
@@ -83,6 +88,7 @@ local CLIENT = {
     [13459] = { sellPrice = 0, bindType = 0, stackCount = 5, auctionPrice = 60000 },
     [4865] = { sellPrice = 5, bindType = 0, stackCount = 10 },
     [7073] = { sellPrice = 0, bindType = 0, stackCount = 10 },
+    [221314] = { sellPrice = 0, bindType = 4, stackCount = 1 },
 }
 
 -- What search text lists every canned item (matched by name, case-insensitive substring).
@@ -98,11 +104,13 @@ local CREATURES = {
     [990004] = { name = "Sample Ridge Prowler", minLevel = 24, maxLevel = 24, faction = nil, rank = 4 },
     [990005] = { name = "Sample Quarry Overseer", minLevel = 26, maxLevel = 27, faction = nil, rank = 2 },
     [990006] = { name = "Sample Den Mother", minLevel = 18, maxLevel = 18, faction = nil, rank = 3 },
+    [990007] = { name = "Sample Forge Sentry", minLevel = 52, maxLevel = 54, faction = nil, rank = 0 },
     [990011] = { name = "Sample Grocer", minLevel = 30, maxLevel = 30, faction = "AH", subname = "Trade Goods" },
     [990012] = { name = "Sample Trade Supplier", minLevel = 30, maxLevel = 30, faction = "A", subname = "Trade Goods" },
     [990013] = { name = "Sample Spice Merchant", minLevel = 30, maxLevel = 30, faction = "H", subname = "Spices" },
     [990021] = { name = "Sample Plains Stalker", minLevel = 11, maxLevel = 12, faction = nil, rank = 0 },
     [990022] = { name = "Sample Ridge Bear", minLevel = 37, maxLevel = 38, faction = nil, rank = 0 },
+    [990023] = { name = "Sample Crag Basilisk", minLevel = 30, maxLevel = 31, faction = nil, rank = 0 },
 }
 
 -- Gathering nodes keep the game's node names (IS.GatherKind files them by name): a herb, a vein at
@@ -134,14 +142,20 @@ local QUESTS = {
         givers = { { kind = "npc", id = 990013 } } },
     [990206] = { id = 990206, title = "Rations for the Watch", level = 6, minLevel = 1,
         givers = { { kind = "npc", id = 990011 } } },
+    [990207] = { id = 990207, title = "Stones for the Mason", level = 18, minLevel = 12,
+        givers = { { kind = "npc", id = 990012 } } },
+    [990208] = { id = 990208, title = "The Quarry Ledger", level = 16, minLevel = 10,
+        givers = { { kind = "npc", id = 990013 } } },
 }
 
 -- Every canned quest's state while test mode is on (TS-2): the live quest log never holds an
 -- invented id, so these are what the Quests tab and the verdict read. Hides for the Tanner is in
--- your log (Light Leather's Keep); the rest you could pick up, or are too high.
+-- your log (Light Leather's Keep); The Quarry Ledger is turned in (TS-2 of docs/test-sim/2026-12-14: IS-9's
+-- Hide completed quests on a Reward from line, and the window's Completed row); the rest you could pick up, or
+-- are too high.
 local QUEST_STATE = {
     [990201] = "todo", [990202] = "log", [990203] = "todo", [990204] = "todo", [990205] = "todo",
-    [990206] = "todo",
+    [990206] = "todo", [990207] = "todo", [990208] = "done",
 }
 
 -- [itemID] = the reader's ItemSources shape.
@@ -152,8 +166,11 @@ local SOURCES = {
     [2447] = { creatures = {}, objects = { { id = 990102, chance = 1 } }, items = {}, vendors = {} },
     [2678] = { creatures = {}, objects = {}, items = {}, vendors = { 990011, 990012, 990013 } },
     [2318] = { creatures = {}, objects = {}, items = {}, vendors = {} },
+    -- Tigerseye ties to all six sections (TS-3 of docs/test-sim/2026-12-14, IS-7: one hover shows every
+    -- heading's icon): these drops, the deposit and a vendor here, its quests, the shipped recipe table's
+    -- crafting rows, and a skinned beast below.
     [818] = { creatures = { { id = 990004, chance = 0.05 }, { id = 990005, chance = 0.08 } },
-        objects = { { id = 990103, chance = 0.03 } }, items = {}, vendors = {} },
+        objects = { { id = 990103, chance = 0.03 } }, items = {}, vendors = { 990011 } },
     [10978] = { creatures = {}, objects = { { id = 990104, chance = 0.1 }, { id = 990105, chance = 0.15 } },
         items = { { id = 4632, chance = 0.25 } }, vendors = {} },
     [117] = { creatures = { { id = 990002, chance = 0.12 } }, objects = {}, items = {}, vendors = {} },
@@ -162,6 +179,9 @@ local SOURCES = {
         items = {}, vendors = {} },
     [7073] = { creatures = { { id = 990006, chance = 0.7 }, { id = 990022, chance = 0.5 } }, objects = {},
         items = {}, vendors = {} },
+    -- Wanted Notice (TS-1, docs/test-sim/2026-12-14): one drop and no quest anywhere below, so it reads
+    -- IS-9's "Quest item (quest unknown)" (a class 12, bind type 4 item ForeverDB ties to no quest).
+    [221314] = { creatures = { { id = 990007, chance = 0.08 } }, objects = {}, items = {}, vendors = {} },
 }
 
 local QUESTS_FOR = {
@@ -169,19 +189,28 @@ local QUESTS_FOR = {
     [2318] = { { id = 990202, title = "Hides for the Tanner", level = 10, minLevel = 6 },
         { id = 990205, title = "Hides of the Ancients", level = 60, minLevel = 60 } },
     [117] = { { id = 990206, title = "Rations for the Watch", level = 6, minLevel = 1 } },
+    [818] = { { id = 990207, title = "Stones for the Mason", level = 18, minLevel = 12 } },
 }
 
 -- The quests that reward an item, and the quest an item starts (TS-4).
-local REWARD_FROM = { [2318] = { { id = 990203, title = "A Tanner's Thanks", level = 12 } } }
+local REWARD_FROM = {
+    [2318] = { { id = 990203, title = "A Tanner's Thanks", level = 12 } },
+    [818] = { { id = 990208, title = "The Quarry Ledger", level = 16 } },
+    -- Tough Jerky drops for Rations for the Watch and is also its reward (TS-4 of docs/test-sim/2026-12-14): IS-9's
+    -- precedence draws one Drop for quest line, never a second Reward from. The verdict reads the objectives and
+    -- the start, not the reward, so its Hold stands.
+    [117] = { { id = 990206, title = "Rations for the Watch", level = 6 } },
+}
 local STARTS = { [2318] = { id = 990204, title = "The Stitched Hide", level = 14 } }
 
 -- [itemID] = the creatures it is skinned from (TS-3).
 local SKINNED = {
     [2318] = { { id = 990021, name = "Sample Plains Stalker", chance = 0.85 },
         { id = 990022, name = "Sample Ridge Bear", chance = 0.6 } },
+    [818] = { { id = 990023, name = "Sample Crag Basilisk", chance = 0.2 } },
 }
 
-local PRICES = { ["990011:2678"] = 10, ["990012:2678"] = 10, ["990013:2678"] = 12 }
+local PRICES = { ["990011:2678"] = 10, ["990012:2678"] = 10, ["990013:2678"] = 12, ["990011:818"] = 400 }
 
 -- One spot per source, on Elwynn Forest (map 1429), so a row carries a waypoint pin.
 local SPOT_MAP = 1429

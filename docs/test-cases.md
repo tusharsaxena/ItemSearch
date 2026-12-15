@@ -459,7 +459,7 @@ Total.
 - header marks: a narrowing filter fills the funnel in text.accent, the funnel in win.bg, through a skin switch
 - header marks: each mark keeps its chrome tooltip and its click
 
-### test_item_search_fold.lua (9)
+### test_item_search_fold.lua (10)
 
 - item search fold: an open window shows its title bar, its body and its grip
 - item search fold: a settings pass leaves the saved size and point as they were
@@ -470,6 +470,7 @@ Total.
 - item search fold: showing an item or searching for text expands a folded window
 - item search fold: the window has no secure children, so it folds and expands in combat
 - item search fold: folded in test mode, the title carries the mode word the strip did (preview-mode)
+- item search fold: test mode turned on over a folded window expands it on the canned set under the strip
 
 ### test_item_search_head_icons.lua (6)
 
@@ -538,7 +539,7 @@ Total.
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
 
-### test_test_mode.lua (21)
+### test_test_mode.lua (25)
 
 - test mode: without ForeverDB the window shows the canned set and the strip
 - test mode: the sample tooltip is the first canned item's, beside the window, with the canned block
@@ -561,6 +562,10 @@ Total.
 - test mode: Reset all settings previews it through the re-armed picker; the picker's close leaves it off
 - test mode: Reset all settings ends test mode (the composed row's default, a value-taking set)
 - test mode: never draws the player's real name or realm
+- test mode: a canned quest item tied to no quest reads Quest item (quest unknown) in the block and the Quests tab (IS-9)
+- test mode: a completed Reward from line hides under Hide completed quests and shows with it off; the Quests tab reads Completed (IS-9)
+- test mode: one canned item ties to all six sections: its block draws six headings, each with its icon (IS-7)
+- test mode: Tough Jerky drops for and is the reward of one quest: one line, Drop for quest (IS-9)
 
 ### test_launcher.lua (4)
 
@@ -758,13 +763,13 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
-| test_item_search_fold.lua | 9 |
+| test_item_search_fold.lua | 10 |
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 22 |
 | test_no_foreverdb.lua | 4 |
-| test_test_mode.lua | 21 |
+| test_test_mode.lua | 25 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -783,4 +788,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **573** |
+| **Total** | **578** |

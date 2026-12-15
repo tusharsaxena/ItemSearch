@@ -110,7 +110,8 @@ test("test mode: every canned creature is plainly invented, its name marked Samp
     local R = NS.TestMode.Reader
     -- red under: a canned source named after a real creature (a name the game itself uses), or one
     -- IS.IsTestSource would drop from the lists
-    for _, id in ipairs({ 990001, 990002, 990003, 990004, 990005, 990006, 990011, 990012, 990013, 990021, 990022 }) do
+    for _, id in ipairs({ 990001, 990002, 990003, 990004, 990005, 990006, 990007, 990011, 990012, 990013, 990021,
+        990022, 990023 }) do
         local npc = R.NPC(id)
         assertTrue(npc ~= nil, "canned creature " .. id)
         assertTrue(npc.name:find("^Sample ") ~= nil, "an invented name: " .. npc.name)
@@ -480,5 +481,151 @@ test("test mode: never draws the player's real name or realm", function()
         assertTrue(NS.ToggleTestMode(), "on")
         assertTrue(NS.ItemSearchWindow.IsShown() and m.GameTooltip:IsShown(), "the window and the sample are up")
     end)
+    NS.ToggleTestMode()
+end)
+
+-- ── the 2026-12-13 batch's features in the canned set (docs/test-sim/2026-12-14, TS-1 to TS-4) ──
+
+-- A block line's text with its heading icon and the bullet's color escape taken off.
+local function plainLine(s)
+    return (s:gsub("^|T[^|]*|t ", ""):gsub("|cff%x%x%x%x%x%x·|r", "·"))
+end
+
+local function blockTexts(NS, itemID, o)
+    local IST, IS = NS.ItemSearchTip, NS.ItemSearch
+    local out = {}
+    for _, l in ipairs(IST.Lines(IS.Get(itemID), o or IST.Options(), nil, IS.Me())) do out[#out + 1] = plainLine(l.text) end
+    return out
+end
+
+local function indexOf(lines, text)
+    for i, s in ipairs(lines) do if s == text then return i end end
+    return nil
+end
+
+-- TS-1: IS-9's unknown-quest line. A canned quest item (class 12, bind type 4) the canned reader ties
+-- to no quest, as ForeverDB ties Wanted Notice to none (IS-44).
+test("test mode: a canned quest item tied to no quest reads Quest item (quest unknown) in the block and the Quests tab (IS-9)", function()
+    local NS = enabled()
+    local W, IS, TM, L = NS.ItemSearchWindow, NS.ItemSearch, NS.TestMode, NS.L
+    local id = 221314
+    local listed = false
+    for _, it in ipairs(TM.ITEMS) do listed = listed or it.id == id end
+    -- red under: no canned item of class 12 or bind type 4 with no quest
+    assertTrue(listed, "Wanted Notice is a canned match")
+    NS.ToggleTestMode()
+    local facts = IS.Get(id)
+    assertTrue(IS.IsQuestItem(facts.item), "the client's quest item")
+    assertEqual(#facts.quests + #facts.rewardFrom, 0, "no quest uses or rewards it")
+    assertTrue(facts.startsQuest == nil, "and it starts none")
+    local b = blockTexts(NS, id)
+    local at = indexOf(b, L["Quests"])
+    assertTrue(at ~= nil, "the block's Quests heading: " .. table.concat(b, " / "))
+    assertEqual(b[at + 1], "  · " .. L["Quest item (quest unknown)"])
+    assertTrue(indexOf(b, L["Drops from"]) < at, "a section above Quests, as the live item has")
+    W.ShowItem(id)
+    W.SelectTab("quests")
+    assertEqual(W.ShownTab(), "quests")
+    local rows = W.TableRows()
+    assertEqual(#rows, 1, "one row")
+    assertTrue(rows[1]._row.unknown == true, "the unknown-quest row")
+    assertEqual(rows[1]._tip.title, L["Quest item (quest unknown)"])
+    assertEqual(TM.HELD[id], 1, "held, so the verdict panel shows")
+    NS.ToggleTestMode()
+end)
+
+-- TS-2: IS-9's Hide completed quests on every relation line, and the window's Completed row. Tigerseye is
+-- an objective of one quest you could pick up (a creature drops it, so the line reads Drop for quest) and
+-- is the reward of one you turned in (canned states).
+test("test mode: a completed Reward from line hides under Hide completed quests and shows with it off; the Quests tab reads Completed (IS-9)", function()
+    local NS = enabled()
+    local W, IST, L = NS.ItemSearchWindow, NS.ItemSearchTip, NS.L
+    NS.ToggleTestMode()
+    local function count(lines, label)
+        local n, last = 0, nil
+        for i, s in ipairs(lines) do if s:find(label, 1, true) then n, last = n + 1, i end end
+        return n, last
+    end
+    local o = IST.Options()
+    assertTrue(o.hideCompleted, "precondition: Hide completed quests is on by default")
+    o.rows = 20
+    local b = blockTexts(NS, 818, o)
+    assertEqual((count(b, "Drop for quest:")), 1, "the quest you could pick up: " .. table.concat(b, " / "))
+    -- red under: no canned quest in state done (the reward line would show)
+    assertEqual((count(b, "Reward from:")), 0, "the completed reward is hidden")
+    o.hideCompleted = false
+    b = blockTexts(NS, 818, o)
+    local used, usedAt = count(b, "Drop for quest:")
+    local reward, rewardAt = count(b, "Reward from:")
+    assertEqual(used + reward, 2, "with the setting off, both lines")
+    assertTrue(rewardAt > usedAt, "the completed reward last")
+    W.ShowItem(818)
+    W.SelectTab("quests")
+    local done = 0
+    for _, row in ipairs(W.TableRows()) do
+        if row._row.state == "done" then
+            done = done + 1
+            assertEqual(row._row.cells.status.text, L["Completed"], "the reward row's status")
+        end
+    end
+    assertEqual(#W.TableRows(), 2, "the Quests tab lists both")
+    assertEqual(done, 1, "one Completed row")
+    NS.ToggleTestMode()
+end)
+
+-- TS-3: IS-7's six heading icons on one hover. Tigerseye ties to all six sections, so its block draws every
+-- heading, each with its section's icon, and the window has all six tabs, each header with the same icon.
+test("test mode: one canned item ties to all six sections: its block draws six headings, each with its icon (IS-7)", function()
+    local NS = enabled()
+    local W, IST, IS, C = NS.ItemSearchWindow, NS.ItemSearchTip, NS.ItemSearch, NS.Constants
+    NS.ToggleTestMode()
+    local o = IST.Options()
+    o.hideCompleted = false
+    local headings = {}
+    for _, l in ipairs(IST.Lines(IS.Get(818), o, nil, IS.Me())) do
+        if l.heading then headings[#headings + 1] = l.text end
+    end
+    -- red under: no canned item with all six sections (Tigerseye without Sold by and Skinned from)
+    assertEqual(#headings, #IST.ORDER, "six headings: " .. table.concat(headings, " / "))
+    for i, key in ipairs(IST.ORDER) do
+        local icon = C.ITEM_SEARCH.HEAD_ICONS[key]
+        assertEqual(headings[i]:sub(1, 2 + #icon), "|T" .. icon, key .. ": its shipped icon first: " .. headings[i])
+    end
+    W.ShowItem(818)
+    local f = W.Frame()
+    for _, key in ipairs(NS.ItemSearchTabs.ORDER) do
+        assertTrue(f.tabs[key]:IsShown(), "the " .. key .. " tab")
+    end
+    for _, v in ipairs(IS.Get(818).vendors) do
+        assertTrue(v.name:find("^Sample ") ~= nil, "an invented vendor: " .. v.name)
+    end
+    NS.ToggleTestMode()
+end)
+
+-- TS-4: IS-9's precedence, one line per quest. Tough Jerky drops for Rations for the Watch and is also its
+-- reward; the block and the Quests tab name the quest once, as Drop for quest (the relation first in
+-- IS.RELATIONS), never a second Reward from line.
+test("test mode: Tough Jerky drops for and is the reward of one quest: one line, Drop for quest (IS-9)", function()
+    local NS = enabled()
+    local W, IST, IS = NS.ItemSearchWindow, NS.ItemSearchTip, NS.ItemSearch
+    NS.ToggleTestMode()
+    local facts = IS.Get(117)
+    local rewarded = false
+    for _, q in ipairs(facts.rewardFrom) do rewarded = rewarded or q.id == 990206 end
+    -- red under: no canned item tied to one quest twice
+    assertTrue(rewarded, "Rations for the Watch rewards it too")
+    local o = IST.Options()
+    o.rows = 20
+    local named = {}
+    for _, s in ipairs(blockTexts(NS, 117, o)) do
+        if s:find("Rations for the Watch", 1, true) then named[#named + 1] = s end
+    end
+    assertEqual(#named, 1, "one line: " .. table.concat(named, " / "))
+    assertTrue(named[1]:find("Drop for quest:", 1, true) ~= nil, named[1])
+    W.ShowItem(117)
+    W.SelectTab("quests")
+    local rows = W.TableRows()
+    assertEqual(#rows, 1, "one row in the Quests tab")
+    assertEqual(rows[1]._row.role, "drop")
     NS.ToggleTestMode()
 end)

@@ -58,6 +58,14 @@ local addonName, NS = ...
 -- open keeps the stored state. No secure children, so it folds in combat. Without the library's Fold
 -- (or with no library) there is no mark and the window never folds.
 --
+-- THE FADE (FF-2, LibKa0s#98; standalone-windows). The window opens and closes through LibKa0s-Widgets-1.0's
+-- fader (core/WidgetsSetup.lua NS.FadeShow / NS.FadeHide, this addon's owner): it fades in to its opacity
+-- (the `alpha` Master control, the fader's resting alpha, so applyLook tells the fader rather than calling
+-- SetAlpha) and out before the real Hide, with the General > Window tab's switch and durations.
+-- ISW.IsShown is the logical state, so a toggle during a fade-out reverses it. Escape (UISpecialFrames)
+-- still hides at once. Every show of the window goes through NS.FadeShow: a plain Show during a
+-- fade-out would be hidden by that fade's end. The fold's body parts are not displays and never fade.
+--
 -- READS NEVER LOAD (spec §2). Every ForeverDB read goes through NS.ItemSearch.Get or the reader only
 -- while NS.ItemSearch.State() is "loaded".
 
@@ -666,9 +674,13 @@ local function onHide()
 end
 
 -- The Master controls' look: the stored scale, opacity and lock (the lock mark's art follows it).
+-- The opacity is the fader's resting alpha (THE FADE): a shown window takes it at once, a fade-in
+-- under way ends at it, and a bare SetAlpha would be undone by the next fade.
+local function opacity() return NS.GetSetting("alpha") or 1 end
+
 local function applyLook()
     frame:SetScale(NS.GetSetting("scale") or 1)
-    frame:SetAlpha(NS.GetSetting("alpha") or 1)
+    if frame.fader then frame.fader:SetRestingAlpha(opacity()) else frame:SetAlpha(opacity()) end
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
     local lock = frame.lockButton
@@ -795,6 +807,7 @@ local function build()
     NS.Skin.Header(f, { bars = { f.titleBar } })
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     f:SetScript("OnHide", onHide)
+    f.fader = NS.Fader(f, opacity)   -- THE FADE: before applyLook, which tells it the opacity
     applyLook()
     buildFold(f)
     layFold()
@@ -1171,7 +1184,7 @@ end
 function ISW.ShowItem(itemID)
     itemID = tonumber(itemID)
     if not (itemID and itemID > 0) or not ISW.Available() then return false end
-    if not ISW.IsShown() then ensureFrame():Show() end
+    if not ISW.IsShown() then NS.FadeShow(ensureFrame()) end
     expand()
     shownItem, retries = itemID, 0
     -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
@@ -1210,10 +1223,11 @@ end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
 
---- Whether the window is on screen.
+--- Whether the window is on screen: the LOGICAL state (THE FADE), false from the start of a
+--- fade-out, so a toggle pressed while it fades out opens it again (the fade reverses).
 --- @return boolean
 function ISW.IsShown()
-    return frame ~= nil and frame:IsShown() == true
+    return frame ~= nil and NS.FadeShown(frame)
 end
 
 --- The window's frame (nil before its first open), for the tests and the key.
@@ -1229,7 +1243,7 @@ function ISW.Open(opts)
     local f = ensureFrame()
     local id = opts and tonumber(opts.itemID)
     if id then return ISW.ShowItem(id) end
-    f:Show()
+    NS.FadeShow(f)
     IS.WantFull()
     IS.Ask()
     ISW.Refresh()
@@ -1244,7 +1258,7 @@ function ISW.Close()
     if retryTimer then retryTimer:Cancel(); retryTimer = nil end
     retryGen = retryGen + 1
     IS.UnwantFull()
-    if frame then frame:Hide() end
+    if frame then NS.FadeHide(frame) end
 end
 
 --- The Show window toggle (`/is toggle`, the launcher's Show window, the key bindings): open (search

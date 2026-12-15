@@ -27,6 +27,11 @@ ItemSearchDB
     scale   = 1                  -- Master scale (0.5 .. 2)
     alpha   = 1                  -- Master opacity (0 .. 1)
     locked  = false              -- Lock frame (the window's lock mark); /is lock, /is unlock
+    general = {                  -- General > Window (FF-2, LibKa0s#98); read by the library's fader
+      fade = true,               -- Fade windows and displays
+      fadeIn = 0.2,              -- Fade-in duration (s), 0 .. 1, 0 = no fade
+      fadeOut = 0.2,             -- Fade-out duration (s), 0 .. 1, 0 = no fade
+    }
     window = {
       enabled = true,            -- Enable the Item Search window
       barClassColor = false,     -- DROPS FROM's bars: the class color, else the skin's accent,

@@ -6,7 +6,7 @@ login; each page body builds on its first show.
 | Page | Covers |
 |---|---|
 | Ka0s Item Search (landing) | The logo, the tagline and the slash command list |
-| General | Master controls, the skin, both key bindings |
+| General | Master controls, the window fade, the skin, both key bindings |
 | Item Search | The item tooltip's block, its sections, filters and their order, the badge, the Item Search window, the waypoints and the arrow |
 | Keep or Sell | Every input that decides the badge's word: auction prices, then the verdict's six settings (scoring, every spec's stat weights, unwanted item types) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
@@ -41,6 +41,22 @@ and no Sim mode row (Item Search ships no simulator):
 | Test mode | `state.testMode` (session) |
 | Reset position | button: `NS.Window.ResetPosition` |
 | Reset all settings | button: the confirmation, then the profile reset; in combat the press and the accept are refused through the library (`O.RefuseInCombat`, options-ui-§2) |
+
+### Window
+
+The library's three fade rows (`H.FadeRows{ base = "general" }`, LibKa0s#98), declared after the
+Master controls so the tab sits between them and Skin:
+
+| Row | Schema path | Default |
+|---|---|---|
+| Fade windows and displays | `general.fade` | on |
+| Fade-in duration (s) | `general.fadeIn` | 0.2 (0 to 1, step 0.05; 0 = no fade) |
+| Fade-out duration (s) | `general.fadeOut` | 0.2 (0 to 1, step 0.05; 0 = no fade) |
+
+Both sliders are disabled while the fade is off. LibKa0s-Widgets-1.0's fader reads the three keys at
+every show and hide (`NS.RegisterFadeConfig`, `core/WidgetsSetup.lua`), so a write or a profile switch
+takes at once. They drive the Item Search window and the library's own windows (the debug console, the
+copy window, the perf panel, the waypoint arrow; the icon browser and the skin picker fade in only).
 
 ### Skin
 

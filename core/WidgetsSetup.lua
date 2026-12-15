@@ -16,6 +16,57 @@ NS.Widgets = W or {
     CloseMenu     = function() end,
 }
 
+-- ── the fade (FF-2, LibKa0s#98) ─────────────────────────────────────────────────────────────
+-- The Item Search window shows and hides through the library's fader (WidgetsFade): a fade-in on
+-- show, a fade-out before the real Hide, a press during a fade-out reverses it. The owner is this
+-- addon's folder; its config is the profile's General > Window tab (`general`, defaults/Profile.lua),
+-- read at every show and hide, so a write or a profile switch needs nothing else. With no library
+-- (or a copy before the fader) the plain Show and Hide.
+
+local function fader() return W and type(W.FadeShow) == "function" and W or nil end
+
+--- Register this addon's fade config with the library (OnInitialize): the library's own windows (the
+--- debug console, the copy window, the perf panel, the waypoint arrow, the icon browser) follow it too.
+function NS.RegisterFadeConfig()
+    local F = fader()
+    if not F then return end
+    F.RegisterFade(addonName, function()
+        local p = NS.db and NS.db.profile
+        return p and p.general or nil
+    end)
+end
+
+--- Attach the fader to `frame` with `alpha` its resting alpha (the window's opacity setting).
+--- Answers the fader, or nil with no library.
+function NS.Fader(frame, alpha)
+    local F = fader()
+    if not (F and type(F.Fader) == "function") then return nil end
+    return F.Fader(frame, { owner = addonName, alpha = alpha })
+end
+
+--- Show `frame` with a fade (a fade-out under way reverses).
+function NS.FadeShow(frame)
+    local F = fader()
+    if F then return F.FadeShow(frame, addonName) end
+    frame:Show()
+    return true
+end
+
+--- Hide `frame` after a fade-out.
+function NS.FadeHide(frame)
+    local F = fader()
+    if F then return F.FadeHide(frame, addonName) end
+    frame:Hide()
+    return true
+end
+
+--- Whether `frame` is LOGICALLY shown: false from the start of a fade-out (C5).
+function NS.FadeShown(frame)
+    local F = fader()
+    if F then return F.FadeShown(frame) == true end
+    return frame:IsShown() == true
+end
+
 --- The flat filter-bar search box (the library's W.SearchBox: the dropdown's fill and line, the hint
 --- while empty, the gold line while focused, Escape and Enter let go of the keys), or nil when the
 --- library is absent. The caller extends it with HookScript, never SetScript. No icon is passed:

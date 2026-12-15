@@ -136,7 +136,7 @@ test("fade: an opacity change is the resting alpha the next fade-in ends at", fu
         W.FadeStep(1)
         ISW.Open()
         W.FadeStep(1)
-        -- red under: a bare SetAlpha (the fader's stale resting alpha, 1, after the fade)
+        -- red under: no resting alpha told to the fader (no spec.alpha and a bare SetAlpha: the stale 1)
         assertTrue(near(f:GetAlpha(), 0.5), "the fade-in ends at the opacity setting")
     end)
 end)

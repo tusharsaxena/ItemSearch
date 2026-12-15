@@ -1,0 +1,8 @@
+FF review (independent, 2026-12-15): PASS_AFTER_FIX
+- Routing: the one standalone window (ItemSearchWindowFrame) shows via NS.FadeShow (Open, ShowItem) and hides via NS.FadeHide (Close: close mark, W.Hide, stand-down, key, switch off); ISW.IsShown logical; no HUD displays; body parts/rows/verdict panel not routed (C8). Mutations m1 IsShown, m3 plain Show, m4 no RegisterFade, m5 plain Hide each go red.
+- Opacity: resting alpha via spec.alpha=opacity fn plus SetRestingAlpha in applyLook; correct.
+- nit (fixed 9250c81): test 'red under: a bare SetAlpha' was false (spec.alpha fn covers it); comment corrected.
+- Window tab on General after Master controls, before Skin; defaults general={fade=true,0.2,0.2}; reset via profile reset; library windows follow via W.RegisterFade.
+- Fold marker: spec.marker mode test, word L['Test mode'], strips=f.strip; hand-built folded suffix gone (no-library fallback kept, not folded).
+- libs/LibKa0s and tests/_kit match v1.134.0 (only media/sounds/callout pruned, documented, as on master); smoke rows blank; badge 584; eol, file cap pass.
+- Gate: Forever 584 passed / 0 failed / 1 skipped; luacheck 0/0.

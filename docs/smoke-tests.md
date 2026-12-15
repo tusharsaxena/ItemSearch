@@ -152,6 +152,13 @@ free number in its theme, and a retired number is never reused.
   marks; the strip is hidden. `/is skin`, pick another skin and Apply while it is folded → the word takes
   that skin's test-strip color. Expand → the word goes and the strip is back. `/reload` with the window
   folded and test mode off, then `/is test` → it expands on the sample items (WINDOW-14). Result:
+- **WINDOW-23. A locked window hides its resize grip (R8B-GRIP, LibKa0s v1.135.0 Core 22).** Open the
+  window unlocked → the corner grip shows at the footer's bottom right and resizes it. (1) Click the lock
+  mark → the grip is gone and pressing and dragging that corner does not resize the window. Click the lock mark again → the grip is back and resizes.
+  Repeat with `/is lock` and `/is unlock`, and with Lock frame on the General page. (2) Lock it, click
+  minimize, then expand → still no grip. Unlock → the grip. (3) Lock it, close the window (Escape), open it
+  with Ctrl-Alt-S → no grip. Unlock → the grip. (4) Hover Lock frame on the General page → its tooltip reads
+  *Stop the frame being dragged or resized.* Result:
 
 ## Item Search
 
@@ -545,6 +552,7 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |
 | WINDOW-14, WINDOW-22 | FF-3, the folded test-mode word moved to the library fold's marker (2026-12-15) | the word's new place after the title, its color and its skin repaint are not yet run in the client |
 | WINDOW-18 .. WINDOW-21, PANEL-4, DIAG-6 | FF-1 and FF-2, the LibKa0s v1.134.0 re-vendor and the window fade (LibKa0s#98, Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, 2026-12-15) | the Window tab, the window's fade in and out, its reversal, 0 s, the switch off and the debug console's fade are not yet run in the client |
+| WINDOW-23 | R8B-RV1 and R8B-GRIP, the LibKa0s v1.135.0 re-vendor and the locked window's hidden grip (Ka0sAddonsCommonTasks docs/2026-12-15-OWNER_FEEDBACK_ROUND8, 2026-12-16) | the grip hiding on every lock route, through a fold and a close, and the Lock frame tooltip are not yet run in the client |
 | DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |

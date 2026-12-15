@@ -291,6 +291,7 @@ Kit.run{
         "test_item_search_tabs",
         "test_item_search_header_marks",
         "test_item_search_fold",
+        "test_item_search_fade",
         "test_item_search_head_icons",
         "test_item_search_panel",
         "test_item_search_round7",

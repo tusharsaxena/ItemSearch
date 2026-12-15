@@ -43,5 +43,5 @@ recipe table and the gathering nodes are LibKa0s-Recipes-1.0's (ItemSearch#8), g
 `tests/_kit/` (vendored; re-vendor instead). Never auto-stage/commit/push and never bump the version
 without an explicit instruction.
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.133.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.134.0 (MIT).
 LibKa0s icons: all (icon browser).

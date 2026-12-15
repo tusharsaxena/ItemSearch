@@ -469,8 +469,17 @@ Total.
 - item search fold: folded, the search debounce and the retry chain stop; the expand runs them
 - item search fold: showing an item or searching for text expands a folded window
 - item search fold: the window has no secure children, so it folds and expands in combat
-- item search fold: folded in test mode, the title carries the mode word the strip did (preview-mode)
+- item search fold: folded in test mode, the title bar carries the mode word the strip did (preview-mode)
 - item search fold: test mode turned on over a folded window expands it on the canned set under the strip
+
+### test_item_search_fade.lua (6)
+
+- fade: the General page's Window tab carries the three rows, after Master controls and before the skin
+- fade: the owner's config is the profile's Window tab, read at every show and hide
+- fade: the window fades in to its opacity and out to hidden; a second press reverses a fade-out
+- fade: 0 s and the setting off show and hide the window at once
+- fade: an opacity change is the resting alpha the next fade-in ends at
+- fade: the debug console follows the Window tab
 
 ### test_item_search_head_icons.lua (6)
 
@@ -764,6 +773,7 @@ Total.
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
+| test_item_search_fade.lua | 6 |
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
@@ -788,4 +798,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **578** |
+| **Total** | **584** |

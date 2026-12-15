@@ -12,13 +12,13 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..17 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item |
+| WINDOW-1..22 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
-| PANEL-1..3 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode |
+| PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1..2 | Combat | Combat ends test mode; the panel refuses in combat; Reset all settings refused in combat |
-| DIAG-1..5 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold |
+| DIAG-1..6 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold, the debug console's fade |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 
@@ -111,8 +111,8 @@ free number in its theme, and a retired number is never reused.
   children). Result:
 - **WINDOW-14. A folded window keeps test mode's marker (IS-M6REV, preview-mode).** Open the window
   (`/is toggle`), turn test mode on (`/is test`) → the amber strip under the title bar and the title
-  reads *Item Search* alone. Click minimize → the strip goes with the body and the title reads
-  *Item Search - Test mode*. Expand → the strip is back and the word gone. Fold again and turn test mode off → the title reads *Item Search* and the
+  reads *Item Search* alone. Click minimize → the strip goes with the body and the title bar reads
+  *Item Search* followed by an amber *Test mode* (the fold's marker since FF-3). Expand → the strip is back and the word gone. Fold again and turn test mode off → the title reads *Item Search* and the
   window stays folded; expand → no strip. With test mode off, fold the window, then `/is test` → the window
   expands on the sample items (Linen Cloth shown) under the strip, the title *Item Search* alone (TS-5,
   docs/test-sim/2026-12-14). Turn test mode off, fold the window again and type `/is skin` → the picker's preview
@@ -133,6 +133,25 @@ free number in its theme, and a retired number is never reused.
   Quests, Crafting and Skinned from (Sample Crag Basilisk), each with its icon, the two picks among them and the
   glyph in its color. Click through the window's six tabs → each section header carries the same icon as its
   heading. Reset both icons after. Result:
+- **WINDOW-18. The window fades in and out (FF-2, LibKa0s#98).** With General → Window at its defaults
+  (on, 0.2 s, 0.2 s), `/is toggle` → the window fades in over about a fifth of a second, never popping in
+  at full strength; `/is toggle` again → it fades out, then is gone. Set Master opacity to 50% and toggle
+  it open → the fade-in ends at half opacity, not full and not lower. Put Master opacity back. Result:
+- **WINDOW-19. A second press reverses the fade-out (FF-2, C5).** Set Fade-out duration to 1 s. Open the
+  window, then press the Show window key (or `/is toggle`) twice quickly → the window starts fading out,
+  then fades back in from where it was without vanishing or flashing. One press after that closes it.
+  Put Fade-out back to 0.2 s. Result:
+- **WINDOW-20. 0 s is no fade (FF-2, C1).** Set Fade-in duration to 0 → `/is toggle` shows the window at
+  once. Set Fade-out duration to 0 → `/is toggle` hides it at once. Put both back to 0.2 s. Result:
+- **WINDOW-21. The fade off (FF-2).** Untick Fade windows and displays → the window opens and closes at
+  once, and Escape still closes it at once. Ctrl-Alt-S over an item opens the window at once too. Tick it
+  again. Result:
+- **WINDOW-22. The folded marker is the library fold's (FF-3, LibKa0s v1.134.0 WidgetsHeader 6).** Open the
+  window, `/is test`, click minimize → the title bar shows *Item Search*, then *Test mode* a little to its
+  right in the same font, in the amber of the test strip, clear of the lock, minimize, settings and close
+  marks; the strip is hidden. `/is skin`, pick another skin and Apply while it is folded → the word takes
+  that skin's test-strip color. Expand → the word goes and the strip is back. `/reload` with the window
+  folded and test mode off, then `/is test` → it expands on the sample items (WINDOW-14). Result:
 
 ## Item Search
 
@@ -445,6 +464,11 @@ free number in its theme, and a retired number is never reused.
   as its preview (INSTALL-3). Close the picker → test mode is off and the window is hidden; the
   minimap button's right-click menu shows Test mode unchecked. Failure: test mode or the window
   survives the close. Result: pass (owner-marked 2026-12-10)
+- **PANEL-4. General's Window tab (FF-2, LibKa0s#98).** Settings → AddOns → Ka0s Item Search → General
+  → the tabs read Master controls, Window, Skin, Keybindings in that order. Window holds Fade windows and
+  displays (ticked), Fade-in duration (s) and Fade-out duration (s) (sliders 0 to 1 in 0.05 steps, both at
+  0.2). Untick the fade → both sliders dim; tick it → they come back. General's Defaults puts all three
+  back. Switch to another profile → its own values show. Result:
 
 ## Profile
 
@@ -488,6 +512,10 @@ free number in its theme, and a retired number is never reused.
   the console folds to its title bar where it stands (the log, scrollbar, footer and grip hide; the title
   bar does not move) and the mark turns to expand; click it → the console comes back at the height it had,
   width unchanged. `/reload` and reopen → it opens expanded. Result:
+- **DIAG-6. The debug console fades (FF-1, LibKa0s v1.134.0 DebugLog 25; FF-2).** `/is debug` → the
+  console fades in; its close mark → it fades out. Untick General → Window → Fade windows and displays →
+  `/is debug` opens and closes it at once. Escape closes it at once either way. Tick the fade again.
+  Result:
 
 ## Degraded
 
@@ -515,6 +543,8 @@ free number in its theme, and a retired number is never reused.
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
 | WINDOW-3, WINDOW-15 .. WINDOW-17 | TS-1 to TS-3, the canned set's twelfth item, Wanted Notice, and Tigerseye's quests and six sections (docs/test-sim/2026-12-14) | WINDOW-3's count moved from eleven to twelve, so its 2026-12-10 sign-off is cleared; the quest item tied to no quest, the completed quest and the six heading icons on one item are not yet run in the client |
 | WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |
+| WINDOW-14, WINDOW-22 | FF-3, the folded test-mode word moved to the library fold's marker (2026-12-15) | the word's new place after the title, its color and its skin repaint are not yet run in the client |
+| WINDOW-18 .. WINDOW-21, PANEL-4, DIAG-6 | FF-1 and FF-2, the LibKa0s v1.134.0 re-vendor and the window fade (LibKa0s#98, Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, 2026-12-15) | the Window tab, the window's fade in and out, its reversal, 0 s, the switch off and the debug console's fade are not yet run in the client |
 | DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |

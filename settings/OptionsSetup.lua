@@ -101,6 +101,8 @@ if not lib then
     H.SkinVerb           = function() return nil, "absent" end
     H.SkinNotice         = function() return nil, "unavailable" end
     H.PositionBlock      = function() return {}, function() end end
+    -- Options OptionsAppearance 9 (LibKa0s v1.134.0): the General > Window tab's fade rows; no library, no rows.
+    H.FadeRows           = function() return {} end
     H.__panels           = function() return {} end
     H.__panelFor         = function() return nil end
     NS.RegisterOptionsPage = function() end

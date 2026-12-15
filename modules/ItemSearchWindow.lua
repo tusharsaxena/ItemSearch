@@ -53,10 +53,20 @@ local addonName, NS = ...
 -- alone; a fold never writes the saved size or point (the fold's own SetHeight, never onResizeStop), and
 -- the title bar stays put (the window is pinned by its top-left first). Folded, nothing repaints the
 -- hidden body: ISW.Refresh paints nothing, and the search debounce and the retry chain stop; an expand
--- runs a search the fold stopped and repaints. Folded in test mode, the title carries the mode's word,
--- the marker the hidden strip was (preview-mode, *A minimized window keeps a marker*). Showing an item or searching for text expands it; a bare
+-- runs a search the fold stopped and repaints. Folded in test mode, the fold's marker (WidgetsHeader 6,
+-- `spec.marker`, FF-3) shows the mode's word after the title in the strip's amber, the marker the hidden
+-- strip was (preview-mode, *A minimized window keeps a marker*), and keeps the strip hidden; expanded,
+-- the word goes and ISW.Refresh shows the strip again. Showing an item or searching for text expands it; a bare
 -- open keeps the stored state. No secure children, so it folds in combat. Without the library's Fold
 -- (or with no library) there is no mark and the window never folds.
+--
+-- THE FADE (FF-2, LibKa0s#98; standalone-windows). The window opens and closes through LibKa0s-Widgets-1.0's
+-- fader (core/WidgetsSetup.lua NS.FadeShow / NS.FadeHide, this addon's owner): it fades in to its opacity
+-- (the `alpha` Master control, the fader's resting alpha, so applyLook tells the fader rather than calling
+-- SetAlpha) and out before the real Hide, with the General > Window tab's switch and durations.
+-- ISW.IsShown is the logical state, so a toggle during a fade-out reverses it. Escape (UISpecialFrames)
+-- still hides at once. Every show of the window goes through NS.FadeShow: a plain Show during a
+-- fade-out would be hidden by that fade's end. The fold's body parts are not displays and never fade.
 --
 -- READS NEVER LOAD (spec §2). Every ForeverDB read goes through NS.ItemSearch.Get or the reader only
 -- while NS.ItemSearch.State() is "loaded".
@@ -666,9 +676,13 @@ local function onHide()
 end
 
 -- The Master controls' look: the stored scale, opacity and lock (the lock mark's art follows it).
+-- The opacity is the fader's resting alpha (THE FADE): a shown window takes it at once, a fade-in
+-- under way ends at it, and a bare SetAlpha would be undone by the next fade.
+local function opacity() return NS.GetSetting("alpha") or 1 end
+
 local function applyLook()
     frame:SetScale(NS.GetSetting("scale") or 1)
-    frame:SetAlpha(NS.GetSetting("alpha") or 1)
+    if frame.fader then frame.fader:SetRestingAlpha(opacity()) else frame:SetAlpha(opacity()) end
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
     local lock = frame.lockButton
@@ -723,8 +737,7 @@ local function onFold(f, down)
         if searchTimer then searchTimer:Cancel(); searchTimer = nil; pendingSearch = true end
         if retryTimer then retryTimer:Cancel(); retryTimer = nil end
         retryGen = retryGen + 1
-        ISW.Refresh()   -- the title takes test mode's word while the fold hides the strip
-        return
+        return   -- the fold's lay-out runs its marker next (test mode's word while the strip is hidden)
     end
     if not was then return end
     if pendingSearch then
@@ -747,6 +760,12 @@ local function buildFold(f)
         get = function() return isFolded() end,
         set = function(_, down) geometry().minimized = down end,
         onFold = onFold,
+        -- THE FOLD's mode marker (FF-3): Item Search's own word, in the skin's strip.test color.
+        marker = {
+            mode  = function() return NS.IsTestMode() and "test" or nil end,
+            word  = function() return L["Test mode"] end,
+            strips = f.strip, owner = addonName, parent = f.titleBar,   -- after the title, on its bar
+        },
     })
 end
 
@@ -795,6 +814,7 @@ local function build()
     NS.Skin.Header(f, { bars = { f.titleBar } })
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     f:SetScript("OnHide", onHide)
+    f.fader = NS.Fader(f, opacity)   -- THE FADE: before applyLook, which tells it the opacity
     applyLook()
     buildFold(f)
     layFold()
@@ -1019,11 +1039,10 @@ local function paintFooter()
     f.foot:SetRight("")
 end
 
--- The title: the short brand, with test mode's word while test mode is on and its strip cannot show,
--- either because there is none (no library) or because the window is folded and the fold hid it
--- (preview-mode, *A minimized window keeps a marker*).
+-- The title: the short brand, with test mode's word while test mode is on and there is no strip at
+-- all (no library, so no fold either). A folded window's word is the fold's marker (THE FOLD, FF-3).
 local function paintTitle()
-    local word = NS.IsTestMode() and (not frame.strip or frame._folded == true)
+    local word = NS.IsTestMode() and not frame.strip
     frame.title:SetText(word and L["%s - %s"]:format(C.BRAND_SHORT, L["Test mode"]) or C.BRAND_SHORT)
 end
 
@@ -1041,8 +1060,11 @@ end
 function ISW.Refresh()
     local reuse = viewOnly
     viewOnly = false
-    -- folded: nothing under the title bar to paint, only the title's test-mode word (THE FOLD)
-    if frame and frame._folded then return paintTitle() end
+    -- folded: nothing under the title bar to paint, only the fold's test-mode marker (THE FOLD)
+    if frame and frame._folded then
+        if frame.fold then frame.fold:RefreshMarker() end
+        return paintTitle()
+    end
     if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
     if not (frame and frame:IsShown()) then return end
     local t0 = Perf.on and debugprofilestop()
@@ -1171,7 +1193,7 @@ end
 function ISW.ShowItem(itemID)
     itemID = tonumber(itemID)
     if not (itemID and itemID > 0) or not ISW.Available() then return false end
-    if not ISW.IsShown() then ensureFrame():Show() end
+    if not ISW.IsShown() then NS.FadeShow(ensureFrame()) end
     expand()
     shownItem, retries = itemID, 0
     -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
@@ -1210,10 +1232,11 @@ end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
 
---- Whether the window is on screen.
+--- Whether the window is on screen: the LOGICAL state (THE FADE), false from the start of a
+--- fade-out, so a toggle pressed while it fades out opens it again (the fade reverses).
 --- @return boolean
 function ISW.IsShown()
-    return frame ~= nil and frame:IsShown() == true
+    return frame ~= nil and NS.FadeShown(frame)
 end
 
 --- The window's frame (nil before its first open), for the tests and the key.
@@ -1229,7 +1252,7 @@ function ISW.Open(opts)
     local f = ensureFrame()
     local id = opts and tonumber(opts.itemID)
     if id then return ISW.ShowItem(id) end
-    f:Show()
+    NS.FadeShow(f)
     IS.WantFull()
     IS.Ask()
     ISW.Refresh()
@@ -1244,7 +1267,7 @@ function ISW.Close()
     if retryTimer then retryTimer:Cancel(); retryTimer = nil end
     retryGen = retryGen + 1
     IS.UnwantFull()
-    if frame then frame:Hide() end
+    if frame then NS.FadeHide(frame) end
 end
 
 --- The Show window toggle (`/is toggle`, the launcher's Show window, the key bindings): open (search

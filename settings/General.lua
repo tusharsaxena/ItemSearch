@@ -1,6 +1,6 @@
 local addonName, NS = ...
--- settings/General.lua — the landing page spec and the General page: Master controls, the Skin tab
--- and the Keybindings tab (options-ui-§13/§15/§20, skinning-§3).
+-- settings/General.lua — the landing page spec and the General page: Master controls, the Window tab
+-- (the fade, LibKa0s#98), the Skin tab and the Keybindings tab (options-ui-§13/§15/§20, skinning-§3).
 --
 -- LOAD-BEARING: registers FIRST among the pages, because page order is registration order.
 local H = NS.Helpers
@@ -106,6 +106,13 @@ for _, row in ipairs(masterRows) do
     if storage then row.get, row.set = storage.get, storage.set end
 end
 NS.RegisterSchemaRows(masterRows)
+
+-- ---------------------------------------------------------------------------------------------
+-- The Window tab (FF-2, LibKa0s#98; options-ui: after Master controls, before Skin and
+-- Keybindings): the library's three fade rows over `general.*` (defaults/Profile.lua), the sliders
+-- disabled while the fade is off. Declared here, so the tab sits where its group is declared.
+-- ---------------------------------------------------------------------------------------------
+NS.RegisterSchemaRows(H.FadeRows({ base = "general" }))
 
 -- ---------------------------------------------------------------------------------------------
 -- The skin choice: stored rows the Skin tab writes through NS.WriteSkinChoice (skipRender: the

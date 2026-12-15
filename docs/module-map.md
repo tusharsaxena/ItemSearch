@@ -16,7 +16,7 @@ position says so beside its TOC line (toc-file-§5).
 | `core/CoreSetup.lua` | `NS.Print`, SafeRegister family, window chrome, the `MakeCloseButton` wrapper (LibKa0s-Core-1.0) | before everything that prints |
 | `core/SkinSetup.lua` | the skin owner, `NS.Skin`, the stored choice, the picker, the `skin` verb (LibKa0s-Skin-1.0) | registers at load; `NS.DEFAULT_SKIN` read by defaults |
 | `core/Bus.lua` | `NS.MSG`, the bus record and targets (LibKa0s-Bus-1.0) | before any subscriber |
-| `core/WidgetsSetup.lua` | `NS.Widgets` (LibKa0s-Widgets-1.0) and this addon's wrappers: the search box, the footer, the popup menu, the selection color | conventional (read at call time) |
+| `core/WidgetsSetup.lua` | `NS.Widgets` (LibKa0s-Widgets-1.0) and this addon's wrappers: the search box, the footer, the popup menu, the selection color, the fade (`NS.RegisterFadeConfig`, `NS.Fader`, `NS.FadeShow`, `NS.FadeHide`, `NS.FadeShown`; LibKa0s#98) | conventional (read at call time) |
 | `core/PoolSetup.lua` | `NS.Pool` (LibKa0s-Pool-1.0): the window's row pools | conventional |
 | `core/LifecycleSetup.lua` | the stand-down latch, `NS.StoodDownRefusal` (LibKa0s-Lifecycle-1.0) | before PerfSetup, which hands it to Perf |
 | `core/PerfSetup.lua` | `NS.Perf` and its buckets (LibKa0s-Perf-1.0) | before any file taking `NS.Perf` as an upvalue |
@@ -52,7 +52,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchVerdictTips.lua` | the verdict panel's line tooltips | conventional |
 | `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel; repaints on `GEAR_CHANGED` | takes the verdict and the grid |
 | `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: TomTom or LibKa0s-WaypointArrow-1.0 | before the settings rows, which take it |
-| `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, the search, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS) | takes the pure halves and the grid |
+| `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, the search, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS, its test-mode marker `spec.marker`, FF-3), its open and close through the fader (THE FADE, FF-2) | takes the pure halves and the grid |
 | `modules/ItemSearchKey.lua` | the Item Search key's press and its one-time Ctrl-Alt-S default | conventional |
 | `modules/TestMode.lua` | test mode's canned reader and its edges (the window's set, the sample tooltip) | registers its `TEST_MODE_CHANGED` receiver at load |
 | `modules/Window.lua` | `NS.Window`, the one surface every opener calls; both key bindings' buttons | publishes `NS.BINDINGS` for the settings pages |
@@ -61,7 +61,7 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/Slash.lua` | `NS.COMMANDS` and the dispatcher (LibKa0s-Slash-1.0) | before the landing spec reads it |
 | `settings/OptionsSetup.lua` | the panel descriptor, `NS.Helpers` (LibKa0s-Options-1.0) | before every page file |
 | `settings/RowMakers.lua` | `NS.Settings`: the row makers and checks | before every page file |
-| `settings/General.lua` | landing spec, Master controls, Skin and Keybindings tabs | first page registered |
+| `settings/General.lua` | landing spec, Master controls, Window, Skin and Keybindings tabs | first page registered |
 | `settings/ItemSearchRows.lua` | the Item Search page's rows | before the page and the arrow rows |
 | `settings/ItemSearchPage.lua` | the Contents tab's section order drag list | before Pages |
 | `settings/ItemSearchArrowRows.lua` | the arrow's rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) | after OptionsSetup |

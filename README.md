@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-578%2F578_passing-green)
+![Tests](https://img.shields.io/badge/Tests-584%2F584_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -87,7 +87,9 @@ lets you choose and sets how Item Search's arrow looks. When you hold the item, 
 bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
 holds it in place, and the minimize mark beside it folds the window to its title bar and back. It
-remembers its size, its spot, the tab you were on and whether it was folded.
+remembers its size, its spot, the tab you were on and whether it was folded. The window fades in when
+it opens and out when it closes. General → Window turns the fade off or sets how long it takes, from
+0 to 1 second (0.2 by default).
 
 Test mode lets you see all of this without ForeverDB. Turn it on with `/is test`, the Test mode box
 on General → Master controls, or the minimap menu. The window opens on twelve sample items with

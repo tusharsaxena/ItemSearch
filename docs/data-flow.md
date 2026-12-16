@@ -32,6 +32,9 @@ item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (ca
     search box ──► 0.25 s debounce ──► ForeverDB's SearchItems (only once loaded) ──► matches
     a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel if you hold it
     first open of a session ──► ForeverDB_Full may load (its setting, out of combat, while it stays open)
+    open and close ──► LibKa0s-Widgets-1.0's fader (NS.FadeShow / NS.FadeHide; general.fade*, FF-2)
+    the minimize mark ──► the fold (window.minimized): body and grip hidden, the search and retry
+                          timers stopped until the expand (MIN-IS); a locked window has no grip
 
 MERCHANT_SHOW / MERCHANT_UPDATE ──► the prices it shows recorded (global.prices)
 TRADE_SKILL_SHOW ──► the profession window's recipes the shipped table lacks, learned
@@ -69,4 +72,4 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
   error is raised once the edge's work is done (IS-40), so one broken step cannot strand the addon
   half torn down.
 
-The README's `## How it works` is the player-facing version of this page.
+The README's `## How the search and the badge work` is the player-facing version of this page.

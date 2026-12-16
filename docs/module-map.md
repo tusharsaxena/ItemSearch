@@ -63,10 +63,10 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/RowMakers.lua` | `NS.Settings`: the row makers and checks | before every page file |
 | `settings/General.lua` | landing spec, Master controls, Window, Skin and Keybindings tabs | first page registered |
 | `settings/ItemSearchRows.lua` | the Item Search page's rows | before the page and the arrow rows |
-| `settings/ItemSearchPage.lua` | the Contents tab's section order drag list | before Pages |
+| `settings/ItemSearchPage.lua` | the Contents tab's host pieces: the Section order drag list (`ISP.SectionOrder`) and the Section icons rows, one `O.IconChooser` per section (`ISP.SectionIcons`, IS-7) | before Pages |
 | `settings/ItemSearchArrowRows.lua` | the arrow's rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) | after OptionsSetup |
 | `settings/Pages.lua` | registers the Item Search page and the Keep or Sell page (the Prices tab, then LibKa0s-Verdict-1.0's settings section) | after General, before Profiles |
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6).
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.133.0 and never edited.
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.135.0 and never edited.

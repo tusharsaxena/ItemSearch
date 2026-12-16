@@ -1,0 +1,6 @@
+TS2 review (independent): PASS
+- Gate (Forever, sole roster client): luacheck 0/0 in 111 files; lua tests/run.lua 593 passed/0 failed/1 skipped; --jobs auto same (16 shards).
+- TS-1 case seen red in a scratch copy with test mode's off edge using a bare frame Hide (fade case fails); TS-2 case seen red with ShowTestSet calling resizeGrip:Show().
+- No data change (canned set unchanged); cases drive the live window, fader and strip, not the bus or SavedVariables; strip asserted on fade-in, gone at fade-out start, and on the folded-locked expand.
+- WINDOW-24/25 Results blank; WINDOW-23 sign-off kept; test-cases.md matches --list output; badge 593/593; no libs/ or tests/_kit edits; touched files CRLF; all well under 1500 lines.
+- Side findings left as recorded in 03_FIX_LIST (sample tooltip on fold/outside fade, stale Pending sign-off table).

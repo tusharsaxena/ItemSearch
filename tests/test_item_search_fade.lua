@@ -24,13 +24,13 @@ local function enabled()
     return NS, m
 end
 
--- Run `fn(NS, W)` with the library's fades live (stepped by FadeStep), and put the kit's mode back
+-- Run `fn(NS, W, m)` with the library's fades live (stepped by FadeStep), and put the kit's mode back
 -- whatever happens.
 local function live(fn)
-    local NS = enabled()
+    local NS, m = enabled()
     local W = NS.Widgets
     W.FadeMode("live")
-    local ok, err = pcall(fn, NS, W)
+    local ok, err = pcall(fn, NS, W, m)
     W.FadeFinish()
     W.FadeMode(nil)
     if not ok then error(err, 0) end
@@ -153,5 +153,57 @@ test("fade: the debug console follows the Window tab", function()
         NS.SetByPath("general.fade", true)
         NS.DebugLog:Show()
         assertEqual(W.FadeActive(), 1, "the console fades in with it on")
+    end)
+end)
+
+-- ── test mode's edges through the fade (docs/test-sim/2026-12-16 TS-1) ─────────────────────
+
+-- A characterization case: it passes on the code it was written against, and pins the order the
+-- preview-mode marker rule needs (nothing canned on screen without the strip while the window fades).
+test("fade: test mode opens the window through the fader, and its end fades out the window it opened with nothing canned on it", function()
+    live(function(NS, W, m)
+        local ISW, TM = NS.ItemSearchWindow, NS.TestMode
+        assertFalse(ISW.IsShown(), "precondition: the window closed")
+        assertTrue(NS.ToggleTestMode(), "on")
+        local f = ISW.Frame()
+        -- red under: test mode opening the window with a bare Show (no fade-in)
+        assertEqual(W.FadeIsFading(f), "in", "on: the window fades in")
+        assertTrue(f.strip:IsShown(), "on: the strip, from the first frame of the fade")
+        assertEqual(ISW.ShownItem(), TM.FIRST, "on: the canned set")
+        W.FadeStep(1)
+        assertFalse(NS.ToggleTestMode(), "off")
+        -- red under: test mode's end hiding the window with a bare Hide (no fade-out)
+        assertEqual(W.FadeIsFading(f), "out", "off: the window it opened fades out")
+        assertTrue(f:IsShown(), "still on screen while it fades")
+        -- red under: the canned item or the strip outliving the start of the fade-out
+        assertFalse(f.strip:IsShown(), "off: the strip gone at the start of the fade-out")
+        assertEqual(ISW.ShownItem(), nil, "off: nothing canned while it fades")
+        W.FadeStep(1)
+        assertFalse(f:IsShown(), "hidden after the fade-out")
+
+        -- on during a fade-out: openedForTest reads the logical state, so the fade reverses
+        NS.ToggleTestMode()
+        W.FadeStep(1)
+        NS.ToggleTestMode()
+        W.FadeStep(0.05)
+        assertEqual(W.FadeIsFading(f), "out", "precondition: mid fade-out")
+        assertTrue(NS.ToggleTestMode(), "on again during the fade-out")
+        -- red under: an openedForTest that reads the frame (still shown, so no Show: it fades out)
+        assertEqual(W.FadeIsFading(f), "in", "the fade-out reverses")
+        assertTrue(f.strip:IsShown() and ISW.ShownItem() == TM.FIRST, "the canned set back under the strip")
+        W.FadeStep(1)
+        assertTrue(f:IsShown(), "never hidden")
+
+        -- combat ends it: the window it opened fades out, with no error and nothing canned
+        m.inCombat = true
+        local ok, err = pcall(m.fireEvent, "PLAYER_REGEN_DISABLED")
+        m.inCombat = false
+        assertTrue(ok, "combat start raises nothing: " .. tostring(err))
+        assertFalse(NS.IsTestMode(), "combat ends test mode")
+        assertEqual(W.FadeIsFading(f), "out", "combat: the window it opened fades out")
+        assertFalse(f.strip:IsShown(), "combat: no strip")
+        assertEqual(ISW.ShownItem(), nil, "combat: nothing canned")
+        W.FadeStep(1)
+        assertFalse(f:IsShown(), "hidden after the fade-out")
     end)
 end)

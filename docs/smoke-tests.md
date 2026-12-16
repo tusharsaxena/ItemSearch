@@ -159,6 +159,13 @@ free number in its theme, and a retired number is never reused.
   minimize, then expand → still no grip. Unlock → the grip. (3) Lock it, close the window (Escape), open it
   with Ctrl-Alt-S → no grip. Unlock → the grip. (4) Hover Lock frame on the General page → its tooltip reads
   *Stop the frame being dragged or resized.* Result: pass (owner-marked 2026-12-16)
+- **WINDOW-24. Test mode opens and closes through the fade (FF-2, docs/test-sim/2026-12-16 TS-1).** On General →
+  Window set Fade-out duration to 1 s. With the window closed, `/is test` → the window fades in on Linen Cloth
+  under the amber test strip. `/is test` → the strip and the sample items are gone at once and the empty window
+  fades out over a second; no sample item is ever on screen without the strip. `/is test` twice quickly → the
+  fade-out reverses and the sample items come back under the strip. With test mode on, enter combat → the window
+  fades out, no error line. Put Fade-out back to 0.2 s. (The sample tooltip is left out of the fade by the
+  library's design: it goes up and down at once.) Result:
 
 ## Item Search
 

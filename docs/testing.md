@@ -3,8 +3,9 @@
 ## The headless suite
 
 ```sh
-KA0S_KIT_CLIENT=forever lua tests/run.lua        # serial
-KA0S_KIT_CLIENT=forever lua tests/run.lua --list # the case inventory, written to docs/test-cases.md
+KA0S_KIT_CLIENT=forever lua tests/run.lua              # serial
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto  # the same suite fanned out across worker processes
+KA0S_KIT_CLIENT=forever lua tests/run.lua --list       # the case inventory, written to docs/test-cases.md
 ```
 
 **Forever profile only** (clients-§6, clients-§9): this is a `Forever` addon, so every run, the commit
@@ -60,6 +61,26 @@ live in [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
 
+## Suite order and `--jobs`
+
+`lua tests/run.lua --jobs N` (or `--jobs auto`) fans the suites out to N child runs, each with
+`--shard I/N`. Every shard loads every suite file, so what a suite publishes at load time is there,
+but runs only its own contiguous slice of the `suites` list in `tests/run.lua`. `auto` picks N from
+the machine, so the slice boundaries move from one machine to the next, and **every suite has to
+stand on its own**: it may not lean on state an earlier suite left behind, and it must not leave
+behind state a later one would trip on. The only hook between suites is the kit's `afterSuite`;
+there is no before-suite hook, so a suite that needs something sets it up itself.
+
+Today no suite needs a helper for this: the Item Search suites build a fresh instance per case
+(`T.newAddon`, `T.bootAddon`, `T.enableAddon`), and the scaffold's suites on the shared environment
+set up what they read and put back what they move. `test_disabled` still runs after the suites
+that read a registration set, but it re-enables the addon before it finishes, so a slice that
+starts after it is fine too.
+
+To check one suite alone, run it as its own shard: `lua tests/run.lua --shard I/N`, where N is the
+number of entries in that `suites` list and I the suite's place in it. The green gate's `--jobs auto`
+line is what catches a new order dependency in the run as a whole.
+
 ## Seeds
 
 None. The recipe table and the gathering nodes are LibKa0s-Recipes-1.0's (ItemSearch#8): their
@@ -83,9 +104,10 @@ The kit bounds the suite on load; `luacheck` loads no kit, so it runs through th
 All of these, green, before every commit (testing-§4):
 
 ```sh
-lua tests/run.lua                                  # pinned to the Forever profile: the same run as below
-KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
-~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
+lua tests/run.lua                                      # pinned to the Forever profile: the same run as below
+KA0S_KIT_CLIENT=forever lua tests/run.lua              # 0 failed
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto  # sharded: every suite stands on its own
+~/.claude/dev-copilot/bin/ka0s-bounded luacheck .      # 0 warnings / 0 errors
 ```
 
 | Suite | What it is | Checkpoint |

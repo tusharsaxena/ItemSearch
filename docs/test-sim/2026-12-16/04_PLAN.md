@@ -42,12 +42,27 @@ Linen Cloth), cases rather than a state word for the edges, no simulator (owner 
 
 ## Result
 
-(Filled in by TS2-3.)
+- **Gate (Forever, the only client):** `ka0s-bounded luacheck .` 0 warnings / 0 errors in 111 files;
+  `KA0S_KIT_CLIENT=forever ka0s-bounded lua tests/run.lua --jobs auto` 593 passed, 0 failed, 1 skipped (baseline
+  591 passed, 0 failed, 1 skipped). Every touched file is well under the 1500-line cap.
+- **Matrix (Forever):** the five `K`-only edge cells TS-1 closes (D-1 to D-5) and G-5 (TS-2) now each carry a
+  headless case and a smoke row (WINDOW-24, WINDOW-25); no `—` cell remains on a feature changed since
+  `2.0.0-release`. TS-4 and TS-5 stay deferred.
+- **Docs (TS-3):** the THE SWITCH header in `modules/TestMode.lua`, the `test_item_search_fade` and
+  `test_item_search_grip_lock` rows in `docs/testing.md`, `docs/smoke-tests.md` (WINDOW-24, WINDOW-25, the Index's
+  WINDOW-1..25 row and their *Pending sign-off* row), the regenerated `docs/test-cases.md` (593) and the README
+  Tests badge (593/593). `docs/test-sim/` was already in `docs/ARCHITECTURE.md`'s Documentation map; no slash,
+  scope or module-map line changed, because no verb, state word or file was added.
+- **Smoke owed (Results blank):** WINDOW-24, WINDOW-25.
+- **Side findings left alone:** as `03_FIX_LIST.md` lists them (the sample tooltip on fold, the sample tooltip
+  outside the fade, the stale *Pending sign-off* table, which TS-3 touched only for its own rows).
+- **Next release:** `/dev-copilot:bump-version`'s Step 1b asks whether the preview data is current; this bundle
+  and its TS2-1 to TS2-3 commits are the evidence for a *Refreshed* answer.
 
 ## Ledger
 
 | Row | Status | Commit |
 |---|---|---|
 | TS-1 | done | bfe9215 |
-| TS-2 | done | this commit |
-| TS-3 | pending | |
+| TS-2 | done | 437a949 |
+| TS-3 | done | this commit |

@@ -472,7 +472,7 @@ Total.
 - item search fold: folded in test mode, the title bar carries the mode word the strip did (preview-mode)
 - item search fold: test mode turned on over a folded window expands it on the canned set under the strip
 
-### test_item_search_grip_lock.lua (7)
+### test_item_search_grip_lock.lua (8)
 
 - item search grip lock: unlocked, the grip shows and a press starts sizing
 - item search grip lock: locking hides the grip and refuses a press; unlocking gives both back
@@ -481,8 +481,9 @@ Total.
 - item search grip lock: fold and expand while locked keep the grip hidden
 - item search grip lock: locked while closed, the window opens with no grip
 - item search grip lock: a window first built locked has no grip
+- item search grip lock: test mode turned on over a folded, locked window expands it with no grip
 
-### test_item_search_fade.lua (6)
+### test_item_search_fade.lua (7)
 
 - fade: the General page's Window tab carries the three rows, after Master controls and before the skin
 - fade: the owner's config is the profile's Window tab, read at every show and hide
@@ -490,6 +491,7 @@ Total.
 - fade: 0 s and the setting off show and hide the window at once
 - fade: an opacity change is the resting alpha the next fade-in ends at
 - fade: the debug console follows the Window tab
+- fade: test mode opens the window through the fader, and its end fades out the window it opened with nothing canned on it
 
 ### test_item_search_head_icons.lua (6)
 
@@ -783,8 +785,8 @@ Total.
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
-| test_item_search_grip_lock.lua | 7 |
-| test_item_search_fade.lua | 6 |
+| test_item_search_grip_lock.lua | 8 |
+| test_item_search_fade.lua | 7 |
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
 | test_item_search_round7.lua | 5 |
@@ -809,4 +811,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **591** |
+| **Total** | **593** |

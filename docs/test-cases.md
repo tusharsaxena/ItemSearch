@@ -472,6 +472,16 @@ Total.
 - item search fold: folded in test mode, the title bar carries the mode word the strip did (preview-mode)
 - item search fold: test mode turned on over a folded window expands it on the canned set under the strip
 
+### test_item_search_grip_lock.lua (7)
+
+- item search grip lock: unlocked, the grip shows and a press starts sizing
+- item search grip lock: locking hides the grip and refuses a press; unlocking gives both back
+- item search grip lock: the lock mark and /is lock reach the grip
+- item search grip lock: a profile switch to a locked profile hides the grip
+- item search grip lock: fold and expand while locked keep the grip hidden
+- item search grip lock: locked while closed, the window opens with no grip
+- item search grip lock: a window first built locked has no grip
+
 ### test_item_search_fade.lua (6)
 
 - fade: the General page's Window tab carries the three rows, after Master controls and before the skin
@@ -773,6 +783,7 @@ Total.
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
+| test_item_search_grip_lock.lua | 7 |
 | test_item_search_fade.lua | 6 |
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 15 |
@@ -798,4 +809,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **584** |
+| **Total** | **591** |

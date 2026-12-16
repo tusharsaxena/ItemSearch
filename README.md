@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-584%2F584_passing-green)
+![Tests](https://img.shields.io/badge/Tests-591%2F591_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -86,7 +86,7 @@ arrow when TomTom is installed, Item Search's own when it isn't. Settings → It
 lets you choose and sets how Item Search's arrow looks. When you hold the item, the
 bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
-holds it in place, and the minimize mark beside it folds the window to its title bar and back. It
+holds it in place and hides the corner grip until you unlock it, and the minimize mark beside it folds the window to its title bar and back. It
 remembers its size, its spot, the tab you were on and whether it was folded. The window fades in when
 it opens and out when it closes. General → Window turns the fade off or sets how long it takes, from
 0 to 1 second (0.2 by default).
@@ -138,7 +138,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/is` on
 |---------|-----|
 | No block on item tooltips | Check that ForeverDB is installed and enabled, and that Add Item Search to item tooltips is ticked on Settings → Item Search → Item tooltip. The first hover of a session loads ForeverDB and shows nothing, so hover the item again. |
 | Ctrl-Alt-S does nothing | It was already bound to something else, so Item Search left it alone. Pick a key for Item Search on General → Keybindings. |
-| The window won't move | It's locked. Click the lock mark at its top right, or type `/is unlock`. |
+| The window won't move or resize | It's locked, and a locked window has no corner grip. Click the lock mark at its top right, or type `/is unlock`. |
 | Chat says Item Search's window is switched off | Tick Enable the Item Search window on Settings → Item Search → Item Search window. Test mode needs the window too. |
 | I only see sample items | Test mode is on. Type `/is test`, or untick Test mode on General → Master controls. |
 | Every command says the addon is disabled | Type `/is enable`. |

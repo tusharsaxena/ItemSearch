@@ -645,6 +645,9 @@ end
 local function makeResizable(f)
     local grip = NS.MakeResizable(f, {
         minWidth = WIN.MIN_W, minHeight = WIN.MIN_H, owner = addonName,
+        -- R8B-GRIP (Core 22): a locked window hides its grip and refuses a press; the same `locked`
+        -- setting the title-bar drag reads. applyLook syncs it on every lock route.
+        isLocked = function() return NS.GetSetting("locked") == true end,
         -- In the footer's bottom-right corner (LibKa0s Widgets' Footer, its `grip` corner).
         gripParent = f.foot,
         onResize = function(w, h)
@@ -659,6 +662,7 @@ local function makeResizable(f)
     })
     if grip and grip.HookScript then
         grip:HookScript("OnMouseDown", function(_, button)
+            if grip.IsLocked and grip:IsLocked() then return end   -- a refused press starts no drag
             if button == nil or button == "LeftButton" then f._sizing = true end
         end)
     end
@@ -685,6 +689,10 @@ local function applyLook()
     if frame.fader then frame.fader:SetRestingAlpha(opacity()) else frame:SetAlpha(opacity()) end
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
+    -- The corner grip follows the lock (R8B-GRIP): every lock route reaches here (the mark, the Lock
+    -- frame row, /is lock and unlock, the launcher's Locked, a profile switch, Reset all).
+    local grip = frame.resizeGrip
+    if grip and grip.Sync then grip:Sync() end
     local lock = frame.lockButton
     local face = locked and "lock" or "unlock"
     if lock and type(lock.SetArt) == "function" then

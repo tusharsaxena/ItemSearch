@@ -1,0 +1,5 @@
+JOBS verify: PASS (ItemSearch, forever)
+- JOBS-1 (2316628) is docs/testing.md only: no test, libs/, tests/_kit/ or addon code touched; SUITES unchanged; no assertion or case changed.
+- docs/testing.md 'Suite order and --jobs' note is accurate (55 suites; T.newAddon/bootAddon/enableAddon exist; test_disabled re-enables in bringUp/step 9); no test-count badge or test-cases.md change needed; CRLF kept, test_eol green.
+- Matrix on forever: serial, --jobs 2,3,4,5,6,7,8,10,13,16,auto all 593 passed / 0 failed / 1 skipped (kit diagnostics-contract opt-out case, by design); single-suite sweep --shard I/55 for all 55 green, totals sum to 593+1; luacheck 0/0 in 111 files.
+- No remaining shard-only failure; no JOBS-REV commit needed.

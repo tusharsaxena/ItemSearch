@@ -138,3 +138,26 @@ test("item search grip lock: a window first built locked has no grip", function(
     assertFalse(f.resizeGrip:IsShown(), "built locked: no grip")
     assertEqual(f:GetWidth(), 980, "the size is the saved one")
 end)
+
+-- docs/test-sim/2026-12-16 TS-2: test mode turned on over a folded window expands it through
+-- ShowTestSet -> ShowItem -> expand, a route apart from the minimize mark. A characterization case:
+-- it passes on the code it was written against.
+test("item search grip lock: test mode turned on over a folded, locked window expands it with no grip", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    W.ShowItem(IDS.blade)
+    local f = W.Frame()
+    NS.SetByPath("locked", true)
+    W.ToggleFold()
+    assertTrue(W.IsFolded(), "precondition: folded")
+    assertTrue(NS.ToggleTestMode(), "test mode on")
+    assertFalse(W.IsFolded(), "test mode expands the fold")
+    assertTrue(f.strip:IsShown(), "the strip under the title bar")
+    -- red under: an expand route that shows the grip back (a fold built with gripShown = true, or a
+    -- ShowItem that calls grip:Show())
+    assertFalse(f.resizeGrip:IsShown(), "expanded by test mode while locked: no grip")
+    assertFalse(press(f), "and no sizing")
+    assertFalse(NS.ToggleTestMode(), "test mode off")
+    NS.SetByPath("locked", false)
+    assertTrue(f.resizeGrip:IsShown(), "unlocked: the grip is back")
+end)

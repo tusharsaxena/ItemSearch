@@ -166,6 +166,10 @@ free number in its theme, and a retired number is never reused.
   fade-out reverses and the sample items come back under the strip. With test mode on, enter combat → the window
   fades out, no error line. Put Fade-out back to 0.2 s. (The sample tooltip is left out of the fade by the
   library's design: it goes up and down at once.) Result:
+- **WINDOW-25. Test mode expands a folded, locked window with no grip (R8B-GRIP, docs/test-sim/2026-12-16 TS-2).**
+  Open the window, lock it (the lock mark), click minimize → folded to its title bar. `/is test` → it expands on
+  the sample items under the amber strip with no corner grip, and pressing and dragging that corner does not
+  resize it. `/is test` to turn test mode off, then unlock → the grip is back and resizes. Result:
 
 ## Item Search
 

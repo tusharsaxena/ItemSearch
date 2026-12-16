@@ -30,6 +30,8 @@ Linen Cloth), cases rather than a state word for the edges, no simulator (owner 
   data away. TS-1 was run against a scratch copy of the tree (never the repo) with `openedForTest` reading the
   frame (`not NS.Window.Frame():IsShown()`) rather than the logical state, and it failed there; the repo's code
   was not touched to see it.
+- **TS-2 seen red by mutation** the same way: in the scratch copy, `ISW.ShowTestSet` calling
+  `frame.resizeGrip:Show()` after `ShowItem` failed the new case.
 - **`live` passes the mock.** `tests/test_item_search_fade.lua`'s `live` helper now hands `fn` the kit mock as a
   third argument, so the combat edge fires `PLAYER_REGEN_DISABLED` through the event path; the existing callers
   take two arguments and are unchanged.
@@ -46,6 +48,6 @@ Linen Cloth), cases rather than a state word for the edges, no simulator (owner 
 
 | Row | Status | Commit |
 |---|---|---|
-| TS-1 | done | this commit |
-| TS-2 | pending | |
+| TS-1 | done | bfe9215 |
+| TS-2 | done | this commit |
 | TS-3 | pending | |

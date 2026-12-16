@@ -30,10 +30,14 @@ local _, NS = ...
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
 -- facts through its usual path; the per-item cache is emptied on each edge, so no canned fact
--- outlives test mode. Turning it on (core/ItemSearch.lua's NS.ToggleTestMode) opens the window on the
--- first canned item with the canned matches listed, and shows that item's game tooltip beside the
--- window, so the tooltip block is on screen too; turning it off clears the window and hides the
--- tooltip it showed (a stand-down does the same). With the window switched off it does not start
+-- outlives test mode. Turning it on (core/ItemSearch.lua's NS.ToggleTestMode) opens a closed window
+-- through its fade (LibKa0s-Widgets-1.0's fader, FF-2) on the first canned item with the canned
+-- matches listed, under the strip from the fade's first frame, and shows that item's game tooltip
+-- beside the window, so the tooltip block is on screen too; turning it off (or combat) clears the
+-- canned set and the strip in the same call that starts the fade-out of the window it opened, so
+-- nothing canned fades out unmarked, and hides the tooltip it showed (a stand-down does the same).
+-- Turned on over a folded window it expands it, a locked one with no grip (R8B-GRIP;
+-- docs/test-sim/2026-12-16). With the window switched off it does not start
 -- (the window's refusal, printed once; review F-008). Nothing is stored.
 
 NS.TestMode = NS.TestMode or {}

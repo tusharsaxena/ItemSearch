@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-591%2F591_passing-green)
+![Tests](https://img.shields.io/badge/Tests-593%2F593_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -54,8 +54,8 @@ WoW Forever only. It reads its item, drop and quest data from the ForeverDB addo
 
 ## Usage
 
-Install the ForeverDB addon alongside Item Search and hover any item: in your bags, in a chat link,
-in the loot window or in another addon's tooltip. The first hover after you log in loads ForeverDB
+Install the ForeverDB addon alongside Item Search (the CurseForge app adds it for you) and hover any
+item: in your bags, in a chat link, in the loot window or in another addon's tooltip. The first hover after you log in loads ForeverDB
 and shows nothing. From the next hover on, a thin line and an **Item Search** label appear under the
 game's own lines, with the badge on the right. The badge carries a score out of 100 for how sure it
 is of its word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown),

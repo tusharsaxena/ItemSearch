@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
-| WINDOW-1..22 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold |
+| WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -159,6 +159,17 @@ free number in its theme, and a retired number is never reused.
   minimize, then expand → still no grip. Unlock → the grip. (3) Lock it, close the window (Escape), open it
   with Ctrl-Alt-S → no grip. Unlock → the grip. (4) Hover Lock frame on the General page → its tooltip reads
   *Stop the frame being dragged or resized.* Result: pass (owner-marked 2026-12-16)
+- **WINDOW-24. Test mode opens and closes through the fade (FF-2, docs/test-sim/2026-12-16 TS-1).** On General →
+  Window set Fade-out duration to 1 s. With the window closed, `/is test` → the window fades in on Linen Cloth
+  under the amber test strip. `/is test` → the strip and the sample items are gone at once and the empty window
+  fades out over a second; no sample item is ever on screen without the strip. `/is test` twice quickly → the
+  fade-out reverses and the sample items come back under the strip. With test mode on, enter combat → the window
+  fades out, no error line. Put Fade-out back to 0.2 s. (The sample tooltip is left out of the fade by the
+  library's design: it goes up and down at once.) Result:
+- **WINDOW-25. Test mode expands a folded, locked window with no grip (R8B-GRIP, docs/test-sim/2026-12-16 TS-2).**
+  Open the window, lock it (the lock mark), click minimize → folded to its title bar. `/is test` → it expands on
+  the sample items under the amber strip with no corner grip, and pressing and dragging that corner does not
+  resize it. `/is test` to turn test mode off, then unlock → the grip is back and resizes. Result:
 
 ## Item Search
 
@@ -553,6 +564,7 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-14, WINDOW-22 | FF-3, the folded test-mode word moved to the library fold's marker (2026-12-15) | the word's new place after the title, its color and its skin repaint are not yet run in the client |
 | WINDOW-18 .. WINDOW-21, PANEL-4, DIAG-6 | FF-1 and FF-2, the LibKa0s v1.134.0 re-vendor and the window fade (LibKa0s#98, Ka0sAddonsCommonTasks docs/2026-12-15-FADE_AND_FOLDED_MARKER, 2026-12-15) | the Window tab, the window's fade in and out, its reversal, 0 s, the switch off and the debug console's fade are not yet run in the client |
 | WINDOW-23 | R8B-RV1 and R8B-GRIP, the LibKa0s v1.135.0 re-vendor and the locked window's hidden grip (Ka0sAddonsCommonTasks docs/2026-12-15-OWNER_FEEDBACK_ROUND8, 2026-12-16) | the grip hiding on every lock route, through a fold and a close, and the Lock frame tooltip are not yet run in the client |
+| WINDOW-24, WINDOW-25 | TS-1 and TS-2, test mode's edges through the window fade and test mode expanding a folded, locked window (docs/test-sim/2026-12-16) | test mode's fade in and out, its reversal, the combat edge and the grip staying hidden on test mode's expand are not yet run in the client |
 | DIAG-5 | RV133-IS, the LibKa0s v1.133.0 re-vendor (2026-12-14) | the debug console's minimize mark and fold are not yet run in the client |
 | WINDOW-9, DIAG-4 | RV-IS, the LibKa0s v1.132.0 re-vendor (2026-12-13) | the real-name check and the perf capture's client line are not yet run in the client |
 | WINDOW-6, IS-28 | RV124A-IS, the LibKa0s v1.124.0 adoptions (2026-12-01) | the library's SetArt, PlaceOr, FollowGrowth and HideFor are not yet run in the client |

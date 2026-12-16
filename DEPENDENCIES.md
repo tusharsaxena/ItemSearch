@@ -24,6 +24,8 @@ marked as such rather than listed as a requirement.
   (`core/ForeverDBSetup.lua`). Loaded on first use, never at login (clients-§11): the first item hover
   (the next frame) or the window's first open, out of combat (`modules/ItemSearch.lua`'s `IS.Ask`).
   Without it the tooltip block is absent and the window searches by item id alone; nothing errors.
+  On CurseForge it is a **Required Dependency** relation (`docs/curseforge.json`), so the CurseForge
+  app installs it with Item Search; the TOC still lists it under `## OptionalDeps` only.
 - **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: more creatures' and vendors' map
   spots. Loaded only on the Item Search window's first open of a session, out of combat, unless the
   Load ForeverDB (Full) setting says Never (`modules/ItemSearch.lua`).

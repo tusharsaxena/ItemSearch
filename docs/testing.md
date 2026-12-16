@@ -3,8 +3,9 @@
 ## The headless suite
 
 ```sh
-KA0S_KIT_CLIENT=forever lua tests/run.lua        # serial
-KA0S_KIT_CLIENT=forever lua tests/run.lua --list # the case inventory, written to docs/test-cases.md
+KA0S_KIT_CLIENT=forever lua tests/run.lua              # serial
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto  # the same suite fanned out across worker processes
+KA0S_KIT_CLIENT=forever lua tests/run.lua --list       # the case inventory, written to docs/test-cases.md
 ```
 
 **Forever profile only** (clients-§6, clients-§9): this is a `Forever` addon, so every run, the commit
@@ -42,8 +43,8 @@ also answers the client's `GetOwner` / `IsOwned`, which LibKa0s-Tooltip-1.0's `H
 | `test_item_search_window`, `test_item_search_tabs`, `test_item_search_panel`, `test_item_search_round7` | the window, its tabs and cells, the verdict panel, the round 7 fixes |
 | `test_item_search_header_marks` | the section headers' Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip (HB-IS): their order and packing, a hidden Reset leaving no hole, the strip's pad and gap, the matches' header with Sort alone, the filter's badge through a skin switch, each mark's tooltip and click, and a header with no library drawing no marks |
 | `test_item_search_fold` | the window's fold to its title bar (MIN-IS, standalone-windows): the stock minimize mark beside the lock, the body and the grip hidden and given back, the folded state stored in `window.minimized` like the lock, the saved size and point never written by a fold, the search and retry timers stopped while folded, the fold in combat (no secure children), test mode's word on the folded title bar, the library fold's marker after the title (preview-mode; WidgetsHeader 6, FF-3), and test mode turned on over a folded window expanding it on the canned set (docs/test-sim/2026-12-14) |
-| `test_item_search_grip_lock` | the locked window's corner grip (R8B-GRIP, LibKa0s Core 22, standalone-windows *Locking*): unlocked it shows and a press sizes; locked (the setting, the lock mark, `/is lock`, a locked profile) it hides and a press is refused, with no drag left in progress; unlock gives it back; fold and expand while locked keep it hidden; locked while closed, or built locked, the window opens with no grip |
-| `test_item_search_fade` | the window fade (FF-2, LibKa0s#98): the General page's Window tab (its three rows after Master controls and before the skin, their defaults), the owner's config the library reads from the profile, the Item Search window fading in to its opacity and out to hidden, a second press reversing a fade-out (`ISW.IsShown` logical), 0 s and the switch off showing and hiding at once, an opacity change as the next fade-in's resting alpha, and the debug console following the tab. The kit runs fades instant; these cases set `W.FadeMode("live")`, step with `W.FadeStep` and put the mode back |
+| `test_item_search_grip_lock` | the locked window's corner grip (R8B-GRIP, LibKa0s Core 22, standalone-windows *Locking*): unlocked it shows and a press sizes; locked (the setting, the lock mark, `/is lock`, a locked profile) it hides and a press is refused, with no drag left in progress; unlock gives it back; fold and expand while locked keep it hidden; locked while closed, or built locked, the window opens with no grip; test mode turned on over a folded, locked window expands it with no grip (docs/test-sim/2026-12-16 TS-2) |
+| `test_item_search_fade` | the window fade (FF-2, LibKa0s#98): the General page's Window tab (its three rows after Master controls and before the skin, their defaults), the owner's config the library reads from the profile, the Item Search window fading in to its opacity and out to hidden, a second press reversing a fade-out (`ISW.IsShown` logical), 0 s and the switch off showing and hiding at once, an opacity change as the next fade-in's resting alpha, the debug console following the tab, and test mode's edges through the fade (on fades a closed window in under the strip; off and combat fade out the window it opened with the strip and canned set gone at the start; on during a fade-out reverses it; docs/test-sim/2026-12-16 TS-1). The kit runs fades instant; these cases set `W.FadeMode("live")`, step with `W.FadeStep` and put the mode back |
 | `test_item_search_head_icons` | each section heading's icon (IS-7): the shipped icon cropped at the text's height in front of every tooltip heading and the window's section header, a pick shown on the next tooltip (the lines cache keys on it), the shipped icon stored as none, a color kept only with a glyph, the rows' checks, the Section icons rows (one O.IconChooser per section) and the page's Defaults, and the stand-down of the browser |
 | `test_item_search_settings` | the Item Search page, its five tabs, each tab's subsections in strip order (none restating its tab, options-ui-§7), the dependent-row tails on Waypoint pins and Waypoints, and its section order list; the Keep or Sell page, its Prices rows and LibKa0s-Verdict-1.0's section (R10) |
 | `test_no_foreverdb` | Review Focus 1: ForeverDB absent, failing or loading late |
@@ -59,6 +60,26 @@ reason, never a pass, LibKa0s#110) and `test_disabled` (slash-commands-§7's ten
 live in [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
+
+## Suite order and `--jobs`
+
+`lua tests/run.lua --jobs N` (or `--jobs auto`) fans the suites out to N child runs, each with
+`--shard I/N`. Every shard loads every suite file, so what a suite publishes at load time is there,
+but runs only its own contiguous slice of the `suites` list in `tests/run.lua`. `auto` picks N from
+the machine, so the slice boundaries move from one machine to the next, and **every suite has to
+stand on its own**: it may not lean on state an earlier suite left behind, and it must not leave
+behind state a later one would trip on. The only hook between suites is the kit's `afterSuite`;
+there is no before-suite hook, so a suite that needs something sets it up itself.
+
+Today no suite needs a helper for this: the Item Search suites build a fresh instance per case
+(`T.newAddon`, `T.bootAddon`, `T.enableAddon`), and the scaffold's suites on the shared environment
+set up what they read and put back what they move. `test_disabled` still runs after the suites
+that read a registration set, but it re-enables the addon before it finishes, so a slice that
+starts after it is fine too.
+
+To check one suite alone, run it as its own shard: `lua tests/run.lua --shard I/N`, where N is the
+number of entries in that `suites` list and I the suite's place in it. The green gate's `--jobs auto`
+line is what catches a new order dependency in the run as a whole.
 
 ## Seeds
 
@@ -83,9 +104,10 @@ The kit bounds the suite on load; `luacheck` loads no kit, so it runs through th
 All of these, green, before every commit (testing-§4):
 
 ```sh
-lua tests/run.lua                                  # pinned to the Forever profile: the same run as below
-KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
-~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
+lua tests/run.lua                                      # pinned to the Forever profile: the same run as below
+KA0S_KIT_CLIENT=forever lua tests/run.lua              # 0 failed
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto  # sharded: every suite stands on its own
+~/.claude/dev-copilot/bin/ka0s-bounded luacheck .      # 0 warnings / 0 errors
 ```
 
 | Suite | What it is | Checkpoint |

@@ -64,7 +64,7 @@ free number in its theme, and a retired number is never reused.
   the Item Search block under it, its second line *Test data: these sources are made up*; click a Drops
   from row's pin → a waypoint is set in Elwynn Forest; hover an item
   in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
-  reopens empty. Result:
+  reopens empty. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
   window*, with no key, and *Item Search* (IS-2); bind one to the first → it toggles the window. The
   same rows are on General → Keybindings. Result:
@@ -90,25 +90,25 @@ free number in its theme, and a retired number is never reused.
   Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result: pass (owner-marked 2026-12-10)
 - **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
   its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
-  player row). Result:
+  player row). Result: pass (owner-marked 2026-12-16)
 - **WINDOW-10. The minimize mark folds the window (MIN-IS).** `/is search linen` and pick Linen Cloth.
   The title bar reads lock, minimize, settings, close from the left. Click minimize → the window folds to
   its title bar where it stands (the title bar does not move; the search, the panes, the footer and the
   corner grip are gone, the width is unchanged) and the mark shows expand; hover it → *Expand window*.
   Click it → the window comes back at the size it had, on the same item and tab, and the mark shows
-  minimize again. Result:
+  minimize again. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-11. The fold is stored (MIN-IS).** Fold the window, `/reload`, `/is toggle` → it opens folded.
   `/is diagnostics` → the state line reads `minimized=true`. Switch to a profile that never folded (or a
   new one) → the window is expanded at that profile's size. Change any window setting (Master scale) while
-  folded → it stays folded. Result:
+  folded → it stays folded. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-12. A fold keeps the saved size and spot (MIN-IS).** Resize the window from its corner and
   drag it somewhere off center, fold it, `/reload`, `/is toggle`, expand it → the same size and the same
   title-bar spot. Fold it, drag it by its title bar, expand it → it hangs from where you dropped the title
-  bar. Result:
+  bar. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-13. What expands a folded window (MIN-IS).** Fold the window. Press the Item Search key over
   an item in your bags → the window expands on that item. Fold it, type `/is search blade` → it expands
   with the matches. Fold it during combat → it folds and expands with no error line (no secure
-  children). Result:
+  children). Result: pass (owner-marked 2026-12-16)
 - **WINDOW-14. A folded window keeps test mode's marker (IS-M6REV, preview-mode).** Open the window
   (`/is toggle`), turn test mode on (`/is test`) → the amber strip under the title bar and the title
   reads *Item Search* alone. Click minimize → the strip goes with the body and the title bar reads
@@ -116,49 +116,49 @@ free number in its theme, and a retired number is never reused.
   window stays folded; expand → no strip. With test mode off, fold the window, then `/is test` → the window
   expands on the sample items (Linen Cloth shown) under the strip, the title *Item Search* alone (TS-5,
   docs/test-sim/2026-12-14). Turn test mode off, fold the window again and type `/is skin` → the picker's preview
-  expands it the same way; close the picker. Result:
+  expands it the same way; close the picker. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-15. Test mode's quest item tied to no quest (TS-1, docs/test-sim/2026-12-14; IS-9).** `/is test`,
   click Wanted Notice in Matches → its icon and name draw (never a blank icon or *Item 221314*); its Quests
   tab has one row, *Quest item (quest unknown)*, with no mark, status or giver. Hover the header's icon → the
   tooltip's block has Drops from (Sample Forge Sentry), then a Quests heading with its icon and one muted
-  line, *Quest item (quest unknown)*. Result:
+  line, *Quest item (quest unknown)*. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-16. Test mode's completed quest (TS-2, docs/test-sim/2026-12-14; IS-9).** `/is test`, click
   Tigerseye and hover the header's icon → the tooltip's Quests section has one *Drop for quest:* line, Stones for
   the Mason, and no *Reward from* line. Settings → Item Search → *Hide completed quests* off, hover again → a
   *Reward from:* line, The Quarry Ledger, shows last with the completed check mark. The window's Quests tab lists
-  both, The Quarry Ledger's Status reading *Completed*. Turn the setting back on. Result:
+  both, The Quarry Ledger's Status reading *Completed*. Turn the setting back on. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-17. Test mode's six heading icons on one item (TS-3, docs/test-sim/2026-12-14; IS-7).** Settings →
   Item Search → pick a game icon for one section and a tinted glyph for another. `/is test`, click Tigerseye and
   hover the header's icon → the block has six headings, Drops from, Gathered from, Sold by (Sample Grocer),
   Quests, Crafting and Skinned from (Sample Crag Basilisk), each with its icon, the two picks among them and the
   glyph in its color. Click through the window's six tabs → each section header carries the same icon as its
-  heading. Reset both icons after. Result:
+  heading. Reset both icons after. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-18. The window fades in and out (FF-2, LibKa0s#98).** With General → Window at its defaults
   (on, 0.2 s, 0.2 s), `/is toggle` → the window fades in over about a fifth of a second, never popping in
   at full strength; `/is toggle` again → it fades out, then is gone. Set Master opacity to 50% and toggle
-  it open → the fade-in ends at half opacity, not full and not lower. Put Master opacity back. Result:
+  it open → the fade-in ends at half opacity, not full and not lower. Put Master opacity back. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-19. A second press reverses the fade-out (FF-2, C5).** Set Fade-out duration to 1 s. Open the
   window, then press the Show window key (or `/is toggle`) twice quickly → the window starts fading out,
   then fades back in from where it was without vanishing or flashing. One press after that closes it.
-  Put Fade-out back to 0.2 s. Result:
+  Put Fade-out back to 0.2 s. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-20. 0 s is no fade (FF-2, C1).** Set Fade-in duration to 0 → `/is toggle` shows the window at
-  once. Set Fade-out duration to 0 → `/is toggle` hides it at once. Put both back to 0.2 s. Result:
+  once. Set Fade-out duration to 0 → `/is toggle` hides it at once. Put both back to 0.2 s. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-21. The fade off (FF-2).** Untick Fade windows and displays → the window opens and closes at
   once, and Escape still closes it at once. Ctrl-Alt-S over an item opens the window at once too. Tick it
-  again. Result:
+  again. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-22. The folded marker is the library fold's (FF-3, LibKa0s v1.134.0 WidgetsHeader 6).** Open the
   window, `/is test`, click minimize → the title bar shows *Item Search*, then *Test mode* a little to its
   right in the same font, in the amber of the test strip, clear of the lock, minimize, settings and close
   marks; the strip is hidden. `/is skin`, pick another skin and Apply while it is folded → the word takes
   that skin's test-strip color. Expand → the word goes and the strip is back. `/reload` with the window
-  folded and test mode off, then `/is test` → it expands on the sample items (WINDOW-14). Result:
+  folded and test mode off, then `/is test` → it expands on the sample items (WINDOW-14). Result: pass (owner-marked 2026-12-16)
 - **WINDOW-23. A locked window hides its resize grip (R8B-GRIP, LibKa0s v1.135.0 Core 22).** Open the
   window unlocked → the corner grip shows at the footer's bottom right and resizes it. (1) Click the lock
   mark → the grip is gone and pressing and dragging that corner does not resize the window. Click the lock mark again → the grip is back and resizes.
   Repeat with `/is lock` and `/is unlock`, and with Lock frame on the General page. (2) Lock it, click
   minimize, then expand → still no grip. Unlock → the grip. (3) Lock it, close the window (Escape), open it
   with Ctrl-Alt-S → no grip. Unlock → the grip. (4) Hover Lock frame on the General page → its tooltip reads
-  *Stop the frame being dragged or resized.* Result:
+  *Stop the frame being dragged or resized.* Result: pass (owner-marked 2026-12-16)
 
 ## Item Search
 
@@ -406,7 +406,7 @@ free number in its theme, and a retired number is never reused.
   label is muted and the title in its level's color, the giver and zone on the right; no "Also"
   heading anywhere. Turn in (or have turned in) one of the quests → with Hide completed quests on its
   line is gone. Failure: a line with no label, a quest listed twice, an "Also" section, or a Lua
-  error. Result:
+  error. Result: pass (owner-marked 2026-12-16)
 - **IS-43. The window's Quests tab names the same relation (IS-9).** Show Hoof of Lakota'mani,
   Thorium Bar and Berylline Pads in the window and select Quests → the Role column reads Starts
   quest, Used in quest and Reward from, matching the tooltip; sort by Role → Starts, Drop for, Used
@@ -414,16 +414,16 @@ free number in its theme, and a retired number is never reused.
   Reward from; Tough Jerky → one Drop for quest row for Rations for the Watch and no Reward from row, though
   the quest also rewards it (TS-4, docs/test-sim/2026-12-14: one line per quest); its tooltip block names the
   quest once too. Hover a row → its tooltip's Role line says the same.
-  Result:
+  Result: pass (owner-marked 2026-12-16)
 - **IS-44. A quest item ForeverDB links to no quest (IS-9, the owner's ruling).** Link and hover
   Wanted Notice (221314) → under Drops from (Anvilrage Patrol), a Quests section with one muted line,
   "Quest item (quest unknown)"; in the window its Quests tab has that one row, no mark or status, and
   its tooltip says ForeverDB ties the item to no quest. Failure: no Quests section (the issue's
-  screenshot), or a made-up quest. Result:
+  screenshot), or a made-up quest. Result: pass (owner-marked 2026-12-16)
 - **IS-45. The old "Reward from / starts quest" switch folded into Quests (IS-9, schema v2).**
   Settings → Item Search → Contents → Sections shown lists six switches (no "Reward from / starts
   quest") and Section order six rows. A profile that had the old switch on keeps Quests on after the
-  update; Defaults puts the six back in their order. No Lua error on login. Result:
+  update; Defaults puts the six back in their order. No Lua error on login. Result: pass (owner-marked 2026-12-16)
 - **IS-46. Every section heading carries its shipped icon (IS-7, ItemSearch#7).** With the
   defaults, hover an item with several sections (Thorium Bar, Linen Cloth) → each heading starts with
   a small game icon at the heading's own height, its border cropped: Drops from a skull, Gathered from
@@ -431,7 +431,7 @@ free number in its theme, and a retired number is never reused.
   wolf pelt. Show the item in the window → the section header above the table carries the same icon
   for the tab shown. Raise Section headings (Item tooltip → Text size) to 18 → the icon grows with the
   text. Failure: a green question-mark box (an icon WoW Forever lacks), a heading with no icon, or a
-  Lua error. Result:
+  Lua error. Result: pass (owner-marked 2026-12-16)
 - **IS-47. Pick a section's icon (IS-7).** Settings → Item Search → Contents → Section icons: six rows,
   each a preview, Choose icon..., a reset mark and an Icon color swatch (grayed). Click Drops from's
   Choose icon... → the icon browser opens over the page on Game icons; pick any icon and Choose → the
@@ -439,12 +439,12 @@ free number in its theme, and a retired number is never reused.
   the reset mark lights. Open it again, pick a glyph on the Glyphs tab, set the swatch to red → the
   heading's glyph is red. Pick a game icon again → the swatch grays (the color is dropped). Click the
   reset mark → the skull is back. Failure: a pick that shows in one place and not the other, a color on
-  a game icon, or a Lua error. Result:
+  a game icon, or a Lua error. Result: pass (owner-marked 2026-12-16)
 - **IS-48. Section icons reset, survive and stand down (IS-7).** Pick two sections' icons, `/reload` →
   both kept. The page's Defaults button → every section back to its shipped icon. Switch profile →
   the other profile's icons show (and the browser, if open, closes). Open the browser, then `/is
   disable` → it closes and Choose icon... does nothing until `/is enable`. Enter combat and click
-  Choose icon... → refused with the gray in-combat notice. Result:
+  Choose icon... → refused with the gray in-combat notice. Result: pass (owner-marked 2026-12-16)
 
 ## Panel
 
@@ -475,7 +475,7 @@ free number in its theme, and a retired number is never reused.
   → the tabs read Master controls, Window, Skin, Keybindings in that order. Window holds Fade windows and
   displays (ticked), Fade-in duration (s) and Fade-out duration (s) (sliders 0 to 1 in 0.05 steps, both at
   0.2). Untick the fade → both sliders dim; tick it → they come back. General's Defaults puts all three
-  back. Switch to another profile → its own values show. Result:
+  back. Switch to another profile → its own values show. Result: pass (owner-marked 2026-12-16)
 
 ## Profile
 
@@ -513,16 +513,16 @@ free number in its theme, and a retired number is never reused.
 - **DIAG-4. A capture names its client (RV-IS, LibKa0s v1.132.0 Perf 19).** `/is perf start`, wait a
   few seconds, `/is perf finish`, then `/is perf report` → the report's context opens with
   `client:    WoW Forever (<interface>)`, and its `who:` line reads your full name with its surname
-  and the realm's ruleset in brackets, not `Name-`. Result:
+  and the realm's ruleset in brackets, not `Name-`. Result: pass (owner-marked 2026-12-16)
 - **DIAG-5. The debug console folds (RV133-IS, LibKa0s v1.133.0 DebugLogWindow 6).** `/is debug` →
   the console's title bar reads Copy, Clear, minimize, settings, close from the left. Click minimize →
   the console folds to its title bar where it stands (the log, scrollbar, footer and grip hide; the title
   bar does not move) and the mark turns to expand; click it → the console comes back at the height it had,
-  width unchanged. `/reload` and reopen → it opens expanded. Result:
+  width unchanged. `/reload` and reopen → it opens expanded. Result: pass (owner-marked 2026-12-16)
 - **DIAG-6. The debug console fades (FF-1, LibKa0s v1.134.0 DebugLog 25; FF-2).** `/is debug` → the
   console fades in; its close mark → it fades out. Untick General → Window → Fade windows and displays →
   `/is debug` opens and closes it at once. Escape closes it at once either way. Tick the fade again.
-  Result:
+  Result: pass (owner-marked 2026-12-16)
 
 ## Degraded
 

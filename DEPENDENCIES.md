@@ -52,7 +52,7 @@ the README's published-version badge reads it.
 | `lizard` | any recent | the `complexity` suite of `tests/_kit/run-automated-tests.sh`, which runs it over a sanitized shadow (automated-tests-§3) | `lizard --version` |
 | `git` | any recent | vendoring; the kit's eol, prose, layout-cap, skin-values, client-globals, toc-paths and vendor-sync suites read `git ls-files` or the LibKa0s checkout's tags | `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
 | `ka0s-bounded` (dev-copilot plugin, `~/.claude/dev-copilot/bin/`) | the plugin's | runs `luacheck .` and `tests/_kit/run-automated-tests.sh` with bounds, as the green gate requires (testing-§15) | the CLAUDE.md gate line; `docs/testing.md` |
-| POSIX shell | any | the commands in this file and in `docs/testing.md` | — |
+| POSIX shell + `nproc` (coreutils) | any | the commands in this file and in `docs/testing.md`; the gate's `--jobs auto` run, which launches its shards through the shell and sizes them by `nproc` (one job when it will not say), capped by `/proc/meminfo` | `tests/_kit/framework.lua` (`cpuCount` reads `nproc`, `meminfoMB` reads `/proc/meminfo`; `os.execute(":")` probes for the shell) |
 
 **Lua 5.1 is a requirement, not a preference.** The harness sandboxes each source file with
 `setfenv`, which was removed in 5.2.
@@ -92,6 +92,7 @@ python3 -c "import PIL; print(PIL.__version__)"
 
 ```sh
 KA0S_KIT_CLIENT=forever lua tests/run.lua             # the suite — must be green (Forever profile only)
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto # the same suites in parallel shards — must be green too
 # every run above is bounded by the vendored kit on load (testing-§15); KA0S_KIT_GUARD=off only under a debugger
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .     # must be 0 warnings / 0 errors
 ~/.claude/dev-copilot/bin/ka0s-bounded bash tests/_kit/run-automated-tests.sh --suite complexity --no-bundle

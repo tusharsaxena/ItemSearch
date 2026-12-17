@@ -36,7 +36,8 @@ Start here, then read the docs:
 **WoW Forever only** (roster Clients `Forever`, clients-§9): ForeverDB, the data source Item Search
 reads, exists only on WoW Forever. The suite runs under the Forever kit profile only, pinned in-repo
 by `tests/client_pin.lua`, so a bare run is Forever too. Green gate before every commit:
-`KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6),
+`KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6), the same with `--jobs auto`
+(every suite stands on its own; `docs/testing.md` -> Suite order and `--jobs`),
 and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0). Item Search owns no seed data: the
 recipe table and the gathering nodes are LibKa0s-Recipes-1.0's (ItemSearch#8), gated in LibKa0s. The kit bounds the suite on load;
 `luacheck` loads no kit, so it runs through the bounded runner (testing-§15). Never edit `libs/` or

@@ -6,8 +6,11 @@ local _, NS = ...
 -- THE READS NEVER LOAD. ForeverDB's state is NS.ItemSearch's (IS.State, modules/ItemSearch.lua): the
 -- model reads the reader only once it is "loaded", and nothing here loads it. The creature lookups'
 -- reverse indexes are built by NPC.Prepare (the library's PrepareIndexes), out of combat, at a moment
--- the caller chooses; a lookup that would build one in combat answers "cannot say now" and the
--- static facts it gave are not kept (`partial`), so the next call reads again.
+-- the caller chooses and never inside a tooltip post call (NPC.PrepareSoon asks for it the next
+-- frame); a lookup that would build one in combat answers "cannot say now" and the static facts it
+-- gave are not kept (`partial`), so the next call reads again. An NPC.Invalidate forgets the
+-- prepare (a ForeverDB_Full load changes the tables the indexes read, so the library rebuilds them)
+-- and, when the session had prepared, asks for it again the next frame, so no hover pays for it.
 --
 -- THE CACHE. NPC.Get(npcID, opts) keeps NPC.StaticFacts' answer per creature for the session and adds the
 -- live reads (quest states, level, professions, the verdict) on every call, as IS.Get does for an
@@ -15,22 +18,41 @@ local _, NS = ...
 -- ForeverDB_Full loading, test mode, a recipe learned), so a Full load reads Full's rows. The
 -- related groups (NPC.RelatedOf) and the quest views (NPC.Quest) are kept the same way.
 --
--- THE QUEST LOG. A quest's in-log state is read from a set of the log's quest ids
+-- THE QUEST LOG. A quest's in-log state is read first from a set of the log's quest ids
 -- (NS.Compat.QuestLogIDs), read once after each QUEST_LOG_UPDATE (on the next ask, so a burst of
--- updates costs one read); where the client answers no set, Compat.QuestInLog is asked per quest.
+-- updates costs one read). The set is only a positive shortcut: the 1.12-style log lists only its
+-- visible entries, so a quest under a collapsed header is missing from it, and a quest not in the
+-- set is asked of Compat.QuestInLog (C_QuestLog's per-quest read, as the item block does).
 
 NS.NPCSearch = NS.NPCSearch or {}
 local NPC = NS.NPCSearch
 
 local cache, related, quests = {}, {}, {}
 local log = { ids = nil, stale = true }
-local prepared = false
+local prepared, prepareAsked = false, false
+
+--- Ask for NPC.Prepare the next frame (never inside the caller, so a tooltip post call never builds
+--- an index): once per ask; nothing where the client has no C_Timer.After.
+function NPC.PrepareSoon()
+    if prepareAsked then return end
+    local timer = C_Timer
+    if type(timer) ~= "table" or type(timer.After) ~= "function" then return end
+    prepareAsked = true
+    timer.After(0, function()
+        prepareAsked = false
+        NPC.Prepare()
+    end)
+end
 
 --- Empty every kept creature, related group and quest view (IS.Invalidate calls it), and forget that
---- the creature indexes were prepared (a ForeverDB_Full load rebuilds them).
+--- the creature indexes were prepared: a ForeverDB_Full load changes the tables they read, and a
+--- lookup over the new tables would rebuild them wherever it runs. A session that had prepared
+--- prepares again the next frame (a build after a Full load, nothing when the tables are the same).
 function NPC.Invalidate()
     cache, related, quests = {}, {}, {}
+    local was = prepared
     prepared = false
+    if was then NPC.PrepareSoon() end
 end
 
 -- ── the quest log ───────────────────────────────────────────────────────────────────────────
@@ -56,8 +78,8 @@ function NPC.QuestState(questID)
     local Compat = NS.Compat
     if Compat.QuestDone(questID) then return "done" end
     local ids = NPC.QuestLog()
-    local inLog
-    if ids then inLog = ids[questID] == true else inLog = Compat.QuestInLog(questID) == true end
+    -- the set answers only yes: a quest under a collapsed 1.12-style header is not in it
+    local inLog = (ids ~= nil and ids[questID] == true) or Compat.QuestInLog(questID) == true
     if not inLog then return "todo" end
     return Compat.QuestReady(questID) == true and "ready" or "log"
 end

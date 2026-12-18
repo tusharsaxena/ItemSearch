@@ -20,7 +20,7 @@ local function enabled(opts)
     opts = opts or {}
     local tdp, fake
     local NS, _, m = T.enableAddon{ mock = function(mm)
-        fake = FDB.install(mm, { preset = "present" })
+        fake = FDB.install(mm, { preset = "present", full = opts.full })
         tdp = TDP.install(mm, { fonts = true })
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         mm.UnitFactionGroup = function() return "Alliance" end
@@ -164,6 +164,64 @@ test("npc tip: the indexes are never built in combat; the hover after it builds 
     assertTrue(#hover(tdp, tip, IDS.stalker) > 0)
 end)
 
+test("npc tip: a ForeverDB_Full load never rebuilds the creature indexes inside the post call", function()
+    local NS, m, tdp = enabled({ full = "present" })
+    local tip = tdp.tooltip("GameTooltip")
+    local FDBlib = NS.ForeverDB
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "built: the block shows")
+    assertEqual(FDBlib.IndexStatus().drops.origin, "base")
+    -- the window's ask loads Full: IS.Invalidate forgets the prepare, and the drops index is stale
+    assertTrue(NS.ItemSearch.WantFull(), "Full is in")
+    assertFalse(NS.NPCSearch.Prepared())
+    local prepares, inHover = 0, false
+    local prep = FDBlib.PrepareIndexes
+    FDBlib.PrepareIndexes = function(...)
+        if inHover then prepares = prepares + 1 end
+        return prep(...)
+    end
+    inHover = true
+    local b = hover(tdp, tip, IDS.stalker)
+    inHover = false
+    -- red under: indexesReady trusting IndexStatus' `built` and rebuilding over Full's tables here
+    assertEqual(prepares, 0, "no PrepareIndexes inside the post call")
+    assertEqual(FDBlib.IndexStatus().drops.origin, "base", "no index rebuilt inside the post call")
+    assertEqual(#b, 0, "the hover draws nothing while the indexes are stale")
+    m.advance(0)
+    assertTrue(NS.NPCSearch.Prepared(), "built the next frame")
+    assertEqual(FDBlib.IndexStatus().drops.origin, "full")
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0)
+    FDBlib.PrepareIndexes = prep
+end)
+
+test("npc tip: after a cache clear with the same tables the indexes are prepared the next frame, not on the hover", function()
+    local NS, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    NS.ItemSearch.Invalidate()
+    assertFalse(NS.NPCSearch.Prepared())
+    m.advance(0)
+    assertTrue(NS.NPCSearch.Prepared(), "a prepared session prepares again the next frame")
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "so no hover is lost")
+end)
+
+test("npc tip: a quest under a collapsed log header still reads as in your log (IsOnQuest)", function()
+    local _, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    m.C_QuestLog = {
+        IsOnQuest = function(id) return id == IDS.fangs end,
+        IsQuestFlaggedCompleted = function() return false end,
+    }
+    -- the 1.12-style log lists only its collapsed header: the quest under it is not walked
+    m.GetNumQuestLogEntries = function() return 1 end
+    m.GetQuestLogTitle = function() return "Elwynn Forest", 0, nil, true, true end
+    m.fireEvent("QUEST_LOG_UPDATE")
+    local b = hover(tdp, tip, IDS.stalker)
+    local quests = find(b, "Quests")
+    assertTrue(quests ~= nil, "a Quests section")
+    -- red under: the log set's miss read as "todo" without asking IsOnQuest
+    assertEqual(b[quests + 1], "  · # Fixture Fangs | its drop · in your log")
+    m.GetNumQuestLogEntries, m.GetQuestLogTitle = nil, nil
+end)
+
 test("npc tip: the gates: the tooltip switch, the creature switch, the stand-down and the modifier", function()
     local NS, m, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
@@ -186,6 +244,8 @@ test("npc tip: the gates: the tooltip switch, the creature switch, the stand-dow
     NS.SchemaRuntime.Set("enabled", false)
     assertEqual(#hover(tdp, tip, IDS.stalker), 0, "stood down")
     NS.SchemaRuntime.Set("enabled", true)
+    -- the stand-up empties the caches: the indexes are prepared the next frame, never on the hover
+    m.advance(0)
     assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "stood up again")
 end)
 

@@ -344,36 +344,15 @@ function NT.CreatureOf(tip, data)
     return Compat.CreatureIDFromGUID(Compat.TooltipUnitGUID(tip, data))
 end
 
-local prepareAsked = false
-
--- The creature indexes' build, asked for the next frame (never inside the post call): once per ask.
-local function prepareSoon()
-    if prepareAsked then return end
-    local timer = C_Timer
-    if type(timer) ~= "table" or type(timer.After) ~= "function" then return end
-    prepareAsked = true
-    timer.After(0, function()
-        prepareAsked = false
-        NPC.Prepare()
-    end)
-end
-
--- Whether the creature lookups can answer without a build: their indexes built, or a reader with
--- none to build (test mode's canned one). After an IS.Invalidate (a recipe learned, a price
--- recorded) the library's indexes still stand: when IndexStatus says every one is built, NPC.Prepare
--- builds nothing and answers at once, so the hover need not wait a frame.
+-- Whether the creature lookups can answer without a build: NPC.Prepare ran since the last
+-- IS.Invalidate, or the reader has no indexes to build (test mode's canned one). Never NPC.Prepare
+-- here: IndexStatus' `built` says only that an index exists, not that it was built over today's
+-- tables, and after a ForeverDB_Full load a prepare would rebuild every reverse index inside the post
+-- call. NPC.Invalidate asks for the prepare the next frame, so a hover is lost only inside that frame.
 local function indexesReady()
     if NPC.Prepared() then return true end
     local db = IS.Reader()
-    if type(db) ~= "table" then return false end
-    if type(db.PrepareIndexes) ~= "function" then return true end
-    if type(db.IndexStatus) ~= "function" then return false end
-    local any = false
-    for _, st in pairs(db.IndexStatus()) do
-        if not (type(st) == "table" and st.built == true) then return false end
-        any = true
-    end
-    return any and NPC.Prepare()
+    return type(db) == "table" and type(db.PrepareIndexes) ~= "function"
 end
 
 local function stoodDown() return NS.IsStoodDown ~= nil and NS.IsStoodDown() end
@@ -394,7 +373,7 @@ local function onUnit(tip, data)
     local npcID = NT.CreatureOf(tip, data)
     if not npcID or block:Marked(tip, -npcID) then return false end
     if not Compat.ModifierDown(o.modifier) then return false end
-    if not indexesReady() then prepareSoon(); return false end
+    if not indexesReady() then NPC.PrepareSoon(); return false end
     local static = NPC.Static(npcID)
     if not static then return false end
     local lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)

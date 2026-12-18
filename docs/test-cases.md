@@ -317,6 +317,9 @@ Total.
 - npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show
 - npc tip: the first creature hover loads ForeverDB the next frame; the indexes build the frame after; then the block
 - npc tip: the indexes are never built in combat; the hover after it builds them
+- npc tip: a ForeverDB_Full load never rebuilds the creature indexes inside the post call
+- npc tip: after a cache clear with the same tables the indexes are prepared the next frame, not on the hover
+- npc tip: a quest under a collapsed log header still reads as in your log (IsOnQuest)
 - npc tip: the gates: the tooltip switch, the creature switch, the stand-down and the modifier
 - npc tip: never twice: a second post call for the same creature without a clear writes nothing
 - npc tip: each section switches off; every section off is no block at all

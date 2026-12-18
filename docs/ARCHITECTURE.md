@@ -270,8 +270,10 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   marks the rest `badgePending` (a muted `...` in the Badge column, no sort key, so the Badge sort puts
   them last).
 - *The pass, for the rows in view only.* Each paint of the Drops tab's rows in view, a scroll's
-  included (the grid's `onView`), hands the pending drops in view, in the view's order, to the pass
-  (`NP.InView`, `NB.Want`); any other tab wants nothing. Nothing works out a badge off screen, except
+  included (the grid's `onView`), hands the pending drops on screen, in the view's order, to the pass
+  (`NP.InView`, `NB.Want`); any other tab wants nothing. "On screen" is `ISG.ViewRange`'s strict range,
+  without the buffer: the buffer's rows are painted, and their badges wait until they scroll on
+  (NS-FIX-9 review; with the buffer each scroll stop worked out up to 8 badges off screen). Nothing works out a badge off screen, except
   while the tab is sorted by Badge, which needs every badge: then the rest are wanted after the rows in
   view (the fill). One chain of cancelable next-frame `C_Timer.NewTimer` handles works them out under a
   hard average cap on the real clock: each frame adds `RATE` ms of credit (never more than `RATE`

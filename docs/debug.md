@@ -26,7 +26,8 @@ and nothing at all while it is off:
   then `after Full: caches emptied + repaint <ms> ms`.
 - **The window's creature badges (NS-FIX-8, NS-FIX-9):** the `window show npc <id>` line's `badge Nx`
   counts only the badges its own frame worked out (at most 20, and none past 8 ms of them). After the
-  show only the rows in view get theirs, and each pass over them ends with `badges in view: creature
+  show only the rows on screen get theirs (the rows painted just off screen wait until they scroll on),
+  and each pass over them ends with `badges in view: creature
   <id>: <n> badges in <f> frames, <ms> ms (facts …, read …, judge …, rest …), largest frame <ms> ms`.
   The parts say where a badge's time goes: `facts` is Item Search's facts for the item (mostly
   ForeverDB's `ItemSources`), `read` the verdict engine's client read (`ReadFacts`: the item info, the

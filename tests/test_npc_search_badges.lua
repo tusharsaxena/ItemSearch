@@ -84,6 +84,14 @@ local function runOut(NS, m, spy, cap)
     return frames, most
 end
 
+-- The Drops rows on screen (ISG.ViewRange's, without the buffer: NS-FIX-9 review), the rows the
+-- badge pass works out.
+local function onScreen(NS)
+    local g = NS.NPCSearchPane.frame.grid
+    local _, _, first, last = NS.ItemSearchGrid.ViewRange(g, #g.rows, g.h)
+    return last - first + 1
+end
+
 local function pendingCells(NS)
     local NP = NS.NPCSearchPane
     NP.SelectTab("npcDrops")
@@ -117,14 +125,14 @@ test("npc badges: after the show, the pass works out the rows in view only, a fe
     local NS, m, spy = enabled()
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
     NS.ItemSearchWindow.ShowCreature(HOARDER)
-    local inView = #NS.NPCSearchPane.TableRows()
+    local inView = onScreen(NS)
     spy.zero()
     local frames, most = runOut(NS, m, spy)
     assertTrue(most <= K.VIEW.MOST, ("a frame worked out %d"):format(most))
     assertEqual(spy.verdicts, inView - K.FIRST, "each pending badge in view once, none off screen")
     assertTrue(frames >= math.ceil((inView - K.FIRST) / K.VIEW.MOST), "over several frames: " .. frames)
     assertEqual(spy.refresh, 0, "landed in place: no repaint of the window")
-    assertEqual(pendingCells(NS), 0, "no row in view reads the placeholder")
+    assertEqual(pendingCells(NS), NS.ItemSearchGrid.BUFFER, "only the buffer's rows read the placeholder")
     local facts = NS.NPCSearchPane.Kept({ kind = "npc", id = HOARDER })
     local pending = 0
     for _, d in ipairs(facts.drops) do if d.badgePending then pending = pending + 1 end end
@@ -261,7 +269,7 @@ test("npc badges: the window show's [TIMING] line counts its own frame's badges;
     local show
     for _, s in ipairs(lines) do if s:find(("window show npc %d: "):format(HOARDER), 1, true) then show = s end end
     assertTrue(show ~= nil and show:find(("badge %dx"):format(K.FIRST), 1, true) ~= nil, tostring(show))
-    local inView = #NS.NPCSearchPane.TableRows()
+    local inView = onScreen(NS)
     local frames = runOut(NS, m, spy)
     local done
     for _, s in ipairs(lines) do if s:find("badges in view: ", 1, true) then done = s end end

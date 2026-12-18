@@ -161,10 +161,14 @@ local function runOut(NS, m, cap)
     return n
 end
 
+-- The Badge cells on screen that read the placeholder (the buffer's painted rows left out: the pass
+-- works out the rows on screen only, NS-FIX-9 review).
 local function placeholders(NS)
-    local n = 0
-    for _, row in ipairs(NS.NPCSearchPane.TableRows()) do
-        if row._row.cells.badge.text == "..." then n = n + 1 end
+    local g, n = grid(NS), 0
+    local _, _, first, last = NS.ItemSearchGrid.ViewRange(g, #g.rows, g.h)
+    for i = first, last do
+        local row = g.shown[i]
+        if row and row._row.cells.badge.text == "..." then n = n + 1 end
     end
     return n
 end
@@ -185,6 +189,26 @@ test("npc view: a scroll works out the badges of the rows that came into view, a
     assertEqual(placeholders(NS), 0, "the rows scrolled in have their badges")
     assertTrue(spy.verdicts <= most(NS, h), ("%d worked out for one screen"):format(spy.verdicts))
     assertEqual(spy.refresh, 0, "landed in place")
+end)
+
+-- NS-FIX-9 review (R2): the pass was handed ISG.ViewRange's rows, the buffer's 4 each side included,
+-- so each scroll stop worked out up to 8 badges off screen (some 150 ms of capped work at the owner's
+-- 19 ms a badge). red under: NP.InView fed the painted range.
+test("npc view: the badge pass works out the rows on screen only; the buffer's rows are painted and keep waiting", function()
+    local NS, m, spy = enabled()
+    local g = showLaidOut(NS)
+    runOut(NS, m)
+    local h = NS.Rows.Metrics().height
+    local seen = math.ceil(SEEN / h) + 1
+    spy.zero()
+    scrollTo(g, 400 * h)
+    runOut(NS, m)
+    assertTrue(spy.verdicts > 0, "the rows scrolled in have theirs")
+    assertTrue(spy.verdicts <= seen, ("%d worked out for %d rows on screen"):format(spy.verdicts, seen))
+    local facts = NS.NPCSearchPane.Kept({ kind = "npc", id = HOARDER })
+    local above = g.rows[400 - 1]   -- in the buffer above the screen: painted, not on screen
+    assertTrue(g.shown[399] ~= nil, "the buffer's row is painted")
+    assertTrue(facts.drops[above.best].badgePending == true, "the buffer's badge is not worked out")
 end)
 
 test("npc view: the show's frame stops working badges out at its budget on the real clock", function()
@@ -251,6 +275,7 @@ test("npc view: the fill's end writes its [TIMING] line; another tab wants no ba
     NS.ItemSearch.Invalidate()   -- every badge stale
     NS.ItemSearchWindow.ShowCreature(FDB.IDS.kobold)
     NS.ItemSearchWindow.ShowCreature(HOARDER)
+    scrollTo(grid(NS), 200 * NS.Rows.Metrics().height)   -- past the show's first badges
     assertTrue(pass(NS).armed, "the rows in view wanted")
     -- the table painted another tab's rows (the hoard has no Quests tab: its paint's view call, as is)
     NP.InView("npcQuests", NP.frame.grid, 1, 10)

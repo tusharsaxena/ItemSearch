@@ -774,7 +774,8 @@ built (hover a creature and wait for the `index build:` line).
 - **NS-PERF-10. A fast scroll fills rows and badges as they come into view.** On 7444's Drops tab, drag
   the scroll bar fast to the bottom and back, then wheel through the list → each screen of rows shows
   at once (no blank rows), its Badge cells read a gray `...` for a moment and then their badge, with no
-  stutter and no lasting frame-rate drop; a `badges in view:` line follows each place you stop. Failure:
+  stutter and no lasting frame-rate drop; a `badges in view:` line follows each place you stop, its
+  badge count no more than the rows on screen (the rows just off screen wait). Failure:
   blank or stale rows, `...` cells that never fill while in view, a stutter, or a Lua error. Result:
 - **NS-PERF-11. The Badge sort reads its badges at a steady frame rate and settles once.** On 7444's
   Drops tab (best order, few badges in yet), pick Sort > Badge → the section header's note reads

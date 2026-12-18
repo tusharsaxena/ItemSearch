@@ -22,7 +22,8 @@ local _, NS = ...
 -- THE PASS (NS-FIX-9). The window's show works out at most BADGE_STEP.FIRST badges in its own frame,
 -- within SHOW_BUDGET ms (modules/NPCSearch.lua's NPC.Me); every other drop's badge is pending. Each
 -- paint of the Drops tab's rows in view (modules/ItemSearchGrid.lua, a scroll's included) hands the
--- pending drops in view, in the view's order, here (NB.Want, from modules/NPCSearchPane.lua). Nothing
+-- pending drops on screen (the grid's buffer rows left out, NS-FIX-9 review), in the view's order,
+-- here (NB.Want, from modules/NPCSearchPane.lua). Nothing
 -- works out a badge off screen, except while the tab is sorted by Badge (it needs every badge to
 -- sort): then the rest are filled after the rows in view. One chain of cancelable next-frame handles
 -- (slash-commands-§7) works them out under a HARD AVERAGE CAP measured with the real clock: each frame

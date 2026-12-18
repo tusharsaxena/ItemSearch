@@ -385,13 +385,14 @@ local function pendingIn(rows, first, last)
 end
 
 --- The table painted its rows in view (ISG.PaintTable's or a scroll's `onView`, NS-FIX-9): on a
---- creature's Drops tab, the pending badges in view go to NS.NPCSearchBadges' pass, in the view's
---- order, and every pending one while the tab is sorted by Badge (the sort needs them all); on any
---- other tab the pass wants nothing.
+--- creature's Drops tab, the pending badges of the rows on screen (`first` to `last`, ISG.ViewRange's
+--- without the buffer: a painted row just off screen waits, NS-FIX-9 review) go to
+--- NS.NPCSearchBadges' pass, in the view's order, and every pending one while the tab is sorted by
+--- Badge (the sort needs them all); on any other tab the pass wants nothing.
 --- @param key string the tab
 --- @param t table the grid (`t.rows` the view)
---- @param first number
---- @param last number
+--- @param first number the first row on screen
+--- @param last number the last row on screen
 function NP.InView(key, t, first, last)
     local NB = NS.NPCSearchBadges
     if not (key == "npcDrops" and built.kind == "npc" and built.facts) then return NB.Want(nil) end

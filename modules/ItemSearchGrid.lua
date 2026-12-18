@@ -557,13 +557,15 @@ ISG.BUFFER = 4
 ISG.FALLBACK_ROWS = 40
 
 --- The rows of table `t` to paint now: `first, last` (data indexes; last < first when there are none),
---- from the scroll offset and the scroll frame's height at row height `h`, ISG.BUFFER each side.
+--- from the scroll offset and the scroll frame's height at row height `h`, ISG.BUFFER each side; then
+--- the rows on screen alone, `seenFirst, seenLast`, without the buffer (the window's badge pass works
+--- out only those, NS-FIX-9 review).
 --- @param t table
 --- @param n number the row count
 --- @param h number the row height
---- @return number first, number last
+--- @return number first, number last, number seenFirst, number seenLast
 function ISG.ViewRange(t, n, h)
-    if n <= 0 then return 1, 0 end
+    if n <= 0 then return 1, 0, 1, n end   -- no rows: last < first in both ranges
     local scroll = t.scroll
     local top = scroll and scroll.GetVerticalScroll and scroll:GetVerticalScroll()
     local seen = scroll and scroll.GetHeight and scroll:GetHeight()
@@ -572,7 +574,8 @@ function ISG.ViewRange(t, n, h)
     if h > 0 and type(seen) == "number" and seen > 0 then count = math.ceil(seen / h) + 1 end
     local first = h > 0 and math.floor(top / h) + 1 or 1
     if first > n then first = math.max(1, n - count + 1) end
-    return math.max(1, first - ISG.BUFFER), math.min(n, first + count - 1 + ISG.BUFFER)
+    return math.max(1, first - ISG.BUFFER), math.min(n, first + count - 1 + ISG.BUFFER),
+        first, math.min(n, first + count - 1)
 end
 
 -- Paint data row `i` into a pooled row frame (a parked one first) at its place in the content.
@@ -594,7 +597,7 @@ end
 
 -- The rows in view now: park the ones that left, paint the ones that came. Answers how many it painted.
 local function fill(t)
-    local first, last = ISG.ViewRange(t, #t.rows, t.h)
+    local first, last, seenFirst, seenLast = ISG.ViewRange(t, #t.rows, t.h)
     for i, row in pairs(t.shown) do
         if i < first or i > last then
             row:Hide()
@@ -612,14 +615,14 @@ local function fill(t)
     end
     t.first, t.last = first, last
     t.painted = (t.painted or 0) + painted
-    if t.opts.onView then t.opts.onView(t, first, last) end
+    if t.opts.onView then t.opts.onView(t, seenFirst, seenLast) end
     return painted
 end
 
 --- Paint table `t` with tab `tab`'s `rows` (already filtered and sorted) at `width`: the rows in view
 --- only (THE VIRTUAL ROWS), the content as tall as every row. `opts` is ISG.PaintRow's, plus
 --- { metrics (NS.Rows.Metrics'), sort, onSort(key), empty (text), onView(t, first, last) (called after
---- each paint of the rows in view, a scroll's included) }.
+--- each paint of the rows in view, a scroll's included, with the rows on screen: the buffer's left out) }.
 function ISG.PaintTable(t, tab, rows, width, opts)
     local cols = TABS.Columns(tab)
     local layout = TABS.Layout(cols, width)

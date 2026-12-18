@@ -557,12 +557,13 @@ Total.
 - npc badges: the badge's lighter facts give the verdict the full facts give, for every fixture item
 - npc badges: a verdict memo hit answers the entry's retry time and gear signature too
 
-### test_npc_search_view.lua (8)
+### test_npc_search_view.lua (9)
 
 - npc view: a 620-row Drops tab paints only the rows in view and a buffer; the content keeps every row's height
 - npc view: a scroll paints the rows that came into view, and only those; their hover and click still work
 - npc view: the table's rows before the scroll frame is laid out: the fallback's few, never every row
 - npc view: a scroll works out the badges of the rows that came into view, and no others
+- npc view: the badge pass works out the rows on screen only; the buffer's rows are painted and keep waiting
 - npc view: the show's frame stops working badges out at its budget on the real clock
 - npc view: dear badges in view go at a hard average cap: Item Search's time a frame stays near VIEW's rate
 - npc view: the Badge sort fills every badge at the fill's cap, notes what is left, and sorts once at the end
@@ -958,7 +959,7 @@ Total.
 | test_debug_timing.lua | 4 |
 | test_npc_search_step.lua | 8 |
 | test_npc_search_badges.lua | 10 |
-| test_npc_search_view.lua | 8 |
+| test_npc_search_view.lua | 9 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -990,4 +991,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **728** |
+| **Total** | **729** |

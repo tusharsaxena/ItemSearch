@@ -33,6 +33,7 @@ section. This addon writes the sections, in `modules/Diagnostics.lua`:
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
 | `state` | whether the window is shown, test mode is on, the window is locked and it is folded to its title bar (`window.minimized`); or "stood down: runtime state released" |
 | `search` | ForeverDB's state for Item Search (never a load), its fail reason, a first-use ask waiting for the next frame and the combat wait; ForeverDB_Full's state, the policy and what its load cost; the recipe table's build; the price store's entries against its cap (`PRICE_CAP`) and the learned-recipe count, each read as stored (no store created or pruned); the Item Search key (as the hint writes it) and whether its default was tried here |
+| `creatures` | NPC Search (ItemSearch#10): whether this session built the creature indexes (`prepared`), how many creatures, related groups and quest views NPC Search keeps, then one line per reverse index the library builds (`creature index <name>: built ms kb rows origin`, from LibKa0s-ForeverDB-1.0's `IndexStatus`, which builds nothing), or one line saying the payload has no `IndexStatus` |
 | `integrations` | the launcher; the verdict engine (LibKa0s-Verdict-1.0 or absent), the scorer configured and in use; Auctionator and TomTom, by presence |
 | `skin` | the skin engine's minor, the stored and the applied choice |
 | `rejected` | the events `SafeRegisterEvent` refused this session |

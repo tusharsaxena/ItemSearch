@@ -37,6 +37,21 @@ section (R10), on the page the 2026-11-29 settings reorg renamed from Comparison
 No data is migrated from Drop Watcher: `library-stack-§6` forbids reading another addon's
 SavedVariables, so players start fresh (design ruling R5).
 
+**NPC Search (ItemSearch#10, 2026-12-18).** Item Search answers the same question for a creature:
+a second tooltip block, on unit tooltips, lists the quests the creature belongs to (the ones in your
+log first, in the owner token `is.inLog`), its top drops with their verdict glyphs and the quest drops
+marked, the drops you would still collect, its worth per kill, what it sells or trains, what it skins
+into and its rank and spawn count. The window becomes one browser over items, creatures and quests:
+one search box lists all three in groups, the right pane shows one subject (an item, a creature with
+its seven tabs, or a quest view), and back and forward walk a session history of 50 subjects. Every
+creature read goes through LibKa0s-ForeverDB-1.0's creature lookups (its `ForeverDBCreatures`
+secondary, v1.136.0: `DropsOf`, `QuestsOf`, `SearchNPCs`, `SearchQuests`, `VendorItems`, `Services`,
+`Rare`, `Money`, `ItemPrice`, `Trains`, `SkinsInto`, `QuestInfo`, with `PrepareIndexes` and
+`IndexStatus`), so Item Search reads no ForeverDB row position of its own. The settings are the
+Creatures page (`settings/CreatureRows.lua`). The design and its calls are the run's
+(Ka0sAddonsCommonTasks `docs/2026-12-18-NPC_SEARCH/03_SPEC.md`); the window keeps the title "Item
+Search" (the rename is ItemSearch#11).
+
 ## Module Map
 
 Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
@@ -50,7 +65,10 @@ per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.
 sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws; the library
 block puts every font string back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
 one builder for the tooltip's pill and the verdict panel's), the badge, the window and its pure halves, the UI helpers, test mode and
-the diagnostics sections; `settings/` holds the schema, the slash table, the row makers and
+the diagnostics sections, and NPC Search's files (the creature model `modules/NPCSearchModel.lua` and
+its cache `modules/NPCSearch.lua`, the creature block `modules/NPCSearchTip.lua` and its lines cache,
+the window's history, groups and subject pane, the creature's tabs, rows and pane, test mode's canned
+creatures); `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
@@ -60,7 +78,9 @@ included (`LibKa0s icons: all`, IS-7: the Section icons rows' browser offers eve
 DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Recipes (the recipe table and the gathering nodes, through
 `core/RecipesSetup.lua`), Tooltip (the placers,
 `PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
-tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`),
+tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearchTip.lua`; the creature
+block is a second `HookType`, for the Unit data type, drawn through the same block,
+`modules/NPCSearchTip.lua`),
 IconBrowser (the section headings' icons, `core/IconBrowserSetup.lua`; the browser is Options'
 `O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
 marks on Widgets' `HeaderButtons` strip (`modules/ItemSearchGrid.lua`), and the block's `Separator` takes its
@@ -92,13 +112,23 @@ kept per pick, and the lines cache keys on both tables. The recipe glyphs, quest
 icons are semantic and stay fixed (the owner's ruling, 2026-12-13). The panel rows:
 [settings-panel.md](settings-panel.md).
 
+NPC Search's rows (schema v3, 2026-12-18): the creature block's `creatures.*` (its switch, under
+`tooltip.enabled`; the modifier, always / Shift / Ctrl / Alt; the top drops order; Hide gray drops;
+leave out other factions', races' and classes' quests; group repeatable turn-ins; one switch per
+section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort` and
+`.auctionColumn`, on the Creatures page. Rows per section stays the item block's `tooltip.rows`. The
+v2 → v3 step is a no-op that stamps the version: the rows arrive with their defaults and no stored
+value moves.
+
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size`, `.tab` and
 `.minimized` (owner `modules/ItemSearchWindow.lua`; `minimized` is the window folded to its title bar by
 the minimize mark, MIN-IS), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
 the learned `global.learnedRecipes` (`modules/ItemSearchLearn.lua`) and `char.keyDefaulted`
 (`modules/ItemSearchKey.lua`); each owner and writer is in [schema.md](schema.md)'s Writers table.
 LibDBIcon also writes its own `minimapPos` into `global.minimap`, the table the Minimap button row
-shares.
+shares. NPC Search stores nothing beyond its settings: the window's history of subjects, each group's
+fold and sort, each creature or quest tab's view state and the tab picked last per subject kind live
+for the session only.
 
 Structural registries: `NS.FEATURE_EVENTS` (every game event, `{ event, method }` rows appended at
 load, registered once each by the dispatcher in `core/ItemSearch.lua`) and `NS.STAND_DOWN` /
@@ -117,7 +147,7 @@ catalog, so a misspelled constant raises.
 ## Slash Commands
 
 `/is` and `/itemsearch`, one LibKa0s-Slash-1.0 dispatcher over `NS.COMMANDS` (`settings/Slash.lua`):
-`help`, `config`, `skin`, `show`, `hide`, `toggle`, `search`, `lock`, `unlock`, `test`, `enable`,
+`help`, `config`, `skin`, `show`, `hide`, `toggle`, `search`, `npc`, `lock`, `unlock`, `test`, `enable`,
 `disable`, `list`, `get`, `set`, `reset`, `resetall`, `debug`, `diagnostics`, `perf`, `version`. The bare
 command opens the settings panel. While disabled, every verb but the library's live set refuses on
 one line. The table with each verb's handler and refusal: [slash-dispatch.md](slash-dispatch.md).
@@ -133,16 +163,19 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
 | `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Item Search key's one-time default (it loads nothing: ForeverDB loads on first use, clients-§11) |
 | `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the engine's held bag read |
-| `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once, never a load of ours, whatever `fullDB` says (IS-38) |
+| `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
-| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale |
+| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`) |
+| `QUEST_LOG_UPDATE` | `modules/NPCSearch.lua` | `OnNPCSearchQuestLog` | NPC Search's set of quest ids in your log goes stale; it is read again once, on its next ask (`NS.Compat.QuestLogIDs`), so a burst of updates costs one read |
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
 
-The tooltip block is one `TooltipDataProcessor` post call for the Item type, not an event: hooked
-through LibKa0s-TooltipBlock-1.0's `HookType` on the first OnEnable, unhooked by a stand-down (which
-also releases everything the block hung) and hooked again by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
+The tooltip blocks are two `TooltipDataProcessor` post calls, not events: the item block's for the
+Item type (`modules/ItemSearchTip.lua`) and NPC Search's creature block's for the Unit type
+(`modules/NPCSearchTip.lua`), each hooked through LibKa0s-TooltipBlock-1.0's `HookType` on the first
+OnEnable, unhooked by a stand-down (which also releases everything the block hung) and hooked again
+by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 (events-frames-taint-§1); a refused name lands in `NS.rejectedEvents`, which the `[Init]` summary and
 the diagnostics report print. The stand-
 down unregisters every event and message and cancels every timer: the AceTimer ones, and each
@@ -165,6 +198,16 @@ deferred), and the window's first open loads it from the open itself, a plain fr
 window asks for ForeverDB_Full: its close and the stand-down withdraw the ask (`IS.UnwantFull`), so a
 hover never loads Full, even after a window opened and closed in test mode (IS-27). The settings
 panel never opens in combat (the library refuses, options-ui-§2).
+
+The creature block (NPC Search) keeps the same rules on the Unit post call. The creature id comes from
+the unit's GUID (`data.guid`, else the tooltip's `GetUnit` through `UnitGUID`), and the GUID meets
+`IsSecret` before any string work (`NS.Compat.CreatureIDFromGUID`): a secret GUID, a player, a pet or
+any other kind gets no block. The block never loads ForeverDB and never builds a reverse index inside
+the post call: the first creature hover asks for ForeverDB the next frame (`IS.Ask`), and a hover
+before the creature indexes stand asks `NS.NPCSearch.Prepare` (the library's `PrepareIndexes`) for
+the next frame and draws nothing. `Prepare` builds only out of combat, and a library lookup that would
+build in combat answers as unavailable, so a hover in combat before the build draws nothing and
+nothing is kept from it. The block shares the item block's guard, so neither re-enters the other.
 
 ## Known Limitations
 
@@ -200,6 +243,28 @@ panel never opens in combat (the library refuses, options-ui-§2).
   generator. A quest item ForeverDB links to no quest (Wanted Notice 221314 has only `item` and
   `drop` rows) reads "Quest item (quest unknown)": the gap is ForeverDB's data, and Item Search keeps
   no quest seed of its own (the owner's ruling).
+- NPC Search has no pickpocket loot: ForeverDB carries no pickpocket table, so a creature's drops are
+  its kill loot alone.
+- The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or
+  less: (level - 10) x 10, at least 1; above 20: level x 5), since ForeverDB has no column for it.
+  WoW Forever's own requirement is not probed.
+- Worth per kill is each drop's chance times its vendor sell price (the client's, else ForeverDB's
+  `iprice`; quest items and unpriced items count 0) plus the money ForeverDB's `gold` table records as
+  the average per kill. It is an average over the recorded kills, not a forecast; the window's hover
+  on the figure shows the smallest-to-largest range and the kill count.
+- The Related tab's "Same family" is a heuristic: creatures that share the first word of the name and
+  a spawn zone. It can pair unrelated creatures that share a first word.
+- The first creature hover of a session can show nothing twice: once while ForeverDB loads, and once
+  more while the creature indexes build in the frame after. A hover in combat before the indexes have
+  been built shows nothing until combat ends and a later hover builds them. Spawn counts and the Where
+  tab are fuller with ForeverDB_Full loaded (the library's Spots).
+- Nearest spawn measures yards only where the client's map reads answer; a creature on another
+  continent is named with no distance. The quest view draws its three parts (Start and end,
+  Objectives, Rewards) as tabs of the window's own kind rather than the mockup's stacked sections, so
+  their clicks, tooltips and pins behave as every other tab's.
+- A creature in your log's quest is matched by quest id: the set is read from the quest log after each
+  `QUEST_LOG_UPDATE`. Repeatable turn-ins are grouped by title, so two different repeatables that
+  share a title read as one row.
 
 ## Documentation map
 
@@ -219,7 +284,7 @@ panel never opens in combat (the library refuses, options-ui-§2).
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 as measured on 2026-11-28) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 as measured on 2026-12-18) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
 | `forever-probes.md` | Present | Clients is `Forever` and Item Search carries unanswered Forever probes (the auction deposit, the gathering nodes on a localized client) |
 | `debug.md` | Present | The diagnostics dump is a debug surface beyond the default console (debug-logging-§14) |

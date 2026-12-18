@@ -16,6 +16,9 @@ free number in its theme, and a retired number is never reused.
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | NS-TIP-1..9 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
 | NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
+| NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
+| NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
+| NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -656,6 +659,26 @@ its own invented creatures and quests, every one named "Sample ...".
   creature again, then `/is test` → the window clears and the sample goes; nothing canned stays after
   a `/reload`. Failure: a sample left on screen. Result:
 
+## NPC Search diagnostics and perf
+
+NS-DIAG-1..2 came with the diagnostics' creatures section and the creature perf scenarios (NS-IS-06).
+Each needs ForeverDB enabled.
+
+- **NS-DIAG-1. The creatures section (ItemSearch#10).** `/reload`, `/is diagnostics` before any
+  creature hover → the report has a `creatures` section between `search` and `integrations`:
+  `prepared=false`, and one `creature index <name>` line per index with `built=false`. Hover two or
+  three creatures until the block shows, then `/is diagnostics` again → `prepared=true`, `kept=` at
+  least 1, and every index line `built=true` with its `ms`, `kb` and `rows` filled and `origin=base`
+  (`full` once ForeverDB_Full has loaded and a later build read it). Record each index's ms and kb:
+  they are the real build cost the kit's fake cannot show (docs/performance.md). Failure: a missing
+  section, an index never built, or a Lua error. Result:
+- **NS-DIAG-2. A creature hover's cost.** With the block shown once this session, start a `/is perf`
+  capture, hold the pointer still on a creature with several sections for ten seconds, move across
+  five or six creatures, and finish the capture → `/is perf report` lists the `tooltipBlock` bucket
+  (the creature block's hover is bracketed in it, as the item hover is). Record its calls and the
+  time per call, and whether it rose against IS-20's item-hover numbers. Failure: no `tooltipBlock`
+  calls from creature hovers, a visible hitch on a hover, or a Lua error. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -758,6 +781,7 @@ its own invented creatures and quests, every one named "Sample ...".
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
 | NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
 | NS-TM-1 .. NS-TM-5 | NS-IS-06, test mode's canned creatures (ItemSearch#10, 2026-12-18) | the canned groups, the creature sample tooltip, every state and the quest view in test mode are not yet run in the client |
+| NS-DIAG-1, NS-DIAG-2 | NS-IS-06, the diagnostics' creatures section and the creature perf scenarios (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the creature index builds' real cost and a creature hover's cost are not yet measured in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |

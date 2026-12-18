@@ -16,7 +16,7 @@ starts fresh here, and Drop Watcher deletes its own copy.
 ```
 ItemSearchDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (2)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (3)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
     prices = { [npcID] = { [itemID] = { p, q, t } } }   -- recorded vendor prices; no default
     learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
@@ -39,6 +39,11 @@ ItemSearchDB
       barColor = { r = 0.90, g = 0.75, b = 0.30 },
       pins = true,               -- Waypoint pins
       minimized = false,         -- folded to its title bar (the minimize mark, MIN-IS); see Writers
+      searchItems = true,        -- Creatures > Item Search window > Search finds: Items (NPC Search, v3)
+      searchNPCs = true,         --   ... Creatures
+      searchQuests = true,       --   ... Quests
+      dropsSort = "chance",      -- a creature's Drops tab starts in: "chance" | "quality" | "value" | "quests"
+      auctionColumn = true,      -- the Drops tab's Auction column while Auctionator is loaded
       -- drag-, resize- and pick-only state, no default (see Writers): point, size, tab
     }
     myProfessionsOnly = true     -- Only professions you know (tooltip and window)
@@ -56,6 +61,16 @@ ItemSearchDB
       order = { "drops", "gathered", "vendors", "quests", "crafting", "skinned" },
       icons = {},                -- IS-7: [section] = a texture path or FileDataID; none: the shipped icon
       iconColors = {},           -- IS-7: [section] = "rrggbb", a picked glyph's color; none: white
+    }
+    creatures = {                -- NPC Search's creature block (ItemSearch#10, schema v3); rows per
+                                 -- section are tooltip.rows
+      enabled = true,            -- Add Item Search to creature tooltips (dims under tooltip.enabled)
+      modifier = "always",       -- Show it: "always" | "shift" | "ctrl" | "alt"
+      order = "chance",          -- Top drops order: "chance" | "quality" | "value" | "quests"
+      hideGray = false,          -- Hide gray drops no quest wants
+      hideOther = true,          -- leave out other factions', races' and classes' quests (and gone ones)
+      groupRepeat = true,        -- group repeatable turn-ins into one row, sorted last
+      sections = { quests, drops, stillNeed, worth, vendor, trainer, skins, rare = true },
     }
     recordPrices = true          -- Record vendor prices
     fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"
@@ -75,6 +90,10 @@ ItemSearchDB
 ```
 
 Session-only rows (never stored): `state.debugConsole` (the console checkbox) and `state.testMode`.
+NPC Search keeps its window state for the session alone and never stores it: the history of
+subjects (`modules/ItemSearchHistory.lua`, 50 entries), each left-pane group's fold and sort
+(`modules/ItemSearchGroups.lua`), each creature or quest tab's sort and filters and the tab picked
+last per subject kind (`modules/NPCSearchPane.lua`). `window.tab` stays the item's tab.
 The Minimap button row's path is `global.minimap.shown`; its get/set invert onto `global.minimap.hide`.
 
 The verdict engine reads the six `comparison.*` values on every judgment (`NS.VerdictConfig`,
@@ -103,6 +122,7 @@ writers (architecture-§5):
 |---|---|---|
 | 0 → 1 | pre-versioning | nothing to reshape; the stamp itself |
 | 1 → 2 | `foldAlso`, per profile (IS-9, ItemSearch#9) | the tooltip's "also" section (Reward from / starts quest) folded into Quests: `tooltip.sections.also` removed, Quests switched on when it was on, and "also" taken out of `tooltip.order` (Quests keeps its place) |
+| 2 → 3 | a no-op (NPC Search, ItemSearch#10) | the stamp: `creatures.*` and `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort`, `.auctionColumn` arrive with their defaults; no stored value moves or changes meaning |
 
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
 raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's

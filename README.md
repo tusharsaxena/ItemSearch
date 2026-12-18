@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-593%2F593_passing-green)
+![Tests](https://img.shields.io/badge/Tests-684%2F684_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -101,6 +101,18 @@ the first time you log in. While it's up the Item Search window shows in test mo
 each skin on it. **Apply** saves the one you picked; close the picker without it and
 your old skin stays.
 
+Creatures get the same treatment. Hover one and its tooltip gains an **Item Search** block with its
+level, rank and spawn count, the quests it belongs to (the ones in your log first, in orange), its
+top drops with their badges (a drop one of your quests needs comes first, with the quest under it),
+the recipes and collectibles you still lack from it, what a kill is worth on average, and what it
+sells, trains or skins into. Press the Item Search key over a creature, or type `/is npc` and a
+name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
+into tabs, and a Nearest spawn button that sets a waypoint. The window's search lists items,
+creatures and quests in separate groups, and clicking a creature, item or quest anywhere in the
+window opens it. The back and forward arrows beside the title take you through what you opened.
+Settings → Creatures turns the block or any of its sections off, or shows it only while you hold
+Shift, Ctrl or Alt. Pickpocket loot isn't listed, because ForeverDB doesn't record it.
+
 Each section heading in the tooltip and the window carries a small icon. Pick your own on Settings →
 Item Search → Contents → Section icons: a game icon, a raid marker or a glyph in any color, or
 Reset icon to put the original back.
@@ -128,6 +140,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/is` on
 | How does it decide gear is an upgrade? | Through Pawn when Pawn is installed, otherwise through your own stat weights on Settings → Keep or Sell → Weights, where you can also import a Pawn scale. Unwanted types, on the same page, marks the item types that should never count as an upgrade for you. |
 | Why don't I see the other faction's vendors? | Hide the other faction's vendors is on by default (Settings → Item Search → Contents). The tooltip counts them on one line, and the window's Sold by tab shows them when you turn off its Only my faction filter. |
 | Can I make the tooltip block shorter? | Yes. Settings → Item Search → Item tooltip sets Rows per section, and Only while holding Shift shows the block only when you want it. The Contents tab turns single sections off and changes their order. |
+| Why does a creature show no block on the first hover? | The first hover of a session loads ForeverDB, and the next one builds the creature lists it reads, never in combat. Hover it again a moment later. Players and pets never get a block. |
 | Can it show which quest rewards an item? | Yes. The Quests section lists every quest the item ties to, and each line says how: Starts quest, Drop for quest, Used in quest or Reward from. A quest item ForeverDB links to no quest reads Quest item (quest unknown). |
 | Can I change how the badge looks? | Settings → Item Search → Badge sets its font size and outline. Untick Use the skin's colors there to give each word its own text and background color. |
 | Why won't the settings open in combat? | The game protects its settings window during combat, so `/is config` prints a gray line instead of opening it. Try again once combat ends. |

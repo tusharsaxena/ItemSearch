@@ -1,0 +1,7 @@
+NS-REV independent review (2026-12-18, ItemSearch#10 NPC Search, branch feat/2026-12-18-npc-search vs master): 4 findings, all fixed.
+- important, Unit post call could rebuild every creature index after a ForeverDB_Full load: fixed 18af11f (never prepares from the hover; prepares the next frame).
+- important, quest-log set could answer 'not in log' for a quest under a collapsed header on Forever: fixed 18af11f (the set only answers yes; falls back to Compat.QuestInLog).
+- minor, trainer counts stale after learning spells: fixed 53fefe1 (SPELLS_CHANGED moves the verdict generation).
+- minor, two creature-tip TOC lines without LOAD-BEARING notes: fixed 53fefe1.
+Lead also fixed NS-IS-07's open question: the next-frame index prepare is a cancelable NewTimer the stand-down cancels (6b65d02).
+Gate: 689 passed / 0 failed / 1 skipped (serial and --jobs auto); luacheck 0/0 in 130 files.

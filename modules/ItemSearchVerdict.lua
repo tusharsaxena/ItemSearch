@@ -883,6 +883,16 @@ local function cannedFacts(item, c)
     return item
 end
 
+--- Whether the client has `itemID`'s data now (its item info answers, or test mode cans it): what
+--- IVD.ClientFacts' `cached` reads, without the facts (NS-FIX-10: a creature's drop badge is never
+--- worked out from an item the client has not loaded).
+--- @param itemID number
+--- @return boolean
+function IVD.ClientCached(itemID)
+    if NS.TestMode.ClientFacts(itemID) then return true end
+    return NS.Compat.ItemCached(itemID)
+end
+
 --- The client's facts IS.Verdict reads for `itemID` (see the header), and whether the client had the
 --- item cached. Without it the quality and classes come from ForeverDB's row (`facts.item`) and the
 --- sell price stays unknown. `inDB` is the static facts' (`facts.item.inDB`): no second read.
@@ -977,6 +987,8 @@ end
 local function stale(e)
     if e.gen ~= generation then return true end
     if e.retryAt and now() >= e.retryAt then return true end
+    -- worked out before the client had the item, which it has now (NS-FIX-10): again, at once
+    if e.uncached and IVD.ClientCached(e.itemID) then return true end
     return e.gearSig ~= nil and gearSignature() ~= e.gearSig
 end
 
@@ -986,17 +998,18 @@ end
 --- so is one worked out again to the same verdict, score, use value, confidence, reasons, fix and
 --- prices (the score's every input among them, R6-DW-07). `link`, the hovered tooltip's (IS-39), is
 --- judged and priced in place of the base item, and its answer kept under the link, so two variants
---- of one id keep two answers.
+--- of one id keep two answers. An answer worked out while the client had not cached the item is
+--- stale as soon as it has (NS-FIX-10), and says so (`uncached`, the fourth answer).
 --- @param itemID number
 --- @param facts table NS.ItemSearch.Get's answer
 --- @param me table NS.ItemSearch.Me's answer
 --- @param link string|nil
---- @return table answer, number|nil retryAt, string|boolean|nil gearSig (the memo entry's stale rule)
+--- @return table answer, number|nil retryAt, string|boolean|nil gearSig (the memo entry's stale rule), boolean uncached
 function IVD.For(itemID, facts, me, link)
     local key = link or itemID
     local e = memo[key]
     -- the hit answers the entry's stale rule too, or a caller keeping it never works it out again
-    if e and not stale(e) then return e.answer, e.retryAt, e.gearSig end
+    if e and not stale(e) then return e.answer, e.retryAt, e.gearSig, e.uncached end
     local item, cached = IVD.ClientFacts(itemID, facts, clientScratch, link)
     e = e or {}
     local fresh = IS.Verdict(facts, me, item, answerScratch)
@@ -1004,24 +1017,26 @@ function IVD.For(itemID, facts, me, link)
     e.gen = generation
     e.retryAt = (not cached or (item.equippable and item.gear == nil)) and now() + V.RETRY or nil
     e.gearSig = item.equippable and gearSignature() or nil
+    e.itemID, e.uncached = itemID, not cached
     memo[key] = e
-    return e.answer, e.retryAt, e.gearSig
+    return e.answer, e.retryAt, e.gearSig, e.uncached
 end
 
 --- IVD.For for a creature's drop badge (NS-FIX-8): the same verdict and memo, the judge read through
 --- IVD.PeekJudge (no item load, no engine cache entry, no score retry), and with it the answer's
 --- retry time (nil when settled) and gear signature (nil for an item that is not gear), the memo's
---- own stale rule, for a caller that keeps the answer.
+--- own stale rule, for a caller that keeps the answer; and whether the client had not cached the
+--- item (the answer then reads no sell price, auction or bind: the caller keeps it pending, NS-FIX-10).
 --- @param itemID number
 --- @param facts table NS.ItemSearch.BadgeFacts' (or Get's) answer
 --- @param me table NS.ItemSearch.Me's answer
---- @return table answer, number|nil retryAt, string|boolean|nil gearSig
+--- @return table answer, number|nil retryAt, string|boolean|nil gearSig, boolean uncached
 function IVD.ForBadge(itemID, facts, me)
     peeking = true
-    local ok, answer, retryAt, gearSig = pcall(IVD.For, itemID, facts, me)
+    local ok, answer, retryAt, gearSig, uncached = pcall(IVD.For, itemID, facts, me)
     peeking = false
     if not ok then error(answer, 0) end
-    return answer, retryAt, gearSig
+    return answer, retryAt, gearSig, uncached == true
 end
 
 --- The clock the memo's retry times are on (GetTime's seconds; 0 without it).

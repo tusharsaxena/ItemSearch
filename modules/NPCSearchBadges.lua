@@ -39,8 +39,25 @@ local _, NS = ...
 -- (NS.NPCSearchPane.BadgesIn). The pass is canceled by a stand-down, by the window hiding, and by the
 -- window showing another subject.
 --
+-- THE UNCACHED (NS-FIX-10, the owner's report of 2026-12-19 over creature 7431: Tiger Meat read Hold
+-- in the window while its tooltip said Auction 75, until a hover loaded it). A badge is never worked out
+-- from an item the client has not loaded: without it IVD.ClientFacts knows no sell price, auction or
+-- bind, and the verdict says a plain Hold. Such a drop's badge stays PENDING (the muted "...", last
+-- under the Badge sort) and nothing is kept in the memo for it. The window's badges (the show's first
+-- ones and the pass's, `me.window`) ask the client for the item (NS.Compat.RequestItem) at most once an
+-- item a window show, within the pass's caps (a visit counts toward MOST), and the item then waits:
+-- the pass's lists leave it out until the client has it, so the pass never spins on it. Its arrival
+-- (GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT with success, both shared rows of core/ItemSearch.lua's
+-- dispatcher, so a client without one keeps the other) for an item asked for here, while the pass is
+-- the open window's, is collected and handed on the next frame, all of a frame's arrivals at once, to
+-- the pane (NS.NPCSearchPane.Arrived): when one of them is a pending drop on screen, the rows on screen
+-- are handed to the pass again, which works them out and lands them in place. Nothing while the window
+-- is hidden (the hide forgets what was asked), and the pass itself waits out combat. The creature
+-- tooltip's badges ask for nothing: an uncached drop there simply has no badge yet.
+--
 -- [TIMING] (debug logging on): each pass for the rows in view ends with a "badges in view" line, the
--- fill with a "badge fill" line: the badges, the frames, the time and its parts, the largest frame.
+-- fill with a "badge fill" line: the badges, the frames, the time and its parts, the largest frame,
+-- and the items the client had not loaded. Arrivals handed back write a "badge items in" line.
 
 NS.NPCSearchBadges = NS.NPCSearchBadges or {}
 local NB = NS.NPCSearchBadges
@@ -50,7 +67,11 @@ local K = C.ITEM_SEARCH.BADGE_STEP
 
 local memo, count, generation = {}, 0, nil
 local run = { timer = nil, npcID = nil, view = nil, fill = nil, credit = 0, waitCombat = false, down = false }
-local stats = { computed = 0, runs = 0, last = nil, lastFill = nil }
+local stats = { computed = 0, runs = 0, last = nil, lastFill = nil, uncached = 0 }
+-- THE UNCACHED: the items asked for this window show, the ones still waiting for the client, and the
+-- arrivals not handed on yet (with their next-frame handle).
+local asked, waiting = {}, {}
+local arrival = { timer = nil, items = {} }
 -- The parts of the badges worked out (THE BADGE): IVD.PeekJudge adds `read` and `judge` while set.
 local parts = { n = 0, total = 0, facts = 0, read = 0, judge = 0 }
 
@@ -82,25 +103,44 @@ function NB.Peek(itemID)
     return nil, false
 end
 
+-- An item the client has not loaded (THE UNCACHED): no badge yet, nothing kept; for the window
+-- (`me.window`) asked for once this show and waiting for it. Answers nil, true (pending).
+local function uncached(itemID, me)
+    stats.uncached = stats.uncached + 1
+    if run.stat then run.stat.uncached = (run.stat.uncached or 0) + 1 end
+    if me and me.window then
+        waiting[itemID] = true
+        if not asked[itemID] then
+            asked[itemID] = true
+            NS.Compat.RequestItem(itemID)
+        end
+    end
+    return nil, true
+end
+
 --- The badge for `itemID`: the kept one, else worked out now (see THE BADGE) and kept. `me` is the
---- caller's scratch for the player's ranking context (`me.item`, NS.ItemSearch.Me's, read once).
+--- caller's scratch for the player's ranking context (`me.item`, NS.ItemSearch.Me's, read once), and
+--- `me.window` true for the window's badges. An item the client has not loaded answers nil, true:
+--- pending, nothing kept (THE UNCACHED).
 --- @param itemID number
 --- @param me table
---- @return table|nil
+--- @return table|nil answer, boolean|nil pending
 function NB.Badge(itemID, me)
     local answer, kept = NB.Peek(itemID)
     if kept then return answer end
+    if not IVD().ClientCached(itemID) then return uncached(itemID, me) end
     local t0 = clock()
     local IS = NS.ItemSearch
     local facts = IS.BadgeFacts(itemID)
     local t1 = clock()
-    local retryAt, gearSig
+    local retryAt, gearSig, notLoaded
     if facts and IVD() and IVD().ForBadge then
         me.item = me.item or IS.Me(facts.ranks)
         IVD().SetPartsSink(parts)
-        answer, retryAt, gearSig = IVD().ForBadge(itemID, facts, me.item)
+        answer, retryAt, gearSig, notLoaded = IVD().ForBadge(itemID, facts, me.item)
         IVD().SetPartsSink(nil)
     end
+    if notLoaded then return uncached(itemID, me) end
     if count >= K.MEMO_CAP then memo, count = {}, 0 end
     memo[itemID] = { answer = answer, retryAt = retryAt, gearSig = gearSig }
     count = count + 1
@@ -137,12 +177,14 @@ local function arm()
     run.timer = timer.NewTimer(0, tick)
 end
 
-local function newStat() return { frames = 0, badges = 0, ms = 0, largest = 0, parts = nil } end
+local function newStat() return { frames = 0, badges = 0, ms = 0, largest = 0, parts = nil, uncached = 0 } end
 
 --- Cancel the pass, if any: its pending handle and its lists (the window hid, showed another subject,
 --- or the addon stood down).
 function NB.Cancel()
     if run.timer then run.timer:Cancel() end
+    if arrival.timer then arrival.timer:Cancel() end
+    arrival.timer, arrival.items = nil, {}
     run.timer, run.npcID, run.view, run.fill, run.waitCombat = nil, nil, nil, nil, false
     run.viewStat, run.fillStat = nil, nil
     if NS.NPCSearchPane and NS.NPCSearchPane.BadgeNote then NS.NPCSearchPane.BadgeNote(nil) end
@@ -182,13 +224,14 @@ local function report(kind, st)
     local p = st.parts or { facts = 0, read = 0, judge = 0, rest = 0 }
     if kind == "view" then
         stats.last = st
-        NS.Debug("TIMING", "badges in view: creature %d: %d badges in %d frames, %.1f ms (%s), largest frame %.1f ms",
-            run.npcID, st.badges, st.frames, st.ms, partsText(p), st.largest)
+        NS.Debug("TIMING", "badges in view: creature %d: %d badges in %d frames, %.1f ms (%s), largest frame %.1f ms, %d not loaded by the client",
+            run.npcID, st.badges, st.frames, st.ms, partsText(p), st.largest, st.uncached or 0)
         NS.Timing.Note(("badges in view (%d)"):format(st.badges))
     else
         stats.lastFill = st
-        NS.Debug("TIMING", "badge fill: creature %d: %d badges in %d frames, %.1f ms in all, %.2f ms a frame (%s), largest frame %.1f ms",
-            run.npcID, st.badges, st.frames, st.ms, st.ms / math.max(1, st.frames), partsText(p), st.largest)
+        NS.Debug("TIMING", "badge fill: creature %d: %d badges in %d frames, %.1f ms in all, %.2f ms a frame (%s), largest frame %.1f ms, %d not loaded by the client",
+            run.npcID, st.badges, st.frames, st.ms, st.ms / math.max(1, st.frames), partsText(p), st.largest,
+            st.uncached or 0)
         NS.Timing.Note(("badge fill (%d)"):format(st.badges))
     end
     stats.runs = stats.runs + 1
@@ -202,19 +245,23 @@ local function mode()
 end
 
 -- Work out badges from `list` within the credit; answers the ids landed and the badges worked out.
+-- Every badge not kept counts toward MOST, an item the client has not loaded included (THE UNCACHED:
+-- it is asked for and stays pending, not landed).
 local function work(list, cap)
-    local landed, n, scratch = {}, 0, run.me
-    while run.credit > 0 and n < cap.MOST do
+    local landed, n, tries, scratch = {}, 0, 0, run.me
+    while run.credit > 0 and tries < cap.MOST do
         local id = nextOf(list)
         if not id then break end
         local answer, kept = NB.Peek(id)
+        local pending = false
         if not kept then
             local t0 = clock()
-            answer = NB.Badge(id, scratch)
-            n = n + 1
+            answer, pending = NB.Badge(id, scratch)
+            tries = tries + 1
+            if not pending then n = n + 1 end
             if t0 then run.credit = run.credit - ((clock() or t0) - t0) end
         end
-        landed[#landed + 1] = { id = id, answer = answer }
+        if not pending then landed[#landed + 1] = { id = id, answer = answer } end
     end
     return landed, n
 end
@@ -232,9 +279,11 @@ tick = function()
     run.credit = math.min(cap.RATE, run.credit + cap.RATE)
     local t0 = clock()
     NB.TakeParts()
-    local landed, n = work(list, cap)
-    local ms = t0 and (clock() or t0) - t0 or 0
     local st = kind == "view" and run.viewStat or run.fillStat
+    run.stat = st
+    local landed, n = work(list, cap)
+    run.stat = nil
+    local ms = t0 and (clock() or t0) - t0 or 0
     addFrame(st, n, ms)
     addParts(st, NB.TakeParts())
     local npcID = run.npcID
@@ -258,22 +307,38 @@ end
 
 --- The badges creature `npcID`'s window wants (THE PASS): `view`, the pending drops' item ids in view
 --- in the view's order, and `fill`, every pending drop's (only while the Drops tab is sorted by
---- Badge), or nil. Replaces what the pass wanted before; a new creature starts a new pass. Nothing
---- while stood down or where the client has no C_Timer.NewTimer; the work starts the next frame.
+--- Badge), or nil. Replaces what the pass wanted before; a new creature starts a new pass. The items
+--- waiting for the client are left out (THE UNCACHED). Nothing while stood down or where the client
+--- has no C_Timer.NewTimer; the work starts the next frame.
 --- @param npcID number|nil nil: want nothing (another tab, another subject)
 --- @param view table|nil
 --- @param fill table|nil
+-- `ids` less the items waiting for the client (THE UNCACHED), as a pass list, or nil when none is
+-- left. An item the client has since loaded (its arrival not heard) stops waiting here.
+local function listOf(ids)
+    if type(ids) ~= "table" then return nil end
+    local out = ids
+    if next(waiting) then
+        out = {}
+        for _, id in ipairs(ids) do
+            if waiting[id] and IVD().ClientCached(id) then waiting[id] = nil end
+            if not waiting[id] then out[#out + 1] = id end
+        end
+    end
+    return #out > 0 and { ids = out, at = 1 } or nil
+end
+
 function NB.Want(npcID, view, fill)
     if run.down then return end
     if npcID ~= run.npcID then
         NB.Cancel()
         if not npcID then return end
-        run.npcID, run.me, run.credit = npcID, {}, 0
+        run.npcID, run.me, run.credit = npcID, { window = true }, 0
         run.viewStat, run.fillStat = newStat(), newStat()
     end
-    run.view = (type(view) == "table" and #view > 0) and { ids = view, at = 1 } or nil
+    run.view = listOf(view)
     local hadFill = run.fill ~= nil
-    run.fill = (type(fill) == "table" and #fill > 0) and { ids = fill, at = 1 } or nil
+    run.fill = listOf(fill)
     if hadFill and not run.fill and NS.NPCSearchPane.BadgeNote then NS.NPCSearchPane.BadgeNote(nil) end
     if not mode() then
         if run.timer then run.timer:Cancel(); run.timer = nil end
@@ -284,16 +349,28 @@ function NB.Want(npcID, view, fill)
 end
 
 --- The pass and the memo now, for the diagnostics and the tests: `{ armed, waitingForCombat, npcID,
---- left, view, fill, kept, computed, runs, last, lastFill }` (`left` the badges not reached yet, `view`
---- and `fill` each list's, `kept` the memo's answers, `computed` the badges worked out this session,
---- `last` the last pass for the rows in view and `lastFill` the last fill, each `{ frames, badges, ms,
---- largest, parts }`), a new table.
+--- left, view, fill, kept, computed, runs, last, lastFill, uncached, waiting }` (`left` the badges not
+--- reached yet, `view` and `fill` each list's, `kept` the memo's answers, `computed` the badges worked
+--- out this session, `last` the last pass for the rows in view and `lastFill` the last fill, each
+--- `{ frames, badges, ms, largest, parts, uncached }`, `uncached` the badges put off this session
+--- because the client had not loaded the item, `waiting` the items asked for and not in yet), a new
+--- table.
 --- @return table
 function NB.State()
     sync()
+    local n = 0
+    for _ in pairs(waiting) do n = n + 1 end
     return { armed = run.timer ~= nil, waitingForCombat = run.waitCombat, npcID = run.npcID,
         left = left(run.view) + left(run.fill), view = left(run.view), fill = left(run.fill), kept = count,
-        computed = stats.computed, runs = stats.runs, last = stats.last, lastFill = stats.lastFill }
+        computed = stats.computed, runs = stats.runs, last = stats.last, lastFill = stats.lastFill,
+        uncached = stats.uncached, waiting = n }
+end
+
+--- The window hid (modules/NPCSearchPane.lua's OnHide hook): the pass is canceled and what this show
+--- asked the client for is forgotten (THE UNCACHED: once an item a window show).
+function NB.Hidden()
+    NB.Cancel()
+    asked, waiting = {}, {}
 end
 
 -- The stand-down cancels the pass and no Want arms one until the stand-up.
@@ -311,4 +388,33 @@ function NS.addon.OnNPCSearchBadgesRegen()
     if not run.waitCombat then return end
     run.waitCombat = false
     arm()
+end
+
+-- THE UNCACHED: the frame's arrivals, handed to the pane at once while the window still shows the
+-- pass's creature.
+local function handOn()
+    arrival.timer = nil
+    local items = arrival.items
+    arrival.items = {}
+    if run.down or not run.npcID or not showing(run.npcID) then return end
+    local n = NS.NPCSearchPane.Arrived(run.npcID, items)
+    if n and n > 0 then
+        NS.Debug("TIMING", "badge items in: creature %d: %d pending on screen handed back to the badge pass",
+            run.npcID, n)
+    end
+end
+
+-- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/ItemSearch.lua's dispatcher): an
+-- item this window show asked for came in. Cheap for every other item the client loads: two lookups.
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GET_ITEM_INFO_RECEIVED", "OnNPCSearchBadgesItem" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnNPCSearchBadgesItem" }
+
+function NS.addon.OnNPCSearchBadgesItem(_, _, itemID, success)
+    if success == false or not waiting[itemID] or not run.npcID or run.down then return end
+    waiting[itemID] = nil
+    arrival.items[itemID] = true
+    if arrival.timer then return end
+    local timer = C_Timer
+    if type(timer) ~= "table" or type(timer.NewTimer) ~= "function" then return end
+    arrival.timer = timer.NewTimer(0, handOn)
 end

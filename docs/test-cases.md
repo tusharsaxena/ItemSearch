@@ -570,6 +570,14 @@ Total.
 - npc view: the Badge sort fills every badge at the fill's cap, notes what is left, and sorts once at the end
 - npc view: the fill's end writes its [TIMING] line; another tab wants no badge
 
+### test_npc_search_uncached.lua (5)
+
+- npc uncached: an uncached drop's badge reads pending, never Hold, and the window asks for the item once a show
+- npc uncached: the item's arrival re-works its badge to the tooltip's answer, in place, coalesced
+- npc uncached: an arrival for an item not in view, or not pending, or while the window is hidden, does nothing
+- npc uncached: an arrival in combat waits for combat's end
+- npc uncached: for a cached drop the window's badge is the item tooltip's
+
 ### test_item_search_tabs.lua (20)
 
 - item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
@@ -961,6 +969,7 @@ Total.
 | test_npc_search_step.lua | 9 |
 | test_npc_search_badges.lua | 10 |
 | test_npc_search_view.lua | 9 |
+| test_npc_search_uncached.lua | 5 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -992,4 +1001,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **730** |
+| **Total** | **735** |

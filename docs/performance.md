@@ -285,6 +285,33 @@ hover's ask pending: it writes no block and schedules nothing more. It measured 
 iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The
 load it asks for is the data addon's own cost and is not measured offline.
 
+### The uncached badges (NS-FIX-10, 2026-12-19)
+
+A drop the client has not loaded gets no badge until it has (docs/ARCHITECTURE.md, *The uncached*),
+so its badge costs one `GetItemInfo` read (`Compat.ItemCached`, no table built) and, from the window,
+one `RequestLoadItemDataByID` a window show, against a full badge before (the facts, the engine's
+read and judge) that answered a wrong Hold. A visit counts toward the pass's `MOST`, so a screen of
+uncached drops asks for at most 10 items a frame, and waiting items are left out of the pass's lists
+until they come in. The arrival events (`GET_ITEM_INFO_RECEIVED`, `ITEM_DATA_LOAD_RESULT`) fire for
+every item the client loads; the handler costs two table reads for an item the window did not ask
+for, and a frame's arrivals cost one next-frame handle, one scan of the rows on screen and one pass
+over them. The badges then land in place as any other (`ISG.RepaintRows`), with no repaint of the
+window.
+
+Two ceilings move (`tests/perf.lua`):
+
+- `npcTipCold` 4597 to 8960 bytes. Its creature's two fixture drops are not in the client's cache, so
+  a cold hover asks for their badges afresh each time instead of reading a kept (wrong) one. With the
+  collector stopped a hover allocates less than before, 34,867 bytes against 38,779; the table's
+  figure is the net growth while the collector runs, which follows the collector's steps and reads
+  8,935.7 over four runs.
+- `npcWindowShowMany` 555,000 to 1,085,000 bytes. The scenario now puts its 620 items in the client's
+  cache (an uncached drop costs nothing now, so the old scenario would have measured nothing). With
+  the cached rule switched off it measures the same 1,062,543, so the rise is the scenario's real
+  badges, not the rule. `npcBadgesInView` works out 4 badges (24 rows on screen less the show's 20,
+  since NS-FIX-9's review the buffer's rows wait), and `npcBadgeFill` 596 badges at some 0.25 ms a
+  frame, the largest frame 3.8-4.2 ms.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

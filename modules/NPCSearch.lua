@@ -310,7 +310,8 @@ function NPC.Me(opts)
         hideGray = opts.hideGray, stillNeed = opts.stillNeed, stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,
     }
     if opts.badge ~= false then
-        me.badge = badgeFor({}, opts.badgeNow and opts.badgeBudget or nil)
+        -- the window's badges ask the client for an item it has not loaded (NS-FIX-10); a hover's never
+        me.badge = badgeFor({ window = opts.badgeNow ~= nil }, opts.badgeNow and opts.badgeBudget or nil)
         if opts.badgeNow then me.badgeNow, me.badgeKept = opts.badgeNow, badgeKept end
     end
     return me

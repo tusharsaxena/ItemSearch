@@ -307,6 +307,16 @@ function Compat.ItemInfoByID(itemID)
     }
 end
 
+--- Whether the client has item `itemID`'s data now: Compat.ItemInfoByID would answer it. No table is
+--- built (NS-FIX-10: the window's badges ask this of every drop before working one out).
+--- @param itemID number
+--- @return boolean
+function Compat.ItemCached(itemID)
+    local item = C_Item
+    if not (plainId(itemID) and type(item) == "table" and type(item.GetItemInfo) == "function") then return false end
+    return plainString((item.GetItemInfo(itemID))) ~= nil
+end
+
 --- The client's version and build as one string (`1.60.1.70938`), from GetBuildInfo; nil without
 --- it.
 --- @return string|nil

@@ -219,6 +219,17 @@ do
     local NS6, _, m6 = loadAddon{ mock = function(mm)
         FDB.install(mm, { preset = "present", data = D })
         mm.GetCoinTextureString = function(copper) return tostring(copper) end
+        -- every drop in the client's item cache: a badge is never worked out for one the client has
+        -- not loaded (NS-FIX-10), so an uncached drop would cost nothing here
+        for i = 1, DROPS do
+            mm.addItem("item:" .. (FIRST_ITEM + i - 1), { name = ("Invented Trinket %d"):format(i), quality = 2,
+                ilvl = 30, classID = 15, subClassID = 0 })
+        end
+        local info = mm.C_Item.GetItemInfo
+        mm.C_Item.GetItemInfo = function(x)
+            if type(x) == "number" then x = "item:" .. x end
+            return info(x)
+        end
     end }
     NS6.addon:OnInitialize()
     NS6.db.profile.skin.pickerSeen = true
@@ -369,10 +380,20 @@ end
 -- stepper (a next-frame handle) once they are built for the tables read now:
 --   npcTipCold          4597 =  4572.5 + 24 (the largest of four runs; 4571.6 to 4572.5)
 --   npcWindowShowMany 555000
+-- Raised by NS-FIX-10 (2026-12-19; reason in docs/performance.md): a drop the client has not loaded
+-- gets no badge and is kept in no memo. COLD's two fixture drops are not in the client's cache, so its
+-- hover asks for their badges afresh each time; with the collector stopped it allocates less than
+-- before (34,867 bytes a hover against 38,779), but the net growth this table measures follows the
+-- collector's steps and reads more. The many-drops show now caches its 620 items in the client (an
+-- uncached drop would cost nothing), so its badges are real ones: 1062545.7 over the same figure with
+-- the cached rule switched off, so the rise is the scenario's, not the rule's; its ceiling the figure
+-- plus some 2%:
+--   npcTipCold          8960 =  8935.7 + 24 (the largest of four runs; 8935.2 to 8935.7)
+--   npcWindowShowMany 1085000
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 4597, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
-    npcWindowShowMany = 555000 }
+    npcTipCold = 8960, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
+    npcWindowShowMany = 1085000 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

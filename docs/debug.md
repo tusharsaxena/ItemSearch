@@ -35,7 +35,12 @@ and nothing at all while it is off:
   and the verdict itself. While the Drops tab is sorted by Badge the rest are filled at some 2 ms a
   frame, and the fill ends with `badge fill: creature <id>: <n> badges in <f> frames, <ms> ms in all,
   <ms> ms a frame (facts …, read …, judge …, rest …), largest frame <ms> ms`. NS-FIX-8's `badge steps:`
-  line is gone with its stepper. A creature tooltip's `collect(Judge) Nx` is at most 12 (Still need's
+  line is gone with its stepper. Both lines end with `<n> not loaded by the client` (NS-FIX-10): the
+  drops on screen the client had no item data for, which read `...` and are asked for once a window
+  show instead of being judged into a Hold. When those items come in, `badge items in: creature <id>:
+  <n> pending on screen handed back to the badge pass` (one line a frame of arrivals) and a new
+  `badges in view:` line follow. A `not loaded` count that never comes back as `badge items in`
+  while the rows stay on screen means the client never answered the request. A creature tooltip's `collect(Judge) Nx` is at most 12 (Still need's
   bound) and 0 for a drop already judged since the verdict's last change.
 - **The stepped index build:** any step over 8 ms (`index step <n>: <ms> ms`), and on finishing
   `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms` (`<steps>` counts every

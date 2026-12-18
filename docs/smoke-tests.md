@@ -19,7 +19,7 @@ free number in its theme, and a retired number is never reused.
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
-| NS-PERF-1..13 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure |
+| NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -800,6 +800,32 @@ built (hover a creature and wait for the `index build:` line).
   `(a rebuild)` one with no ForeverDB_Full load, or a
   long-frame line with no heap figure. Result:
 
+NS-PERF-14..16 came with the uncached badges (NS-FIX-10, the owner's report of 2026-12-19 on WoW
+Forever: over creature Frostsaber 7431's Drops tab, Tiger Meat, Sabertooth Fang, Long Soft Tail and
+Patch of Fine Leather read Hold while each item's tooltip said Auction 75 or Vendor, until a hover
+loaded them). Use a fresh `/reload` each time so the client has not loaded the drops yet, turn
+`/is debug on`, and do not hover any row of the table until the check says so.
+
+- **NS-PERF-14. No badge from an item the client has not loaded.** After `/reload`, hover Frostsaber
+  (7431) and press Ctrl-Alt-S, and open the Drops tab without hovering any row → each Badge cell
+  either reads a gray `...` for a moment and then its badge, or reads its badge at once; no cell reads
+  Hold where the item's own tooltip (hover the row only after the cells have settled) says Auction,
+  Vendor, Keep or Toss. Tiger Meat, Sabertooth Fang, Long Soft Tail and Patch of Fine Leather read the
+  same word as their tooltips. The console's `badges in view: creature 7431: ...` line ends with
+  `<n> not loaded by the client`, and when n is above 0 a `badge items in: creature 7431: ...` line
+  follows shortly. Failure: a cell reading Hold that its tooltip contradicts, a `...` that never
+  fills while its row stays on screen, or a Lua error. Result:
+- **NS-PERF-15. The same over a creature with hundreds of drops.** After another `/reload`, do the same
+  over creature 7444 (577 drops): open without hovering, then scroll slowly through the Drops tab →
+  every row on screen settles to its tooltip's word within a moment of stopping, with no stutter and no
+  lasting frame-rate drop; then pick Sort > Badge and wait for the note to end → the `...` rows, if
+  any are left, are listed last, and every other row's badge matches its tooltip. Failure: a Hold the
+  tooltip contradicts, a stutter while the items come in, or a Lua error. Result:
+- **NS-PERF-16. A closed window asks nothing more.** After `/reload`, open the window over 7431 and close
+  it at once, before the cells settle → no `badge items in:` line appears after the close, and opening
+  it again over 7431 shows the settled badges (or `...` for a moment) with no Hold the tooltip
+  contradicts. Failure: a `badge items in:` line while the window is closed, or a Lua error. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -906,6 +932,7 @@ built (hover a creature and wait for the `index build:` line).
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-PERF-14 .. NS-PERF-16 | NS-FIX-10, a creature's drop badge never answers from an item the client has not loaded: pending, asked for once a window show, worked out again when it comes in (ItemSearch#10, the owner's report of 2026-12-19 over creature 7431) | the fresh `/reload` opens over 7431 and 7444 without a hover, and the closed window, are not yet run in the client |
 | NS-TIP-10, NS-TIP-11 | NS-REV, the review's two NPC Search fixes: no index rebuild on a hover after a ForeverDB_Full load, and a quest under a collapsed log header still in your log (ItemSearch#10, 2026-12-18) | the hover after Full loads and the collapsed header are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |

@@ -255,8 +255,9 @@ end
 --- @param p table the subject pane (modules/ItemSearchSubject.lua's)
 function NP.Build(f, p)
     NP.frame, NP.window = p, f
-    -- the window hiding ends a creature's badge run (NS-FIX-8)
-    f:HookScript("OnHide", function() NS.NPCSearchBadges.Cancel() end)
+    -- the window hiding ends a creature's badge run (NS-FIX-8) and forgets the items it asked for
+    -- (NS-FIX-10: once an item a window show)
+    f:HookScript("OnHide", function() NS.NPCSearchBadges.Hidden() end)
     p.nearest = NS.Chrome.TextButton(p, NP.NEAREST_W, "ph:map-pin", L["Nearest spawn"], function()
         if p._nearest then ISW().SetPin(p._nearest, p._title) end
     end)
@@ -398,6 +399,26 @@ function NP.InView(key, t, first, last)
     if not (key == "npcDrops" and built.kind == "npc" and built.facts) then return NB.Want(nil) end
     local fill = stateOf(key).sort.col == "badge" and pendingIn(t.rows, 1, #t.rows) or nil
     NB.Want(built.id, pendingIn(t.rows, first, last), fill)
+end
+
+--- Items NS.NPCSearchBadges asked the client for came in (`items`, a set of item ids, a frame's
+--- arrivals at once, NS-FIX-10): when the Drops tab of creature `npcID` is on screen and one of them is
+--- a pending drop on screen, the rows on screen go to the badge pass again (NP.InView), which works
+--- them out and lands them in place. Answers how many of them were pending on screen (0: nothing done).
+--- @param npcID number
+--- @param items table
+--- @return number
+function NP.Arrived(npcID, items)
+    if not (built.key == "npc:" .. tostring(npcID) and built.facts and shownTab == "npcDrops") then return 0 end
+    local t = NP.frame and NP.frame.grid
+    if not (t and t.rows and t.seenFirst) then return 0 end
+    local drops, n = built.facts.drops or {}, 0
+    for i = t.seenFirst, t.seenLast do
+        local d = t.rows[i] and drops[t.rows[i].best]
+        if d and d.badgePending and items[d.id] then n = n + 1 end
+    end
+    if n > 0 then NP.InView("npcDrops", t, t.seenFirst, t.seenLast) end
+    return n
 end
 
 -- The built Drops rows by item id (made once per build, for the badges' landing).

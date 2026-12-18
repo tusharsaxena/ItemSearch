@@ -371,7 +371,7 @@ end)
 -- ── the cached glue ─────────────────────────────────────────────────────────────────────────
 
 test("npc search: Get keeps the static facts per creature; the item cache's Invalidate empties them", function()
-    local NS = loaded()
+    local NS, m = loaded()
     local NPC = NS.NPCSearch
     local f = NPC.Get(IDS.stalker, { badge = false })
     assertEqual(f.npc.name, "Fixture Stalker")
@@ -379,7 +379,14 @@ test("npc search: Get keeps the static facts per creature; the item cache's Inva
     assertTrue(kept ~= nil)
     NPC.Get(IDS.stalker, { badge = false })
     assertTrue(NPC.Kept(IDS.stalker) == kept, "the same static table")
-    -- the badge is the item tooltip's verdict (IVD.For), on the shown rows only
+    -- the badge is the item tooltip's verdict (IVD.For), on the shown rows only; never for an item
+    -- the client has not loaded (NS-FIX-10: it would read a Hold its tooltip contradicts)
+    f = NPC.Get(IDS.stalker, { rows = 1 })
+    assertNil(f.drops[1].badge, "the client has not loaded the drop: no badge yet")
+    assertTrue(f.drops[1].badgePending == true)
+    m.addItem("item:" .. f.drops[1].id, { name = "Fixture Fang", quality = 1, ilvl = 30, classID = 12, subClassID = 0 })
+    local info = m.C_Item.GetItemInfo
+    m.C_Item.GetItemInfo = function(x) return info(type(x) == "number" and "item:" .. x or x) end
     f = NPC.Get(IDS.stalker, { rows = 1 })
     assertTrue(type(f.drops[1].badge) == "table" and type(f.drops[1].badge.verdict) == "string", "a verdict badge")
     assertNil(f.drops[2].badge)

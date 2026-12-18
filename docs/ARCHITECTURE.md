@@ -265,6 +265,31 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   cached the item or Pawn had not scored it, and for gear while your gear's signature stands: a
   reopen or a repaint of the same creature works nothing out. The creature tooltip's few badges read
   and fill the same memo.
+- *The uncached (NS-FIX-10).* The owner's report of 2026-12-19 (WoW Forever, creature 7431): Tiger
+  Meat and three other drops read Hold in the window while the item tooltip said Auction 75, and
+  corrected only after a hover loaded them. A badge is never worked out from an item the client has
+  not loaded: without it `IVD.ClientFacts` knows no sell price, auction or bind, and the verdict says a
+  plain Hold. `NB.Badge` asks `IVD.ClientCached` first (`Compat.ItemCached`, a `GetItemInfo` read that
+  builds no table; test mode's canned items count as loaded), and an item not loaded answers pending:
+  the muted `...`, last under the Badge sort, nothing kept in the memo. The window's badges (the
+  show's first ones and the pass's) ask the client for the item (`Compat.RequestItem`) at most once an
+  item a window show, a visit counting toward the pass's `MOST`, and the item then waits: `NB.Want`
+  leaves waiting items out of the pass's lists, so the pass never spins on them. Its arrival
+  (`GET_ITEM_INFO_RECEIVED` or `ITEM_DATA_LOAD_RESULT` with success, both `NS.FEATURE_EVENTS` rows
+  registered through `NS.SafeRegisterEvent`, so a client without one keeps the other) for a waiting
+  item is collected and handed on the next frame, all of a frame's arrivals at once, to
+  `NP.Arrived`: when one of them is a pending drop on screen, the rows on screen go to the pass again
+  (`NP.InView`), which works them out and lands them in place (`NP.BadgesLanded`; no repaint). An
+  arrival for an item off screen or not pending does nothing; the window's hide forgets what it asked
+  (`NB.Hidden`), so a hidden window does nothing; the pass waits out combat as ever. The verdict's own
+  memo (`IVD.For`) marks an answer worked out from an uncached item, and that answer is stale as soon
+  as the client has the item, for the item tooltip too. The creature tooltip asks for nothing: an
+  uncached drop there shows no badge glyph yet. A gear item whose Pawn score is still pending keeps
+  NS-FIX-8's rule (kept until its retry time, worked out again at the next paint of its row after
+  that): the item is loaded, only the scorer is not ready, and the item tooltip's judge answers the
+  same unscored verdict until it is. Once the score settles the badge can trail the tooltip until
+  its retry time (`C.ITEM_SEARCH.VERDICT.RETRY`, 1 s) has passed and its row paints again (an open
+  owner call).
 - *The show.* The window's creature view (`NP.CreatureFacts`) works out at most
   `C.ITEM_SEARCH.BADGE_STEP.FIRST` (20) badges in its own frame, and none once `SHOW_BUDGET` (8) ms of
   them are spent on the real clock (`NPC.Me`'s `badgeBudget`); it reads the kept ones past them and

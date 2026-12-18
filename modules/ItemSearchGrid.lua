@@ -613,7 +613,7 @@ local function fill(t)
             painted = painted + 1
         end
     end
-    t.first, t.last = first, last
+    t.first, t.last, t.seenFirst, t.seenLast = first, last, seenFirst, seenLast
     t.painted = (t.painted or 0) + painted
     if t.opts.onView then t.opts.onView(t, seenFirst, seenLast) end
     return painted

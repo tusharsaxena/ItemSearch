@@ -255,11 +255,15 @@ shares the item block's guard, so neither re-enters the other.
   numbers are recorded in the repo yet; a `/is perf` run recorded as a perf-analysis bundle would add them.
 - A quest line names the item's relation from what ForeverDB links (IS-9, ItemSearch#9): Starts quest
   (`start`), Drop for quest (a `qx` objective that also has drop rows), Used in quest (any other
-  objective) and Reward from (`rew`). There is no "Given by quest" line: it would need a LibKa0s
-  ForeverDB minor exposing a further `qx` field once its meaning is confirmed against forever-db's
-  generator. A quest item ForeverDB links to no quest (Wanted Notice 221314 has only `item` and
-  `drop` rows) reads "Quest item (quest unknown)": the gap is ForeverDB's data, and Item Search keeps
-  no quest seed of its own (the owner's ruling).
+  objective, or the quest's source item: `qx` position 18, the item the quest hands over at accept
+  and wants back at the turn-in, read through the library's `QuestsSourcingItem`, NS-FIX-6) and
+  Reward from (`rew`). A source item is Used in quest even when creatures drop it; a quest the item
+  both starts and is the source item of reads one Starts quest line. The verdict scores a source
+  item's quest like an objective's (in your log: Keep), and a quest the item starts counts once.
+  There is no "Given by quest" line, and the quest view does not list a quest's source item (the
+  library's `QuestInfo` does not answer position 18). A quest item ForeverDB links to no quest
+  (Wanted Notice 221314 has only `item` and `drop` rows) reads "Quest item (quest unknown)": the gap
+  is ForeverDB's data, and Item Search keeps no quest seed of its own (the owner's ruling).
 - NPC Search has no pickpocket loot: ForeverDB carries no pickpocket table, so a creature's drops are
   its kill loot alone.
 - The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or

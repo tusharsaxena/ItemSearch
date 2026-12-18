@@ -87,8 +87,10 @@ local _, NS = ...
 --                     quest:"), and "<Title> (<Level>)" in the quest's
 --                     difficulty tone; on the right "<Giver> - <Zone>" (R4-DW-09), muted: the first
 --                     giver not test-named (NS.ItemSearch.QuestGiver, resolved once per item), its
---                     text memoized per giver and map. A quest item (NS.ItemSearch.IsQuestItem)
---                     ForeverDB ties to no quest reads one muted "Quest item (quest unknown)" row;
+--                     text memoized per giver and map. A quest's source item (ForeverDB's qx position
+--                     18, the item the quest hands over and wants back, NS-FIX-6) reads Used in quest.
+--                     A quest item (NS.ItemSearch.IsQuestItem) ForeverDB ties to no quest (no objective,
+--                     source, start or reward) reads one muted "Quest item (quest unknown)" row;
 --       Crafting      a table (R5-DW-09, R5-DW-10): the recipe glyph (IST.CraftMark, §5.7) and the
 --                     name on the left; on the right the recipe's skill breakpoints, each in its
 --                     skill-up hue (round 3 item 4, the window's Skill column's parts, memoized

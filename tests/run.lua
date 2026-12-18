@@ -277,6 +277,7 @@ Kit.run{
         "test_item_search_rank",
         "test_npc_search_model",
         "test_item_search_sources",
+        "test_item_search_source_quest",
         "test_item_search_prices",
         "test_item_search_auction",
         "test_item_search_tip",

@@ -199,6 +199,16 @@ Total.
 - item search sources: the tooltip draws every source's name plain, an unnamed one muted
 - item search sources: on WoW Forever a hovered herb's Gathered from section comes from the kit fake
 
+### test_item_search_source_quest.lua (7)
+
+- source quest: a quest item carried for a quest in your log names it and keeps (the owner's 11133 case)
+- source quest: once turned in, the carried item no longer keeps, as an objective would not
+- source quest: an item with drop rows carried for a quest it is no objective of reads Used in quest
+- source quest: an item both objective and source of one quest is one quest, counted once
+- source quest: an item that starts and is carried for one quest reads one Starts quest line, counted once
+- source quest: a race or class mask filters a source quest like an objective
+- source quest: a reader without the member (an older library) reads objectives alone, no error
+
 ### test_item_search_prices.lua (18)
 
 - item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
@@ -897,6 +907,7 @@ Total.
 | test_item_search_rank.lua | 14 |
 | test_npc_search_model.lua | 29 |
 | test_item_search_sources.lua | 21 |
+| test_item_search_source_quest.lua | 7 |
 | test_item_search_prices.lua | 18 |
 | test_item_search_auction.lua | 16 |
 | test_item_search_tip.lua | 43 |
@@ -944,4 +955,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **698** |
+| **Total** | **705** |

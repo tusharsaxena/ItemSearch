@@ -22,6 +22,8 @@ ADDON_LOADED "ForeverDB_Full" (another addon's load), the base's own load, a sta
                                   and NPC Search's creature, related and quest caches with them
 
 item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (cached static facts + live reads)
+           (the static facts' quests: QuestsForItem's objectives, then QuestsSourcingItem's quests the
+            item is the source item of, once per quest; StartsQuest; RewardFrom: IS.QuestLinks)
            ──► IVD.For: the badge (its memo; the gear part from NS.VerdictEngine:Judge)
            ──► ISC.Lines: the tooltip's kept lines when nothing they read moved, else IST.Lines
                built and kept (modules/ItemSearchTipCache.lua, one entry per tooltip)

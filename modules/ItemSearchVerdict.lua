@@ -153,11 +153,20 @@ local function questRow(q, me, acc)
 end
 
 local IN_HAND = { done = true, log = true, ready = true }
+local IN_LOG = { log = true, ready = true }
+
+-- Whether `q`, one of the item's quests, is the quest the item starts and is not in your log yet: the
+-- start's own part scores it then (NS-FIX-6: an item that starts a quest is often its source item
+-- too), so it is counted once.
+local function startedHere(q, starts, me)
+    return type(starts) == "table" and num(starts.id) == num(q.id) and not IN_LOG[questStateOf(q, me) or ""]
+end
 
 local function questPart(facts, me, acc)
     local total, can = 0, 0
+    local starts = facts.startsQuest
     for _, q in ipairs(list(facts.quests)) do
-        if type(q) == "table" then
+        if type(q) == "table" and not startedHere(q, starts, me) then
             local points, pickUp = questRow(q, me, acc)
             total = total + points
             if pickUp then can = can + 1 end
@@ -165,7 +174,6 @@ local function questPart(facts, me, acc)
     end
     -- the quests you could pick up as one count, like the recipes you could learn (R5-DW-03)
     if can > 0 then both(acc, "quest", can * V.QUEST_CAN, L["Quests you could pick up (%d)"]:format(can), "questCan") end
-    local starts = facts.startsQuest
     if type(starts) == "table" and not IN_HAND[questStateOf(starts, me) or ""] then
         both(acc, "quest", V.STARTS, L["Starts a quest: %s"]:format(titleOf(starts)), "starts")
         total = total + V.STARTS
@@ -282,11 +290,14 @@ end
 -- all turned in, its recipes in your professions all gray.
 local function trivial(facts, me)
     local uses, spent = 0, 0
-    for _, q in ipairs(list(facts.quests)) do
-        uses = uses + 1
-        if type(q) == "table" and questStateOf(q, me) == "done" then spent = spent + 1 end
-    end
     local starts = facts.startsQuest
+    local startsID = type(starts) == "table" and num(starts.id) or nil
+    for _, q in ipairs(list(facts.quests)) do
+        if not (startsID and type(q) == "table" and num(q.id) == startsID) then   -- the start counts it below
+            uses = uses + 1
+            if type(q) == "table" and questStateOf(q, me) == "done" then spent = spent + 1 end
+        end
+    end
     if type(starts) == "table" then
         uses = uses + 1
         if questStateOf(starts, me) == "done" then spent = spent + 1 end

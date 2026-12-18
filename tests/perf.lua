@@ -254,9 +254,14 @@ end
 --   npcTipCold          9147 =  9122.9 + 24 (the largest of four runs; 9116.3 to 9122.9)
 --   npcIndexBuild      12425 = 12400.5 + 24
 --   npcIndexStep       31321 = 31296.5 + 24 (the coroutine each index build runs in)
+-- Raised by a quest's source item (NS-FIX-6, 2026-12-18; reason in docs/performance.md): the cold
+-- hover asks QuestsSourcingItem too (two fresh tables in the library's empty answer, +128), and the
+-- re-vendor's prequest reader moved the creature hover:
+--   itemSearchTipCold  26196 = 26172.2 + 24
+--   npcTipCold          9254 =  9230.3 + 24 (the largest of six runs; 9215.8 to 9230.3)
 -- ---------------------------------------------------------------------------------------------
-local CEILINGS = { itemSearchTipCold = 26068, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 9147, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321 }
+local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
+    npcTipCold = 9254, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

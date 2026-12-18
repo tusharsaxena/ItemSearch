@@ -158,6 +158,20 @@ budget). `npcTipCold` was measuring a hover that drew no block since NS-REV (18a
 forgot the prepare, so the cold hover found no index, 737.5 bytes); the scenario now checks that its
 hover draws, and measures 9116.3-9122.9 bytes, so its ceiling moves from 12350 to 9147.
 
+### A quest's source item (NS-FIX-6, 2026-12-18)
+
+Item Search now asks ForeverDB for the quests whose source item an item is (`QuestsSourcingItem`, the
+library's NS-FIX-5) beside its objectives' quests, on every cold item hover. Measured with
+`tests/perf.lua`, one change at a time: the re-vendor of the moved v1.136.0 tag alone left COLD at
+26044.1 and moved `npcTipCold` from 9103.9-9122.9 to 9215.8-9230.3 over six runs (the library's
+prequest reader now reads each prequest field by number, a few more small tables per quest row); the
+model's new read moved COLD to 26172.2, which is the library's empty answer (two fresh tables, 128
+bytes) on the fake's items, none of which is a source item. Item Search's own part allocates nothing
+more: the repeat check is a scan over the item's few quest rows, not a set (a set cost 64 bytes a
+hover). So COLD's ceiling moves to 26196 and `npcTipCold`'s to 9254 (the largest run plus 24). WARM
+did not move (8523.5). The library's index build gains about 1 ms and 171 KB once a session over the
+real data (its own release record, LibKa0s bundle 20261218-232151).
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more. It measured 449 bytes an
 iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The

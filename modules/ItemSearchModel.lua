@@ -440,13 +440,35 @@ local function briefRow(db, q)
     return q
 end
 
+-- One reader row onto `out` when the player's race and class may take it. `source`: the row came from
+-- QuestsSourcingItem, so it is marked `source = true` (IS.QuestLinks reads it as Used in quest, never
+-- Drop for quest).
+local function addQuestRow(out, db, q, ctx, source)
+    if type(q) ~= "table" or not num(q.id) then return end
+    if not (IS.MaskAllows(q.races, ctx.race) and IS.MaskAllows(q.classes, ctx.class)) then return end
+    out[#out + 1] = { id = q.id, title = q.title, level = num(q.level), minLevel = num(q.minLevel),
+        preQuests = list(q.preQuests), giver = questGiver(db, q.id), source = source or nil }
+end
+
+local function hasQuest(rows, id)
+    for _, r in ipairs(rows) do
+        if r.id == id then return true end
+    end
+    return false
+end
+
+-- The item's quests: the ones it is an objective of (QuestsForItem, qx position 10), then the ones
+-- whose source item it is (QuestsSourcingItem, qx position 18, NS-FIX-6: the item the quest hands over
+-- at accept and wants back, such as Linken's Training Sword for It's a Secret to Everybody), once per
+-- quest id: a quest the item is both is an objective row. The rows are few, so the repeat check is a
+-- scan, with no set allocated on every cold hover (tests/perf.lua itemSearchTipCold). A reader without
+-- QuestsSourcingItem (an older library) answers the objectives alone.
 local function questRows(db, itemID, ctx)
     local out = {}
-    for _, q in ipairs(list(db.QuestsForItem(itemID))) do
-        if type(q) == "table" and num(q.id) and IS.MaskAllows(q.races, ctx.race)
-            and IS.MaskAllows(q.classes, ctx.class) then
-            out[#out + 1] = { id = q.id, title = q.title, level = num(q.level), minLevel = num(q.minLevel),
-                preQuests = list(q.preQuests), giver = questGiver(db, q.id) }
+    for _, q in ipairs(list(db.QuestsForItem(itemID))) do addQuestRow(out, db, q, ctx, false) end
+    if type(db.QuestsSourcingItem) == "function" then
+        for _, q in ipairs(list(db.QuestsSourcingItem(itemID))) do
+            if not (type(q) == "table" and hasQuest(out, q.id)) then addQuestRow(out, db, q, ctx, true) end
         end
     end
     return out
@@ -496,7 +518,8 @@ end
 --- minLevel, giver, state, ... }`) plus `relation`, one of IS.RELATIONS. A quest the item ties to
 --- twice (it starts the quest and is one of its objectives) takes the relation that comes first in
 --- IS.RELATIONS, its fields merged. Pure: reads `facts.startsQuest`, `quests`, `rewardFrom` and
---- `drops` (an objective with a drop row is a Drop for quest).
+--- `drops` (an objective with a drop row is a Drop for quest; a row marked `source`, a quest the item
+--- is the source item of and no objective of, is Used in quest whatever the drops, NS-FIX-6).
 --- @param facts table IS.Static's or IS.Live's answer, or a case's
 --- @return table
 function IS.QuestLinks(facts)
@@ -504,7 +527,9 @@ function IS.QuestLinks(facts)
     local out, at = {}, {}
     linkRow(out, at, facts.startsQuest, "starts")
     local objective = #list(facts.drops) > 0 and "drop" or "used"
-    for _, q in ipairs(list(facts.quests)) do linkRow(out, at, q, objective) end
+    for _, q in ipairs(list(facts.quests)) do
+        linkRow(out, at, q, type(q) == "table" and q.source and "used" or objective)
+    end
     for _, q in ipairs(list(facts.rewardFrom)) do linkRow(out, at, q, "reward") end
     return out
 end

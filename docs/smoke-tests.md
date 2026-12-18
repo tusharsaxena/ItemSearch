@@ -462,6 +462,14 @@ free number in its theme, and a retired number is never reused.
   the other profile's icons show (and the browser, if open, closes). Open the browser, then `/is
   disable` → it closes and Choose icon... does nothing until `/is enable`. Enter combat and click
   Choose icon... → refused with the gray in-combat notice. Result: pass (owner-marked 2026-12-16)
+- **IS-49. A carried quest item names its quest (NS-FIX-6, the owner's smoke of 2026-12-18).** On
+  WoW Forever, with "It's a Secret to Everybody" in the quest log (complete or not, not turned in),
+  hover Linken's Training Sword (11133) → the Quests section reads one line, "Used in quest: It's a
+  Secret to Everybody (52)", with no "Quest item (quest unknown)" line, and the verdict reads Keep
+  (its breakdown: In your quest log: It's a Secret to Everybody), not Hold 50 with "A quest item counts
+  20 at least". Show it in the window and select Quests → one row for the quest, Role Used in quest;
+  click it → the quest view opens on It's a Secret to Everybody. Failure: "quest unknown", the quest
+  floor's Hold, the quest listed twice, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -829,6 +837,7 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
+| IS-49 | NS-FIX-6, a quest's source item names its quest (ForeverDB `qx` position 18, LibKa0s QuestsSourcingItem; the owner's smoke of 2026-12-18) | the carried quest item's Used in quest line, its Keep and the Quests tab's row and click are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
 | WINDOW-3, WINDOW-15 .. WINDOW-17 | TS-1 to TS-3, the canned set's twelfth item, Wanted Notice, and Tigerseye's quests and six sections (docs/test-sim/2026-12-14) | WINDOW-3's count moved from eleven to twelve, so its 2026-12-10 sign-off is cleared; the quest item tied to no quest, the completed quest and the six heading icons on one item are not yet run in the client |
 | WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |

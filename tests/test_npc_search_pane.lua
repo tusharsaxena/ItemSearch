@@ -371,3 +371,16 @@ test("npc pane: without ForeverDB a creature and a quest show no tabs, and no er
     assertTrue(W.ShowQuest(IDS.errand))
     assertEqual(shownTabs(p), "")
 end)
+
+test("npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local handled, handler = {}, m.geterrorhandler
+    m.geterrorhandler = function() return function(e) handled[#handled + 1] = tostring(e) end end
+    m.UnitLevel = function() return nil end
+    W.ShowQuest(IDS.errand)
+    W.ShowCreature(IDS.artisan)
+    m.geterrorhandler = handler
+    -- red under: "text.title", which no library or owner token names (in-game report, 2026-12-18)
+    assertEqual(table.concat(handled, "\n"), "", "no skin token refused")
+end)

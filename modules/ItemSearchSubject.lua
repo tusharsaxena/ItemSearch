@@ -149,10 +149,10 @@ function SP.Build(f, x, iconSize)
 end
 
 -- The creature's name in its con color for the player's level; the title color while either level
--- is unknown.
+-- is unknown (text.heading: the skin has no "title" text token).
 local function paintName(p, n)
     local tone = NS.ItemSearchCells.LevelTone(n.minLevel, NS.Compat.UnitLevel("player"))
-    if tone == "plain" then return NS.Skin.Text(p.name, "text.title") end
+    if tone == "plain" then return NS.Skin.Text(p.name, "text.heading") end
     local c = C.TONE[tone]
     p.name:SetTextColor(c.r, c.g, c.b)
 end
@@ -173,7 +173,7 @@ local function quest(p, id)
     local q = NS.ItemSearch.State() == "loaded" and NS.NPCSearch.Quest(id) or nil
     q = q or { id = id }
     p.name:SetText(q.title or L["Quest %d"]:format(id))
-    NS.Skin.Text(p.name, q.inLog and "is.inLog" or "text.title")
+    NS.Skin.Text(p.name, q.inLog and "is.inLog" or "text.heading")
     p.line:SetText(B.QuestLine(q))
     return q
 end

@@ -1,0 +1,373 @@
+-- tests/test_npc_search_pane.lua — the creature's tabs and the quest view (NPC Search, ItemSearch#10,
+-- NS-IS-04; the run's spec §5): the extra sorts, the conditional columns and the tab definitions
+-- (modules/ItemSearchTabs.lua, modules/NPCSearchTabs.lua), the rows and header words
+-- (modules/NPCSearchCells.lua), and the window's pane (modules/NPCSearchPane.lua,
+-- modules/ItemSearchSubject.lua): tabs present only with rows, sorts and filters, the Auction column,
+-- the header's worth and Nearest spawn, row clicks through the history. Every ForeverDB value is the
+-- kit fake's invented data (tests/_kit/mock_foreverdb.lua) or invented here.
+
+local T = _G.IS_TEST
+local test, assertEqual, assertTrue, assertFalse, assertNil =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
+
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local IDS = FDB.IDS
+
+local function enabled(opts)
+    opts = opts or {}
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = opts.preset or "present" })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
+        if opts.setup then opts.setup(mm) end
+    end }
+    NS.db.char = NS.db.char or {}
+    if opts.load ~= false then
+        m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+        NS.ItemSearch.Ask()
+    end
+    return NS, m
+end
+
+local function keys(tabs)
+    local out = {}
+    for i, t in ipairs(tabs) do out[i] = t.key end
+    return table.concat(out, ",")
+end
+
+local function shownTabs(p)
+    local out = {}
+    for _, key in ipairs({ "npcDrops", "npcQuests", "npcWhere", "npcRelated", "npcSells", "npcTrains", "npcSkins",
+        "questPeople", "questObjectives", "questRewards" }) do
+        if p.tabs[key]:IsShown() then out[#out + 1] = key end
+    end
+    return table.concat(out, ",")
+end
+
+local function rowWith(rows, field, id)
+    for _, r in ipairs(rows) do if r._row and r._row[field] == id then return r end end
+end
+
+-- ── the tab definitions (pure) ──────────────────────────────────────────────────────────────
+
+test("npc tabs: extra sorts, a tab's own best label, a column shown only while its `when` holds", function()
+    local NS = T.newAddon()
+    local TABS, NT = NS.ItemSearchTabs, NS.NPCSearchTabs
+    NT.auction = false
+    local cols = {}
+    for _, c in ipairs(TABS.Columns("npcDrops")) do cols[#cols + 1] = c.key end
+    -- red under: the Auction column drawn while Auctionator is not loaded
+    assertEqual(table.concat(cols, ","), "pin,item,chance,quest,badge,vendor,perKill")
+    NT.auction = true
+    assertEqual(#TABS.Columns("npcDrops"), 8, "the Auction column with Auctionator")
+    assertTrue(TABS.Columns("drops") == TABS.DEF.drops.columns, "an item tab's columns are its own table")
+    local choices = {}
+    for _, ch in ipairs(TABS.SortChoices("npcDrops")) do choices[#choices + 1] = ch.label end
+    assertEqual(table.concat(choices, ","), "Chance,Item,Chance,Quest,Badge,Vendor,Auction,Per kill,Quality,Quests first")
+    assertEqual(TABS.SortLabel("npcDrops", { col = "best" }), "Chance", "the default order's word")
+    assertEqual(TABS.SortLabel("drops", { col = "best" }), "Best for you", "the item tabs keep theirs")
+    -- red under: an extra sort that starts low to high
+    assertTrue(TABS.NextSort("npcDrops", { col = "best" }, "quality").desc, "Quality starts high to low")
+    assertEqual(TABS.SortLabel("npcDrops", { col = "quests", desc = true }), "Quests first, high to low")
+    local tabs = NT.Tabs({ npcSkins = { {} }, npcDrops = { {}, {} }, npcSells = {} }, "npc")
+    assertEqual(keys(tabs), "npcDrops,npcSkins", "a tab only with rows, in the creature's order")
+    assertEqual(tabs[1].count, 2)
+    assertEqual(keys(NT.Tabs({ questRewards = { {} }, questPeople = { {} } }, "quest")), "questPeople,questRewards")
+end)
+
+-- ── the header words (pure) ─────────────────────────────────────────────────────────────────
+
+test("npc cells: the nearest spawn by distance, else your zone's, else the busiest map, another continent named", function()
+    local NS = T.newAddon()
+    local NC = NS.NPCSearchCells
+    local spots = { [1] = { { x = 0.1, y = 0.1 }, { x = 0.5, y = 0.5 } }, [2] = { { x = 0.2, y = 0.2 } },
+        [3] = { { x = 0.3, y = 0.3 }, { x = 0.4, y = 0.4 }, { x = 0.6, y = 0.6 } } }
+    local names = { [1] = "Vale", [2] = "Wood", [3] = "Fen" }
+    local ctx = { mapName = function(map) return names[map] end,
+        yards = function(map, x) if map == 1 then return x * 1000 end return nil end }
+    local n = NC.Nearest(spots, { mapID = 2 }, ctx)
+    -- red under: the first spot of the busiest map while a nearer one is measured
+    assertEqual(n.map, 1); assertEqual(n.x, 0.1); assertEqual(n.yards, 100); assertEqual(NC.NearestText(n), "100 yd")
+    n = NC.Nearest(spots, { mapID = 2 }, { mapName = ctx.mapName })
+    assertEqual(n.map, 2, "nothing measured: your zone's spot"); assertNil(n.yards)
+    n = NC.Nearest(spots, { mapID = 9, continentID = 7, continentOf = function() return 8 end }, { mapName = ctx.mapName })
+    assertEqual(n.map, 3, "else the busiest map"); assertTrue(n.far)
+    assertEqual(NC.NearestText(n), "Fen (another continent)")
+    assertNil(NC.Nearest({}, {}, {})); assertNil(NC.NearestText(nil))
+    assertEqual(NC.MainZone({ [1] = 2, [3] = 5 }, { mapID = 1 }, ctx.mapName), "Vale", "your zone first")
+    assertEqual(NC.MainZone({ [1] = 2, [3] = 5 }, {}, ctx.mapName), "Fen")
+    assertNil(NC.MainZone({}, {}, ctx.mapName))
+    assertEqual(NC.Reaction({ faction = "AH" }, { faction = "H" }), "Friendly")
+    assertEqual(NC.Reaction({ faction = "A" }, { faction = "H" }), "Hostile")
+    assertEqual(NC.Reaction({}, { faction = "A" }), "Hostile", "nfac names no faction: a hostile creature")
+    local coin = { coin = function(c) return c .. "c" end }
+    assertEqual(NC.WorthText({ total = 175 }, coin), "Worth per kill: 175c")
+    assertNil(NC.WorthText({ total = 0 }, coin), "nothing to say")
+    local rows = NC.WorthRows({ worth = { drops = 25, money = 150 }, money = { smallest = 20, largest = 400, kills = 30 } }, coin)
+    -- red under: the money's range left out of the hover (spec §8)
+    assertEqual(rows[3][1], "Money range"); assertEqual(rows[3][2], "20c to 400c")
+    assertEqual(rows[4][2], "30")
+end)
+
+-- ── the creature's rows (pure) ──────────────────────────────────────────────────────────────
+
+local function invented()
+    local facts = {
+        id = 7, npc = { name = "Wolf", minLevel = 10, maxLevel = 12 }, zones = { [1] = 2, [2] = 5 },
+        drops = {
+            { id = 101, name = "Pelt", quality = 1, chance = 0.5, sell = 20, perKill = 10, questIDs = { 301 },
+              questDrop = true, forQuest = { id = 301, title = "Pelts" }, badge = { verdict = "keep" } },
+            { id = 102, name = "Scrap", quality = 0, chance = 0.25, sell = 4, perKill = 1, questIDs = {} },
+        },
+        quests = {
+            { id = 301, title = "Pelts", level = 11, status = "log", inLog = true, relation = "drop",
+              items = { { id = 101 } } },
+            { id = 302, title = "Cull", level = 30, status = "later", relation = "kill", other = true },
+            { id = 303, title = "Silk", level = 10, status = "available", relation = "gives", grouped = true, count = 3,
+              ids = { 303, 304, 305 } },
+        },
+        vendorLive = { rows = { { id = 201, name = "Pattern", quality = 2, price = 900, tier = 1, limited = true,
+            stock = 2, restock = 3600 }, { id = 202, name = "Bread", price = 25, stack = 5, tier = 3 } } },
+        trains = { kind = "professions", spells = {
+            { id = 401, name = "Brew", level = 10, skillLine = 9, skill = 50, cost = 500, makes = 501 },
+            { id = 402, name = "Mix", level = 10, skillLine = 9, skill = 150, cost = 900 },
+            { id = 403, name = "Old", level = 5, cost = 1 } } },
+        skins = { { id = 601, name = "Hide", chance = 0.8 } }, skinning = { need = 100, yours = 75 },
+    }
+    local me = { level = 20, mapID = 2, ranks = { [9] = 75 }, knows = function(id) return id == 403 end }
+    local ctx = { coin = function(c) return c .. "c" end, mapName = function(m) return "Map" .. m end,
+        spots = function(kind, id) if kind == "npc" and id == 7 then return { [2] = { { x = 0.5, y = 0.5 } } } end end,
+        auction = function(id) if id == 101 then return 70 end end,
+        badgeText = function(b) return "*" .. b.verdict end,
+        quest = function(id) if id == 301 then return { givers = { { name = "Ann" } } } end end,
+        related = { questItems = { { id = 8, name = "Fox", minLevel = 9, itemName = "Pelt", chance = 0.3 } },
+            family = { { id = 9, name = "Wolf Pup" } }, sameName = {} },
+    }
+    return facts, me, ctx
+end
+
+test("npc cells: the creature's rows, each tab in its order with its cells and sort keys", function()
+    local NS = T.newAddon()
+    local NC = NS.NPCSearchCells
+    local facts, me, ctx = invented()
+    local b = NC.Creature(facts, me, ctx)
+    local d = b.npcDrops[1]
+    assertEqual(d.itemID, 101); assertEqual(d.cells.item.text, "Pelt"); assertEqual(d.cells.item.quality, 1)
+    -- red under: a drop for a quest in your log drawn like any other
+    assertEqual(d.cells.quest.text, "Pelts"); assertEqual(d.cells.quest.tone, "inLog")
+    assertEqual(d.cells.badge.text, "*keep"); assertEqual(d.cells.auction.text, "70c"); assertEqual(d.cells.perKill.text, "10c")
+    assertEqual(d.cells.chance.pct, "50%"); assertEqual(d.sort.quests, 2, "a drop for your log sorts first")
+    assertEqual(d.spot.map, 2, "the pin: the creature's nearest spawn")
+    assertEqual(b.npcDrops[2].cells.quest.text, "–"); assertEqual(b.npcDrops[2].sort.quests, 0)
+    assertEqual(b.npcDrops[2].cells.auction.text, "–", "no price known")
+    local q = b.npcQuests
+    assertEqual(q[1].questID, 301); assertEqual(q[1].cells.mark.mark, "log"); assertEqual(q[1].cells.why.text, "Drops Pelt")
+    assertEqual(q[1].cells.giver.text, "Ann"); assertEqual(q[1].cells.status.text, "In your log")
+    assertEqual(q[2].cells.mark.mark, "high"); assertTrue(q[2].other); assertEqual(q[2].cells.why.text, "Kill it")
+    assertEqual(q[3].cells.status.text, "3 repeatables", "the grouped turn-ins say how many")
+    assertEqual(q[3].cells.why.text, "Gives it")
+    local w = b.npcWhere
+    -- red under: your zone after a busier one
+    assertEqual(w[1].id, 2); assertEqual(w[1].cells.spawns.text, "5"); assertEqual(w[2].id, 1)
+    assertEqual(#b.npcRelated, 2); assertEqual(b.npcRelated[1].npcID, 8); assertEqual(b.npcRelated[1].cells.detail.text, "Pelt 30%")
+    assertEqual(b.npcRelated[2].cells.why.text, "Same family")
+    local s = b.npcSells
+    assertEqual(s[1].cells.forYou.text, "A recipe you lack"); assertEqual(s[1].cells.stock.text, "Limited: 2, back in 60 min")
+    assertEqual(s[2].cells.stack.text, "5"); assertEqual(s[2].cells.forYou.text, "For your level")
+    local t = b.npcTrains
+    assertEqual(t[1].cells.status.text, "Learn now"); assertEqual(t[1].itemID, 501, "a recipe opens its made item")
+    -- red under: a spell whose skill is above yours called learnable
+    assertEqual(t[2].cells.status.text, "Skill 150", "a skill above yours"); assertEqual(t[2].cells.skill.tone, "red")
+    assertEqual(t[3].cells.status.text, "Known")
+    me.ranks[9] = nil
+    assertEqual(NC.Creature(facts, me, ctx).npcTrains[1].cells.status.text, "Not your profession")
+    local k = b.npcSkins[1]
+    assertEqual(k.itemID, 601); assertEqual(k.cells.skill.text, "100 (you 75)"); assertEqual(k.cells.skill.tone, "red")
+    local none = NC.Creature(nil, me, ctx)
+    assertEqual(#none.npcDrops + #none.npcQuests + #none.npcWhere + #none.npcSells, 0, "no facts: no rows")
+end)
+
+test("npc cells: the quest view's rows, who gives and takes it, its objectives and rewards", function()
+    local NS = T.newAddon()
+    local NC = NS.NPCSearchCells
+    local q = {
+        id = 30, givers = { { kind = "npc", id = 7, name = "Ann" }, { kind = "object", id = 8 } },
+        enders = { { kind = "npc", id = 9, name = "Bob" } },
+        objectives = { creatures = { { id = 5, name = "Wolf" } }, objects = { { id = 6, name = "Altar" } },
+            items = { { id = 101, name = "Pelt", droppers = { { id = 5, name = "Wolf", chance = 0.4 }, { id = 4, name = "Fox" } } },
+                { id = 102, name = "Fang", droppers = {} } } },
+        rewards = { money = 500, xp = 1200, choice = { { id = 201, name = "Blade" } }, fixed = { { id = 202 } } },
+    }
+    local ctx = { coin = function(c) return c .. "c" end,
+        spots = function(kind, id) if kind == "npc" and id == 7 then return { [3] = { { x = 0.1, y = 0.2 } } } end end,
+        mapName = function() return "Vale" end }
+    local b = NC.Quest(q, { mapID = 3 }, ctx)
+    local p = b.questPeople
+    assertEqual(#p, 3)
+    assertEqual(p[1].cells.role.text, "Gives it"); assertEqual(p[1].npcID, 7); assertEqual(p[1].spot.map, 3)
+    assertEqual(p[1].cells.zone.text, "Vale")
+    -- red under: an object giver that opens a creature
+    assertNil(p[2].npcID); assertEqual(p[2].cells.name.text, "Object 8")
+    assertEqual(p[3].cells.role.text, "Takes it in")
+    local o = b.questObjectives
+    assertEqual(o[1].cells.kind.text, "Kill"); assertEqual(o[1].npcID, 5)
+    assertEqual(o[2].cells.kind.text, "Collect"); assertEqual(o[2].itemID, 101); assertEqual(o[2].cells.dropper.text, "Wolf")
+    assertEqual(o[2].cells.chance.pct, "40%")
+    -- red under: an item objective's droppers missing from its hover
+    assertEqual(o[2].tip.rows[2][1], "Fox"); assertEqual(o[2].tip.rows[2][2], "rate unknown")
+    assertEqual(o[3].tip.rows[1][2], "No known dropper")
+    assertEqual(o[4].cells.kind.text, "Use")
+    local r = b.questRewards
+    assertEqual(r[1].cells.reward.text, "500c"); assertEqual(r[2].cells.reward.text, "1200 experience")
+    assertEqual(r[3].cells.kind.text, "You choose"); assertEqual(r[3].itemID, 201)
+    assertEqual(r[4].cells.kind.text, "You get"); assertEqual(r[4].cells.reward.text, "Item 202")
+    assertEqual(#NC.Quest(nil).questPeople, 0)
+end)
+
+test("npc words: the creature's line with its reaction and zone, the quest's with faction and status", function()
+    local NS = T.newAddon()
+    local B = NS.ItemSearchBrowse
+    local facts = { id = 7, npc = { name = "Wolf", minLevel = 5, maxLevel = 6 }, rankWord = "Elite", spawns = 3 }
+    assertEqual(B.CreatureLine(facts, { reaction = "Hostile", zone = "Vale" }), "Level 5–6 · Elite · Hostile · Vale · 3 spawns · id 7")
+    assertEqual(B.QuestLine({ id = 8, level = 12, faction = "A", status = "available" }),
+        "Level 12 · Alliance only · Available · id 8")
+    assertEqual(B.QuestLine({ id = 8, status = "later" }), "Too high · id 8")
+end)
+
+-- ── the window ──────────────────────────────────────────────────────────────────────────────
+
+test("npc pane: a creature's tabs, each only with rows; the Drops tab in chance order with its sorts and filters", function()
+    local NS = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    assertTrue(W.ShowCreature(IDS.gnoll))
+    local p = W.Frame().subjectPane
+    -- red under: a creature pane with no tabs (the NS-IS-03 placeholder)
+    assertEqual(shownTabs(p), "npcDrops,npcQuests,npcWhere,npcRelated,npcSkins")
+    assertTrue(p.grid.frame:IsShown())
+    assertEqual(NP.ShownTab(), "npcDrops")
+    local names = {}
+    for i, r in ipairs(NP.TableRows()) do names[i] = r._row.cells.item.text end
+    assertEqual(table.concat(names, ","), "Invented Fang,Fixture Blade,Invented Ore", "most likely first")
+    assertEqual(p.section.note:GetText(), "sorted: Chance")
+    NP.SortBy("npcDrops", "quality")
+    assertEqual(NP.TableRows()[1]._row.cells.item.text, "Fixture Blade", "Quality: the best quality first")
+    NP.SetFilter("npcDrops", "questOnly", true)
+    -- red under: a filter that changes nothing
+    assertEqual(#NP.TableRows(), 1); assertEqual(NP.TableRows()[1]._row.itemID, IDS.fang)
+    assertTrue(p.section.marks.reset == nil or p.section.marks.reset:IsShown() ~= false)
+    NP.ResetView("npcDrops")
+    assertEqual(#NP.TableRows(), 3)
+    NP.SelectTab("npcSkins")
+    assertEqual(NP.ShownTab(), "npcSkins")
+    assertEqual(NP.TableRows()[1]._row.itemID, IDS.leather)
+    W.ShowCreature(IDS.kobold)
+    assertEqual(NP.ShownTab(), "npcSkins", "the tab picked last, kept for the next creature that has it")
+end)
+
+test("npc pane: the Auction column shows only with Auctionator loaded", function()
+    local NS = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    W.ShowCreature(IDS.gnoll)
+    local labels = {}
+    for _, b in ipairs(W.Frame().subjectPane.grid.labels) do if b:IsShown() then labels[#labels + 1] = b.text:GetText() end end
+    assertEqual(table.concat(labels, ","), "Item,Chance,Quest,Badge,Vendor,Per kill")
+    NS.Compat.AuctionatorLoaded = function() return true end
+    NS.Compat.AuctionPrice = function(_, id) if id == IDS.fang then return 4321 end end
+    W.ShowCreature(IDS.kobold)
+    W.ShowCreature(IDS.gnoll)
+    -- red under: the column left out while Auctionator is loaded
+    local row = rowWith(NP.TableRows(), "itemID", IDS.fang)
+    assertEqual(row._row.cells.auction.text, "4321c")
+    NS.db.profile.window.auctionColumn = false
+    W.Refresh()
+    assertFalse(NS.NPCSearchTabs.auction, "its setting off")
+end)
+
+test("npc pane: row clicks open items, creatures and quests through the history", function()
+    local NS, m = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    W.ShowCreature(IDS.gnoll)
+    local drop = rowWith(NP.TableRows(), "itemID", IDS.blade)
+    m.shift = true
+    drop:__fire("OnClick", "LeftButton")
+    assertEqual(W.Subject().kind, "npc", "a shift-click links, it does not open")
+    m.shift = false
+    drop:__fire("OnClick", "LeftButton")
+    -- red under: a drop row whose click does nothing
+    assertEqual(W.ShownItem(), IDS.blade)
+    W.Back()
+    NP.SelectTab("npcQuests")
+    local quest = rowWith(NP.TableRows(), "questID", IDS.errand)
+    assertTrue(table.concat(NS.Chrome.TooltipOf(quest), "\n"):find("Click: show this quest", 1, true) ~= nil)
+    quest:__fire("OnClick", "LeftButton")
+    assertEqual(W.Subject().kind, "quest"); assertEqual(W.Subject().id, IDS.errand)
+    local p = W.Frame().subjectPane
+    assertEqual(shownTabs(p), "questPeople,questObjectives,questRewards")
+    local giver = rowWith(NP.TableRows(), "npcID", IDS.vendor)
+    assertEqual(giver._row.cells.role.text, "Takes it in")
+    giver:__fire("OnClick", "LeftButton")
+    assertEqual(W.Subject().id, IDS.vendor, "a quest's ender opens that creature")
+    assertEqual(shownTabs(p), "npcQuests,npcSells")
+    W.Back()
+    NP.SelectTab("questRewards")
+    rowWith(NP.TableRows(), "itemID", IDS.cloak):__fire("OnClick", "LeftButton")
+    assertEqual(W.ShownItem(), IDS.cloak, "a reward opens that item")
+    assertEqual(W.History().count, 3, "each step back then a new subject drops the forward")
+end)
+
+test("npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item", function()
+    local NS = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    W.ShowQuest(IDS.errand)
+    local p = W.Frame().subjectPane
+    assertEqual(p.line:GetText(), "Level 12 · Requires level 8 · Available · id " .. IDS.errand)
+    NP.SelectTab("questObjectives")
+    local rows = NP.TableRows()
+    assertEqual(#rows, 2, "the leather and the hide")
+    assertEqual(rows[1]._row.cells.kind.text, "Collect")
+    assertEqual(rows[1]._row.cells.dropper.text, "–", "skinned, not dropped")
+    W.ShowCreature(IDS.artisan)
+    assertEqual(shownTabs(p), "npcTrains")
+    local brew = rowWith(NP.TableRows(), "id", IDS.brew)
+    assertEqual(brew._row.itemID, IDS.tonic)
+    brew:__fire("OnClick", "LeftButton")
+    assertEqual(W.ShownItem(), IDS.tonic)
+end)
+
+test("npc pane: the header's worth with its money range, the Nearest spawn button, the con color", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    W.ShowCreature(IDS.gnoll)
+    local p = W.Frame().subjectPane
+    assertTrue(p.line:GetText():find("Hostile", 1, true) ~= nil, "the gnoll's nfac names the Horde only")
+    assertTrue(p.worth:IsShown())
+    assertTrue(p.worth:GetText():find("Worth per kill: ", 1, true) == 1)
+    local tip = table.concat(NS.Chrome.TooltipOf(p.worthButton), "\n")
+    -- red under: the gold row's smallest and largest piles left out
+    assertTrue(tip:find("20c to 400c", 1, true) ~= nil, tip)
+    assertTrue(p.nearest:IsShown(), "the gnoll has spots")
+    local set
+    NS.ItemSearchWaypoint.Set = function(spot, title) set = { spot = spot, title = title }; return "arrow" end
+    p.nearest:__fire("OnClick", "LeftButton")
+    assertEqual(set.spot.map, IDS.mapA); assertEqual(set.title, "Fixture Gnoll")
+    assertTrue(table.concat(NS.Chrome.TooltipOf(p.nearest), "\n"):find("Nearest spawn", 1, true) ~= nil)
+    -- the gnoll is level 10-12 and the player 80: gray
+    local r, g, b = p.name:GetTextColor()
+    local gray = NS.Constants.TONE.skillGray
+    assertEqual(("%.2f %.2f %.2f"):format(r, g, b), ("%.2f %.2f %.2f"):format(gray.r, gray.g, gray.b))
+    NS.db.profile.window.pins = false
+    W.Refresh()
+    assertFalse(p.nearest:IsShown(), "no pins: no button")
+    W.ShowCreature(IDS.mentor)
+    assertFalse(p.worth:IsShown(), "nothing to say for a creature worth nothing")
+end)
+
+test("npc pane: without ForeverDB a creature and a quest show no tabs, and no error", function()
+    local NS = enabled({ preset = "missing" })
+    local W = NS.ItemSearchWindow
+    assertTrue(W.ShowCreature(IDS.gnoll))
+    local p = W.Frame().subjectPane
+    -- red under: tabs built from a reader that never loaded
+    assertEqual(shownTabs(p), ""); assertFalse(p.grid.frame:IsShown()); assertFalse(p.nearest:IsShown())
+    assertTrue(W.ShowQuest(IDS.errand))
+    assertEqual(shownTabs(p), "")
+end)

@@ -10,16 +10,19 @@ local _, NS = ...
 -- name the subject a click shows. 50 subjects, the session only (NS.ItemSearchHistory).
 --
 -- THE CREATURE AND QUEST PANE. While the subject is a creature or a quest, the item's header, its tabs
--- and its tables hide, and this pane shows: an icon (a paw print, a scroll), the name (a quest in your
--- log in the in-log token, is.inLog), the line (level, rank, spawns, id; a quest's level, minimum
--- level, in your log, id) and a summary line of what the creature's tabs will hold, or who gives and
--- takes the quest. NS-IS-04 puts the creature's tabs and the quest view under the same header. The
--- facts come from NS.NPCSearch (NPC.Get, NPC.Quest), read only once ForeverDB is loaded: before it, the
--- pane names the subject by its id and the window's ForeverDB notice says why.
+-- and its tables hide, and this pane shows: an icon (a paw print, a scroll), the name (a creature's in
+-- its con color for your level, ISC.LevelTone over its lowest level; a quest in your log in the in-log
+-- token, is.inLog), the line (level, rank, Hostile or Friendly, its main zone, spawns, id; a quest's
+-- level, minimum level, one faction, your status, id), and under it the creature's tabs or the quest
+-- view (modules/NPCSearchPane.lua, NS-IS-04: Worth per kill and Nearest spawn at the header's right).
+-- The facts come from NS.NPCSearch (NPC.Get, NPC.Quest), read only once ForeverDB is loaded: before
+-- it, the pane names the subject by its id, shows no tabs, and the window's ForeverDB notice says why.
 
 NS.ItemSearchSubject = NS.ItemSearchSubject or {}
 local SP  = NS.ItemSearchSubject
 local B   = NS.ItemSearchBrowse
+local NP  = NS.NPCSearchPane
+local NC  = NS.NPCSearchCells
 local C   = NS.Constants
 local L   = NS.L
 
@@ -119,40 +122,50 @@ local function text(p, template, token)
     return fs
 end
 
---- Build the pane under `top` at `x` from the window's left (`f.subjectPane`), hidden.
+--- Build the pane under `top` at `x` from the window's left down to the footer (`f.subjectPane`),
+--- with its tabs (NS.NPCSearchPane), hidden.
 --- @param f table the window
 --- @param x number
 --- @param iconSize number
 function SP.Build(f, x, iconSize)
     local p = CreateFrame("Frame", nil, f)
     p:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", x, -8)
-    p:SetPoint("RIGHT", f, "RIGHT", -C.WINDOW.INSET, 0)
-    p:SetHeight(iconSize + 40)
+    p:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -C.WINDOW.INSET, NS.FooterMetric("HEIGHT") + 4)
     p.icon = p:CreateTexture(nil, "ARTWORK")
     p.icon:SetSize(iconSize, iconSize)
     p.icon:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
     NS.SkinPaint(p.icon, function(t) t:SetVertexColor(NS.SkinColor("icon.tint")) end)
     p.name = text(p, "GameFontNormal")
     p.name:SetPoint("TOPLEFT", p.icon, "TOPRIGHT", 8, -1)
+    p.name:SetPoint("RIGHT", p, "RIGHT", -(NP.NEAREST_W + 8), 0)
     p.name:SetWordWrap(false)
     p.line = text(p, "GameFontHighlightSmall", "text.muted")
     p.line:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -3)
-    p.summary = text(p, "GameFontHighlightSmall", "text.muted")
-    p.summary:SetPoint("TOPLEFT", p.icon, "BOTTOMLEFT", 0, -26)
-    p.summary:SetPoint("RIGHT", p, "RIGHT", 0, 0)
-    p.summary:SetWordWrap(true)
+    p.line:SetPoint("RIGHT", p, "RIGHT", -(NP.NEAREST_W + 8), 0)
+    p.line:SetWordWrap(false)
+    NP.Build(f, p)
     p:Hide()
     f.subjectPane = p
 end
 
-local function creature(p, id)
-    local facts = NS.ItemSearch.State() == "loaded" and NS.NPCSearch.Get(id, { badge = false }) or nil
+-- The creature's name in its con color for the player's level; the title color while either level
+-- is unknown.
+local function paintName(p, n)
+    local tone = NS.ItemSearchCells.LevelTone(n.minLevel, NS.Compat.UnitLevel("player"))
+    if tone == "plain" then return NS.Skin.Text(p.name, "text.title") end
+    local c = C.TONE[tone]
+    p.name:SetTextColor(c.r, c.g, c.b)
+end
+
+local function creature(p, id, reuse)
+    local facts = reuse and NP.Kept({ kind = "npc", id = id }) or NP.CreatureFacts(id)
     facts = facts or { id = id }
     local n = type(facts.npc) == "table" and facts.npc or {}
     p.name:SetText(n.name or L["Creature %d"]:format(id))
-    NS.Skin.Text(p.name, "text.title")
-    p.line:SetText(B.CreatureLine(facts))
-    p.summary:SetText(B.CreatureSummary(facts) or "")
+    paintName(p, n)
+    local me = { mapID = (NS.Compat.PlayerZone()), faction = NS.Compat.PlayerFactionLetter() }
+    p.line:SetText(B.CreatureLine(facts, { reaction = NC.Reaction(facts.npc, me),
+        zone = NC.MainZone(facts.zones, me, NS.Compat.MapName) }))
     return facts
 end
 
@@ -162,16 +175,18 @@ local function quest(p, id)
     p.name:SetText(q.title or L["Quest %d"]:format(id))
     NS.Skin.Text(p.name, q.inLog and "is.inLog" or "text.title")
     p.line:SetText(B.QuestLine(q))
-    p.summary:SetText(B.QuestSummary(q) or "")
     return q
 end
 
---- Show the pane for `subject` (a creature or a quest), or hide it (an item, or nil). Answers the
---- facts it drew (NPC.Get's or NPC.Quest's, or `{ id }` before ForeverDB), or nil when hidden.
+--- Show the pane for `subject` (a creature or a quest) with its tabs, or hide it (an item, or nil).
+--- Answers the facts it drew (NPC.Get's or NPC.Quest's, or `{ id }` before ForeverDB), or nil when
+--- hidden. `m` is NS.Rows.Metrics' (the window's paint passes it); `reuse` a view-only repaint.
 --- @param f table the window
 --- @param subject table|nil
+--- @param m table|nil
+--- @param reuse boolean|nil
 --- @return table|nil
-function SP.Paint(f, subject)
+function SP.Paint(f, subject, m, reuse)
     local p = f.subjectPane
     if not p then return nil end
     local kind = type(subject) == "table" and subject.kind or nil
@@ -179,9 +194,17 @@ function SP.Paint(f, subject)
         p:Hide()
         return nil
     end
+    reuse = reuse or NP.ReusePending()
     p.icon:SetTexture(NS.Icon(SP.ICON[kind]))
-    local facts = kind == "npc" and creature(p, subject.id) or quest(p, subject.id)
-    p.summary:SetShown(p.summary:GetText() ~= "")
+    local facts = kind == "npc" and creature(p, subject.id, reuse) or quest(p, subject.id)
     p:Show()
+    NP.Paint(p, subject, facts, m or NS.Rows.Metrics(), reuse)
     return facts
+end
+
+--- While the window is being sized: the pane's table follows the new width (NS.NPCSearchPane).
+--- @param f table the window
+--- @param rowH number
+function SP.Relayout(f, rowH)
+    NP.Relayout(f.subjectPane, rowH)
 end

@@ -15,7 +15,7 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | NS-TIP-1..9 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
-| NS-WIN-1..8 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature |
+| NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -508,8 +508,9 @@ creature a quest in your log names.
 
 ## NPC Search window
 
-Each check needs ForeverDB enabled. The creature and quest panes are placeholders until NS-IS-04 (the
-creature tabs and the quest view): here they show the header and a one-line summary.
+Each check needs ForeverDB enabled. NS-WIN-1..8 came with the window as one browser (NS-IS-03);
+NS-WIN-9..15 with the creature's tabs and the quest view (NS-IS-04), which replaced the panes'
+one-line summaries.
 
 - **NS-WIN-1. One box, three groups (ItemSearch#10).** Open the window and type `kurzen` → the list
   shows "Matches · n" and under it an "Items · n" header (if any item matches), a "Creatures · n"
@@ -523,13 +524,14 @@ creature tabs and the quest view): here they show the header and a one-line summ
   header's mark → every group sorts by id. Failure: a fold that leaves rows, or one group's sort
   moving another's. Result:
 - **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
-  creature's name, "Level a-b · <rank> · N spawns · id N" and a summary line ("Drops N · Quests N ·
-  ..."); the item header, its tabs and the verdict panel are gone, and the row wears the selection.
+  creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
+  creature's tabs (NS-WIN-9); the item header, its tabs and the verdict panel are gone, and the row wears the selection.
   Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
   item parts left on screen, an empty pane, or a Lua error. Result:
 - **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
-  is in your log), "Level N · Requires level M · [In your log ·] id N" and "Given by X · Turned in to
-  Y". Failure: a quest in your log not orange, or a missing giver. Result:
+  is in your log), "Level N · Requires level M · [Alliance only|Horde only ·] <status> · id N" and
+  the quest view's tabs (NS-WIN-14). Failure: a quest in your log not orange, or a missing giver.
+  Result:
 - **NS-WIN-5. Back and forward.** Show an item, then a creature, then a quest → the title bar's back
   chevron (left of the title) is lit and its tooltip names the creature; click it twice → the
   creature, then the item; forward is lit and walks back to the quest. Show a new item after two steps
@@ -551,6 +553,44 @@ creature tabs and the quest view): here they show the header and a one-line summ
   name → no creature or quest groups (the usual ForeverDB line under the matches). Hover a creature
   and press the Item Search key → its pane names it "Creature <id>" with "id <id>", under the ForeverDB
   notice, and no Lua error. Result:
+- **NS-WIN-9. The creature's header.** Show a creature well below your level (e.g. a Kobold Vermin
+  at 10+) → its name is gray; one at your level yellow, one well above red. Its line says Hostile (or
+  Friendly for a guard of your faction) and the zone you are in when it spawns there. At the right,
+  "Worth per kill: <money>"; hover it → Drops, Money, "Money range: <smallest> to <largest>" and
+  Kills recorded. Failure: a white name on a creature with levels, or no range on the hover. Result:
+- **NS-WIN-10. Nearest spawn.** With a creature that spawns in your zone, hover Nearest spawn →
+  "At <zone> x, y", "Distance: N yd" and the arrow that will draw; click it → chat says "Waypoint
+  set: ..." and TomTom's or Item Search's arrow points the way. Show a creature on another continent
+  → the tooltip names its zone "(another continent)" with no yards. Turn off the window's pins → no
+  button. Failure: a waypoint at the wrong place, or yards to another continent. Result:
+- **NS-WIN-11. The tabs, only with rows.** Show a plain mob (e.g. a Defias Thug) → Drops, Quests (when
+  a quest wants it), Where, Related; a vendor → Sells; a trainer → Trains; a skinnable beast →
+  Skinned into. No empty tab shows. Click Skinned into, then show another skinnable beast → it opens
+  on Skinned into. Failure: an empty tab, or a missing one with rows. Result:
+- **NS-WIN-12. Drops: sorts, filters, Auction.** On a creature's Drops tab the header says "sorted:
+  Chance"; the quest drops for quests in your log sit first, their Quest cell orange. The Sort mark
+  offers Chance, the columns, Quality and Quests first; Quality puts the best quality first. Filter →
+  Quest drops only leaves the quest drops; Hide gray drops the gray ones; Reset puts it back. With
+  Auctionator loaded, an Auction column shows its last prices; without it, no Auction column. Each
+  row's Badge is the item tooltip's verdict. Failure: a missing column, a filter that changes nothing.
+  Result:
+- **NS-WIN-13. Quests, Where, Related, Sells, Trains.** Quests: each quest's mark, level, why this
+  creature (Kill it, Drops <item>, Gives it, Takes it in), its giver and For you (In your log,
+  Available, Too high, Completed; the cloth turn-ins grouped as "N repeatables"); Filter → Other
+  faction's quests shows the other side's. Where: each zone with its spawns, your zone first, Nearest
+  in yards and a pin. Related: "Drops your quest items", "Same family", "Same name" rows. Sells: price,
+  stack, limited stock with its restock, and "A recipe you lack" / "Reagent for your recipes" / "For
+  your level". Trains: Learn now, Skill N, Level N, Known. Failure: a wrong status, a pin that sets
+  nothing. Result:
+- **NS-WIN-14. The quest view.** Show a quest → Start and end (who gives it and takes it in, a pin
+  each), Objectives (Kill, Collect with its best dropper and chance, every dropper on the hover; Use
+  for an object) and Rewards (money, experience, You choose and You get items). Failure: a missing
+  giver, or an objective with no dropper where one is known. Result:
+- **NS-WIN-15. Clicks through the history.** From a creature's Drops click an item → the item; Back →
+  the creature, on Drops. Click a Quests row → the quest view; click its ender → that creature; Back
+  twice → the creature. A Rewards item, a Sells item, a Skinned into item and a trained recipe's row
+  open their item; a Related row opens that creature. Shift-click an item row → it links in chat and
+  nothing opens. Failure: a click that does nothing, or a history step missing. Result:
 
 ## Panel
 
@@ -651,6 +691,7 @@ creature tabs and the quest view): here they show the header and a one-line summ
 | ID | Origin | Why it is owed |
 |---|---|---|
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
+| NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |

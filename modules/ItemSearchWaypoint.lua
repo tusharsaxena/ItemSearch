@@ -1,12 +1,13 @@
 local addonName, NS = ...
 -- modules/ItemSearchWaypoint.lua — who draws the way to an Item Search pin (Item Search feedback spec
 -- §6, W11 and W12; ISF-DW-07). The Item Search window's pins are its one caller
--- (modules/ItemSearchWindow.lua).
+-- (modules/ItemSearchWindow.lua, and modules/NPCSearchPane.lua's Nearest spawn through it).
 --
 --   NS.ItemSearchWaypoint.Resolve(choice, tomtom, arrow)  pure: "tomtom" | "arrow" | nil
 --   NS.ItemSearchWaypoint.Choice() / .Method() / .Set(spot, title) / .Clear() / .ArrowAvailable()
 --   NS.ItemSearchWaypoint.Instance() / .ApplySettings() / .OpenSettings() / .SettingsRows(opts)
 --   NS.ItemSearchWaypoint.PATHS / .CHOICES / .MethodLabel(how)
+--   NS.ItemSearchWaypoint.Yards(map, x, y)   how far a map point is (NPC Search's Nearest spawn)
 --
 -- THE SETTING, `waypoints`: "auto" (the default: TomTom when it is loaded, else Drop
 -- Watcher's arrow; the spec's W12 call, a player who installed TomTom chose it), "tomtom" or "arrow".
@@ -225,6 +226,24 @@ function WP.Set(spot, title, zone)
     end
     NS.Debug("SEARCH", "waypoint arrow: %s at map %d", target.title, spot.map)
     return how
+end
+
+--- How far a map point (x and y 0..1) is from the player, in yards: the arrow library's world reads
+--- (MapWorldPos, PlayerWorldPos; C_Map's GetWorldPosFromMapPos and GetPlayerMapPosition). Nil when
+--- either is not known or the point is in another instance (another continent): NPC Search's Nearest
+--- spawn then names the place with no distance.
+--- @param map number
+--- @param x number
+--- @param y number
+--- @return number|nil
+function WP.Yards(map, x, y)
+    if not (Arrow and type(Arrow.MapWorldPos) == "function" and type(Arrow.PlayerWorldPos) == "function") then
+        return nil
+    end
+    local i1, x1, y1 = Arrow.MapWorldPos(map, x, y)
+    local i2, x2, y2 = Arrow.PlayerWorldPos()
+    if not (i1 and i2 and i1 == i2) then return nil end
+    return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2)
 end
 
 -- ── the settings rows ───────────────────────────────────────────────────────────────────────

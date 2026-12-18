@@ -118,67 +118,43 @@ end
 
 -- ── the creature and quest panes' words ─────────────────────────────────────────────────────
 
---- The creature pane's line: `Level a–b · rank · N spawns · id N`, each part where known.
+--- The creature pane's line: `Level a–b · rank · Hostile · zone · N spawns · id N`, each part where
+--- known (`extra`: `{ reaction, zone }`, the frame edge's reads: NS.NPCSearchCells' Reaction and
+--- MainZone).
 --- @param facts table NS.NPCSearch's facts (`id`, `npc`, `rankWord`, `spawns`)
+--- @param extra table|nil
 --- @return string
-function B.CreatureLine(facts)
+function B.CreatureLine(facts, extra)
     local parts = {}
     local n = type(facts.npc) == "table" and facts.npc or {}
+    extra = extra or {}
     local level = ISV.LevelText(n.minLevel, n.maxLevel)
     if level then parts[#parts + 1] = L["Level %s"]:format(level) end
     if n.name and facts.rankWord then parts[#parts + 1] = facts.rankWord end
+    if n.name and extra.reaction then parts[#parts + 1] = extra.reaction end
+    if extra.zone then parts[#parts + 1] = extra.zone end
     local spawns = num(facts.spawns) or 0
     if spawns > 0 then parts[#parts + 1] = L["%d spawns"]:format(spawns) end
     parts[#parts + 1] = L["id %d"]:format(facts.id)
     return table.concat(parts, " · ")
 end
 
---- The creature pane's summary, until its tabs (NS-IS-04): each part with rows, counted, or nil.
---- @param facts table
---- @return string|nil
-function B.CreatureSummary(facts)
-    local parts = {}
-    local function add(word, rows)
-        local count = #list(rows)
-        if count > 0 then parts[#parts + 1] = L["%s %d"]:format(word, count) end
-    end
-    add(L["Drops"], facts.drops)
-    add(L["Quests"], facts.quests)
-    add(L["Sells"], facts.vendor)
-    add(L["Skinned into"], facts.skins)
-    if #parts == 0 then return nil end
-    return table.concat(parts, " · ")
-end
+local FACTION_ONLY = { A = L["Alliance only"], H = L["Horde only"] }
+local STATUS_WORD = { log = L["In your log"], ready = L["Ready to turn in"], done = L["Completed"],
+    available = L["Available"], later = L["Too high"] }
 
---- The quest pane's line: `Level N · Requires level M · id N`, each part where known.
+--- The quest pane's line: `Level N · Requires level M · Alliance only · In your log · id N`, each part
+--- where known: the level, the minimum level, the one faction that takes it, the player's status
+--- (NS.NPCSearch.QuestStatus's word; "In your log" for a quest marked `inLog` with no status) and the id.
 --- @param q table NS.NPCSearch.Quest's answer, or `{ id }` for a quest it does not know
 --- @return string
 function B.QuestLine(q)
     local parts = {}
     if num(q.level) and q.level > 0 then parts[#parts + 1] = L["Level %s"]:format(tostring(q.level)) end
     if num(q.minLevel) and q.minLevel > 0 then parts[#parts + 1] = L["Requires level %d"]:format(q.minLevel) end
-    if q.inLog then parts[#parts + 1] = L["In your log"] end
+    if FACTION_ONLY[q.faction] then parts[#parts + 1] = FACTION_ONLY[q.faction] end
+    local status = STATUS_WORD[q.status] or (q.inLog and L["In your log"]) or nil
+    if status then parts[#parts + 1] = status end
     parts[#parts + 1] = L["id %d"]:format(q.id)
-    return table.concat(parts, " · ")
-end
-
-local function names(people)
-    local out = {}
-    for _, p in ipairs(list(people)) do
-        if type(p) == "table" and type(p.name) == "string" then out[#out + 1] = p.name end
-    end
-    if #out == 0 then return nil end
-    return table.concat(out, ", ")
-end
-
---- The quest pane's summary, until its view (NS-IS-04): "Given by X · Turned in to Y", or nil.
---- @param q table
---- @return string|nil
-function B.QuestSummary(q)
-    local parts = {}
-    local given, ended = names(q.givers), names(q.enders)
-    if given then parts[#parts + 1] = L["Given by %s"]:format(given) end
-    if ended then parts[#parts + 1] = L["Turned in to %s"]:format(ended) end
-    if #parts == 0 then return nil end
     return table.concat(parts, " · ")
 end

@@ -222,6 +222,7 @@ local function rowTip(row)
     for _, r in ipairs(tip.rows or {}) do out[#out + 1] = TM().Row(r[1], r[2]) end
     for _, h in ipairs(tip.hints or {}) do out[#out + 1] = TM().Hint(h) end
     if row._npc and row._openNPC then out[#out + 1] = TM().Hint(L["Click: show this creature"]) end
+    if row._quest and row._openQuest then out[#out + 1] = TM().Hint(L["Click: show this quest"]) end
     return unpack(out)
 end
 
@@ -232,9 +233,12 @@ end
 
 local function onRowClick(row)
     local id = row._item
-    -- a source row that is a creature (Drops from, Sold by, Skinned from) opens it (NPC Search)
+    -- a source row that is a creature (Drops from, Sold by, Skinned from) opens it, a quest row its
+    -- quest (NPC Search)
     if not id then
-        if row._npc and row._openNPC and not Compat.ShiftDown() then row._openNPC(row._npc) end
+        if Compat.ShiftDown() then return end
+        if row._npc and row._openNPC then return row._openNPC(row._npc) end
+        if row._quest and row._openQuest then row._openQuest(row._quest) end
         return
     end
     if Compat.ShiftDown() then ISG.LinkItem(id) elseif row._open then row._open(id) end
@@ -410,14 +414,15 @@ end
 
 --- Paint one table row: `r` (an ISC row) across `cols` laid out as `layout`, `i` its place (the
 --- stripe on every other one). `opts`: { barColor() -> r, g, b, canPin(spot), questMark(status),
---- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID) }: a row with an `npcID` (a creature source)
---- opens that creature on a click.
+--- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID) }: a row with an
+--- `npcID` (a creature source) opens that creature on a click, one with a `questID` that quest.
 function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     blank(row)
     row.stripe:SetShown(i % 2 == 0)
     row._tip, row._item, row._row = r.tip, r.itemID, r
     row._pin, row._open = opts.onPin, opts.onOpen
     row._npc, row._openNPC = r.npcID, opts.onOpenNPC
+    row._quest, row._openQuest = r.questID, opts.onOpenQuest
     local n = 0
     for _, c in ipairs(cols) do
         local at = layout[c.key]
@@ -541,7 +546,7 @@ end
 --- Paint table `t` with tab `tab`'s `rows` (already filtered and sorted) at `width`. `opts` is
 --- ISG.PaintRow's, plus { metrics (NS.Rows.Metrics'), sort, onSort(key), empty (text) }.
 function ISG.PaintTable(t, tab, rows, width, opts)
-    local cols = TABS.DEF[tab].columns
+    local cols = TABS.Columns(tab)
     local layout = TABS.Layout(cols, width)
     t.tab, t.sort, t.onSort = tab, opts.sort, opts.onSort
     paintLabels(t, cols, layout)
@@ -593,7 +598,7 @@ end
 --- @return number
 function ISG.Relayout(t, width, rowH)
     if not (t and t.tab and TABS.DEF[t.tab]) then return 0 end
-    local cols = TABS.DEF[t.tab].columns
+    local cols = TABS.Columns(t.tab)
     local layout = TABS.Layout(cols, width)
     paintLabels(t, cols, layout)
     t.layout = layout

@@ -106,20 +106,14 @@ test("browse search: creatures and quests are searched only once ForeverDB is lo
     assertEqual(B.NameText("quests", { id = 4 }), "Quest 4"); assertEqual(B.NameText("creatures", { id = 4 }), "Creature 4")
 end)
 
-test("browse words: the creature and quest panes' lines and summaries", function()
+test("browse words: the creature and quest panes' lines", function()
     local NS = T.newAddon()
     local B = NS.ItemSearchBrowse
-    local facts = { id = 7, npc = { name = "Wolf", minLevel = 5, maxLevel = 6 }, rankWord = "Elite", spawns = 3,
-        drops = { {}, {} }, quests = { {} }, vendor = {}, skins = { {} } }
+    local facts = { id = 7, npc = { name = "Wolf", minLevel = 5, maxLevel = 6 }, rankWord = "Elite", spawns = 3 }
     assertEqual(B.CreatureLine(facts), "Level 5–6 · Elite · 3 spawns · id 7")
     assertEqual(B.CreatureLine({ id = 7 }), "id 7", "nothing known: the id alone")
-    assertEqual(B.CreatureSummary(facts), "Drops 2 · Quests 1 · Skinned into 1")
-    assertNil(B.CreatureSummary({ id = 7 }))
-    local q = { id = 8, level = 12, minLevel = 8, inLog = true, givers = { { name = "Ann" } },
-        enders = { { name = "Bob" }, { name = "Cy" } } }
+    local q = { id = 8, level = 12, minLevel = 8, inLog = true }
     assertEqual(B.QuestLine(q), "Level 12 · Requires level 8 · In your log · id 8")
-    assertEqual(B.QuestSummary(q), "Given by Ann · Turned in to Bob, Cy")
-    assertNil(B.QuestSummary({ id = 8 }))
 end)
 
 -- ── the window: the grouped search ──────────────────────────────────────────────────────────
@@ -222,7 +216,7 @@ test("browse window: a creature match shows the creature pane; back and forward 
     assertFalse(f.empty:IsShown())
     assertEqual(f.subjectPane.name:GetText(), "Fixture Gnoll")
     assertTrue(f.subjectPane.line:GetText():find("Level 10–12", 1, true) ~= nil)
-    assertTrue(f.subjectPane.summary:GetText():find("Drops", 1, true) ~= nil)
+    assertTrue(f.subjectPane.tabs.npcDrops:IsShown(), "the creature's tabs (NS-IS-04)")
     assertTrue(NS.ItemSearchGroups.Rows(f)[1].selected:IsShown(), "the creature's row wears the selection")
     assertTrue(f.backButton._can)
     assertEqual(NS.Chrome.TooltipOf(f.backButton)[1], "Back")
@@ -249,8 +243,9 @@ test("browse window: a quest shows the quest pane, its title in the in-log color
     local p = W.Frame().subjectPane
     assertEqual(p.name:GetText(), "Fixture Errand")
     assertTrue(p.line:GetText():find("Level 12 · Requires level 8", 1, true) ~= nil)
-    assertTrue(p.summary:GetText():find("Given by Fixture Gnoll", 1, true) ~= nil)
-    assertTrue(p.summary:GetText():find("Turned in to Fixture Vendor", 1, true) ~= nil)
+    local people = {}
+    for _, r in ipairs(NS.NPCSearchPane.TableRows()) do people[#people + 1] = r._row.cells.name.text end
+    assertEqual(table.concat(people, ","), "Fixture Gnoll,Fixture Crate,Fixture Vendor", "who gives it and takes it in")
     assertFalse(W.ShowQuest(0), "no quest id")
     assertFalse(W.ShowCreature("x"), "no creature id")
 end)

@@ -171,11 +171,21 @@ modules\ItemSearchHistory.lua
 # LOAD-BEARING: takes NS.ItemSearchView (above) and NS.L at load; the search over creatures and quests
 # (pure), which the two files below take at load.
 modules\ItemSearchBrowse.lua
+# LOAD-BEARING: takes NS.ItemSearchTabs (above) and NS.L at load and registers the creature's and the
+# quest's tabs in its DEF; modules\NPCSearchPane.lua (below) takes it at load.
+modules\NPCSearchTabs.lua
+# LOAD-BEARING: takes NS.ItemSearchCells and NS.ItemSearchView (above) and NS.L at load; the creature's
+# and the quest's rows (pure), which modules\NPCSearchPane.lua (below) takes at load.
+modules\NPCSearchCells.lua
+# LOAD-BEARING: takes NS.NPCSearchTabs, NS.NPCSearchCells, NS.ItemSearchTabs and NS.ItemSearchGrid
+# (above) at load; the creature's tabs and the quest view, which modules\ItemSearchSubject.lua (below)
+# takes at load. NS.ItemSearchWindow and NS.NPCSearchTip are read at call time.
+modules\NPCSearchPane.lua
 # LOAD-BEARING: takes NS.ItemSearchBrowse, NS.ItemSearchGrid and NS.ItemSearchView (above) at load; the
 # left pane's groups (Items, Creatures, Quests).
 modules\ItemSearchGroups.lua
-# LOAD-BEARING: takes NS.ItemSearchBrowse (above), NS.Constants and NS.L at load; the back and forward
-# marks and the creature and quest pane. NS.NPCSearch is read at call time.
+# LOAD-BEARING: takes NS.ItemSearchBrowse, NS.NPCSearchPane, NS.NPCSearchCells (above), NS.Constants and
+# NS.L at load; the back and forward marks and the creature and quest pane. NS.NPCSearch is read at call time.
 modules\ItemSearchSubject.lua
 # LOAD-BEARING: takes the window's pure halves and its grid and the four files (above) at load; publishes
 # NS.ItemSearchWindow and appends a NS.STAND_DOWN step.

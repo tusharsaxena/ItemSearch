@@ -203,6 +203,7 @@ local function barColor(o)
     local r, g, b, a = NS.FollowColor(stored, o.barClassColor, "player", o.barFromSkin, NS.SkinColor, "text.accent")
     return r, g, b, a
 end
+ISW.BarColor = barColor   -- the creature and quest tabs' bars too (modules/NPCSearchPane.lua)
 
 local function toneRGB(tone)
     local t = C.TONE[tone] or C.TONE.plain
@@ -657,6 +658,7 @@ local function sizeStep(f, w)
         f.grid._w = tw
         ISG.Relayout(f.grid, tw, m.height)
     end
+    SP.Relayout(f, m.height)
 end
 
 local function makeResizable(f)
@@ -1040,7 +1042,7 @@ end
 local function paintDetail(m, reuse)
     local f = frame
     local has = shownItem ~= nil
-    local other = SP.Paint(f, subject) ~= nil   -- a creature or a quest (ONE BROWSER)
+    local other = SP.Paint(f, subject, m, reuse) ~= nil   -- a creature or a quest, with its tabs (ONE BROWSER)
     for _, w in ipairs({ f.icon, f.name, f.nameButton, f.line, f.linkHint }) do w:SetShown(has) end
     f.empty:SetShown(not (has or other))
     local notice = ISV.Notice(fdbState())

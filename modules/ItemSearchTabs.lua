@@ -152,15 +152,40 @@ TABS.DEF = {
     },
 }
 
---- A tab's column by key, or nil.
+--- A tab's column by key, or one of its extra sorts (`sorts`: an order with no column of its own,
+--- NPC Search's Drops tab's Quality and Quests first), or nil.
 --- @param tab string
 --- @param key string
 --- @return table|nil
 function TABS.Column(tab, key)
-    for _, c in ipairs(TABS.DEF[tab] and TABS.DEF[tab].columns or {}) do
+    local def = TABS.DEF[tab]
+    for _, c in ipairs(def and def.columns or {}) do
+        if c.key == key then return c end
+    end
+    for _, c in ipairs(def and def.sorts or {}) do
         if c.key == key then return c end
     end
     return nil
+end
+
+--- The columns a tab draws now: its columns less any whose `when()` answers false (NPC Search's
+--- Auction column while Auctionator is not loaded). The same table when none is left out.
+--- @param tab string
+--- @return table
+function TABS.Columns(tab)
+    local cols = TABS.DEF[tab] and TABS.DEF[tab].columns or {}
+    local out, cut = {}, false
+    for _, c in ipairs(cols) do
+        if c.when == nil or c.when() then out[#out + 1] = c else cut = true end
+    end
+    return cut and out or cols
+end
+
+-- The words for a tab's "best" order: its own (`bestLabel`: NPC Search's Drops says Chance), else
+-- Best for you.
+local function bestLabel(tab)
+    local def = TABS.DEF[tab]
+    return def and def.bestLabel or L["Best for you"]
 end
 
 -- ── the tab set ─────────────────────────────────────────────────────────────────────────────
@@ -265,19 +290,23 @@ end
 --- with its direction.
 --- @return string
 function TABS.SortLabel(tab, sort)
-    if sort.col == "best" then return L["Best for you"] end
+    if sort.col == "best" then return bestLabel(tab) end
     local c = TABS.Column(tab, sort.col)
     local title = c and c.title or sort.col
     return (sort.desc and L["%s, high to low"] or L["%s, low to high"]):format(title)
 end
 
---- The Sort menu's entries: Best for you first, then each sortable column. `{ { key, label } }`.
+--- The Sort menu's entries: Best for you first (the tab's `bestLabel` where it has one), then each
+--- sortable column drawn now, then the tab's extra sorts. `{ { key, label } }`.
 --- @param tab string
 --- @return table
 function TABS.SortChoices(tab)
-    local out = { { key = "best", label = L["Best for you"] } }
-    for _, c in ipairs(TABS.DEF[tab] and TABS.DEF[tab].columns or {}) do
+    local out = { { key = "best", label = bestLabel(tab) } }
+    for _, c in ipairs(TABS.Columns(tab)) do
         if c.sort then out[#out + 1] = { key = c.key, label = c.title } end
+    end
+    for _, c in ipairs(TABS.DEF[tab] and TABS.DEF[tab].sorts or {}) do
+        out[#out + 1] = { key = c.key, label = c.title }
     end
     return out
 end

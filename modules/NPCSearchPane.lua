@@ -1,0 +1,452 @@
+local _, NS = ...
+-- modules/NPCSearchPane.lua — the creature's and the quest's tabs in the Item Search window, the
+-- frame edge (NPC Search, ItemSearch#10, NS-IS-04; the run's spec, Ka0sAddonsCommonTasks
+-- docs/2026-12-18-NPC_SEARCH/03_SPEC.md §5, mockup boards NPCWindow and NPCTabs). The pane's header
+-- (icon, name, line) is modules/ItemSearchSubject.lua's; this file hangs the rest under it: the
+-- Worth per kill figure and the Nearest spawn button at the header's right, then a tab strip, a
+-- section header and a table of the window's own kind (modules/ItemSearchGrid.lua), filled from
+-- modules/NPCSearchCells.lua's rows and modules/NPCSearchTabs.lua's tabs.
+--
+-- THE LOOK is the item tabs' (modules/ItemSearchWindow.lua): the skin's tab look with each tab's count,
+-- the section header with its title, count, sort note and Filter · Sort · Reset marks, the column
+-- labels that sort, the pin column. A tab is present only with rows. Each tab's view state (its sort
+-- and filters) lives for the session and is never saved; the tab picked last is kept per subject kind,
+-- for the session. A sort, filter, Reset or tab click repaints from the rows already built (VIEW
+-- ONLY); any other repaint builds them afresh.
+--
+-- ROW CLICKS go through the window's history (NS.ItemSearchWindow.ShowItem, ShowCreature, ShowQuest):
+-- a drop, stock, skin, trained recipe, objective or reward item opens that item; a related creature,
+-- a quest giver or a creature objective opens that creature; a quest row opens the quest view. A
+-- shift-click on an item row links it in chat (the grid's own).
+--
+-- NEAREST SPAWN (spec §5): the button sets the waypoint at the creature's nearest spawn through the
+-- window's pin path (ISW.SetPin: TomTom or Item Search's arrow, the `waypoints` setting); its tooltip
+-- names the place and how far it is, or that it is on another continent. Hidden while the window's
+-- pins are off, no arrow can draw, or ForeverDB knows no spawn.
+
+NS.NPCSearchPane = NS.NPCSearchPane or {}
+local NP   = NS.NPCSearchPane
+local NT   = NS.NPCSearchTabs
+local NC   = NS.NPCSearchCells
+local TABS = NS.ItemSearchTabs
+local ISG  = NS.ItemSearchGrid
+local C    = NS.Constants
+local L    = NS.L
+
+local Compat = NS.Compat
+local K = C.WINDOW
+local WIN = C.ITEM_SEARCH.WINDOW
+
+NP.NEAREST_W = 120   -- the Nearest spawn button's width
+
+local views = {}        -- [tab] = TABS' view state, for the session
+local picked = {}       -- [kind] = the tab picked last, for the session
+local built = {}        -- { key, kind, facts, rows, nearest }: the last build, for a view-only repaint
+local reuseNext = false -- the next paint may reuse `built` (a sort, filter, Reset or tab click)
+local shownTab          -- the tab on screen now
+
+local function TM() return NS.TipMarks end
+local function ISW() return NS.ItemSearchWindow end
+local function WP() return NS.ItemSearchWaypoint end
+
+-- The table's width: the window's (its frame's, else the size it was given) less the left pane, the
+-- margins and the scroll bar's gutter, as the item table's (modules/ItemSearchWindow.lua).
+local function tableWidth()
+    local f = NP.window
+    local w = f and f:GetWidth() or 0
+    if type(w) ~= "number" or w <= 0 then w = f and f._w or WIN.WIDTH end
+    return math.max(1, w - WIN.LEFT_W - 3 * K.INSET - K.SCROLL_W)
+end
+
+local function repaintView()
+    reuseNext = true
+    ISW().Refresh()
+end
+
+local function stateOf(tab)
+    if not views[tab] then views[tab] = TABS.DefaultState(tab, {}) end
+    return views[tab]
+end
+
+-- ── the view state ──────────────────────────────────────────────────────────────────────────
+
+--- A creature or quest tab's view state now (the default until a click moves it).
+--- @param tab string
+--- @return table
+function NP.ViewState(tab) return stateOf(tab) end
+
+--- Sort tab `tab` by `key` (a column, an extra sort, or "best"); the same column again flips it.
+--- @param tab string
+--- @param key string
+function NP.SortBy(tab, key)
+    local st = stateOf(tab)
+    st.sort = TABS.NextSort(tab, st.sort, key)
+    repaintView()
+end
+
+--- Turn one of tab `tab`'s filters on or off (`on` nil flips it). View only, not saved.
+--- @param tab string
+--- @param key string
+--- @param on boolean|nil
+function NP.SetFilter(tab, key, on)
+    local st = stateOf(tab)
+    if on == nil then on = st.filters[key] ~= true end
+    st.filters[key] = on == true
+    repaintView()
+end
+
+--- Reset tab `tab`: its "best" order and every filter at its default.
+--- @param tab string
+function NP.ResetView(tab)
+    views[tab] = nil
+    repaintView()
+end
+
+--- Show tab `key` and remember it as the one picked last for its subject kind.
+--- @param key string
+function NP.SelectTab(key)
+    for kind, order in pairs(NT.ORDER) do
+        for _, k in ipairs(order) do if k == key then picked[kind] = key end end
+    end
+    repaintView()
+end
+
+--- The tab on screen now, or nil.
+--- @return string|nil
+function NP.ShownTab() return shownTab end
+
+--- Forget the last build (the window's test-mode clear; the next paint builds afresh).
+function NP.Forget() built = {} end
+
+-- ── building ────────────────────────────────────────────────────────────────────────────────
+
+local function selectLook(tab, on)
+    if tab.underline then
+        NS.Skin.Text(tab.label, on and "accent" or "is.idle")
+        tab.underline:SetShown(on)
+    else
+        NS.Skin.SetTabSelection(tab, on)
+    end
+end
+
+local function tabTip(key)
+    local def = TABS.DEF[key]
+    local t = NP.frame and NP.frame.tabs[key]
+    return def.title, TM().Row(L["Rows"], tostring(t and t._count or 0)), TM().Hint(L["Click: show this tab"])
+end
+
+local function buildTab(strip, key)
+    local tab = CreateFrame("Button", nil, strip)
+    tab:SetHeight(K.TAB_H)
+    tab.key = key
+    tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    tab.label:SetPoint("CENTER", tab, "CENTER", 0, 0)
+    if NS.Skin.IsEnabled() then
+        NS.Skin.Tab(tab, { text = tab.label, selected = false })
+    else
+        tab.underline = tab:CreateTexture(nil, "ARTWORK")
+        NS.SkinPaint(tab.underline, function(t) t:SetColorTexture(NS.SkinColor("tab.onLine")) end)
+        tab.underline:SetHeight(2)
+        tab.underline:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 8, 0)
+        tab.underline:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -8, 0)
+    end
+    tab:SetScript("OnClick", function() NP.SelectTab(key) end)
+    NS.Chrome.AttachTooltip(tab, function() return tabTip(key) end, "chrome")
+    tab:Hide()
+    return tab
+end
+
+local function filterRows(tab)
+    local rows = {}
+    for _, flt in ipairs(TABS.DEF[tab].filters) do
+        rows[#rows + 1] = { value = flt.key, label = flt.label, keepOpen = true,
+            selected = function() return stateOf(tab).filters[flt.key] == true end,
+            onClick = function() NP.SetFilter(tab, flt.key) end }
+    end
+    return rows
+end
+
+local function sortRows(tab)
+    local rows = {}
+    for _, ch in ipairs(TABS.SortChoices(tab)) do
+        rows[#rows + 1] = { value = ch.key, label = ch.label, radio = true,
+            selected = function() return stateOf(tab).sort.col == ch.key end,
+            onClick = function() if stateOf(tab).sort.col ~= ch.key then NP.SortBy(tab, ch.key) end end }
+    end
+    return rows
+end
+
+--- The Filter mark's tooltip for tab `tab`: what narrows the rows now.
+--- @param tab string|nil
+function NP.FilterTip(tab)
+    if not tab then return end
+    local st, on = stateOf(tab), {}
+    for _, flt in ipairs(TABS.DEF[tab].filters) do
+        if (st.filters[flt.key] == true) == flt.narrows then
+            on[#on + 1] = flt.narrows and flt.label or L["no %s"]:format(flt.label:lower())
+        end
+    end
+    local now = #on > 0 and table.concat(on, ", ") or L["everything"]
+    return L["Filter"], TM().Row(L["Showing"], now), TM().Hint(L["Click: choose what to show; not saved"])
+end
+
+local function sortTip(tab)
+    if not tab then return end
+    return L["Sort"], TM().Row(L["Now"], TABS.SortLabel(tab, stateOf(tab).sort)),
+        TM().Hint(L["Click: pick an order; a column's title sorts too"])
+end
+
+local function resetTip()
+    return L["Reset"], TM().Row(L["Puts back"], L["the first order, with no filters"]), TM().Hint(L["Click: reset this tab"])
+end
+
+-- The worth figure's tooltip (spec §8: the money range shows here).
+local function worthTip(p)
+    local facts = p._facts
+    if not facts then return end
+    local out = { L["Worth per kill"] }
+    for _, r in ipairs(NC.WorthRows(facts, { coin = Compat.CoinText })) do out[#out + 1] = TM().Row(r[1], r[2]) end
+    out[#out + 1] = TM().Hint(L["Drops: each drop's chance times what a vendor pays for it"])
+    return unpack(out)
+end
+
+local function nearestTip(p)
+    local n = p._nearest
+    if not n then return end
+    return L["Nearest spawn"], TM().Row(L["At"], ("%s %.1f, %.1f"):format(n.zone, n.x * 100, n.y * 100)),
+        TM().Row(L["Distance"], NC.NearestText(n) or "–"), TM().Row(L["Arrow"], WP().MethodLabel(WP().Method())),
+        TM().Hint(L["Click: set a waypoint"])
+end
+
+--- Build the pane's parts under the subject pane `p` of window `f` (`p.worth`, `p.nearest`,
+--- `p.tabStrip`, `p.tabs`, `p.section`, `p.grid`), hidden until a creature or quest shows.
+--- @param f table the window
+--- @param p table the subject pane (modules/ItemSearchSubject.lua's)
+function NP.Build(f, p)
+    NP.frame, NP.window = p, f
+    p.nearest = NS.Chrome.TextButton(p, NP.NEAREST_W, "ph:map-pin", L["Nearest spawn"], function()
+        if p._nearest then ISW().SetPin(p._nearest, p._title) end
+    end)
+    p.nearest:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
+    NS.Chrome.AttachTooltip(p.nearest, function() return nearestTip(p) end, "chrome")
+    p.nearest:Hide()
+    p.worth = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    NS.Skin.Font(p.worth)
+    NS.Skin.Text(p.worth, "text.muted")
+    p.worth:SetJustifyH("RIGHT")
+    p.worth:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -(K.CONTROL_H + 4))
+    p.worthButton = CreateFrame("Button", nil, p)
+    p.worthButton:SetAllPoints(p.worth)
+    NS.Chrome.AttachTooltip(p.worthButton, function() return worthTip(p) end)
+    p.tabStrip = CreateFrame("Frame", nil, p)
+    p.tabStrip:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -(WIN.ICON + 10))
+    p.tabStrip:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    p.tabStrip:SetHeight(K.TAB_H)
+    p.tabs = {}
+    for _, order in pairs(NT.ORDER) do
+        for _, key in ipairs(order) do p.tabs[key] = buildTab(p.tabStrip, key) end
+    end
+    p.section = ISG.Header(p, {
+        { key = "filter", icon = "ph:funnel", glyph = "Y", tip = function() return NP.FilterTip(shownTab) end,
+          onClick = function(self) if shownTab then NS.ContextMenu(self, filterRows(shownTab)) end end },
+        { key = "sort", icon = "ph:arrows-down-up", glyph = "=", tip = function() return sortTip(shownTab) end,
+          onClick = function(self) if shownTab then NS.ContextMenu(self, sortRows(shownTab)) end end },
+        { key = "reset", icon = "reset", glyph = "x", tip = resetTip,
+          onClick = function() if shownTab then NP.ResetView(shownTab) end end },
+    })
+    p.section:SetPoint("TOPLEFT", p.tabStrip, "BOTTOMLEFT", 0, -4)
+    p.section:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    p.grid = ISG.Table(p)
+    p.grid.frame:SetPoint("TOPLEFT", p.section, "BOTTOMLEFT", 0, -2)
+    p.grid.frame:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+    NP.ShowTabs(p, false)
+end
+
+--- Show or hide the tab strip, the section header and the table together.
+--- @param p table
+--- @param on boolean
+function NP.ShowTabs(p, on)
+    p.tabStrip:SetShown(on)
+    p.section:SetShown(on)
+    p.grid.frame:SetShown(on)
+end
+
+-- ── the build ───────────────────────────────────────────────────────────────────────────────
+
+local function verdictWord(look)
+    if look == "keep" then return L["Keep"] end
+    if look == "vendor" or look == "auction" then return NS.ItemSearchAuction.Word(look) end
+    if look == "toss" then return L["Toss"] end
+    return L["Hold"]
+end
+
+local function badgeText(v)
+    if type(v) ~= "table" then return nil end
+    return NS.NPCSearchTip.BadgeGlyph(v) .. verdictWord(NS.ItemSearchAuction.Look(v))
+end
+
+local function auctionPrice(itemID)
+    if not NT.auction then return nil end
+    local info = Compat.ItemInfoByID(itemID)
+    return Compat.AuctionPrice(type(info) == "table" and info.link or nil, itemID)
+end
+
+--- The player now, for the rows: NS.NPCSearch.Me's (race, class, faction, known spells, quest
+--- states) with NS.ItemSearch.Me's zone, continent and spots.
+--- @return table
+function NP.Me()
+    local me = NS.NPCSearch.Me({ badge = false })
+    return NS.ItemSearch.Me(nil, me)
+end
+
+--- The rows' context (modules/NPCSearchCells.lua's header): ForeverDB's reads only once loaded.
+--- @param me table
+--- @param related table|nil
+--- @return table
+function NP.Context(me, related)
+    local loaded = NS.ItemSearch.State() == "loaded"
+    return {
+        spots = loaded and me.spots or nil, mapName = Compat.MapName, coin = Compat.CoinText,
+        yards = WP().Yards, auction = auctionPrice, badgeText = badgeText,
+        quest = loaded and NS.NPCSearch.Quest or nil, related = related,
+    }
+end
+
+local function buildFor(subject, facts)
+    NT.auction = Compat.AuctionatorLoaded() == true and NS.GetSetting("window.auctionColumn") ~= false
+    local me = NP.Me()
+    local out = { key = subject.kind .. ":" .. subject.id, kind = subject.kind, facts = facts }
+    if subject.kind == "npc" then
+        local loaded = NS.ItemSearch.State() == "loaded"
+        local ctx = NP.Context(me, loaded and NS.NPCSearch.RelatedOf(subject.id) or nil)
+        out.rows = NC.Creature(facts.npc and facts or nil, me, ctx)
+        out.nearest = loaded and NC.Nearest(ctx.spots and ctx.spots("npc", subject.id), me, ctx) or nil
+    else
+        out.rows = NC.Quest(facts.title and facts or nil, me, NP.Context(me, nil))
+    end
+    return out
+end
+
+--- The creature's facts for the window: every quest kept (the other faction's marked `other`, the
+--- Quests tab's filter hides them), the repeatables grouped, every drop with its badge.
+--- @param npcID number
+--- @return table|nil
+function NP.CreatureFacts(npcID)
+    if NS.ItemSearch.State() ~= "loaded" then return nil end
+    return NS.NPCSearch.Get(npcID, { otherFaction = true, order = "chance" })
+end
+
+-- ── painting ────────────────────────────────────────────────────────────────────────────────
+
+local function paintTabs(p, tabs, active)
+    for _, tab in pairs(p.tabs) do tab:Hide() end
+    local x = 0
+    for _, t in ipairs(tabs) do
+        local tab = p.tabs[t.key]
+        tab._count = t.count
+        tab.label:SetText(("%s %d"):format(t.title, t.count))
+        local w = math.max(96, math.floor((tab.label:GetStringWidth() or 0) + 28))
+        tab:SetWidth(w)
+        tab:ClearAllPoints()
+        tab:SetPoint("LEFT", p.tabStrip, "LEFT", x, 0)
+        x = x + w + K.TAB_GAP
+        selectLook(tab, t.key == active)
+        tab:Show()
+    end
+end
+
+local function tableOpts(tab, st, m)
+    local W, o = ISW(), ISW().Options()
+    return {
+        metrics = m, sort = st.sort, onSort = function(key) NP.SortBy(tab, key) end,
+        barColor = function() return W.BarColor(o) end,
+        canPin = function(spot) return o.pins and type(spot.map) == "number" and WP().Method() or nil end,
+        questMark = function(status) return NS.ItemSearchTip.QuestMark(status, C.ITEM_SEARCH.MARK_SIZE) end,
+        onPin = function(spot, title) W.SetPin(spot, title) end,
+        onOpen = function(id) W.ShowItem(id) end, onOpenNPC = function(id) W.ShowCreature(id) end,
+        onOpenQuest = function(id) W.ShowQuest(id) end,
+        empty = L["No rows match these filters."],
+    }
+end
+
+local function paintTable(p, key, rows, m)
+    local st = stateOf(key)
+    local view = TABS.View(key, rows, st)
+    local def = TABS.DEF[key]
+    ISG.PaintHeader(p.section, {
+        title = def.title, count = TABS.CountText(key, #view, #rows),
+        note = L["sorted: %s"]:format(TABS.SortLabel(key, st.sort)),
+        marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(key, st) }, sort = { shown = true },
+            reset = { shown = not TABS.IsDefault(key, st, {}) } },
+    })
+    local w = tableWidth()
+    p.grid._w = w
+    ISG.PaintTable(p.grid, key, view, w, tableOpts(key, st, m))
+end
+
+local function paintHeader(p, b)
+    local facts = b.facts or {}
+    p._facts, p._nearest = b.kind == "npc" and facts or nil, b.nearest
+    p._title = facts.npc and facts.npc.name or nil
+    local worth = b.kind == "npc" and NC.WorthText(facts.worth, { coin = Compat.CoinText }) or nil
+    p.worth:SetText(worth or "")
+    p.worth:SetShown(worth ~= nil)
+    p.worthButton:SetShown(worth ~= nil)
+    local pins = ISW().Options().pins
+    p.nearest:SetShown(b.nearest ~= nil and pins and WP().Method() ~= nil)
+end
+
+--- Paint the pane's tabs for `subject` (a creature or a quest) from `facts` (what the header drew:
+--- NP.CreatureFacts' or NS.NPCSearch.Quest's, or `{ id }` before ForeverDB). `reuse` (the window's
+--- view-only repaint) keeps the last build when it is this subject's.
+--- @param p table the subject pane
+--- @param subject table `{ kind, id }`
+--- @param facts table
+--- @param m table NS.Rows.Metrics'
+--- @param reuse boolean|nil
+function NP.Paint(p, subject, facts, m, reuse)
+    reuse = reuse or reuseNext
+    reuseNext = false
+    local key = subject.kind .. ":" .. subject.id
+    if not (reuse and built.key == key and built.rows) then built = buildFor(subject, facts) end
+    paintHeader(p, built)
+    local tabs = NT.Tabs(built.rows, subject.kind)
+    local tab = TABS.Pick(tabs, picked[subject.kind])
+    shownTab = tab
+    NP.ShowTabs(p, tab ~= nil)
+    if not tab then return end
+    paintTabs(p, tabs, tab)
+    paintTable(p, tab, built.rows[tab], m)
+end
+
+--- The facts the last paint drew from (the window's header reuses them on a view-only repaint), when
+--- they are `subject`'s.
+--- @param subject table
+--- @return table|nil
+function NP.Kept(subject)
+    if built.key == subject.kind .. ":" .. subject.id then return built.facts end
+    return nil
+end
+
+--- Whether the next paint reuses the last build (a sort, filter, Reset or tab click).
+--- @return boolean
+function NP.ReusePending() return reuseNext end
+
+--- While the window is being sized: lay the table's columns across the pane's new width.
+--- @param p table|nil
+--- @param rowH number
+function NP.Relayout(p, rowH)
+    if not (p and p.grid and p:IsShown()) then return end
+    local w = tableWidth()
+    if p.grid._w == w then return end
+    p.grid._w = w
+    ISG.Relayout(p.grid, w, rowH)
+end
+
+--- The table's rows on screen now (ISG rows), for the tests.
+--- @return table
+function NP.TableRows()
+    local p = NP.frame
+    if not (p and p.grid) then return {} end
+    return ISG.Rows(p.grid)
+end

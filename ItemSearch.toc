@@ -113,6 +113,11 @@ modules\ItemSearch.lua
 modules\ItemSearchLearn.lua
 # LOAD-BEARING: takes NS.ItemSearch (above) and NS.Constants at load; the vendor prices, recorded.
 modules\ItemSearchPrices.lua
+# Conventional: publishes NS.NPCSearch, NPC Search's pure creature model (ItemSearch#10); takes NS.L at load.
+modules\NPCSearchModel.lua
+# LOAD-BEARING: extends NS.NPCSearch (the line above) with the per-creature cache and the quest-log set;
+# appends a NS.FEATURE_EVENTS row (QUEST_LOG_UPDATE) at load. NS.ItemSearch's Invalidate empties it.
+modules\NPCSearch.lua
 # LOAD-BEARING: takes NS.Constants and NS.L at load; a Sell verdict's Auction or Vendor answer, which
 # modules\ItemSearchVerdict.lua (below) takes at load.
 modules\ItemSearchAuction.lua

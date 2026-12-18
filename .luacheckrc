@@ -27,7 +27,7 @@ read_globals = {
   "C_MerchantFrame", "C_CurrencyInfo",
   "UnitRace", "UnitLevel", "UnitGUID", "UnitFactionGroup", "UnitClass",
   "GetInventoryItemID", "GetProfessions", "GetProfessionInfo", "IsSpellKnown", "IsPlayerSpell",
-  "GetQuestLogTitle", "GetQuestLogIndexByID", "GetBuildInfo", "GetCoinTextureString",
+  "GetQuestLogTitle", "GetQuestLogIndexByID", "GetNumQuestLogEntries", "GetBuildInfo", "GetCoinTextureString",
   "GetMerchantNumItems", "GetMerchantItemInfo", "GetMerchantItemID", "IsShiftKeyDown",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
   "ChatFrameUtil", "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_OpenChat",

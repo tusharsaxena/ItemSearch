@@ -204,6 +204,46 @@ function Compat.QuestReady(questID)
     return logTitleComplete(questID)
 end
 
+-- The quest ids of C_QuestLog's entries (GetNumQuestLogEntries, GetInfo's `questID` and `isHeader`),
+-- into `out`; false when the client has not both.
+local function logIDsByInfo(ql, out)
+    if type(ql) ~= "table" or type(ql.GetNumQuestLogEntries) ~= "function" or type(ql.GetInfo) ~= "function" then
+        return false
+    end
+    local ok, n = pcall(ql.GetNumQuestLogEntries)
+    if not ok or not plainNumber(n) then return false end
+    for i = 1, n do
+        local ok2, info = pcall(ql.GetInfo, i)
+        if ok2 and plainTable(info) and info.isHeader ~= true and plainId(info.questID) then out[info.questID] = true end
+    end
+    return true
+end
+
+-- The same through the 1.12-style log: GetNumQuestLogEntries, then GetQuestLogTitle's eighth answer
+-- (the quest id; its fourth, isHeader, skips a header), into `out`; false when the client has not both.
+local function logIDsByTitle(out)
+    local count, titleOf = GetNumQuestLogEntries, GetQuestLogTitle
+    if type(count) ~= "function" or type(titleOf) ~= "function" then return false end
+    local ok, n = pcall(count)
+    if not ok or not plainNumber(n) then return false end
+    for i = 1, n do
+        local ok2, _, _, _, header, _, _, _, questID = pcall(titleOf, i)
+        if ok2 and header ~= true and header ~= 1 and plainId(questID) then out[questID] = true end
+    end
+    return true
+end
+
+--- The quest ids in the player's log now, a new set `{ [questID] = true }` (NPC Search, ItemSearch#10):
+--- C_QuestLog's entries where the client has them, else the 1.12-style log's; headers, secret and
+--- non-id answers skipped, each call in pcall. Nil when neither API reads (a caller then asks
+--- Compat.QuestInLog per quest).
+--- @return table|nil
+function Compat.QuestLogIDs()
+    local out = {}
+    if logIDsByInfo(C_QuestLog, out) or logIDsByTitle(out) then return out end
+    return nil
+end
+
 -- ── spells and professions ──────────────────────────────────────────────────────────────────
 
 -- Keep the higher of `rank` and what `ranks` already has for `line` (nil: no line).

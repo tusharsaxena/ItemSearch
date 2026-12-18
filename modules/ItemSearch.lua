@@ -91,9 +91,11 @@ end
 
 --- Empty the per-item cache (a recipe learned, ForeverDB's state moved, ForeverDB_Full loaded, a
 --- vendor's price recorded), and with it the tooltip badge's verdicts (round 3 spec §4.5), which read
---- those facts.
+--- those facts, and NPC Search's kept creatures (modules/NPCSearch.lua, ItemSearch#10).
 function IS.Invalidate()
     cache = {}
+    local npcs = NS.NPCSearch
+    if npcs and npcs.Invalidate then npcs.Invalidate() end
     local verdicts = NS.ItemSearchVerdict
     if verdicts and verdicts.Bump then verdicts.Bump() end
 end

@@ -335,6 +335,7 @@ L["No waypoint: TomTom is not loaded and Item Search's arrow is not available."]
 L["No waypoint: this map takes none here."] = true
 L["Node"] = true
 L["None"] = true
+L["Normal"] = true
 L["Not available during a performance capture."] = true
 L["Not available in combat."] = true
 L["Not known"] = true

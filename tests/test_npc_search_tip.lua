@@ -378,3 +378,18 @@ test("npc tip: a stand-down cancels a next-frame prepare still pending (slash-co
     m.advance(0)
     assertTrue(NS.NPCSearch.Prepared() or NS.NPCSearch.Prepare(), "a stood-up session prepares again")
 end)
+
+test("npc tip: learning a trainer's spells moves its counts on the next hover (SPELLS_CHANGED)", function()
+    local _, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    m.UnitLevel = function() return 40 end
+    local b = hover(tdp, tip, IDS.artisan)
+    local trains = find(b, "Trains ")
+    assertTrue(trains ~= nil, table.concat(b, "\n"))
+    local before = table.concat(b, "\n")
+    m.IsPlayerSpell = function() return true end
+    m.fireEvent("SPELLS_CHANGED")
+    b = hover(tdp, tip, IDS.artisan)
+    -- red under: a lines cache keyed on nothing a learned spell moves
+    assertTrue(table.concat(b, "\n") ~= before, "the trainer's counts read the spells known now")
+end)

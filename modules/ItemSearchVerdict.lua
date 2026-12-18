@@ -950,7 +950,9 @@ for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "SKILL_LINES_CHA
     "PLAYER_LEVEL_UP", "NEW_RECIPE_LEARNED", "NEW_MOUNT_ADDED", "NEW_PET_ADDED", "NEW_TOY_ADDED",
     -- Auctionator's prices move while the auction house is open (its scans): read again once it shuts
     -- (R5-DW-13).
-    "AUCTION_HOUSE_CLOSED" }) do
+    "AUCTION_HOUSE_CLOSED",
+    -- A spell learned at a trainer moves the creature block's trainer counts (NPC Search, NS-REV).
+    "SPELLS_CHANGED" }) do
     NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnItemSearchVerdictEvent" }
 end
 

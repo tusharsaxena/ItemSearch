@@ -308,7 +308,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (20)
+### test_npc_search_tip.lua (21)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -330,6 +330,7 @@ Total.
 - npc tip: the options read the defaults, and an unknown order or modifier falls back
 - npc tip: a vendor's stock and a trainer's counts
 - npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)
+- npc tip: learning a trainer's spells moves its counts on the next hover (SPELLS_CHANGED)
 
 ### test_item_search_verdict.lua (38)
 
@@ -889,7 +890,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 20 |
+| test_npc_search_tip.lua | 21 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -930,4 +931,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **688** |
+| **Total** | **689** |

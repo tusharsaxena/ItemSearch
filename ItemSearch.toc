@@ -144,7 +144,12 @@ modules\ItemSearchTip.lua
 # LOAD-BEARING: takes NS.ItemSearchTip (the line above), NS.ItemSearch, NS.Constants and NS.Compat at
 # load; the tooltip block's lines cache, which IST.OnTooltip reads at call time (ItemSearch#4).
 modules\ItemSearchTipCache.lua
+# LOAD-BEARING: takes NS.ItemSearchTip (IST.Parts, IST.Block; the lines above), NS.NPCSearch
+# (modules\NPCSearchModel.lua, its DROP_ORDERS), NS.ItemSearch, NS.Constants, NS.L and NS.Compat at load;
+# appends NS.STAND_DOWN / NS.STAND_UP steps. The creature tooltip block (ItemSearch#10).
 modules\NPCSearchTip.lua
+# LOAD-BEARING: takes NS.NPCSearch (above) at load; the creature block's lines cache, which
+# NS.NPCSearchTip reads at call time.
 modules\NPCSearchTipCache.lua
 # LOAD-BEARING: takes NS.L at load; the window's pure search and header, which the two files below take.
 modules\ItemSearchView.lua

@@ -13,7 +13,7 @@ local _, NS = ...
 --     IS.Invalidate: ForeverDB's state, ForeverDB_Full, test mode, a recipe learned). Facts that are
 --     not kept are never cached;
 --   * the verdict memo's generation (NS.ItemSearchVerdict.Generation: every quest log, quest turned
---     in, skill, trade skill, level, recipe and collectible event moves it, and those are what the live
+--     in, skill, trade skill, level, recipe, spell learned and collectible event moves it, and those are what the live
 --     half reads: the quest states, the ranks, the known spells, the collection), the skin's looks
 --     (IST.LooksGeneration), the key hint's text and the player's level;
 --   * every option the lines read: the item block's (header, hint, hideCompleted, badge, rows, icons,

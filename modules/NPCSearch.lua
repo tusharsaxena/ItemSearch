@@ -32,16 +32,21 @@ local log = { ids = nil, stale = true }
 local prepared, prepareAsked = false, false
 
 --- Ask for NPC.Prepare the next frame (never inside the caller, so a tooltip post call never builds
---- an index): once per ask; nothing where the client has no C_Timer.After.
+--- an index): once per ask, on a cancelable handle the stand-down cancels (slash-commands-§7, IS-26);
+--- nothing where the client has no C_Timer.NewTimer.
 function NPC.PrepareSoon()
     if prepareAsked then return end
     local timer = C_Timer
-    if type(timer) ~= "table" or type(timer.After) ~= "function" then return end
-    prepareAsked = true
-    timer.After(0, function()
+    if type(timer) ~= "table" or type(timer.NewTimer) ~= "function" then return end
+    prepareAsked = timer.NewTimer(0, function()
         prepareAsked = false
         NPC.Prepare()
     end)
+end
+
+-- The stand-down: a next-frame prepare still pending is canceled, so nothing builds while stood down.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if prepareAsked then prepareAsked:Cancel(); prepareAsked = false end
 end
 
 --- Empty every kept creature, related group and quest view (IS.Invalidate calls it), and forget that

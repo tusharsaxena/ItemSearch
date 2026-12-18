@@ -1160,11 +1160,26 @@ end
 -- the tables this file reads are named once, here. Private: not a member a host calls, and not in
 -- the member manifest. `QX` names the `qx` positions; 1 to 4 and 10 are read above, 8 (creature
 -- objectives) and 9 (object objectives) by the creature lookups.
+
+--- Available()'s answer when asking would load nothing: the kept answer, else `false, "client"` off
+--- Forever, `false, "missing"`, or `false, "unloaded"` while ForeverDB is not loaded (asking then
+--- would load it); else Available()'s own, which loads nothing for an addon already loaded. For the
+--- creature indexes' stepped build, which never loads ForeverDB itself.
+local function availableNow()
+  if cached then return cached[1], cached[2] end
+  if not isForever() then return false, "client" end
+  local A = addons()
+  if not exists(A) then return false, "missing" end
+  if not loadedNow(A) then return false, "unloaded" end
+  return lib.Available()
+end
+
 lib.__fdbKit = {
   num = num, str = str, id = id, copper = copper, mask = mask, inCombat = inCombat,
   tbl = tbl, row = row, fullTbl = fullTbl, fullRow = fullRow, fullLoaded = fullLoaded,
   sourceRow = sourceRow, vendorEntry = vendorEntry, priceFrom = priceFrom, eachPair = eachPair,
   byChance = byChance, actors = actors, preQuests = preQuests, questIndexFor = questIndexFor,
-  matches = matches, searchLimit = searchLimit, SEARCH_MIN = SEARCH_MIN,
+  matches = matches, searchLimit = searchLimit, SEARCH_MIN = SEARCH_MIN, availableNow = availableNow,
+  CHANCE_SCALE = CHANCE_SCALE,
   QX = { RACES = 1, CLASSES = 2, CREATURES = 8, OBJECTS = 9, ITEMS = OBJECTIVES },
 }

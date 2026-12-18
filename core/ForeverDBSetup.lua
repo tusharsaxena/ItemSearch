@@ -56,7 +56,9 @@ NS.ForeverDB = FDB or {
     SearchNPCs     = function() return {} end,
     SearchQuests   = function() return {} end,
     PrepareIndexes = function() return false, "missing" end,
-    IndexStatus    = function() return {} end,
+    IndexStatus    = function() return {}, { pending = false, stepping = false } end,
+    -- the stepped build (7.1, NS-FIX-2): the library-absent answer is Available()'s reason.
+    PrepareIndexesStep = function() return false, "missing" end,
     Services       = none,
     Rare           = none,
     Money          = none,

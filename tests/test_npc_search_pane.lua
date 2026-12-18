@@ -363,6 +363,24 @@ test("npc pane: the header's worth with its money range, the Nearest spawn butto
     assertFalse(p.worth:IsShown(), "nothing to say for a creature worth nothing")
 end)
 
+test("npc pane: while the creature indexes still build, the header says ForeverDB is being read", function()
+    local NS = enabled({ load = false })
+    local W = NS.ItemSearchWindow
+    NS.ItemSearch.Ask()
+    -- no NPC.Prepare: the stepper has not finished, so every index-backed lookup answers "cannot say now"
+    W.ShowCreature(IDS.gnoll)
+    local p = W.Frame().subjectPane
+    -- red under: an empty creature (no tabs, no worth) with nothing to say data is still coming (NS-REV2)
+    assertTrue(p.worth:IsShown(), "a note in the worth spot while the build runs")
+    assertEqual(p.worth:GetText(), "Reading ForeverDB...")
+    assertTrue(table.concat(NS.Chrome.TooltipOf(p.worthButton), "\n"):find("fill in when it is done", 1, true) ~= nil)
+    NS.NPCSearch.Prepare()
+    NS.NPCSearch.Invalidate()
+    NS.NPCSearch.Prepare()
+    W.ShowCreature(IDS.gnoll)
+    assertTrue(p.worth:GetText():find("Worth per kill: ", 1, true) == 1, "the build done: the worth itself")
+end)
+
 test("npc pane: without ForeverDB a creature and a quest show no tabs, and no error", function()
     local NS = enabled({ preset = "missing" })
     local W = NS.ItemSearchWindow

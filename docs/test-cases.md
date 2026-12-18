@@ -500,7 +500,7 @@ Total.
 - browse links: a creature source row (Drops from, Sold by, Skinned from) opens that creature
 - browse key: over a creature tooltip the key opens the window on that creature
 
-### test_npc_search_pane.lua (12)
+### test_npc_search_pane.lua (13)
 
 - npc tabs: extra sorts, a tab's own best label, a column shown only while its `when` holds
 - npc cells: the nearest spawn by distance, else your zone's, else the busiest map, another continent named
@@ -512,6 +512,7 @@ Total.
 - npc pane: row clicks open items, creatures and quests through the history
 - npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item
 - npc pane: the header's worth with its money range, the Nearest spawn button, the con color
+- npc pane: while the creature indexes still build, the header says ForeverDB is being read
 - npc pane: without ForeverDB a creature and a quest show no tabs, and no error
 - npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)
 
@@ -910,7 +911,7 @@ Total.
 | test_tooltip_placement.lua | 4 |
 | test_item_search_window.lua | 49 |
 | test_item_search_browse.lua | 13 |
-| test_npc_search_pane.lua | 12 |
+| test_npc_search_pane.lua | 13 |
 | test_npc_search_step.lua | 7 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
@@ -943,4 +944,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **697** |
+| **Total** | **698** |

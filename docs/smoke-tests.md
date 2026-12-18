@@ -714,6 +714,11 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
   repaints with ForeverDB_Full's rows (more drops, or chances that differ). `/is diagnostics` then
   shows `creature stepper: armed=false` and `creature index drops: ... origin=full`. Failure: rows that
   never change, an empty Drops tab after a few seconds, or a Lua error. Result:
+- **NS-PERF-4. The header says ForeverDB is being read.** `/reload`, hover nothing, then press
+  Ctrl-Alt-S over a creature that drops items → for the first few seconds the header's top right
+  reads "Reading ForeverDB..." (its tooltip says the drops, stock and skins fill in when it is done)
+  in place of the worth, then, with nothing clicked, the tabs fill and the worth figure shows.
+  Failure: an empty creature with no note, a note that never goes away, or a Lua error. Result:
 
 ## Panel
 
@@ -818,7 +823,7 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
 | NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
 | NS-TM-1 .. NS-TM-5 | NS-IS-06, test mode's canned creatures (ItemSearch#10, 2026-12-18) | the canned groups, the creature sample tooltip, every state and the quest view in test mode are not yet run in the client |
 | NS-DIAG-1, NS-DIAG-2 | NS-IS-06, the diagnostics' creatures section and the creature perf scenarios (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the creature index builds' real cost and a creature hover's cost are not yet measured in the client |
-| NS-PERF-1 .. NS-PERF-3 | NS-FIX-3, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows are not yet run in the client |
+| NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-TIP-10, NS-TIP-11 | NS-REV, the review's two NPC Search fixes: no index rebuild on a hover after a ForeverDB_Full load, and a quest under a collapsed log header still in your log (ItemSearch#10, 2026-12-18) | the hover after Full loads and the collapsed header are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |

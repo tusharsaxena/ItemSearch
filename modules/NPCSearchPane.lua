@@ -231,6 +231,9 @@ end
 local function worthTip(p)
     local facts = p._facts
     if not facts then return end
+    if facts.partial then
+        return L["Reading ForeverDB..."], TM().Hint(L["This creature's drops, stock and skins fill in when it is done"])
+    end
     local out = { L["Worth per kill"] }
     for _, r in ipairs(NC.WorthRows(facts, { coin = Compat.CoinText })) do out[#out + 1] = TM().Row(r[1], r[2]) end
     out[#out + 1] = TM().Hint(L["Drops: each drop's chance times what a vendor pays for it"])
@@ -416,6 +419,9 @@ local function paintHeader(p, b)
     p._facts, p._nearest = b.kind == "npc" and facts or nil, b.nearest
     p._title = facts.npc and facts.npc.name or nil
     local worth = b.kind == "npc" and NC.WorthText(facts.worth, { coin = Compat.CoinText }) or nil
+    -- the creature indexes still building (NS-FIX-3's stepper): its drops, stock and skins are not in
+    -- yet, so a worth from them would be wrong; the stepper's finish repaints with the real figure
+    if b.kind == "npc" and facts.partial then worth = L["Reading ForeverDB..."] end
     p.worth:SetText(worth or "")
     p.worth:SetShown(worth ~= nil)
     p.worthButton:SetShown(worth ~= nil)

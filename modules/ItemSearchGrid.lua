@@ -221,6 +221,7 @@ local function rowTip(row)
     local out = { tip.title or "" }
     for _, r in ipairs(tip.rows or {}) do out[#out + 1] = TM().Row(r[1], r[2]) end
     for _, h in ipairs(tip.hints or {}) do out[#out + 1] = TM().Hint(h) end
+    if row._npc and row._openNPC then out[#out + 1] = TM().Hint(L["Click: show this creature"]) end
     return unpack(out)
 end
 
@@ -231,7 +232,11 @@ end
 
 local function onRowClick(row)
     local id = row._item
-    if not id then return end
+    -- a source row that is a creature (Drops from, Sold by, Skinned from) opens it (NPC Search)
+    if not id then
+        if row._npc and row._openNPC and not Compat.ShiftDown() then row._openNPC(row._npc) end
+        return
+    end
     if Compat.ShiftDown() then ISG.LinkItem(id) elseif row._open then row._open(id) end
 end
 
@@ -405,12 +410,14 @@ end
 
 --- Paint one table row: `r` (an ISC row) across `cols` laid out as `layout`, `i` its place (the
 --- stripe on every other one). `opts`: { barColor() -> r, g, b, canPin(spot), questMark(status),
---- onPin(spot, title), onOpen(itemID) }.
+--- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID) }: a row with an `npcID` (a creature source)
+--- opens that creature on a click.
 function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     blank(row)
     row.stripe:SetShown(i % 2 == 0)
     row._tip, row._item, row._row = r.tip, r.itemID, r
     row._pin, row._open = opts.onPin, opts.onOpen
+    row._npc, row._openNPC = r.npcID, opts.onOpenNPC
     local n = 0
     for _, c in ipairs(cols) do
         local at = layout[c.key]

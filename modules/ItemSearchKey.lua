@@ -11,6 +11,9 @@ local _, NS = ...
 --   * an item is hovered (GameTooltip or a comparison tooltip, the first that is shown and holds an
 --     item): the window shows that item, opening if it is closed. Over the item it already shows,
 --     the window stays open with its tab and nothing is repainted;
+--   * else a creature is hovered (GameTooltip shown on a unit whose GUID is a creature's; NPC Search,
+--     ItemSearch#10): the window shows that creature, opening if it is closed; over the creature it
+--     already shows, nothing is repainted;
 --   * none is hovered: the key toggles the window (closed: it opens empty with the search box
 --     focused; open: it closes).
 --   A chat link's pinned tooltip (ItemRefTooltip and its comparisons) is not a hover: it stays on
@@ -56,20 +59,32 @@ function IK.HoveredItem()
     return nil
 end
 
---- What a press does, from the window's state and the hovered item (pure): "show" (the hovered
---- item, whatever the window shows), else a toggle: "close" or "open" (empty, search focused).
---- `shown` no longer decides anything (round 3 spec §4.7); it stays in the signature for callers.
+--- The creature GameTooltip shows while it is on screen (its unit's GUID through NS.Compat, secret-
+--- checked before any string work), or nil.
+--- @return number|nil
+function IK.HoveredCreature()
+    local tip = _G.GameTooltip
+    if not (tip and tip.IsShown and tip:IsShown()) then return nil end
+    return Compat.CreatureIDFromGUID(Compat.TooltipUnitGUID(tip))
+end
+
+--- What a press does, from the window's state and the hovered item or creature (pure): "show" (the
+--- hovered item, whatever the window shows), else "creature" (the hovered creature), else a toggle:
+--- "close" or "open" (empty, search focused). `shown` no longer decides anything (round 3 spec
+--- §4.7); it stays in the signature for callers.
 --- @param open boolean the window is shown
 --- @param shown number|nil the item it shows
 --- @param hovered number|nil the hovered item tooltip's item
+--- @param creature number|nil the hovered creature
 --- @return string
-function IK.Decide(open, shown, hovered) -- luacheck: no unused args
+function IK.Decide(open, shown, hovered, creature) -- luacheck: no unused args
     if hovered then return "show" end
+    if creature then return "creature" end
     return open and "close" or "open"
 end
 
 --- The key's press (the binding button's click). Answers what it did: "refused", "off" (the window
---- is switched off), "close", "show" or "open".
+--- is switched off), "close", "show", "creature" or "open".
 --- @return string
 function IK.Press()
     local line = NS.StoodDownRefusal()
@@ -83,12 +98,16 @@ function IK.Press()
         return "off"
     end
     local hovered = IK.HoveredItem()
-    local act = IK.Decide(W.IsShown(), W.ShownItem(), hovered)
+    local creature = not hovered and IK.HoveredCreature() or nil
+    local act = IK.Decide(W.IsShown(), W.ShownItem(), hovered, creature)
     if act == "close" then
         W.Close()
     elseif act == "show" then
         -- Over the item already shown in the open window: nothing new to paint (round 3 spec §4.7).
         if not (W.IsShown() and W.ShownItem() == hovered) then W.ShowItem(hovered) end
+    elseif act == "creature" then
+        local s = W.Subject()
+        if not (W.IsShown() and s and s.kind == "npc" and s.id == creature) then W.ShowCreature(creature) end
     else
         W.Open()
     end

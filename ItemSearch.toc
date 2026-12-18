@@ -166,7 +166,18 @@ modules\ItemSearchVerdictPanel.lua
 # LOAD-BEARING: takes NS.L, NS.Compat and NS.Skin at load and publishes NS.ItemSearchWaypoint, which
 # settings\ItemSearchRows.lua and settings\ItemSearchArrowRows.lua (below) take at load.
 modules\ItemSearchWaypoint.lua
-# LOAD-BEARING: takes the window's pure halves and its grid (above) at load; publishes
+# Conventional: publishes NS.ItemSearchHistory, the window's back and forward history (pure).
+modules\ItemSearchHistory.lua
+# LOAD-BEARING: takes NS.ItemSearchView (above) and NS.L at load; the search over creatures and quests
+# (pure), which the two files below take at load.
+modules\ItemSearchBrowse.lua
+# LOAD-BEARING: takes NS.ItemSearchBrowse, NS.ItemSearchGrid and NS.ItemSearchView (above) at load; the
+# left pane's groups (Items, Creatures, Quests).
+modules\ItemSearchGroups.lua
+# LOAD-BEARING: takes NS.ItemSearchBrowse (above), NS.Constants and NS.L at load; the back and forward
+# marks and the creature and quest pane. NS.NPCSearch is read at call time.
+modules\ItemSearchSubject.lua
+# LOAD-BEARING: takes the window's pure halves and its grid and the four files (above) at load; publishes
 # NS.ItemSearchWindow and appends a NS.STAND_DOWN step.
 modules\ItemSearchWindow.lua
 # Conventional: NS.ItemSearchKey, the Item Search key's press and its one-time default; the key's

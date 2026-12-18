@@ -15,6 +15,7 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | NS-TIP-1..9 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
+| NS-WIN-1..8 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -505,6 +506,52 @@ creature a quest in your log names.
   `/is enable` → the next hover shows it again. Failure: a block while disabled, or a Lua error.
   Result:
 
+## NPC Search window
+
+Each check needs ForeverDB enabled. The creature and quest panes are placeholders until NS-IS-04 (the
+creature tabs and the quest view): here they show the header and a one-line summary.
+
+- **NS-WIN-1. One box, three groups (ItemSearch#10).** Open the window and type `kurzen` → the list
+  shows "Matches · n" and under it an "Items · n" header (if any item matches), a "Creatures · n"
+  header with each Kurzen creature and its level range on the right, and a "Quests · n" header with
+  each quest whose title holds the word and its level on the right; each header has its own Sort mark.
+  Type `linen cloth` → items alone, under "Matches · n" with no group headers, as before. Failure: a
+  group without a header, a header with no count, or a Lua error. Result:
+- **NS-WIN-2. Folds and sorts.** With `kurzen` typed, click the "Creatures" header's title → its rows
+  fold away and the caret turns; click again → they come back. Pick Name on the Quests header's Sort
+  mark → the quests sort by title and the creatures keep their order; pick Item id on the "Matches"
+  header's mark → every group sorts by id. Failure: a fold that leaves rows, or one group's sort
+  moving another's. Result:
+- **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
+  creature's name, "Level a-b · <rank> · N spawns · id N" and a summary line ("Drops N · Quests N ·
+  ..."); the item header, its tabs and the verdict panel are gone, and the row wears the selection.
+  Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
+  item parts left on screen, an empty pane, or a Lua error. Result:
+- **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
+  is in your log), "Level N · Requires level M · [In your log ·] id N" and "Given by X · Turned in to
+  Y". Failure: a quest in your log not orange, or a missing giver. Result:
+- **NS-WIN-5. Back and forward.** Show an item, then a creature, then a quest → the title bar's back
+  chevron (left of the title) is lit and its tooltip names the creature; click it twice → the
+  creature, then the item; forward is lit and walks back to the quest. Show a new item after two steps
+  back → forward goes dim. Close and reopen the window → back still walks the same history; `/reload`
+  → the history is empty (session only). Failure: a step that pushes a new entry, or a lit mark that
+  does nothing. Result:
+- **NS-WIN-6. Cross-links from an item.** Show an item that drops from creatures (Drops from tab) →
+  each creature row's tooltip ends "Click: show this creature"; click one → its creature pane.
+  Back → the item, on the tab it was on. The same from Sold by (a vendor) and Skinned from (a
+  skinnable creature); a container or object row opens nothing new; Shift-click on a creature row
+  does not open it. Failure: a click that does nothing, or a container row that opens a creature.
+  Result:
+- **NS-WIN-7. The key over a creature.** Hover a creature (its tooltip up) and press the Item Search
+  key (Ctrl-Alt-S by default) → the window opens on that creature; press again over the same
+  creature → it stays open, nothing new in the history; hover a player and press → the window toggles
+  closed. Over an item the key still shows the item. Failure: the key toggling over a creature, or a
+  Lua error. Result:
+- **NS-WIN-8. Without ForeverDB.** Disable ForeverDB, `/reload`, open the window and type a creature's
+  name → no creature or quest groups (the usual ForeverDB line under the matches). Hover a creature
+  and press the Item Search key → its pane names it "Creature <id>" with "id <id>", under the ForeverDB
+  notice, and no Lua error. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -603,6 +650,7 @@ creature a quest in your log names.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |

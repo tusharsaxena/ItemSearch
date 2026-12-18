@@ -47,6 +47,8 @@ NS.defaults = {
         window = {
             enabled = true, barFromSkin = true, barClassColor = false,
             barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true, minimized = false,
+            -- NPC Search (ItemSearch#10): the search box finds creatures and quests too; rows in NS-IS-05.
+            searchNPCs = true, searchQuests = true,
         },
         -- Only the professions you know, in the tooltip and as the window's default.
         myProfessionsOnly = true,

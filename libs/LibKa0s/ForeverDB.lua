@@ -23,7 +23,10 @@
 -- SkinnedFrom, VendorPrice and VendorPriceAt take Full's `drop`, `odrop`, `idrop`, `vend`, `skin`,
 -- `vendx` and `vp` row where Full has one and the base's where it has none, ItemSources says which
 -- (`origin`) and adds `vendorInfo` (each vendor's `vendx` stock limit and price), and Status() says
--- which database answers (`sources`).
+-- which database answers (`sources`). Minor 7 (NPC Search, ItemSearch#10) adds no public member: it
+-- publishes `lib.__fdbKit`, the private readers ForeverDBCreatures.lua, the creature lookups'
+-- secondary file on this major, reads, so the row positions stay known in one place (see the end of
+-- this file).
 --
 -- ForeverDB is an OPTIONAL runtime dependency. A host lists it in `## OptionalDeps` (and MAY list it
 -- under `.pkgmeta`'s `optional-dependencies`), never in `## Dependencies`: no player needs it
@@ -62,7 +65,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 6
+local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 7
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -223,10 +226,12 @@ function lib.Status()
 end
 
 --- Forget the cached answer and the session indexes, so the next Available() asks again. For
---- tests; a host never calls it.
+--- tests; a host never calls it. From minor 7 it also runs `lib.__resetCreatures` when the creature
+--- lookups' file set one, so one call forgets that file's indexes too.
 function lib.__reset()
   cached, nameIndex, questIndex = nil, nil, nil
   fullCached, fullCost, geoIndex, spwMemo = nil, nil, nil, nil
+  if type(lib.__resetCreatures) == "function" then lib.__resetCreatures() end
 end
 
 -- -- the database ---------------------------------------------------------------------------------
@@ -250,12 +255,19 @@ local function row(name, key)
   return nil
 end
 
---- Row `key` of ForeverDB_Full's table `name`, when the global and both are tables (minor 4).
-local function fullRow(name, key)
+--- ForeverDB_Full's table `name`, when the global and the table are tables (minor 7, from fullRow).
+local function fullTbl(name)
   local F = ForeverDBFull
   if type(F) ~= "table" then return nil end
   local t = F[name]
-  local r = type(t) == "table" and t[key]
+  if type(t) == "table" then return t end
+  return nil
+end
+
+--- Row `key` of ForeverDB_Full's table `name`, when the global and both are tables (minor 4).
+local function fullRow(name, key)
+  local t = fullTbl(name)
+  local r = t and t[key]
   if type(r) == "table" then return r end
   return nil
 end
@@ -412,18 +424,23 @@ local function byChance(a, b)
   return a.id < b.id
 end
 
+--- Each usable pair of a flat `{ sourceId, chancePer10000, ... }` list, as `fn(sourceID, chance)`:
+--- `chance` on 0..1, nil where the list says 0 (the rate unknown) or anything outside 0..10000; a
+--- pair whose source is not an id is skipped (minor 7, from sources).
+local function eachPair(list, fn)
+  for i = 1, #list - 1, 2 do
+    local src, c = id(list[i]), num(list[i + 1])
+    if src then fn(src, (c and c > 0 and c <= CHANCE_SCALE) and c / CHANCE_SCALE or nil) end
+  end
+end
+
 --- `{ id, chance }` rows from a flat `{ sourceId, chancePer10000, ... }` list, most likely first,
 --- and whether the list was ForeverDB_Full's (minor 5). `full` is fullLoaded()'s answer.
 local function sources(name, itemID, full)
   local out = {}
   local list, fromFull = sourceRow(name, itemID, full)
   if not list then return out, false end
-  for i = 1, #list - 1, 2 do
-    local src, c = id(list[i]), num(list[i + 1])
-    if src then
-      out[#out + 1] = { id = src, chance = (c and c > 0 and c <= CHANCE_SCALE) and c / CHANCE_SCALE or nil }
-    end
-  end
+  eachPair(list, function(src, chance) out[#out + 1] = { id = src, chance = chance } end)
   table.sort(out, byChance)
   return out, fromFull
 end
@@ -931,11 +948,14 @@ function lib.SearchItems(query, limit)
 end
 
 --- The item -> quests index over `qx`'s item objectives, built once per qx table: each item's
---- quest ids, ascending and without repeats. Nil when ForeverDB is unavailable.
-local function questIndexFor()
+--- quest ids, ascending and without repeats. Nil when ForeverDB is unavailable, and (minor 7) nil
+--- when `peek` is true and the index is not built for this qx table, so a caller in combat builds
+--- nothing.
+local function questIndexFor(peek)
   local qx = tbl("qx")
   if not qx then return nil end
   if questIndex and questIndex.src == qx then return questIndex end
+  if peek then return nil end
   local byItem = {}
   for questID, r in pairs(qx) do
     local list = id(questID) and type(r) == "table" and r[OBJECTIVES]
@@ -1131,3 +1151,20 @@ function lib.FullCost()
   if not fullCost then return nil end
   return { kb = fullCost.kb, ms = fullCost.ms }
 end
+
+-- -- minor 7: the seam the creature lookups read -----------------------------------------------
+
+-- ForeverDBCreatures.lua, a secondary file on this major paired on this file's minor, answers what
+-- ForeverDB knows about a creature (NPC Search, ItemSearch#10). It reads ForeverDB through these
+-- readers rather than through the global, so every rule above holds there too and the positions of
+-- the tables this file reads are named once, here. Private: not a member a host calls, and not in
+-- the member manifest. `QX` names the `qx` positions; 1 to 4 and 10 are read above, 8 (creature
+-- objectives) and 9 (object objectives) by the creature lookups.
+lib.__fdbKit = {
+  num = num, str = str, id = id, copper = copper, mask = mask, inCombat = inCombat,
+  tbl = tbl, row = row, fullTbl = fullTbl, fullRow = fullRow, fullLoaded = fullLoaded,
+  sourceRow = sourceRow, vendorEntry = vendorEntry, priceFrom = priceFrom, eachPair = eachPair,
+  byChance = byChance, actors = actors, preQuests = preQuests, questIndexFor = questIndexFor,
+  matches = matches, searchLimit = searchLimit, SEARCH_MIN = SEARCH_MIN,
+  QX = { RACES = 1, CLASSES = 2, CREATURES = 8, OBJECTS = 9, ITEMS = OBJECTIVES },
+}

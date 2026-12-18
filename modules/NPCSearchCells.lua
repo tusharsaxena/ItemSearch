@@ -215,19 +215,34 @@ end
 
 local LOOK_ORDER = { keep = 1, auction = 2, vendor = 3, hold = 4, toss = 5 }
 
+-- A badge the window's badge stepper has not worked out yet (NS-FIX-8): a muted placeholder, and no
+-- sort key, so the Badge sort puts it last until the stepper's repaint brings it in.
+local function pendingCell() return { text = L["..."], tone = "muted" } end
+
+--- A drop row's Badge cell and its sort key (the verdict's look in LOOK_ORDER): the placeholder and
+--- no key while its badge is pending (NS-FIX-8).
+--- @param d table a NPC.LiveDrops row
+--- @param ctx table (`badgeText`)
+--- @return table cell, number|nil key
+function NC.DropBadge(d, ctx)
+    if d.badgePending then return pendingCell(), nil end
+    local badge = d.badge and call(ctx.badgeText, d.badge) or nil
+    local look = type(d.badge) == "table" and NS.ItemSearchAuction.Look(d.badge) or nil
+    return textCell(badge), LOOK_ORDER[look]
+end
+
 local function dropRow(d, i, top, byId, nearest, ctx)
     local quest, inLog = dropQuest(d, byId)
     local auction = num(call(ctx.auction, d.id))
-    local badge = d.badge and call(ctx.badgeText, d.badge) or nil
-    local look = type(d.badge) == "table" and NS.ItemSearchAuction.Look(d.badge) or nil
+    local badgeCell, badgeKey = NC.DropBadge(d, ctx)
     return {
         best = i, id = d.id, itemID = d.id, spot = nearest, questDrop = d.questDrop == true, quality = d.quality,
         cells = { item = itemCell(d.name, d.quality, d.id), chance = chanceCell(d.chance, top),
-            quest = textCell(quest and quest.title, inLog and "inLog" or "plain"), badge = textCell(badge),
+            quest = textCell(quest and quest.title, inLog and "inLog" or "plain"), badge = badgeCell,
             vendor = textCell(coinText(d.sell, ctx)), auction = textCell(coinText(auction, ctx)),
             perKill = textCell(coinText(d.perKill, ctx)) },
         sort = { item = lower(d.name), chance = num(d.chance), quest = lower(quest and quest.title),
-            badge = LOOK_ORDER[look], vendor = num(d.sell), auction = auction, perKill = num(d.perKill),
+            badge = badgeKey, vendor = num(d.sell), auction = auction, perKill = num(d.perKill),
             quality = num(d.quality), quests = d.questDrop and (inLog and 2 or 1) or 0 },
         tip = { item = d.id },
     }

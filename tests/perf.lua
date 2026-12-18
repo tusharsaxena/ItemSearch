@@ -195,6 +195,73 @@ do
 end
 
 -- ---------------------------------------------------------------------------------------------
+-- The window's show over a creature with hundreds of drops (NS-FIX-8, the owner's 11.7 s freeze on
+-- Ctrl-Alt-S over a creature with 540): a fresh instance over the kit fake plus an invented creature
+-- dropping 620 invented items, the creature indexes built. SHOW MANY is one ShowCreature with the
+-- badge memo and the item caches emptied first (IS.Invalidate: the verdict's generation moves): its
+-- own frame works out C.ITEM_SEARCH.BADGE_STEP.FIRST badges and hands the rest to the badge stepper,
+-- which is canceled before the next iteration (W.Close). A show that works out more than FIRST badges
+-- fails the run. Then one full run of the stepper on a real clock: its largest single step is printed
+-- and fails the run past twice its BUDGET (a step is BUDGET ms of badges, always one).
+-- ---------------------------------------------------------------------------------------------
+do
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+    local HOARDER, FIRST_ITEM, DROPS = 990950, 9800001, 620
+    local D = FDB.fixture()
+    D.npc[HOARDER] = { "Fixture Hoarder", nil, 30, 31, 0 }
+    for i = 1, DROPS do
+        D.item[FIRST_ITEM + i - 1] = { ("Invented Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
+        D.drop[FIRST_ITEM + i - 1] = { HOARDER, 9000 - i }
+    end
+    local NS6, _, m6 = loadAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present", data = D })
+        mm.GetCoinTextureString = function(copper) return tostring(copper) end
+    end }
+    NS6.addon:OnInitialize()
+    NS6.db.profile.skin.pickerSeen = true
+    NS6.addon:OnEnable()
+    m6.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS6.ItemSearch.Ask()
+    if NS6.ItemSearch.State() ~= "loaded" or not NS6.NPCSearch.Prepare() then
+        io.stderr:write("perf: ForeverDB's fake did not load: no many-drops window scenario\n")
+        os.exit(1)
+    end
+    m6.__fireTimers()
+    local W, IVD, K = NS6.ItemSearchWindow, NS6.ItemSearchVerdict, NS6.Constants.ITEM_SEARCH.BADGE_STEP
+    local vFor, verdicts = IVD.For, 0
+    IVD.For = function(...) verdicts = verdicts + 1; return vFor(...) end
+    local most = 0
+    rows[#rows + 1] = measure("npcWindowShowMany", 50, function()
+        NS6.ItemSearch.Invalidate()
+        verdicts = 0
+        W.ShowCreature(HOARDER)
+        most = math.max(most, verdicts)
+        W.Close()
+        m6.__fireTimers()
+    end)
+    if most > K.FIRST then
+        io.stderr:write(("perf: a many-drops window show worked out %d badges in its frame, past %d\n"):format(most, K.FIRST))
+        os.exit(1)
+    end
+    m6.debugprofilestop = function() return os.clock() * 1000 end
+    NS6.ItemSearch.Invalidate()
+    W.ShowCreature(HOARDER)
+    local frames = 0
+    while NS6.NPCSearchBadges.State().armed and frames < 1000 do
+        frames = frames + 1
+        m6.__fireTimers()
+    end
+    local last = NS6.NPCSearchBadges.State().last or {}
+    print(("npcBadgeSteps: %d badges in %d steps, %.1f ms in all, largest step %.3f ms (budget %d ms)"):format(
+        last.badges or 0, last.steps or 0, last.ms or 0, last.largest or 0, K.BUDGET))
+    if (last.badges or 0) ~= DROPS - K.FIRST or (last.largest or 0) > 2 * K.BUDGET then
+        io.stderr:write("perf: the badge stepper did not finish, or a step ran past twice its budget\n")
+        os.exit(1)
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- The first hover's ask (clients-§11, audit IS-01): an item hover before ForeverDB has loaded, on a
 -- fresh instance. The first post call asks for the load, deferred to the next frame (IS.Ask); the
 -- clock never moves here, so every measured hover finds the ask pending and writes no block: the
@@ -259,9 +326,18 @@ end
 -- re-vendor's prequest reader moved the creature hover:
 --   itemSearchTipCold  26196 = 26172.2 + 24
 --   npcTipCold          9254 =  9230.3 + 24 (the largest of six runs; 9215.8 to 9230.3)
+-- Moved by the window's badge stepper and the badge memo (NS-FIX-8, 2026-12-19; reason in
+-- docs/performance.md): COLD's creature hover reads its three badges from the memo (kept across the
+-- creature cache's emptying, the verdict's generation unchanged) instead of IS.Get's live facts and
+-- IVD.For each time, so its ceiling comes down; the many-drops window show gains one. Its bytes are
+-- not exact to the byte at 4.4 MB an iteration (two levels, 4.40 and 4.50 MB, over six runs), so its
+-- ceiling is the larger plus some 2%:
+--   npcTipCold          4857 =  4833.4 + 24
+--   npcWindowShowMany 4600000 (4500300.2 the largest of six runs)
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 9254, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321 }
+    npcTipCold = 4857, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
+    npcWindowShowMany = 4600000 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

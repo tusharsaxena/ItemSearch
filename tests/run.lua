@@ -295,6 +295,7 @@ Kit.run{
         "test_npc_search_pane",
         "test_debug_timing",
         "test_npc_search_step",
+        "test_npc_search_badges",
         "test_item_search_tabs",
         "test_item_search_header_marks",
         "test_item_search_fold",

@@ -737,6 +737,32 @@ function IS.Static(itemID, ctx)
     return out
 end
 
+--- The part of IS.Static's facts the verdict reads (NS-FIX-8: a creature's badges in the window), the
+--- same fields built the same way: `id`, `fdb`, `item`, `crafting`, and from ForeverDB `vendors`,
+--- `quests` and `startsQuest`. The drop, gathering, reward and skinning rows are left out: describing
+--- every source of every drop (a creature's 600) was most of a cold badge's cost. Their arrays are
+--- present and empty, so IS.Live reads it as it reads IS.Static's.
+--- @param itemID number
+--- @param ctx table IS.Static's
+--- @return table|nil nil for no item id
+function IS.BadgeStatic(itemID, ctx)
+    itemID = num(itemID)
+    if not itemID or itemID < 1 then return nil end
+    ctx = ctx or {}
+    local db = ctx.fdb == "loaded" and type(ctx.db) == "table" and ctx.db or nil
+    local out = {
+        id = itemID, fdb = ctx.fdb or "missing", item = itemFacts(itemID, ctx, db), badgeOnly = true,
+        drops = {}, gathered = {}, vendors = {}, quests = {}, rewardFrom = {}, skinnedFrom = {}, questLinks = {},
+        crafting = IS.CraftingRows(itemID, ctx.recipes, ctx.learned),
+    }
+    if not db then return out end
+    out.testSources = 0
+    out.vendors = vendorsOf(db, db.ItemSources(itemID), itemID, ctx, out)
+    out.quests = questRows(db, itemID, ctx)
+    out.startsQuest = briefRow(db, db.StartsQuest(itemID))
+    return out
+end
+
 -- ── the live half ───────────────────────────────────────────────────────────────────────────
 
 local function copy(t)

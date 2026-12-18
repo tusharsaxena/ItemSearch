@@ -172,6 +172,45 @@ hover). So COLD's ceiling moves to 26196 and `npcTipCold`'s to 9254 (the largest
 did not move (8523.5). The library's index build gains about 1 ms and 171 KB once a session over the
 real data (its own release record, LibKa0s bundle 20261218-232151).
 
+### The window's creature badges (NS-FIX-8, 2026-12-19)
+
+The owner's `[TIMING]` log of 2026-12-19 (WoW Forever, ForeverDB already loaded): Ctrl-Alt-S over
+creature 7045 (540 drops) read `window show npc 7045: 11701.5 ms (... paint 11689.5, badge 540x
+11206.9 ...) heap +401.7 MB`, the same creature again 336.8 ms (`badge 540x 201.2`); 7041 (657 drops)
+paint 6671.6 ms; a later hover of 7041 76.2 ms with `collect(Judge) 59x 65.3`; and after every show a
+second or more of 130-200 ms frames from the verdict engine's score retry. Three causes: the window
+worked out every drop's badge in its frame, each badge read the item's full facts (every source of
+every drop described), and each judge went through the engine's item-facts cache (512) and its score
+retry.
+
+Measured offline over the installed ForeverDB and ForeverDB_Full (Lua 5.1, `os.clock`; a scratch
+harness outside the repo drives Item Search's own code over the data, one pass of the mock's timer
+queue a frame, every drop given a client link so the verdict engine judges it; the same harness over
+the code before the change for the left column):
+
+| Creature (drops) | Show's frame before | Show's frame after | Badge steps after | Reopen before / after |
+|---|---|---|---|---|
+| 7045 (540) | 2789 ms, `badge 540x 2383`, heap +444 MB | 277 ms, `badge 20x 21`, heap +106 MB | 520 badges in 76 steps, 648 ms in all, largest step 9.4 ms | 77 ms (`badge 540x`) / 44 ms (no badge, no item facts read) |
+| 7041 (657) | 1054 ms, `badge 657x 877` | 188 ms, `badge 20x 9` | 637 in 39 steps, 332 ms, largest 11.6 ms | 98 / 52 ms |
+| 9695 (487) | 121 ms (items already read) | 64 ms | 466 in 13 steps, 66 ms, largest 8.1 ms | 64 / 46 ms |
+
+A cold badge fell from some 4 ms to some 1.2 ms offline (`IS.BadgeFacts` reads no source rows; the
+library's `ItemSources`, read for the vendors, is most of what is left). The largest frame of a run is
+its last (some 30-40 ms offline): the last step and the view-only repaint of the Drops table. The rest
+of the first show is the creature's own first read and the table's first paint (offline the Drops
+table's 540 row frames are some 160 ms of the 277 ms; pooled after). A creature hover's Still need asks
+at most 12 collection judges, kept until the verdict's generation moves (7041: 59 judges on every
+rebuild before, 9-12 after and none on a rebuild with nothing moved), and no window paint arms the
+engine's score retry any more. In game expect each figure some four to five times the offline one (the
+owner's 11.7 s against 2.8 s offline).
+
+`tests/perf.lua` holds the shape on the kit fake with an invented creature of 620 drops:
+`npcWindowShowMany` (one show with every cache emptied; the run fails if its frame works out more than
+`C.ITEM_SEARCH.BADGE_STEP.FIRST` badges) and the stepper on a real clock (`npcBadgeSteps:` printed; the
+run fails past twice `BADGE_STEP.BUDGET` for any step). `npcTipCold`'s ceiling comes down from 9254 to
+4857: the cold creature hover reads its three badges from the memo, kept across the creature cache's
+emptying, instead of IS.Get's live facts and `IVD.For` each time.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more. It measured 449 bytes an
 iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The
@@ -187,7 +226,9 @@ during a performance capture." until it ends.
 
 Nothing polls per frame, apart from the creature indexes' stepper while a build is in progress: one
 5 ms step a frame, and none once the build ends (some 28 frames over the base, some 165 over Full; see
-*The stepped creature index build*). The tooltip block runs on an item hover only, and a warm hover is
+*The stepped creature index build*); and the window's badge stepper after a creature with more than 20
+drops is shown: one step of at most 8 ms (or 40 badges) a frame until its badges are in, none once
+they are or the window hides (see *The window's creature badges*). The tooltip block runs on an item hover only, and a warm hover is
 served by the per-item cache, the badge's memo and the lines cache; the window draws only while it is
 open; ForeverDB (some 12 MB on disk, some 110-130 MB of Lua heap measured offline) loads once, on first
 use and never at login (clients-§11): the first item hover asks and the load runs the next frame, or the

@@ -805,10 +805,49 @@ end
 -- cold path: the memo keeps the answer). Nil, nil while the item is still loading (the engine asks
 -- for it and the memo's retry reads it again); nil gear while the scorer is pending (Pawn not ready
 -- yet) or the verdict is unknown.
+-- While IVD.ForBadge works a badge out (NS-FIX-8), the judge is IVD.PeekJudge's: no load, no entry in
+-- the engine's item-facts cache, no score retry.
+local peeking = false
+
+local function scorePending(me)
+    for _, r in ipairs(type(me.reasons) == "table" and me.reasons or EMPTY) do
+        if type(r) == "table" and r.key == "scorePending" then return true end
+    end
+    return false
+end
+
+--- The verdict engine's judge of `link` read without its side effects (NS-FIX-8): the client's facts
+--- read now (the engine's ReadFacts, uncached) and judged (JudgeFacts), so a creature's hundreds of
+--- drops never fill the engine's item-facts cache (its least recently used 512) nor its score retry.
+--- Answers the engine's `me` and whether its score is pending, or nil while the client has not
+--- cached the item; Judge's answer on an engine without the two reads.
+--- @param link string|nil
+--- @return table|nil me, boolean pending
+function IVD.PeekJudge(link)
+    local v = NS.VerdictEngine
+    if not (link and v) then return nil, false end
+    if not (type(v.ReadFacts) == "function" and type(v.JudgeFacts) == "function") then
+        local ok, me, pending = pcall(v.Judge, v, link)
+        if not ok or type(me) ~= "table" then return nil, false end
+        return me, pending == true
+    end
+    local ok, facts = pcall(v.ReadFacts, v, link)
+    if not ok or type(facts) ~= "table" then return nil, false end
+    local judged, me = pcall(v.JudgeFacts, v, facts)
+    if not judged or type(me) ~= "table" then return nil, false end
+    return me, scorePending(me)
+end
+
 local function judgeOf(link)
     local v = NS.VerdictEngine
     if not (link and v) then return nil, nil end
-    local ok, me, pending = pcall(v.Judge, v, link)
+    local ok, me, pending
+    if peeking then
+        me, pending = IVD.PeekJudge(link)
+        ok = true
+    else
+        ok, me, pending = pcall(v.Judge, v, link)
+    end
     if not ok or type(me) ~= "table" then return nil, nil end
     if me.collect then return nil, me.verdict == "newCollect" end
     if pending or me.verdict == "unknown" then return nil, false end
@@ -937,7 +976,7 @@ end
 --- @param facts table NS.ItemSearch.Get's answer
 --- @param me table NS.ItemSearch.Me's answer
 --- @param link string|nil
---- @return table
+--- @return table answer, number|nil retryAt, string|boolean|nil gearSig (the memo entry's stale rule)
 function IVD.For(itemID, facts, me, link)
     local key = link or itemID
     local e = memo[key]
@@ -950,8 +989,28 @@ function IVD.For(itemID, facts, me, link)
     e.retryAt = (not cached or (item.equippable and item.gear == nil)) and now() + V.RETRY or nil
     e.gearSig = item.equippable and gearSignature() or nil
     memo[key] = e
-    return e.answer
+    return e.answer, e.retryAt, e.gearSig
 end
+
+--- IVD.For for a creature's drop badge (NS-FIX-8): the same verdict and memo, the judge read through
+--- IVD.PeekJudge (no item load, no engine cache entry, no score retry), and with it the answer's
+--- retry time (nil when settled) and gear signature (nil for an item that is not gear), the memo's
+--- own stale rule, for a caller that keeps the answer.
+--- @param itemID number
+--- @param facts table NS.ItemSearch.BadgeFacts' (or Get's) answer
+--- @param me table NS.ItemSearch.Me's answer
+--- @return table answer, number|nil retryAt, string|boolean|nil gearSig
+function IVD.ForBadge(itemID, facts, me)
+    peeking = true
+    local ok, answer, retryAt, gearSig = pcall(IVD.For, itemID, facts, me)
+    peeking = false
+    if not ok then error(answer, 0) end
+    return answer, retryAt, gearSig
+end
+
+--- The clock the memo's retry times are on (GetTime's seconds; 0 without it).
+--- @return number
+function IVD.Now() return now() end
 
 -- ── events ──────────────────────────────────────────────────────────────────────────────────
 

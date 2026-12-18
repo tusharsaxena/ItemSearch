@@ -19,7 +19,7 @@ free number in its theme, and a retired number is never reused.
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
-| NS-PERF-1..3 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows |
+| NS-PERF-1..8 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, the Badge column filling, an instant reopen, no hitches once a second after, a light creature hover |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -728,6 +728,33 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
   in place of the worth, then, with nothing clicked, the tabs fill and the worth figure shows.
   Failure: an empty creature with no note, a note that never goes away, or a Lua error. Result:
 
+NS-PERF-5..8 came with the window's creature badges (NS-FIX-8, the owner's `[TIMING]` log of
+2026-12-19: 11.7 s over creature 7045 with 540 drops, nearly all of it a badge per drop). Turn
+`/is debug on` first, so the console shows the `[TIMING]` lines each row names. Use a creature that
+drops hundreds of items (7045, 7041 or 9695 in the owner's log), with ForeverDB already loaded (hover a
+creature first).
+
+- **NS-PERF-5. No freeze over a creature with hundreds of drops.** Hover such a creature and press
+  Ctrl-Alt-S → the window opens within a short hitch (well under a second), never a freeze of several
+  seconds; the console's `window show npc <id>` line reads `badge 20x` or fewer. Failure: a freeze of a
+  second or more, or a `badge` count in the hundreds on that line. Result:
+- **NS-PERF-6. The Badge column fills within a few seconds.** Right after NS-PERF-5, open the Drops tab
+  → the first rows carry their badge at once and the rows further down read a gray `...`; within a few
+  seconds, with nothing clicked, every row carries its badge, and the console reads `badge steps:
+  creature <id>: <n> badges in <steps> steps, ... largest step <ms> ms`. Sort by Badge while the `...`
+  rows remain → they sort last; again after the fill → Keep rows first. Failure: `...` rows that never
+  fill, a stutter while they fill, or a Lua error. Result:
+- **NS-PERF-7. A reopen is instant, and nothing hitches once a second after.** Close the window, hover
+  the same creature and press Ctrl-Alt-S again → it opens at once with every badge in (no `...`), and
+  the console's `window show` line has no `badge` count; stand still for ten seconds after either show
+  → no long frames once a second, and no batch of `[SCORE] score retry: gave up on ...` lines.
+  Failure: the badges worked out again (`badge 540x` or so), a stutter each second, or the gave-up
+  batch. Result:
+- **NS-PERF-8. A creature hover stays light.** Hover such a creature several times, then again after a
+  quest log change (accept or abandon a quest) → each `creature hover <id>` line reads
+  `collect(Judge)` 12x or fewer (none at all on a repeat hover with nothing changed), and the hover
+  shows no visible stutter. Failure: a `collect(Judge)` count in the dozens, or a stutter. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -832,6 +859,7 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
 | NS-TM-1 .. NS-TM-5 | NS-IS-06, test mode's canned creatures (ItemSearch#10, 2026-12-18) | the canned groups, the creature sample tooltip, every state and the quest view in test mode are not yet run in the client |
 | NS-DIAG-1, NS-DIAG-2 | NS-IS-06, the diagnostics' creatures section and the creature perf scenarios (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the creature index builds' real cost and a creature hover's cost are not yet measured in the client |
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
+| NS-PERF-5 .. NS-PERF-8 | NS-FIX-8, the window's creature badges stepped and kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19) | the show over a creature with hundreds of drops, the Badge column's fill, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-TIP-10, NS-TIP-11 | NS-REV, the review's two NPC Search fixes: no index rebuild on a hover after a ForeverDB_Full load, and a quest under a collapsed log header still in your log (ItemSearch#10, 2026-12-18) | the hover after Full loads and the collapsed header are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |

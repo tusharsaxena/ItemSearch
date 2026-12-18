@@ -24,6 +24,11 @@ and nothing at all while it is off:
   `ForeverDB` and `paint` parts.
 - **The loads:** `ForeverDB load: <ms> ms, heap <+MB>`; `ForeverDB_Full load: <ms> ms, heap <+MB>`;
   then `after Full: caches emptied + repaint <ms> ms`.
+- **The window's creature badges (NS-FIX-8):** the `window show npc <id>` line's `badge Nx` counts only
+  the badges its own frame worked out (at most 20); the rest are stepped, and when the last is in:
+  `badge steps: creature <id>: <n> badges in <steps> steps, <ms> ms in all, largest step <ms> ms`. A
+  creature tooltip's `collect(Judge) Nx` is at most 12 (Still need's bound) and 0 for a drop already
+  judged since the verdict's last change.
 - **The stepped index build:** any step over 8 ms (`index step <n>: <ms> ms`), and on finishing
   `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms`.
 - **Long frames:** every frame over 100 ms reads `long frame: <ms> ms (last Item Search work: <what>,

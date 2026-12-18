@@ -58,6 +58,7 @@ L["(limited)"] = true
 L["+%d in professions you don't know"] = true
 L["+%d other-faction vendors"] = true
 L["+1 other-faction vendor"] = true
+L["..."] = true
 L["1 spot"] = true
 L["A Hold only because too little is known: %d%%."] = true
 L["A drop for a slot that holds an heirloom is not called an upgrade."] = true

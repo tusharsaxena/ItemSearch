@@ -1,0 +1,286 @@
+-- tests/test_npc_search_badges.lua — a creature's drop badges (NS-FIX-8, the owner's [TIMING] log of
+-- 2026-12-19: Ctrl-Alt-S over a creature with 540 drops froze the game 11.7 s, 11.2 s of it a verdict
+-- badge per drop in the window's frame; modules/NPCSearchBadges.lua). The window's show works out a
+-- few badges and steps the rest a frame at a time, repainting once; a reopen works nothing out; the
+-- badge pass never fills the verdict engine's item-facts cache; a hover's Still need asks a bounded,
+-- kept number of collection judges; a stand-down, a hide or another subject cancels the run. The
+-- creature with hundreds of drops is built here over the kit fake's invented data
+-- (tests/_kit/mock_foreverdb.lua): every name and id is invented. A "frame" is one pass of the mock's
+-- timer queue (m.__fireTimers); the mock's clock never moves, so a step ends on its badge count.
+
+local T = _G.IS_TEST
+local test, assertEqual, assertTrue, assertFalse =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+
+local HOARDER, FIRST_ITEM, DROPS = 990950, 9800001, 620
+
+-- The kit fixture plus an invented creature dropping DROPS invented items, the first most likely.
+local function hoardData()
+    local D = FDB.fixture()
+    D.npc[HOARDER] = { "Fixture Hoarder", nil, 30, 31, 0 }
+    for i = 1, DROPS do
+        local id = FIRST_ITEM + i - 1
+        -- class 15 (miscellaneous): a drop the collection part may call new (Still need asks it)
+        D.item[id] = { ("Invented Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
+        D.drop[id] = { HOARDER, 9000 - i }
+    end
+    return D
+end
+
+-- The addon enabled over the hoard, ForeverDB loaded and the creature indexes built, every invented
+-- drop cached in the client (so the verdict engine judges it). Work counters (`spy`): verdicts worked
+-- out (IVD.For), item facts read (IS.Get, IS.BadgeFacts), the engine's judges (JudgeFacts, which its
+-- Judge calls too) and window repaints.
+local function enabled(opts)
+    opts = opts or {}
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present", data = hoardData() })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
+        for i = 1, DROPS do
+            local id = FIRST_ITEM + i - 1
+            mm.addItem("item:" .. id, { name = ("Invented Trinket %d"):format(i), quality = 2, ilvl = 30,
+                classID = 15, subClassID = 0 })
+        end
+        local info = mm.C_Item.GetItemInfo
+        mm.C_Item.GetItemInfo = function(x)
+            if type(x) == "number" then x = "item:" .. x end
+            return info(x)
+        end
+    end }
+    NS.db.char = NS.db.char or {}
+    NS.db.profile.tooltip.badge = opts.tipBadge == true
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ItemSearch.Ask()
+    assertTrue(NS.NPCSearch.Prepare(), "the indexes build")
+    m.__fireTimers()
+    local spy = { verdicts = 0, facts = 0, judges = 0, refresh = 0 }
+    local IVD, IS, W, v = NS.ItemSearchVerdict, NS.ItemSearch, NS.ItemSearchWindow, NS.VerdictEngine
+    local vFor, get, badgeFacts, judge, refresh = IVD.For, IS.Get, IS.BadgeFacts, v.JudgeFacts, W.Refresh
+    IVD.For = function(...) spy.verdicts = spy.verdicts + 1; return vFor(...) end
+    IS.Get = function(...) spy.facts = spy.facts + 1; return get(...) end
+    if badgeFacts then IS.BadgeFacts = function(...) spy.facts = spy.facts + 1; return badgeFacts(...) end end
+    v.JudgeFacts = function(...) spy.judges = spy.judges + 1; return judge(...) end
+    W.Refresh = function(...) spy.refresh = spy.refresh + 1; return refresh(...) end
+    function spy.zero() spy.verdicts, spy.facts, spy.judges, spy.refresh = 0, 0, 0, 0 end
+    return NS, m, spy
+end
+
+local function stepper(NS) return NS.NPCSearchBadges and NS.NPCSearchBadges.State() or { armed = false } end
+
+-- Frames until the badge stepper has nothing armed (at most `cap`). Answers the frames and the most
+-- verdicts any one frame worked out.
+local function runOut(NS, m, spy, cap)
+    local frames, most = 0, 0
+    while stepper(NS).armed and frames < (cap or 200) do
+        frames = frames + 1
+        local before = spy.verdicts
+        m.__fireTimers()
+        most = math.max(most, spy.verdicts - before)
+    end
+    return frames, most
+end
+
+local function pendingCells(NS)
+    local NP = NS.NPCSearchPane
+    NP.SelectTab("npcDrops")
+    local n = 0
+    for _, r in ipairs(NP.TableRows()) do
+        if r._row and r._row.cells.badge.text == "..." then n = n + 1 end
+    end
+    return n
+end
+
+test("npc badges: the window's show works out a fixed few badges in its own frame, the rest marked pending", function()
+    local NS, _, spy = enabled()
+    local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
+    assertTrue(NS.ItemSearchWindow.ShowCreature(HOARDER))
+    -- red under: a badge for every one of the 620 drops in the show's frame (the owner's 11.2 s)
+    assertTrue(spy.verdicts <= K.FIRST, ("%d verdicts in the show's frame"):format(spy.verdicts))
+    assertTrue(spy.verdicts > 0, "the first rows have theirs")
+    local facts = NS.NPCSearchPane.Kept({ kind = "npc", id = HOARDER })
+    assertEqual(#facts.drops, DROPS)
+    local pending = 0
+    for _, d in ipairs(facts.drops) do if d.badgePending then pending = pending + 1 end end
+    assertEqual(pending, DROPS - K.FIRST, "the rest wait for the stepper")
+    assertTrue(facts.drops[1].badge ~= nil and not facts.drops[1].badgePending, "the most likely first")
+    assertTrue(stepper(NS).armed, "the stepper is armed for the next frame")
+end)
+
+test("npc badges: the stepper fills the rest a budgeted step a frame, then repaints once with every badge in", function()
+    local NS, m, spy = enabled()
+    local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
+    NS.ItemSearchWindow.ShowCreature(HOARDER)
+    spy.zero()
+    local frames, most = runOut(NS, m, spy)
+    -- red under: a stepper that works the whole list out in one frame (or none at all)
+    assertTrue(most <= K.MOST, ("a frame worked out %d"):format(most))
+    assertTrue(frames >= math.ceil((DROPS - K.FIRST) / K.MOST), "over several frames: " .. frames)
+    assertEqual(spy.verdicts, DROPS - K.FIRST, "each pending badge once")
+    assertEqual(spy.refresh, 1, "one repaint when the last is in")
+    local facts = NS.NPCSearchPane.Kept({ kind = "npc", id = HOARDER })
+    for _, d in ipairs(facts.drops) do assertFalse(d.badgePending == true, "no badge pending after the repaint") end
+    assertEqual(pendingCells(NS), 0)
+    local last = stepper(NS).last
+    assertEqual(last.badges, DROPS - K.FIRST); assertEqual(last.steps, frames)
+end)
+
+test("npc badges: a pending badge reads a muted placeholder and the Badge sort puts it last", function()
+    local NS = enabled()
+    NS.ItemSearchWindow.ShowCreature(HOARDER)
+    local facts = NS.NPCSearchPane.Kept({ kind = "npc", id = HOARDER })
+    local NP, NC = NS.NPCSearchPane, NS.NPCSearchCells
+    local me = NP.Me()
+    local rows = NC.Creature(facts, me, NP.Context(me, nil)).npcDrops
+    local pending
+    for _, r in ipairs(rows) do if facts.drops[r.best].badgePending then pending = r; break end end
+    assertTrue(pending ~= nil)
+    assertEqual(pending.cells.badge.text, "..."); assertEqual(pending.cells.badge.tone, "muted")
+    assertTrue(pending.sort.badge == nil, "no sort key while pending")
+    local TABS = NS.ItemSearchTabs
+    local view = TABS.View("npcDrops", rows, { sort = { col = "badge" }, filters = {} })
+    assertTrue(view[1].sort.badge ~= nil, "a badged row first")
+    assertTrue(view[#view].sort.badge == nil, "pending rows last")
+end)
+
+test("npc badges: a reopen of the same creature works no badge out and reads no item facts", function()
+    local NS, m, spy = enabled()
+    local W = NS.ItemSearchWindow
+    W.ShowCreature(HOARDER)
+    runOut(NS, m, spy)
+    W.Close(); m.__fireTimers()
+    spy.zero()
+    W.ShowCreature(HOARDER)
+    -- red under: every drop's verdict and item facts read again (the owner's 336.8 ms reopen)
+    assertEqual(spy.verdicts, 0, "no verdict worked out")
+    assertEqual(spy.facts, 0, "no item facts read")
+    assertFalse(stepper(NS).armed, "nothing to step")
+    -- a repaint of the same creature (a sort) works nothing out either
+    NS.NPCSearchPane.SortBy("npcDrops", "badge")
+    assertEqual(spy.verdicts, 0)
+    -- the verdict's generation moving (a quest log update) makes them stale: stepped again
+    m.fireEvent("QUEST_LOG_UPDATE")
+    W.ShowCreature(FDB.IDS.kobold)
+    spy.zero()
+    W.ShowCreature(HOARDER)
+    assertTrue(spy.verdicts <= NS.Constants.ITEM_SEARCH.BADGE_STEP.FIRST, "the show's few")
+    assertTrue(stepper(NS).armed, "the rest stepped again")
+end)
+
+test("npc badges: the badge pass leaves the verdict engine's item-facts cache as it was", function()
+    local NS, m, spy = enabled()
+    local v = NS.VerdictEngine
+    local before = v:FactsCounts()
+    NS.ItemSearchWindow.ShowCreature(HOARDER)
+    runOut(NS, m, spy)
+    assertTrue(spy.judges > 0, "the engine judged the drops")
+    -- red under: every drop judged through Judge, which caches its facts (the owner's "cache full at
+    -- 512, 128 least recently used dropped" on every paint)
+    assertEqual(v:FactsCounts(), before, "no entry added")
+end)
+
+test("npc badges: a creature hover's Still need asks a bounded number of judges, kept until the verdict's generation moves", function()
+    local NS, m, spy = enabled()
+    local NPC = NS.NPCSearch
+    local scan = NS.Constants.ITEM_SEARCH.STILL_NEED_SCAN
+    local opts = { rows = 3, badge = false }
+    NPC.Get(HOARDER, opts)
+    -- red under: a judge for every collectible drop past the top rows (59 judges, 65 ms on a hover)
+    assertTrue(spy.judges <= scan, ("%d judges"):format(spy.judges))
+    assertTrue(spy.judges > 0)
+    spy.zero()
+    NPC.Get(HOARDER, opts)
+    assertEqual(spy.judges, 0, "kept: the lines' rebuild judges nothing again")
+    m.fireEvent("QUEST_LOG_UPDATE")
+    NPC.Get(HOARDER, opts)
+    assertTrue(spy.judges > 0 and spy.judges <= scan, "judged again once the generation moved")
+    -- the window draws no Still need: it asks no collection judge
+    spy.zero()
+    NS.NPCSearchPane.CreatureFacts(HOARDER)
+    local facts = NS.NPCSearchPane.CreatureFacts(HOARDER)
+    assertEqual(#facts.stillNeed, 0)
+end)
+
+test("npc badges: a stand-down, a hide and another subject cancel the run; combat pauses it", function()
+    local NS, m, spy = enabled()
+    local W = NS.ItemSearchWindow
+    W.ShowCreature(HOARDER)
+    m.__fireTimers()
+    assertTrue(stepper(NS).armed, "mid-run")
+    NS.StandDown()
+    assertFalse(stepper(NS).armed, "the stand-down canceled it")
+    spy.zero()
+    for _ = 1, 5 do m.__fireTimers() end
+    -- red under: a stepper that outlives the stand-down (slash-commands-§7)
+    assertEqual(spy.verdicts, 0, "nothing worked out while stood down")
+    NS.StandUp()
+    W.ShowCreature(HOARDER)
+    assertTrue(stepper(NS).armed)
+    W.Close()
+    spy.zero()
+    m.__fireTimers()
+    -- the window fades out: its next frame's step finds it hidden and ends the run, working nothing out
+    assertFalse(stepper(NS).armed, "the hide canceled it")
+    assertEqual(spy.verdicts, 0)
+    W.ShowCreature(HOARDER)
+    assertTrue(stepper(NS).armed)
+    W.ShowItem(FDB.IDS.blade)
+    assertFalse(stepper(NS).armed, "another subject canceled it")
+    W.ShowCreature(HOARDER)
+    m.inCombat = true
+    spy.zero()
+    m.__fireTimers()
+    assertTrue(stepper(NS).waitingForCombat, "it waits for combat's end")
+    for _ = 1, 3 do m.__fireTimers() end
+    assertEqual(spy.verdicts, 0, "no badge in combat")
+    m.inCombat = false
+    m.fireEvent("PLAYER_REGEN_ENABLED")
+    runOut(NS, m, spy)
+    assertEqual(stepper(NS).left, 0, "finished after combat")
+    assertEqual(spy.refresh, 1)
+end)
+
+test("npc badges: the window show's [TIMING] line counts its own frame's badges; the stepper's end writes its own line", function()
+    local NS, m, spy = enabled()
+    local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
+    local lines = {}
+    NS.Debug = function(tag, fmt, ...)
+        if tag == "TIMING" then lines[#lines + 1] = fmt:format(...) end
+    end
+    NS.State.debug = true
+    NS.ItemSearchWindow.ShowCreature(HOARDER)
+    local show
+    for _, s in ipairs(lines) do if s:find(("window show npc %d: "):format(HOARDER), 1, true) then show = s end end
+    assertTrue(show ~= nil and show:find(("badge %dx"):format(K.FIRST), 1, true) ~= nil, tostring(show))
+    local frames = runOut(NS, m, spy)
+    local done
+    for _, s in ipairs(lines) do if s:find("badge steps: ", 1, true) then done = s end end
+    -- red under: a stepper whose work the console never shows
+    assertEqual(done:match("^badge steps: creature (%d+)"), tostring(HOARDER))
+    assertTrue(done:find(("%d badges in %d steps"):format(DROPS - K.FIRST, frames), 1, true) ~= nil, done)
+    assertTrue(done:find("largest step ", 1, true) ~= nil, done)
+end)
+
+test("npc badges: the badge's lighter facts give the verdict the full facts give, for every fixture item", function()
+    local NS = enabled()
+    local IS, IVD = NS.ItemSearch, NS.ItemSearchVerdict
+    local me = IS.Me()
+    local I = FDB.IDS
+    local checked = 0
+    for _, id in ipairs({ I.blade, I.pebble, I.coffer, I.leather, I.hide, I.shard, I.cloak, I.letter, I.relic,
+        I.ore, I.fang, I.pelt, I.tonic, I.pattern, FIRST_ITEM }) do
+        local light, full = IS.BadgeFacts(id), IS.Get(id)
+        local item = IVD.ClientFacts(id, full)
+        local a, b = IS.Verdict(light, me, item), IS.Verdict(full, me, item)
+        -- red under: a lighter path that drops a part the verdict reads (quests, the start, vendors, crafting)
+        assertEqual(a.verdict, b.verdict, "verdict of " .. id); assertEqual(a.score, b.score, "score of " .. id)
+        assertEqual(a.use, b.use, "use of " .. id); assertEqual(a.confidence, b.confidence, "confidence of " .. id)
+        assertEqual(table.concat(a.reasons, "|"), table.concat(b.reasons, "|"), "reasons of " .. id)
+        assertEqual(#light.drops + #light.skinnedFrom + #light.rewardFrom, 0, "no source rows read")
+        checked = checked + 1
+    end
+    assertEqual(checked, 15)
+    -- IS.Get's cache keeps an item: the badge reads its facts, no second copy
+    assertTrue(IS.BadgeFacts(I.blade).badgeOnly == nil, "IS.Get's facts once kept")
+end)

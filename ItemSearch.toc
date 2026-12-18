@@ -120,6 +120,10 @@ modules\NPCSearchModel.lua
 # LOAD-BEARING: extends NS.NPCSearch (the line above) with the per-creature cache and the quest-log set;
 # appends a NS.FEATURE_EVENTS row (QUEST_LOG_UPDATE) at load. NS.ItemSearch's Invalidate empties it.
 modules\NPCSearch.lua
+# LOAD-BEARING: appends NS.STAND_DOWN / NS.STAND_UP steps and a NS.FEATURE_EVENTS row (PLAYER_REGEN_ENABLED) at
+# load; publishes NS.NPCSearchBadges (a creature's drop badges: the memo and the window's badge stepper),
+# which modules\NPCSearch.lua (above) and modules\NPCSearchPane.lua (below) read at call time.
+modules\NPCSearchBadges.lua
 # LOAD-BEARING: takes NS.Constants and NS.L at load; a Sell verdict's Auction or Vendor answer, which
 # modules\ItemSearchVerdict.lua (below) takes at load.
 modules\ItemSearchAuction.lua

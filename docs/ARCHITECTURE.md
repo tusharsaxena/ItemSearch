@@ -162,7 +162,7 @@ event once, its one handler directly or, for an event two rows share, the dispat
 |---|---|---|---|
 | `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
 | `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Item Search key's one-time default (it loads nothing: ForeverDB loads on first use, clients-§11) |
-| `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `modules/NPCSearch.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnNPCSearchRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the creature indexes' stepper, which waited out combat, steps again the next frame; the engine's held bag read |
+| `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `modules/NPCSearch.lua`, `modules/NPCSearchBadges.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnNPCSearchRegen`, `OnNPCSearchBadgesRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the creature indexes' stepper and the window's badge stepper, which waited out combat, step again the next frame; the engine's held bag read |
 | `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
@@ -180,7 +180,7 @@ by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 the diagnostics report print. The stand-
 down unregisters every event and message and cancels every timer: the AceTimer ones, and each
 one-shot a module arms (the hover's next-frame load, the index warm-up, Full's try, the creature
-indexes' stepper, the window's uncached-item retry and the verdict panel's retry and throttle), which are `C_Timer.NewTimer` handles
+indexes' stepper, the window's badge stepper, the window's uncached-item retry and the verdict panel's retry and throttle), which are `C_Timer.NewTimer` handles
 for that reason, never `C_Timer.After` (slash-commands-§7, IS-26). The stand-up re-registers from
 current state.
 
@@ -226,6 +226,38 @@ first build the window's last search runs again (`W.SearchAgain`). `NPC.Prepare`
 `PrepareIndexes`) stays for the tests and the perf scenarios; no production path calls it. The block
 shares the item block's guard, so neither re-enters the other.
 
+**The window's creature badges (NS-FIX-8).** The owner's `[TIMING]` log of 2026-12-19 measured
+Ctrl-Alt-S over a creature with 540 drops at 11.7 s in one frame, 11.2 s of it the verdict badge of
+every drop, and a reopen at 0.34 s. `modules/NPCSearchBadges.lua` now owns a creature's drop badges:
+
+- *The badge* is the item tooltip's verdict (`IVD.ForBadge`, the same memo as `IVD.For`) over
+  `IS.BadgeFacts`: IS.Get's facts when its cache keeps the item, else `IS.BadgeStatic`'s lighter facts
+  (the item, its quests, the quest it starts, its vendors and its crafting: what the verdict reads),
+  with no drop, gathering, reward or skinning rows, whose description was most of a cold badge's cost.
+  They are kept apart from IS.Get's cache (at most `C.ITEM_SEARCH.BADGE_STEP.MEMO_CAP`) and emptied
+  with it. The verdict engine's judge is read through `IVD.PeekJudge` (its `ReadFacts` and
+  `JudgeFacts`): no item load, no entry in the engine's item-facts cache (512, least recently used
+  first, which a creature's 600 drops emptied on every paint), and no score retry.
+- *The memo* keeps each item's badge answer under the verdict's generation (`IVD.Generation`, moved
+  by every `IVD.Bump` and so by every `IS.Invalidate`), until its retry time while the client had not
+  cached the item or Pawn had not scored it, and for gear while your gear's signature stands: a
+  reopen or a repaint of the same creature works nothing out. The creature tooltip's few badges read
+  and fill the same memo.
+- *The stepper.* The window's creature view (`NP.CreatureFacts`) works out
+  `C.ITEM_SEARCH.BADGE_STEP.FIRST` (20) badges in its own frame, reads the kept ones past them and
+  marks the rest `badgePending` (a muted `...` in the Badge column, no sort key, so the Badge sort puts
+  them last). The rest go to the stepper (`NB.Start`): a chain of cancelable next-frame
+  `C_Timer.NewTimer` handles, each step working out badges until `BADGE_STEP.BUDGET` (8) ms are spent
+  or `BADGE_STEP.MOST` (40) are done (always one), never in a frame where ForeverDB or ForeverDB_Full
+  loaded (`IS.LoadedThisFrame`, which leaves the mark to the index stepper's `IS.JustLoaded`), never in
+  combat (it waits for `PLAYER_REGEN_ENABLED`). When the last is in, the pane's built rows take the
+  kept badges in place and repaint view only (`NP.BadgesIn`); a badge gone stale meanwhile repaints in
+  full, which starts a new run. A stand-down, the window hiding (an `OnHide` hook and each step's
+  check) and the window showing another subject cancel the run.
+- *Still need* (the creature tooltip) asks the verdict engine's collection judge, kept per item under
+  the verdict's generation, for at most `C.ITEM_SEARCH.STILL_NEED_SCAN` (12) collectible drops past the
+  top rows, most likely first; the window draws no Still need and asks none.
+
 ## Known Limitations
 
 - WoW Forever only: Retail does not list the addon (ItemSearch#1 tracks a Retail data source).
@@ -266,6 +298,15 @@ shares the item block's guard, so neither re-enters the other.
   is ForeverDB's data, and Item Search keeps no quest seed of its own (the owner's ruling).
 - NPC Search has no pickpocket loot: ForeverDB carries no pickpocket table, so a creature's drops are
   its kill loot alone.
+- A creature's window badges past the first 20 fill a few seconds after it opens (NS-FIX-8): until then
+  their cells read a muted `...` and the Badge sort lists them last. A window badge does not wait for
+  Pawn: it reads the verdict engine's judge without the engine's score retry, so a gear drop Pawn has
+  not scored yet reads its badge with no gear part (as the tooltip's first answer does) until the
+  creature is shown again after the memo's retry time. A cold badge still reads the item's sources from
+  ForeverDB (`ItemSources`, for its vendors), which sorts every creature that drops it: an item dropped
+  by thousands of creatures is a step's largest badge. The Drops table builds a row frame for every
+  drop the first time a creature with hundreds of drops is shown (offline some 160 ms of the first
+  show's 0.25 s for 540 drops; the rows are pooled after).
 - The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or
   less: (level - 10) x 10, at least 1; above 20: level x 5), since ForeverDB has no column for it.
   WoW Forever's own requirement is not probed.

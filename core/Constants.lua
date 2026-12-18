@@ -236,6 +236,13 @@ C.ITEM_SEARCH = {
     -- library's PrepareIndexesStep a frame. At 5 ms the base's six indexes take some 25 frames and
     -- ForeverDB_Full's rebuild some 140, each frame's step near the budget (docs/performance.md).
     INDEX_STEP = { BUDGET = 5 },
+    -- The window's creature badges (modules/NPCSearchBadges.lua, NS-FIX-8): FIRST badges are worked
+    -- out in the show's own frame (about the Drops rows a 600-pixel window shows), the rest one step a
+    -- frame after it, each step BUDGET ms of badges and MOST badges at most (always one). MEMO_CAP
+    -- answers kept before the memo empties. The creature tooltip's Still need scans at most
+    -- STILL_NEED_SCAN collectible drops, most likely first (the collection judge is a client read).
+    BADGE_STEP = { FIRST = 20, BUDGET = 8, MOST = 40, MEMO_CAP = 4096 },
+    STILL_NEED_SCAN = 12,
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 980, HEIGHT = 600, MIN_W = 760, MIN_H = 440,
         LEFT_W = 250, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,

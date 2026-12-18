@@ -216,37 +216,48 @@ local function staticContext()
     return { fdb = IS.State(), db = IS.Reader(), clientItem = NS.Compat.ItemInfoByID, recipes = NS.Recipes }
 end
 
+-- The collection answers kept per item under the verdict's generation (NS-FIX-8: a hover's Still need
+-- judged every drop past the top rows again on each rebuild of its lines).
+local collected, collectedGen = {}, nil
+
 -- Whether the verdict's collection part calls the item new for the player (a recipe of a
 -- profession they have and do not know, a pet, mount or toy they lack): the verdict engine's judge
--- of the client's link. False while the client has not cached the item or the engine is absent.
+-- of the client's link, read without its side effects (IVD.PeekJudge: no load, no engine cache entry),
+-- kept per item until the verdict's generation moves (IVD.Generation). False, and not kept, while the
+-- client has not cached the item; false while the engine is absent.
 local function collect(itemID)
-    local v = NS.VerdictEngine
+    local IVD = NS.ItemSearchVerdict
+    local gen = IVD.Generation()
+    if gen ~= collectedGen then collected, collectedGen = {}, gen end
+    local kept = collected[itemID]
+    if kept ~= nil then return kept end
     local info = NS.Compat.ItemInfoByID(itemID)
-    if not (v and type(info) == "table" and info.link) then return false end
+    if not (NS.VerdictEngine and type(info) == "table" and info.link) then return false end
     local t0 = NS.Timing.Clock()
-    local ok, me = pcall(v.Judge, v, info.link)
+    local me = IVD.PeekJudge(info.link)
     NS.Timing.Count("collect(Judge)", t0)
-    return ok and type(me) == "table" and me.collect == true and me.verdict == "newCollect"
+    if type(me) ~= "table" then return false end
+    local new = me.collect == true and me.verdict == "newCollect"
+    collected[itemID] = new
+    return new
 end
 
--- The item's verdict badge, as the item tooltip's (IVD.For over IS.Get and IS.Me).
+-- The item's verdict badge, as the item tooltip's, kept per item (NS.NPCSearchBadges' memo).
 local function badgeFor(me)
-    local IS, IVD = NS.ItemSearch, NS.ItemSearchVerdict
-    if not (IVD and IVD.For) then return nil end
-    return function(itemID)
-        local t0 = NS.Timing.Clock()
-        local facts = IS.Get(itemID)
-        if not facts then NS.Timing.Count("badge", t0); return nil end
-        me.item = me.item or IS.Me(facts.ranks)
-        local v = IVD.For(itemID, facts, me.item)
-        NS.Timing.Count("badge", t0)
-        return v
-    end
+    local IVD = NS.ItemSearchVerdict
+    if not (IVD and IVD.ForBadge) then return nil end
+    return function(itemID) return NS.NPCSearchBadges.Badge(itemID, me) end
 end
+
+-- The kept badge only (NS.NPCSearchBadges.Peek): the window's rows past its first ones.
+local function badgeKept(itemID) return NS.NPCSearchBadges.Peek(itemID) end
 
 --- The live context for the player now (NPC.Live's `me`): level, race, class, faction, ranks, the
 --- known-spell and quest-state reads, the collection and badge reads, and `opts`' order, rows,
---- otherFaction, groupRepeat and hideGray. `opts.badge` false leaves the badges out.
+--- otherFaction, groupRepeat and hideGray. `opts.badge` false leaves the badges out; `opts.badgeNow`
+--- (the window's, NS-FIX-8) works out that many badges now and only reads the kept ones past them
+--- (`badgeKept`). `opts.stillNeed` false leaves Still need out (the window draws none); the tooltip's
+--- scans at most C.ITEM_SEARCH.STILL_NEED_SCAN collectible drops (`stillNeedScan`).
 --- @param opts table|nil
 --- @return table
 function NPC.Me(opts)
@@ -257,9 +268,12 @@ function NPC.Me(opts)
         level = Compat.UnitLevel("player"), race = race, class = class, faction = Compat.PlayerFactionLetter(),
         ranks = Compat.SkillLineRanks(), knows = Compat.SpellKnown, questState = NPC.QuestState, collect = collect,
         order = opts.order, rows = opts.rows, otherFaction = opts.otherFaction, groupRepeat = opts.groupRepeat,
-        hideGray = opts.hideGray,
+        hideGray = opts.hideGray, stillNeed = opts.stillNeed, stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,
     }
-    if opts.badge ~= false then me.badge = badgeFor({}) end
+    if opts.badge ~= false then
+        me.badge = badgeFor({})
+        if opts.badgeNow then me.badgeNow, me.badgeKept = opts.badgeNow, badgeKept end
+    end
     return me
 end
 

@@ -452,6 +452,9 @@ end
 --- you see it is an objective of), `questDrop`, `forQuest` (`{ id, title }`, the first of them in
 --- your log) and `badge` (for the first me.rows rows). The in-log quest drops always first, then
 --- by me.order (chance by default); a gray drop no quest wants is left out with me.hideGray.
+--- With me.badgeNow (the window's, NS-FIX-8) only the first me.badgeNow badges are worked out
+--- (me.badge); past them a row takes the kept one (me.badgeKept answers it and whether it is kept)
+--- or is marked `badgePending`, for the window's badge stepper to fill.
 --- @param drops table the static rows
 --- @param quests table NPC.LiveQuests' rows
 --- @param me table
@@ -472,9 +475,13 @@ function NPC.LiveDrops(drops, quests, me)
         end
     end
     table.sort(out, dropBefore(ORDER_KEY[me.order] or ORDER_KEY.chance))
-    local cap = num(me.rows) or #out
-    if type(me.badge) == "function" then
-        for i = 1, math.min(cap, #out) do out[i].badge = me.badge(out[i].id) end
+    local cap = math.min(num(me.rows) or #out, #out)
+    if type(me.badge) ~= "function" then return out end
+    local now = math.min(num(me.badgeNow) or cap, cap)
+    for i = 1, now do out[i].badge = me.badge(out[i].id) end
+    for i = now + 1, cap do
+        local badge, kept = me.badgeKept(out[i].id)
+        if kept then out[i].badge = badge else out[i].badgePending = true end
     end
     return out
 end
@@ -487,17 +494,23 @@ end
 
 --- What the player still needs from the creature: the drops past the first me.rows (every drop when
 --- me.rows is nil) the verdict's collection part calls new (me.collect), at any chance, most likely
---- first as `drops` is ordered. The same rows as `drops`, not copies.
+--- first as `drops` is ordered. At most me.stillNeedScan collectible drops are asked (NS-FIX-8: a
+--- hover over a creature with hundreds asked every one); none with me.stillNeed false. The same rows
+--- as `drops`, not copies.
 --- @param drops table NPC.LiveDrops' rows
 --- @param me table
 --- @return table
 function NPC.StillNeed(drops, me)
     local out = {}
-    if type(me.collect) ~= "function" then return out end
-    local from = (num(me.rows) or 0) + 1
+    if type(me.collect) ~= "function" or me.stillNeed == false then return out end
+    local from, left = (num(me.rows) or 0) + 1, num(me.stillNeedScan) or math.huge
     for i = from, #drops do
         local d = drops[i]
-        if collectible(d) and me.collect(d.id) == true then out[#out + 1] = d end
+        if collectible(d) then
+            if left <= 0 then break end
+            left = left - 1
+            if me.collect(d.id) == true then out[#out + 1] = d end
+        end
     end
     return out
 end

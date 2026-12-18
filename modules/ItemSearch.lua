@@ -47,6 +47,8 @@ NS.ItemSearch = NS.ItemSearch or {}
 local IS = NS.ItemSearch
 
 local cache = {}
+-- IS.BadgeFacts' lighter facts per item (NS-FIX-8), emptied with `cache`.
+local light = { rows = {}, n = 0 }
 local load = { deferred = false, waitCombat = false, done = false, ok = false, reason = nil }
 local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
 local lastState
@@ -92,11 +94,13 @@ function IS.Wanted()
     return NS.GetSetting("tooltip.enabled") == true or NS.GetSetting("window.enabled") == true
 end
 
---- Empty the per-item cache (a recipe learned, ForeverDB's state moved, ForeverDB_Full loaded, a
---- vendor's price recorded), and with it the tooltip badge's verdicts (round 3 spec §4.5), which read
---- those facts, and NPC Search's kept creatures (modules/NPCSearch.lua, ItemSearch#10).
+--- Empty the per-item cache and the badges' lighter facts, IS.BadgeFacts' (a recipe learned,
+--- ForeverDB's state moved, ForeverDB_Full loaded, a vendor's price recorded), and with them the
+--- tooltip badge's verdicts (round 3 spec §4.5), which read those facts, and NPC Search's kept
+--- creatures (modules/NPCSearch.lua, ItemSearch#10).
 function IS.Invalidate()
     cache = {}
+    if light.n > 0 then light.rows, light.n = {}, 0 end
     local npcs = NS.NPCSearch
     if npcs and npcs.Invalidate then npcs.Invalidate() end
     local verdicts = NS.ItemSearchVerdict
@@ -169,6 +173,14 @@ function IS.JustLoaded()
     local mark = loadMark
     loadMark = nil
     return mark ~= nil and mark == now()
+end
+
+--- Whether ForeverDB or ForeverDB_Full loaded in this frame, read without forgetting the mark (the
+--- window's badge stepper, modules/NPCSearchBadges.lua, waits a frame on a true answer and leaves the
+--- mark to IS.JustLoaded's reader).
+--- @return boolean
+function IS.LoadedThisFrame()
+    return loadMark ~= nil and loadMark == now()
 end
 
 --- Whether ForeverDB_Full's load waits for the next frame (the window opened before the base loaded).
@@ -492,6 +504,28 @@ function IS.Get(itemID)
         if static.item.name then
             cache[itemID] = static
             logStatic(itemID, static)
+        end
+    end
+    return IS.Live(static, liveContext())
+end
+
+--- The facts a verdict badge reads for `itemID` (NS-FIX-8): IS.Get's when its cache keeps the item,
+--- else IS.BadgeStatic's lighter facts (no drop, reward or skinning rows), kept apart from IS.Get's
+--- cache (at most C.ITEM_SEARCH.BADGE_STEP.MEMO_CAP of them, then emptied) and emptied with it, so a
+--- creature's hundreds of drops never fill IS.Get's cache with facts nothing else reads. With the live
+--- reads added, as IS.Get's. Nil for no item id. Never loads ForeverDB.
+--- @param itemID number
+--- @return table|nil
+function IS.BadgeFacts(itemID)
+    if type(itemID) ~= "number" then return nil end
+    if cache[itemID] then return IS.Get(itemID) end
+    local static = light.rows[itemID]
+    if not static then
+        static = IS.BadgeStatic(itemID, staticContext(IS.State()))
+        if not static then return nil end
+        if static.item.name then
+            if light.n >= NS.Constants.ITEM_SEARCH.BADGE_STEP.MEMO_CAP then light.rows, light.n = {}, 0 end
+            light.rows[itemID], light.n = static, light.n + 1
         end
     end
     return IS.Live(static, liveContext())

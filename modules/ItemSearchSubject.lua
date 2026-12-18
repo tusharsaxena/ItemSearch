@@ -190,6 +190,8 @@ function SP.Paint(f, subject, m, reuse)
     local p = f.subjectPane
     if not p then return nil end
     local kind = type(subject) == "table" and subject.kind or nil
+    -- another subject than a creature ends a creature's badge run (NS-FIX-8)
+    if kind ~= "npc" then NS.NPCSearchBadges.Cancel() end
     if kind ~= "npc" and kind ~= "quest" then
         p:Hide()
         return nil

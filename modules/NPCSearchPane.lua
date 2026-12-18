@@ -254,6 +254,8 @@ end
 --- @param p table the subject pane (modules/ItemSearchSubject.lua's)
 function NP.Build(f, p)
     NP.frame, NP.window = p, f
+    -- the window hiding ends a creature's badge run (NS-FIX-8)
+    f:HookScript("OnHide", function() NS.NPCSearchBadges.Cancel() end)
     p.nearest = NS.Chrome.TextButton(p, NP.NEAREST_W, "ph:map-pin", L["Nearest spawn"], function()
         if p._nearest then ISW().SetPin(p._nearest, p._title) end
     end)
@@ -358,12 +360,48 @@ local function buildFor(subject, facts)
 end
 
 --- The creature's facts for the window: every quest kept (the other faction's marked `other`, the
---- Quests tab's filter hides them), the repeatables grouped, every drop with its badge.
+--- Quests tab's filter hides them), the repeatables grouped, every drop with its badge or marked
+--- `badgePending` (NS-FIX-8: C.ITEM_SEARCH.BADGE_STEP.FIRST badges worked out now, the kept ones read,
+--- the rest handed to NS.NPCSearchBadges' stepper, which repaints once they are in). No Still need:
+--- the window draws none.
 --- @param npcID number
 --- @return table|nil
 function NP.CreatureFacts(npcID)
-    if NS.ItemSearch.State() ~= "loaded" then return nil end
-    return NS.NPCSearch.Get(npcID, { otherFaction = true, order = "chance" })
+    local NB = NS.NPCSearchBadges
+    if NS.ItemSearch.State() ~= "loaded" then NB.Cancel(); return nil end
+    local facts = NS.NPCSearch.Get(npcID, { otherFaction = true, order = "chance", stillNeed = false,
+        badgeNow = C.ITEM_SEARCH.BADGE_STEP.FIRST })
+    local pending = {}
+    for _, d in ipairs(facts and facts.drops or {}) do
+        if d.badgePending then pending[#pending + 1] = d.id end
+    end
+    NB.Start(npcID, pending)
+    return facts
+end
+
+--- The badge stepper's end for creature `npcID` (NS-FIX-8, modules/NPCSearchBadges.lua): when the last
+--- build is that creature's, its pending drops take their kept badges in place (the cell and the Badge
+--- sort key) and the pane repaints view only, so the end costs no rebuild of the creature's rows; a
+--- badge no longer kept (the verdict's generation moved meanwhile), or another build, repaints in full.
+--- @param npcID number
+function NP.BadgesIn(npcID)
+    local NB = NS.NPCSearchBadges
+    if not (built.key == "npc:" .. tostring(npcID) and built.rows and built.facts) then return ISW().Refresh() end
+    local drops, ctx, stale = built.facts.drops or {}, { badgeText = badgeText }, false
+    for _, row in ipairs(built.rows.npcDrops or {}) do
+        local d = drops[row.best]
+        if d and d.badgePending then
+            local badge, kept = NB.Peek(d.id)
+            if kept then
+                d.badge, d.badgePending = badge, nil
+                row.cells.badge, row.sort.badge = NC.DropBadge(d, ctx)
+            else
+                stale = true
+            end
+        end
+    end
+    if stale then return ISW().Refresh() end
+    repaintView()
 end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────

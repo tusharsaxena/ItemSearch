@@ -542,6 +542,18 @@ Total.
 - npc step: the window opened in combat before the load: the load and then the steps follow combat's end
 - npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
 
+### test_npc_search_badges.lua (9)
+
+- npc badges: the window's show works out a fixed few badges in its own frame, the rest marked pending
+- npc badges: the stepper fills the rest a budgeted step a frame, then repaints once with every badge in
+- npc badges: a pending badge reads a muted placeholder and the Badge sort puts it last
+- npc badges: a reopen of the same creature works no badge out and reads no item facts
+- npc badges: the badge pass leaves the verdict engine's item-facts cache as it was
+- npc badges: a creature hover's Still need asks a bounded number of judges, kept until the verdict's generation moves
+- npc badges: a stand-down, a hide and another subject cancel the run; combat pauses it
+- npc badges: the window show's [TIMING] line counts its own frame's badges; the stepper's end writes its own line
+- npc badges: the badge's lighter facts give the verdict the full facts give, for every fixture item
+
 ### test_item_search_tabs.lua (20)
 
 - item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
@@ -931,6 +943,7 @@ Total.
 | test_npc_search_pane.lua | 13 |
 | test_debug_timing.lua | 3 |
 | test_npc_search_step.lua | 7 |
+| test_npc_search_badges.lua | 9 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -962,4 +975,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **708** |
+| **Total** | **717** |

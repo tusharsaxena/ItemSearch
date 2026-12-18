@@ -542,7 +542,7 @@ Total.
 - npc step: the window opened in combat before the load: the load and then the steps follow combat's end
 - npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
 
-### test_npc_search_badges.lua (9)
+### test_npc_search_badges.lua (10)
 
 - npc badges: the window's show works out a fixed few badges in its own frame, the rest marked pending
 - npc badges: the stepper fills the rest a budgeted step a frame, then repaints once with every badge in
@@ -553,6 +553,7 @@ Total.
 - npc badges: a stand-down, a hide and another subject cancel the run; combat pauses it
 - npc badges: the window show's [TIMING] line counts its own frame's badges; the stepper's end writes its own line
 - npc badges: the badge's lighter facts give the verdict the full facts give, for every fixture item
+- npc badges: a verdict memo hit answers the entry's retry time and gear signature too
 
 ### test_item_search_tabs.lua (20)
 
@@ -943,7 +944,7 @@ Total.
 | test_npc_search_pane.lua | 13 |
 | test_debug_timing.lua | 3 |
 | test_npc_search_step.lua | 7 |
-| test_npc_search_badges.lua | 9 |
+| test_npc_search_badges.lua | 10 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -975,4 +976,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **717** |
+| **Total** | **718** |

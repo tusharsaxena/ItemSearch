@@ -284,3 +284,22 @@ test("npc badges: the badge's lighter facts give the verdict the full facts give
     -- IS.Get's cache keeps an item: the badge reads its facts, no second copy
     assertTrue(IS.BadgeFacts(I.blade).badgeOnly == nil, "IS.Get's facts once kept")
 end)
+
+-- NS-FIX-8 review: a memo hit in IVD.For answered the answer alone, so a badge saved off IVD's memo
+-- kept no retry time and no gear signature and was never worked out again (a pending gear score, a
+-- new piece of gear) until the verdict's generation moved. red under: `return e.answer` on the hit.
+test("npc badges: a verdict memo hit answers the entry's retry time and gear signature too", function()
+    local NS = enabled()
+    local IS, IVD, I = NS.ItemSearch, NS.ItemSearchVerdict, FDB.IDS
+    local me = IS.Me()
+    local found = 0
+    for _, id in ipairs({ I.blade, I.cloak, I.relic, I.pebble, FIRST_ITEM }) do
+        local facts = IS.BadgeFacts(id)
+        local a1, r1, g1 = IVD.ForBadge(id, facts, me)
+        local a2, r2, g2 = IVD.ForBadge(id, facts, me)
+        assertTrue(a1 == a2, "the kept answer of " .. id)
+        assertEqual(r2, r1, "retry time of " .. id); assertEqual(g2, g1, "gear signature of " .. id)
+        if r1 ~= nil or g1 ~= nil then found = found + 1 end
+    end
+    assertTrue(found > 0, "at least one fixture item carries a stale rule, or the case proves nothing")
+end)

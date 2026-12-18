@@ -980,7 +980,8 @@ end
 function IVD.For(itemID, facts, me, link)
     local key = link or itemID
     local e = memo[key]
-    if e and not stale(e) then return e.answer end
+    -- the hit answers the entry's stale rule too, or a caller keeping it never works it out again
+    if e and not stale(e) then return e.answer, e.retryAt, e.gearSig end
     local item, cached = IVD.ClientFacts(itemID, facts, clientScratch, link)
     e = e or {}
     local fresh = IS.Verdict(facts, me, item, answerScratch)

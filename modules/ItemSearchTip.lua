@@ -165,6 +165,8 @@ local QUEST_MARK = {
     log   = { gossip = "Incomplete", fallback = "?", fallbackTone = "muted" },
     ready = { gossip = "Active", tint = "good", fallback = "?", fallbackTone = "good" },
     done  = { icon = "ph:check-fat", tint = "good", fallback = "+", fallbackTone = "good" },
+    -- the creature block's quest in your log (ItemSearch#10): the `!` in the owner token is.inLog
+    inLog = { gossip = "Available", tint = "inLog", fallback = "!", fallbackTone = "inLog" },
 }
 local DIM = 0.5
 local INDENT = "  "
@@ -795,6 +797,11 @@ local function skinnedLines(_, r, o, out)
     end
     more(out, rest)
 end
+
+-- The line helpers the creature block (modules/NPCSearchTip.lua, ItemSearch#10) writes with, so both
+-- blocks share one bullet, heading, cap and "and N more" (and their memos, emptied on a skin switch).
+IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, add = add, heading = heading, more = more,
+    capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
 
 local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendorLines, quests = questLines, crafting = craftingLines,
     skinned = skinnedLines }

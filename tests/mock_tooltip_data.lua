@@ -19,6 +19,12 @@
 --     { type = Item, id = itemID }. handle.refresh(tip, itemID) is the same fill again (the client
 --     refreshes a bag item's tooltip this way). handle.repost(tip, itemID) runs the post calls
 --     again WITHOUT a clear (another addon processing the same data twice).
+--   * handle.showUnit(tip, guid, data) is one unit fill (NPC Search's creature block, ItemSearch#10):
+--     the same clear and show, one client line (the unit's name), then every Unit post call with
+--     data defaulting to { type = Unit, guid = guid } (Enum.TooltipDataType.Unit is 2 when the mock
+--     has none). tip:GetUnit() answers ("Unit", tip.__unitToken) while shown: a case sets
+--     __unitToken (and the mock's UnitGUID) to drive the fallback read when data carries no guid.
+--     handle.unitCount() counts the Unit post calls.
 --   * handle.hide(tip) hides it, running OnHide.
 --   * tip:GetItem() answers the shown item as the client does (name, link, id; the link carries the
 --     id, which LibKa0s-TooltipBlock-1.0's ShownItemID reads): the item of the last handle.show, nil
@@ -50,7 +56,7 @@
 
 local TDP = {}
 
-local ITEM = 0
+local ITEM, UNIT = 0, 2
 
 TDP.TOP, TDP.PAD, TDP.LINE_H, TDP.FONT_H = 500, 10, 14, 12
 
@@ -209,6 +215,10 @@ local function decorate(M, tip, name)
         if not (self.__shown and self.__item) then return nil end
         return "Item " .. self.__item, ("|cffffffff|Hitem:%d::::::::|h[Item %d]|h|r"):format(self.__item, self.__item), self.__item
     end
+    tip.GetUnit = function(self)
+        if not self.__shown then return nil end
+        return "Unit", self.__unitToken
+    end
     tip.ClearLines = function(self)
         self.__lines = {}
         self:__fire("OnTooltipCleared")
@@ -237,7 +247,8 @@ end
 function TDP.install(M, opts)
     M.Enum = M.Enum or {}
     M.Enum.TooltipDataType = M.Enum.TooltipDataType or { Item = ITEM }
-    local itemType = M.Enum.TooltipDataType.Item
+    M.Enum.TooltipDataType.Unit = M.Enum.TooltipDataType.Unit or UNIT
+    local itemType, unitType = M.Enum.TooltipDataType.Item, M.Enum.TooltipDataType.Unit
     local h = { postCalls = {} }
     -- Opt-in (opts.fonts): the client's CreateFont, for the block's line fonts (modules/
     -- ItemSearchTipFonts.lua). Off, the global stays unset, so every other font path (the verdict
@@ -302,6 +313,19 @@ function TDP.install(M, opts)
         post(tip, itemID, data)
     end
     h.refresh = h.show
+
+    function h.showUnit(tip, guid, data)
+        tip.__item = nil
+        tip:ClearLines()
+        tip:Show()
+        tip:AddLine("Unit")
+        data = data or { type = unitType, guid = guid }
+        for _, fn in ipairs(h.postCalls[unitType] or {}) do fn(tip, data) end
+    end
+
+    function h.unitCount()
+        return #(h.postCalls[unitType] or {})
+    end
 
     function h.repost(tip, itemID, data)
         post(tip, itemID, data)

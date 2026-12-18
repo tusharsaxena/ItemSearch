@@ -1,0 +1,305 @@
+-- tests/test_npc_search_tip.lua — NPC Search's block on creature tooltips (ItemSearch#10, NS-IS-02;
+-- the run's spec §4, modules/NPCSearchTip.lua and modules/NPCSearchTipCache.lua). The client's
+-- TooltipDataProcessor is this addon's double (tests/mock_tooltip_data.lua, its Unit fill); every
+-- ForeverDB value is the kit fake's invented data (tests/_kit/mock_foreverdb.lua).
+
+local T = _G.IS_TEST
+local test, assertEqual, assertTrue, assertFalse, assertNil =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
+
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local TDP = dofile("tests/mock_tooltip_data.lua")
+local IDS = FDB.IDS
+
+local function guid(id, kind) return ("%s-0-1234-0-12-%d-0000ABCDEF"):format(kind or "Creature", id) end
+
+-- The addon enabled with the ForeverDB fake and the tooltip double. `load` false leaves ForeverDB's
+-- first ask to the case; `prepare` false leaves the creature indexes unbuilt. The badge is off unless
+-- `badge` is true. Answers NS, the mock, the double, the fake.
+local function enabled(opts)
+    opts = opts or {}
+    local tdp, fake
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        fake = FDB.install(mm, { preset = "present" })
+        tdp = TDP.install(mm, { fonts = true })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
+        mm.UnitFactionGroup = function() return "Alliance" end
+        if opts.setup then opts.setup(mm) end
+    end }
+    NS.db.profile.tooltip.badge = opts.badge == true
+    if opts.load ~= false then
+        m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+        NS.ItemSearch.Ask()
+        if opts.prepare ~= false then assertTrue(NS.NPCSearch.Prepare(), "the indexes build") end
+    end
+    return NS, m, tdp, fake
+end
+
+local function bare(s) return (s:gsub("^|T[^|]*|t ", "")) end
+local function plain(s)
+    s = bare(s):gsub("|cff%x%x%x%x%x%x·|r", "·")
+    return (s:gsub("|T[^|]*|t", "#"):gsub("|cff%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+-- The block's lines on `tip` (the double writes one client line first: the unit's name), plain, every
+-- texture escape a "#".
+local function block(tdp, tip)
+    local out = tdp.texts(tip)
+    table.remove(out, 1)
+    for i, s in ipairs(out) do out[i] = plain(s) end
+    return out
+end
+
+local function find(lines, needle)
+    for i, s in ipairs(lines) do
+        if s:find(needle, 1, true) then return i end
+    end
+    return nil
+end
+
+local function hover(tdp, tip, id, kind)
+    tdp.hide(tip)
+    tdp.showUnit(tip, guid(id, kind))
+    return block(tdp, tip)
+end
+
+-- ── the client reads ────────────────────────────────────────────────────────────────────────
+
+test("npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none", function()
+    local NS = enabled({ load = false })
+    local Compat = NS.Compat
+    assertEqual(Compat.CreatureIDFromGUID(guid(IDS.gnoll)), IDS.gnoll)
+    assertEqual(Compat.CreatureIDFromGUID(guid(IDS.gnoll, "Vehicle")), IDS.gnoll)
+    assertNil(Compat.CreatureIDFromGUID("Player-1234-0ABCDEF0"))
+    assertNil(Compat.CreatureIDFromGUID(guid(IDS.gnoll, "Pet")))
+    assertNil(Compat.CreatureIDFromGUID(guid(IDS.gnoll, "GameObject")))
+    -- red under: string work on a secret GUID
+    assertNil(Compat.CreatureIDFromGUID(T.secret(guid(IDS.gnoll))))
+    assertNil(Compat.CreatureIDFromGUID(nil)); assertNil(Compat.CreatureIDFromGUID(42))
+end)
+
+test("npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID", function()
+    local NS, m = enabled({ load = false })
+    local Compat = NS.Compat
+    local tip = { GetUnit = function() return "Unit", "mouseover" end }
+    m.UnitGUID = function(unit) return unit == "mouseover" and guid(IDS.kobold) or nil end
+    assertEqual(Compat.TooltipUnitGUID(tip, { guid = guid(IDS.gnoll) }), guid(IDS.gnoll))
+    assertEqual(Compat.TooltipUnitGUID(tip, {}), guid(IDS.kobold))
+    tip.GetUnit = function() return "Unit", T.secret("mouseover") end
+    assertNil(Compat.TooltipUnitGUID(tip, {}), "a secret unit token")
+    tip.GetUnit = function() error("boom") end
+    assertNil(Compat.TooltipUnitGUID(tip, nil))
+    assertNil(Compat.TooltipUnitGUID(nil, nil))
+end)
+
+test("npc tip compat: the modifier setting's key: always, Shift, Ctrl, Alt", function()
+    local NS, m = enabled({ load = false })
+    local Compat = NS.Compat
+    assertTrue(Compat.ModifierDown("always")); assertTrue(Compat.ModifierDown(nil))
+    m.shift, m.ctrl = false, false
+    m.IsAltKeyDown = function() return m.alt == true end
+    assertFalse(Compat.ModifierDown("shift")); assertFalse(Compat.ModifierDown("ctrl")); assertFalse(Compat.ModifierDown("alt"))
+    m.shift, m.ctrl, m.alt = true, true, true
+    assertTrue(Compat.ModifierDown("shift")); assertTrue(Compat.ModifierDown("ctrl")); assertTrue(Compat.ModifierDown("alt"))
+    m.IsAltKeyDown = nil
+    assertFalse(Compat.ModifierDown("alt"), "no API")
+end)
+
+-- ── the block ───────────────────────────────────────────────────────────────────────────────
+
+test("npc tip: a rare's hover draws the label with its facts and its sections in the spec's order", function()
+    local _, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    assertEqual(b[1], " ", "the separator's spacer")
+    assertEqual(b[2], "Item Search | Level 30-31 · Rare Elite · 4 spawns")
+    local drops, skins, worth = find(b, "Top drops"), find(b, "Skinned into"), find(b, "Worth per kill")
+    assertTrue(drops and skins and worth, "drops, worth and skins drawn")
+    assertTrue(drops < worth and worth < skins, "in the spec's order")
+    assertEqual(b[drops], "Top drops | by chance")
+    assertTrue(b[drops + 1]:find("Invented Fang | 60%", 1, true) ~= nil, b[drops + 1])
+    assertTrue(b[skins + 1]:find("Invented Pelt | 90%", 1, true) ~= nil, b[skins + 1])
+    assertTrue(b[skins]:find("Skinning 150", 1, true) ~= nil, "the classic rule from level 30 (x5): " .. b[skins])
+    assertEqual(b[worth], "Worth per kill | 905c")
+    assertEqual(b[worth + 1], "  · in drops | 5c"); assertEqual(b[worth + 2], "  · money (average) | 900c")
+end)
+
+test("npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show", function()
+    local _, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.showUnit(tip, "Player-1234-0ABCDEF0")
+    assertEqual(#block(tdp, tip), 0, "a player")
+    assertEqual(#hover(tdp, tip, IDS.gnoll, "Pet"), 0, "a pet")
+    tdp.hide(tip); tdp.showUnit(tip, T.secret(guid(IDS.stalker)))
+    assertEqual(#block(tdp, tip), 0, "a secret GUID")
+    assertEqual(#hover(tdp, tip, 991999), 0, "a creature ForeverDB does not know")
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "the rare")
+end)
+
+test("npc tip: the first creature hover loads ForeverDB the next frame; the indexes build the frame after; then the block", function()
+    local _, m, tdp, fake = enabled({ load = false })
+    local tip = tdp.tooltip("GameTooltip")
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    m.advance(60)
+    assertEqual(fake.loads, 0, "login loads nothing")
+    -- red under: a block before the load, or a load inside the post call
+    assertEqual(#hover(tdp, tip, IDS.stalker), 0); assertEqual(fake.loads, 0)
+    m.advance(0)
+    assertEqual(fake.loads, 1, "the hover asked, the next frame")
+    -- red under: an index build inside the post call (the anti-goal)
+    assertEqual(#hover(tdp, tip, IDS.stalker), 0, "the indexes are asked for, not built, in the post call")
+    m.advance(0)
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "built the next frame: the block shows")
+end)
+
+test("npc tip: the indexes are never built in combat; the hover after it builds them", function()
+    local NS, m, tdp = enabled({ prepare = false })
+    local tip = tdp.tooltip("GameTooltip")
+    m.inCombat = true
+    hover(tdp, tip, IDS.stalker); m.advance(0)
+    assertFalse(NS.NPCSearch.Prepared(), "never in combat")
+    m.inCombat = false
+    hover(tdp, tip, IDS.stalker); m.advance(0)
+    assertTrue(NS.NPCSearch.Prepared())
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0)
+end)
+
+test("npc tip: the gates: the tooltip switch, the creature switch, the stand-down and the modifier", function()
+    local NS, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local p = NS.db.profile
+    p.creatures.enabled = false
+    assertEqual(#hover(tdp, tip, IDS.stalker), 0, "the creature switch off")
+    p.creatures.enabled = true
+    p.tooltip.enabled = false
+    assertEqual(#hover(tdp, tip, IDS.stalker), 0, "the tooltip block's switch off")
+    p.tooltip.enabled = true
+    for _, which in ipairs({ "shift", "ctrl", "alt" }) do
+        p.creatures.modifier = which
+        m.shift, m.ctrl, m.alt = false, false, false
+        m.IsAltKeyDown = function() return m.alt == true end
+        assertEqual(#hover(tdp, tip, IDS.stalker), 0, which .. " up")
+        m[which] = true
+        assertTrue(#hover(tdp, tip, IDS.stalker) > 0, which .. " held")
+    end
+    p.creatures.modifier = "always"
+    NS.SchemaRuntime.Set("enabled", false)
+    assertEqual(#hover(tdp, tip, IDS.stalker), 0, "stood down")
+    NS.SchemaRuntime.Set("enabled", true)
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "stood up again")
+end)
+
+test("npc tip: never twice: a second post call for the same creature without a clear writes nothing", function()
+    local _, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local n = #hover(tdp, tip, IDS.stalker)
+    local data = { type = 2, guid = guid(IDS.stalker) }
+    for _, fn in ipairs(tdp.postCalls[2]) do fn(tip, data) end
+    assertEqual(#block(tdp, tip), n)
+end)
+
+test("npc tip: each section switches off; every section off is no block at all", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local s = NS.db.profile.creatures.sections
+    s.drops = false
+    local b = hover(tdp, tip, IDS.stalker)
+    assertNil(find(b, "Top drops")); assertTrue(find(b, "Skinned into") ~= nil)
+    s.rare = false
+    b = hover(tdp, tip, IDS.stalker)
+    assertEqual(b[2], "Item Search | Level 30-31 · Rare Elite", "no spawn count")
+    for key in pairs(NS.NPCSearchTip.SECTIONS) do s[key] = false end
+    -- red under: a label-only block on every creature
+    assertEqual(#hover(tdp, tip, IDS.stalker), 0)
+end)
+
+test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    NS.db.profile.tooltip.rows = 1
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    assertTrue(b[drops + 1]:find("Invented Fang", 1, true) ~= nil)
+    assertEqual(b[drops + 2], "  · and 1 more")
+end)
+
+test("npc tip: a quest in your log is orange with its `!`, first, and names its drop", function()
+    local NS, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    m.C_QuestLog = {
+        GetNumQuestLogEntries = function() return 1 end,
+        GetInfo = function() return { questID = IDS.fangs } end,
+        IsQuestFlaggedCompleted = function() return false end,
+    }
+    m.fireEvent("QUEST_LOG_UPDATE")
+    local b = hover(tdp, tip, IDS.stalker)
+    local quests = find(b, "Quests")
+    assertTrue(quests ~= nil, "a Quests section")
+    assertEqual(b[quests + 1], "  · # Fixture Fangs | its drop · in your log")
+    local drops = find(b, "Top drops")
+    assertEqual(b[drops + 1], "  · # Invented Fang | 60%", "the in-log quest's drop first, marked")
+    assertEqual(b[drops + 2], "      for Fixture Fangs (in your log)")
+    local r, g, bl = NS.SkinColor("is.inLog")
+    local line = tip.__lines[1 + quests + 1]
+    -- red under: the in-log row drawn plain rather than the owner token is.inLog
+    assertEqual(table.concat({ line.r, line.g, line.b }, ","), table.concat({ r, g, bl }, ","))
+    assertEqual(tip.__lines[1 + drops + 2].r, r)
+end)
+
+test("npc tip: the verdict badge's glyph on the shown drops", function()
+    local NS, _, tdp = enabled({ badge = true })
+    local tip = tdp.tooltip("GameTooltip")
+    hover(tdp, tip, IDS.stalker)
+    local raw = tdp.texts(tip)
+    local drops = find(block(tdp, tip), "Top drops") + 1
+    -- the bullet, then the glyph escape, before the name
+    assertTrue(raw[drops + 1]:find("·|r |T", 1, true) ~= nil, raw[drops + 1])
+    assertEqual(NS.NPCSearchTip.BadgeGlyph(nil), "")
+end)
+
+test("npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again", function()
+    local NS, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local NPC = NS.NPCSearch
+    local live, builds = NPC.Live, 0
+    NPC.Live = function(...) builds = builds + 1; return live(...) end
+    local first = hover(tdp, tip, IDS.stalker)
+    assertEqual(builds, 1)
+    local kept = NS.NPCSearchTipCache.Of(tip)
+    local again = hover(tdp, tip, IDS.stalker)
+    -- red under: every refill running the live model again
+    assertEqual(builds, 1, "the refill paints the kept lines")
+    assertTrue(NS.NPCSearchTipCache.Of(tip) == kept)
+    assertEqual(table.concat(again, "\n"), table.concat(first, "\n"))
+    m.fireEvent("QUEST_LOG_UPDATE")
+    hover(tdp, tip, IDS.stalker)
+    assertEqual(builds, 2, "the quest log moved")
+    NS.db.profile.creatures.order = "quality"
+    hover(tdp, tip, IDS.stalker)
+    assertEqual(builds, 3, "an option moved")
+    NPC.Live = live
+end)
+
+test("npc tip: the options read the defaults, and an unknown order or modifier falls back", function()
+    local NS = enabled({ load = false })
+    local o = NS.NPCSearchTip.Options()
+    assertTrue(o.enabled); assertEqual(o.modifier, "always"); assertEqual(o.order, "chance")
+    assertFalse(o.hideGray); assertFalse(o.otherFaction); assertTrue(o.groupRepeat)
+    for key in pairs(NS.NPCSearchTip.SECTIONS) do assertTrue(o.sections[key], key) end
+    NS.db.profile.creatures.order, NS.db.profile.creatures.modifier = "junk", "meta"
+    o = NS.NPCSearchTip.Options()
+    assertEqual(o.order, "chance"); assertEqual(o.modifier, "always")
+end)
+
+test("npc tip: a vendor's stock and a trainer's counts", function()
+    local _, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    m.UnitLevel = function() return 40 end
+    local b = hover(tdp, tip, IDS.vendor)
+    local sells = find(b, "Sells ")
+    assertTrue(sells ~= nil, table.concat(b, "\n"))
+    b = hover(tdp, tip, IDS.artisan)
+    local trains = find(b, "Trains ")
+    assertTrue(trains ~= nil, table.concat(b, "\n"))
+    assertTrue(b[trains + 1]:find("you can learn now", 1, true) ~= nil)
+end)

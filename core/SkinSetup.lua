@@ -56,6 +56,8 @@ NS.SKIN_TOKENS = {
     ["is.idle"]      = { default = { 0.62, 0.62, 0.64, 1 }, follow = "text.muted" },
     ["is.tipHint"]   = { default = { 0.62, 0.62, 0.64, 1 }, follow = "gtip.muted" },
     ["is.tipLabel"]  = { default = { 0.80, 0.68, 0.36, 1 }, follow = "gtip.title" },
+    -- A quest in your log on the creature block (and the drops it needs): orange, beside the quest marks.
+    ["is.inLog"]     = { default = { 1.00, 0.69, 0.00, 1 }, follow = "sem.warn" },
     -- The tooltip block's hairline separator: a dim gold under Ka0s Default, every other skin's divider.
     ["is.tipRule"]   = { default = { 0.55, 0.46, 0.25, 0.9 }, follow = "divider" },
     -- The flat text button's fill and edge (NS.Chrome.TextButton).

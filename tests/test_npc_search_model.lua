@@ -167,8 +167,13 @@ test("npc model: repeatables with one title become one row, every id kept; on as
     local state = { [12] = "log" }
     local me = { questState = function(id) return state[id] or "todo" end }
     local rows = NPC.LiveQuests({ silk(13), silk(11), silk(12), q(1, "gives") }, me)
-    assertEqual(#rows, 2); assertEqual(rows[2].count, 3); assertEqual(table.concat(rows[2].ids, ","), "11,12,13")
-    assertEqual(rows[2].id, 11); assertEqual(rows[2].status, "log", "the best status among them")
+    -- a grouped repeatable in your log sorts with the in-log quests (NS-IS-02: in your log first)
+    assertEqual(#rows, 2); assertEqual(rows[1].count, 3); assertEqual(table.concat(rows[1].ids, ","), "11,12,13")
+    assertEqual(rows[1].id, 11); assertEqual(rows[1].status, "log", "the best status among them")
+    state[12] = nil
+    rows = NPC.LiveQuests({ silk(13), silk(11), silk(12), q(1, "gives") }, me)
+    -- red under: a grouped repeatable not in your log sorted before the rest
+    assertEqual(rows[2].count, 3, "not in your log: last")
     me.groupRepeat = false
     assertEqual(#NPC.LiveQuests({ silk(13), silk(11), silk(12) }, me), 3)
 end)

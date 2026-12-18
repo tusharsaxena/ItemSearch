@@ -65,12 +65,14 @@ C.WINDOW = {
 -- (NS.RefillPalette), so a table a file took at load stays the one repainted.
 -- `good` a Keep and an upgrade; `yellow` a Hold and a sidegrade; `red` a downgrade; `bad` the not
 -- wanted gray; `cyan` information; `redMuted` a Can't use; `mutedGold` a tooltip row's label and
--- bullet; `plain` the tables' text; `muted` a dim line; `auction` a Sell's Auction answer.
+-- bullet; `plain` the tables' text; `muted` a dim line; `auction` a Sell's Auction answer; `inLog` a
+-- quest in your log on the creature block (ItemSearch#10).
 -- ---------------------------------------------------------------------------------------------
 C.TONE_TOKEN = {
     good = "is.upgrade", bad = "is.notWanted", warn = "is.urgent", yellow = "is.sidegrade",
     red = "is.downgrade", cyan = "is.offer", redMuted = "is.cantUse", greenMuted = "is.statGain",
     mutedGold = "is.tipLabel", plain = "is.plain", muted = "text.muted", auction = "is.auction",
+    inLog = "is.inLog",
 }
 
 C.TONE = {}

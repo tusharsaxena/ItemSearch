@@ -60,6 +60,32 @@ function Compat.UnitLevel(unit)
     return level
 end
 
+--- The creature id in a unit GUID ("Creature-0-<server>-<instance>-<zone>-<npcID>-<spawn>", and
+--- "Vehicle-" alike): nil for a secret (checked before any string work), a non-string, a player's
+--- or a pet's GUID, or any other kind.
+--- @param guid any
+--- @return number|nil
+function Compat.CreatureIDFromGUID(guid)
+    if Compat.IsSecret(guid) or type(guid) ~= "string" then return nil end
+    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+    if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
+    return plainId(tonumber(id))
+end
+
+--- The GUID a unit tooltip shows, raw (it may be secret): the post call's data.guid, else the unit
+--- the tooltip's GetUnit names, through UnitGUID. Nil when neither answers or a call errors.
+--- @param tip table|nil
+--- @param data table|nil the post call's tooltip data
+--- @return any
+function Compat.TooltipUnitGUID(tip, data)
+    if type(data) == "table" and not Compat.IsSecret(data) and data.guid ~= nil then return data.guid end
+    if type(tip) ~= "table" or type(tip.GetUnit) ~= "function" then return nil end
+    local ok, _, unit = pcall(tip.GetUnit, tip)
+    if not ok or Compat.IsSecret(unit) or type(unit) ~= "string" then return nil end
+    local got, guid = pcall(Compat.UnitGUID, unit)
+    return got and guid or nil
+end
+
 -- ── items ───────────────────────────────────────────────────────────────────────────────────
 
 --- An item's icon texture (C_Item.GetItemIconByID, which needs no item cache), or nil.

@@ -343,8 +343,15 @@ local function mergeQuests(rows)
     return order
 end
 
+-- The rows' tier: in your log first (a grouped repeatable too: the quest you are on), then available,
+-- later and done, and the other grouped repeatables last.
+local function tierOf(q)
+    if q.grouped and not q.inLog then return 9 end
+    return STATUS_TIER[q.status] or 5
+end
+
 local function questBefore(a, b)
-    local ta, tb = a.grouped and 9 or STATUS_TIER[a.status] or 5, b.grouped and 9 or STATUS_TIER[b.status] or 5
+    local ta, tb = tierOf(a), tierOf(b)
     if ta ~= tb then return ta < tb end
     local la, lb = num(a.level) or 0, num(b.level) or 0
     if la ~= lb then return la < lb end

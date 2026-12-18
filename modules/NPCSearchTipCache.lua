@@ -1,0 +1,102 @@
+local _, NS = ...
+-- modules/NPCSearchTipCache.lua — the creature tooltip block's lines cache (ItemSearch#10, NS-IS-02),
+-- the twin of the item block's (modules/ItemSearchTipCache.lua).
+--
+-- WHY. The client refills a held unit's tooltip again and again, and each clear takes off the block's
+-- never-twice mark, so every refill would run NS.NPCSearch.Live (the player's quests, drops, badges,
+-- vendor and trainer reads) and NT.Lines again for the same creature. A hit skips both; the block is
+-- painted again all the same (IST.Paint), so the separator and the line fonts are claimed again.
+--
+-- WHAT IT KEEPS. One entry per tooltip (weak keys): the last lines built on it and what they were
+-- built from. The key, each part compared, never hashed:
+--   * the creature id and its kept static facts' table (NS.NPCSearch.Kept: a new table after
+--     IS.Invalidate: ForeverDB's state, ForeverDB_Full, test mode, a recipe learned). Facts that are
+--     not kept are never cached;
+--   * the verdict memo's generation (NS.ItemSearchVerdict.Generation: every quest log, quest turned
+--     in, skill, trade skill, level, recipe and collectible event moves it, and those are what the live
+--     half reads: the quest states, the ranks, the known spells, the collection), the skin's looks
+--     (IST.LooksGeneration), the key hint's text and the player's level;
+--   * every option the lines read: the item block's (header, hint, hideCompleted, badge, rows, icons,
+--     iconColors, test) and the creature block's (order, hideGray, otherFaction, groupRepeat and each
+--     section's switch).
+
+NS.NPCSearchTipCache = NS.NPCSearchTipCache or {}
+local NTC = NS.NPCSearchTipCache
+local NPC = NS.NPCSearch
+local C   = NS.Constants
+
+local Compat = NS.Compat
+
+local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> its last block's lines and their key
+
+local OPTIONS = { "header", "hint", "hideCompleted", "badge", "rows", "icons", "iconColors", "test" }
+local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat" }
+
+local function same(seen, t, keys)
+    for i = 1, #keys do
+        local k = keys[i]
+        if seen[k] ~= t[k] then return false end
+    end
+    return true
+end
+
+local function sameSections(seen, sections)
+    for key in pairs(NS.NPCSearchTip.SECTIONS) do
+        if seen[key] ~= sections[key] then return false end
+    end
+    return true
+end
+
+local function copyInto(into, t, keys)
+    for i = 1, #keys do into[keys[i]] = t[keys[i]] end
+end
+
+-- The live context's options (NS.NPCSearch.Me's `opts`), one table refilled per build.
+local meOpts = {}
+
+local function build(npcID, static, o, co, keyText)
+    meOpts.order, meOpts.rows, meOpts.otherFaction = co.order, o.rows, co.otherFaction
+    meOpts.groupRepeat, meOpts.hideGray, meOpts.badge = co.groupRepeat, co.hideGray, o.badge
+    local me = NPC.Me(meOpts)
+    local facts = NPC.Live(static, me)
+    facts.id = npcID
+    return NS.NPCSearchTip.Lines(facts, o, co, keyText, me)
+end
+
+--- The creature block's lines for this post call on `tip`: the tooltip's kept ones when nothing they
+--- read moved, else built now (NS.NPCSearch.Live, NT.Lines) and kept, when the static facts are.
+--- @param tip table
+--- @param npcID number
+--- @param static table NS.NPCSearch.Static's answer
+--- @param o table IST.Options' answer
+--- @param co table NT.Options' answer
+--- @return table lines NT.Lines' answer
+function NTC.Lines(tip, npcID, static, o, co)
+    local keyText = o.hint and Compat.BindingKeyText(C.ITEM_SEARCH.BINDING) or nil
+    local gen, looks = NS.ItemSearchVerdict.Generation(), NS.ItemSearchTip.LooksGeneration()
+    local level = Compat.UnitLevel("player")
+    local e = cache[tip]
+    if e and e.npc == npcID and e.static == static and e.gen == gen and e.looks == looks and e.keyText == keyText
+        and e.level == level and same(e.o, o, OPTIONS) and same(e.co, co, CREATURE)
+        and sameSections(e.sections, co.sections) then
+        return e.lines
+    end
+    local lines = build(npcID, static, o, co, keyText)
+    if NPC.Kept(npcID) ~= static then cache[tip] = nil; return lines end
+    e = e or { o = {}, co = {}, sections = {} }
+    e.npc, e.static, e.gen, e.looks, e.keyText, e.level = npcID, static, gen, looks, keyText, level
+    copyInto(e.o, o, OPTIONS)
+    copyInto(e.co, co, CREATURE)
+    for key in pairs(NS.NPCSearchTip.SECTIONS) do e.sections[key] = co.sections[key] end
+    e.lines = lines
+    cache[tip] = e
+    return lines
+end
+
+--- The lines kept for `tip` (its last creature block's), or nil (for the tests and diagnostics).
+--- @param tip table
+--- @return table|nil
+function NTC.Of(tip)
+    local e = cache[tip]
+    return e and e.lines or nil
+end

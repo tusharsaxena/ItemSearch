@@ -282,6 +282,7 @@ Kit.run{
         "test_item_search_tip",
         "test_item_search_tip_fonts",
         "test_item_search_tip_block",
+        "test_npc_search_tip",
         "test_item_search_verdict",
         "test_item_search_badge",
         "test_item_search_key",

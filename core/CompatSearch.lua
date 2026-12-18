@@ -431,6 +431,17 @@ function Compat.ShiftDown()
     return type(IsShiftKeyDown) == "function" and IsShiftKeyDown() == true
 end
 
+--- Whether the modifier a "show it with" setting names is held: "always" (or any unknown word)
+--- always is; "shift", "ctrl" and "alt" read the client's key state (false without the API).
+--- @param which string|nil
+--- @return boolean
+function Compat.ModifierDown(which)
+    if which == "shift" then return Compat.ShiftDown() end
+    if which == "ctrl" then return type(IsControlKeyDown) == "function" and IsControlKeyDown() == true end
+    if which == "alt" then return type(IsAltKeyDown) == "function" and IsAltKeyDown() == true end
+    return true
+end
+
 -- The coins drawn by hand (R5-DW-11): the client's MoneyFrame icons, which both clients ship, each
 -- after its count, an empty denomination left out and nothing at all read as 0 copper.
 local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:2:0|t"
@@ -616,10 +627,8 @@ end
 --- @return number|nil
 function Compat.MerchantNpcID()
     local ok, guid = pcall(Compat.UnitGUID, "npc")
-    if not ok or Compat.IsSecret(guid) or type(guid) ~= "string" then return nil end
-    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
-    if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
-    return plainId(tonumber(id))
+    if not ok then return nil end
+    return Compat.CreatureIDFromGUID(guid)
 end
 
 -- One merchant slot's price, quantity and whether it costs something else than copper: from

@@ -14,6 +14,7 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| NS-TIP-1..9 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -457,6 +458,53 @@ free number in its theme, and a retired number is never reused.
   disable` → it closes and Choose icon... does nothing until `/is enable`. Enter combat and click
   Choose icon... → refused with the gray in-combat notice. Result: pass (owner-marked 2026-12-16)
 
+## NPC Search tooltip
+
+Each check needs ForeverDB enabled. Hover creatures in a zone that has a quest you are on (Stranglethorn
+Vale's Kurzen camp at level 33 to 35 is the mockup's: *The Second Rebellion* and *Bad Medicine*), or any
+creature a quest in your log names.
+
+- **NS-TIP-1. The block on a creature (ItemSearch#10).** `/reload`, then hover a hostile creature that
+  drops things → under the game's lines a separator and the "Item Search" label with "Level a-b ·
+  <rank> · N spawns" on its right, then the sections that have rows, in this order: Quests, Top
+  drops (with "by chance" on its heading's right), Still need, Worth per kill (copper total, then "in
+  drops" and "money (average)"), Sells N, Trains N, Skinned into (the skill it needs on the right, red
+  above your Skinning), then the key hint. Each section at most 3 rows and "and N more". Failure: a
+  section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result:
+- **NS-TIP-2. Quests in your log (orange).** With a quest in your log that needs a kill or a drop of
+  the hovered creature → its row first, in orange with an orange `!`, "kill · in your log" or "its drop
+  · in your log" on the right; the drop that quest needs heads Top drops, orange, with "for <quest>
+  (in your log)" under it. Turn the quest in and hover again → the row is no longer orange (a done
+  quest is left out while Hide completed quests is on). Failure: an in-log quest not first or not
+  orange, or the drop not marked. Result:
+- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the gray `?` and "<why>
+  · level N"; the other faction's, race's and class's quests are absent; a creature that takes cloth
+  turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
+  character (or the reverse), or each turn-in on its own row. Result:
+- **NS-TIP-4. The badge glyph on drops.** Each shown drop row starts with the Keep / Hold / Auction /
+  Vendor / Toss icon in its color (the item tooltip's badge, as a glyph), then the name in its quality
+  color. Switch Show the badge off → the glyphs go. Failure: a glyph on a row past the first 3, or a
+  glyph that disagrees with that item's own tooltip badge. Result:
+- **NS-TIP-5. The first hover after login.** Log in, open nothing, hover a creature → no block (and no
+  hitch); hover it again a moment later → the block shows (ForeverDB loaded and the creature indexes
+  built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result:
+- **NS-TIP-6. Never on players or pets.** Hover your own character, another player, a hunter's or
+  warlock's pet and a critter → only creatures that are not pets get a block. Failure: any block on a
+  player or a pet. Result:
+- **NS-TIP-7. The switches.** In SavedVariables or with `/run`, set the creature block's modifier to
+  Shift (`creatures.modifier = "shift"`; its settings row comes with the Creatures page) → no block
+  until Shift is held while hovering; turn the item block off (Item tooltip → Add Item Search to item
+  tooltips) → no creature block either. Failure: a block with the modifier up, or with the item block
+  off. Result:
+- **NS-TIP-8. Holding the tooltip.** Hover a creature and keep the pointer still for ten seconds while
+  it moves and its health changes → the block stays, drawn once, with no flicker and no growing list of
+  lines; mouse off and on again → the same block. Failure: duplicated lines, a blink, or a Lua error.
+  Result:
+- **NS-TIP-9. Combat and the stand-down.** Enter combat and hover creatures → once the block has shown
+  out of combat this session, it shows on every creature in combat too, with no hitch; `/is disable` → no block on any creature;
+  `/is enable` → the next hover shows it again. Failure: a block while disabled, or a Lua error.
+  Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -555,6 +603,7 @@ free number in its theme, and a retired number is never reused.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |

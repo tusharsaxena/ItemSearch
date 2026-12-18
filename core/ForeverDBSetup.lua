@@ -59,6 +59,8 @@ NS.ForeverDB = FDB or {
     IndexStatus    = function() return {}, { pending = false, stepping = false } end,
     -- the stepped build (7.1, NS-FIX-2): the library-absent answer is Available()'s reason.
     PrepareIndexesStep = function() return false, "missing" end,
+    -- a quest's source item (7.1, NS-FIX-5): the quests an item is carried for, `{}` when unavailable.
+    QuestsSourcingItem = function() return {} end,
     Services       = none,
     Rare           = none,
     Money          = none,

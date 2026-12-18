@@ -4,8 +4,8 @@ local _, NS = ...
 -- (and skinned) on a character with no ForeverDB, no recipe learned and no vendor visited.
 --
 -- THE CANNED READER (NS.TestMode.Reader) answers the members of LibKa0s-ForeverDB-1.0's reader that
--- Item Search reads (Item, ItemSources, NPC, Object, Quest, QuestsForItem, RewardFrom, StartsQuest,
--- SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
+-- Item Search reads (Item, ItemSources, NPC, Object, Quest, QuestsForItem, QuestsSourcingItem,
+-- RewardFrom, StartsQuest, SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
 -- table below. Its items are real item ids (so the client draws their icons and links). Every
 -- source's id, level, drop chance and spot, and every quest and price, is INVENTED here, never a
 -- ForeverDB row (ForeverDB's data is GPL-3.0); every creature's name is invented too, marked "Sample"
@@ -218,6 +218,10 @@ local QUESTS_FOR = {
     [818] = { { id = 990207, title = "Stones for the Mason", level = 18, minLevel = 12 } },
 }
 
+-- The quests whose source item an item is (QuestsSourcingItem, NS-FIX-6): none canned, so Wanted
+-- Notice keeps reading "Quest item (quest unknown)".
+local SOURCING_FOR = {}
+
 -- The quests that reward an item, and the quest an item starts (TS-4).
 local REWARD_FROM = {
     [2318] = { { id = 990203, title = "A Tanner's Thanks", level = 12 } },
@@ -269,6 +273,7 @@ function R.NPC(id) return copy(CREATURES[id]) end
 function R.Object(id) return copy(OBJECTS[id]) end
 function R.Quest(id) return copy(QUESTS[id]) end
 function R.QuestsForItem(id) return copy(QUESTS_FOR[id]) or {} end
+function R.QuestsSourcingItem(id) return copy(SOURCING_FOR[id]) or {} end
 function R.RewardFrom(id) return copy(REWARD_FROM[id]) or {} end
 function R.StartsQuest(id) return copy(STARTS[id]) end
 function R.SkinnedFrom(id) return copy(SKINNED[id]) or {} end

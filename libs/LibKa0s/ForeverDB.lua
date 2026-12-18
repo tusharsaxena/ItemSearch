@@ -23,10 +23,10 @@
 -- SkinnedFrom, VendorPrice and VendorPriceAt take Full's `drop`, `odrop`, `idrop`, `vend`, `skin`,
 -- `vendx` and `vp` row where Full has one and the base's where it has none, ItemSources says which
 -- (`origin`) and adds `vendorInfo` (each vendor's `vendx` stock limit and price), and Status() says
--- which database answers (`sources`). Minor 7 (NPC Search, ItemSearch#10) adds no public member: it
--- publishes `lib.__fdbKit`, the private readers ForeverDBCreatures.lua, the creature lookups'
--- secondary file on this major, reads, so the row positions stay known in one place (see the end of
--- this file).
+-- which database answers (`sources`). Minor 7 (NPC Search, ItemSearch#10) publishes `lib.__fdbKit`,
+-- the private readers ForeverDBCreatures.lua, the creature lookups' secondary file on this major,
+-- reads, so the row positions stay known in one place (see the end of this file), and adds
+-- QuestsSourcingItem, the quests whose `qx` source item (position 18) is the item.
 --
 -- ForeverDB is an OPTIONAL runtime dependency. A host lists it in `## OptionalDeps` (and MAY list it
 -- under `.pkgmeta`'s `optional-dependencies`), never in `## Dependencies`: no player needs it
@@ -859,6 +859,7 @@ end
 local SEARCH_LIMIT = 50   -- SearchItems' default row count
 local SEARCH_MIN   = 2    -- the shortest query SearchItems answers
 local OBJECTIVES   = 10   -- qx's item-objectives position
+local SOURCE_ITEM  = 18   -- qx's source-item position: the item the quest provides (minor 7)
 local PRE_A, PRE_B = 3, 4 -- qx's two prequest positions
 
 --- `{ id, title, level }` for a quest, a new table; title and level nil when `quest` has no row.
@@ -947,29 +948,40 @@ function lib.SearchItems(query, limit)
   return out
 end
 
---- The item -> quests index over `qx`'s item objectives, built once per qx table: each item's
---- quest ids, ascending and without repeats. Nil when ForeverDB is unavailable, and (minor 7) nil
---- when `peek` is true and the index is not built for this qx table, so a caller in combat builds
---- nothing.
+--- File `questID` under `itemID` in `map` (an item -> quest ids map), once per quest in a row.
+local function fileQuest(map, itemID, questID)
+  itemID = id(itemID)
+  if not itemID then return end
+  local quests = map[itemID] or {}
+  map[itemID] = quests
+  if quests[#quests] ~= questID then quests[#quests + 1] = questID end
+end
+
+--- The item -> quests index over `qx`, built once per qx table in one pass: `byItem` from the item
+--- objectives (position 10) and, from minor 7, `bySource` from the source item (position 18, a
+--- number, or read as a list of ids), each item's quest ids ascending and without repeats. Nil when
+--- ForeverDB is unavailable, and (minor 7) nil when `peek` is true and the index is not built for
+--- this qx table, so a caller in combat builds nothing.
 local function questIndexFor(peek)
   local qx = tbl("qx")
   if not qx then return nil end
   if questIndex and questIndex.src == qx then return questIndex end
   if peek then return nil end
-  local byItem = {}
+  local byItem, bySource = {}, {}
   for questID, r in pairs(qx) do
-    local list = id(questID) and type(r) == "table" and r[OBJECTIVES]
-    for _, itemID in ipairs(type(list) == "table" and list or {}) do
-      itemID = id(itemID)
-      if itemID then
-        local quests = byItem[itemID] or {}
-        byItem[itemID] = quests
-        if quests[#quests] ~= questID then quests[#quests + 1] = questID end
+    if id(questID) and type(r) == "table" then
+      local list, source = r[OBJECTIVES], r[SOURCE_ITEM]
+      for _, itemID in ipairs(type(list) == "table" and list or {}) do fileQuest(byItem, itemID, questID) end
+      if type(source) == "table" then
+        for _, itemID in ipairs(source) do fileQuest(bySource, itemID, questID) end
+      else
+        fileQuest(bySource, source, questID)
       end
     end
   end
   for _, quests in pairs(byItem) do table.sort(quests) end
-  questIndex = { src = qx, byItem = byItem }
+  for _, quests in pairs(bySource) do table.sort(quests) end
+  questIndex = { src = qx, byItem = byItem, bySource = bySource }
   return questIndex
 end
 
@@ -980,13 +992,35 @@ local function mask(v)
   return nil
 end
 
---- qx fields 3 and 4 merged into one new array of quest ids, in order, without repeats.
+--- qx fields 3 and 4 merged into one new array of quest ids, in order, without repeats. Each field
+--- is read by position, so a field 4 with no field 3 is still read (NS-FIX-5).
 local function preQuests(r)
   local out, seen = {}, {}
-  for _, field in ipairs({ r[PRE_A], r[PRE_B] }) do
+  for _, at in ipairs({ PRE_A, PRE_B }) do
+    local field = r[at]
     for _, q in ipairs(type(field) == "table" and field or {}) do
       q = id(q)
       if q and not seen[q] then seen[q], out[#out + 1] = true, q end
+    end
+  end
+  return out
+end
+
+--- The quest rows for `itemID` in the quest index's `map` ("byItem" or "bySource"): new rows, by
+--- quest id; `{}` when none or ForeverDB is unavailable.
+local function questRows(map, itemID)
+  local out = {}
+  itemID = id(itemID)
+  local index = itemID and questIndexFor()
+  if not index then return out end
+  for _, questID in ipairs(index[map][itemID] or {}) do
+    local r, q = row("qx", questID), row("quest", questID)
+    if r then
+      out[#out + 1] = {
+        id = questID, title = q and str(q[1]) or nil, level = q and num(q[2]) or nil,
+        minLevel = q and num(q[3]) or nil, races = mask(r[1]), classes = mask(r[2]),
+        preQuests = preQuests(r),
+      }
     end
   end
   return out
@@ -1004,21 +1038,19 @@ end
 --- @param itemID number
 --- @return table
 function lib.QuestsForItem(itemID)
-  local out = {}
-  itemID = id(itemID)
-  local index = itemID and questIndexFor()
-  if not index then return out end
-  for _, questID in ipairs(index.byItem[itemID] or {}) do
-    local r, q = row("qx", questID), row("quest", questID)
-    if r then
-      out[#out + 1] = {
-        id = questID, title = q and str(q[1]) or nil, level = q and num(q[2]) or nil,
-        minLevel = q and num(q[3]) or nil, races = mask(r[1]), classes = mask(r[2]),
-        preQuests = preQuests(r),
-      }
-    end
-  end
-  return out
+  return questRows("byItem", itemID)
+end
+
+--- Quests whose source item is the item (minor 7, NS-FIX-5): `qx` field 18, the item the quest
+--- provides at its accept and the player carries to the turn-in (a quest item that is no objective,
+--- such as a letter to deliver). Rows and order as QuestsForItem's, from the same index; `{}` when
+--- none or ForeverDB is unavailable. A separate member, so QuestsForItem's answer (objectives only)
+--- does not move for the hosts that read it; an item can be in both.
+---
+--- @param itemID number
+--- @return table
+function lib.QuestsSourcingItem(itemID)
+  return questRows("bySource", itemID)
 end
 
 --- Quests that reward the item: a new array of new `{ id, title, level }`, in `rew`'s order
@@ -1158,8 +1190,8 @@ end
 -- ForeverDB knows about a creature (NPC Search, ItemSearch#10). It reads ForeverDB through these
 -- readers rather than through the global, so every rule above holds there too and the positions of
 -- the tables this file reads are named once, here. Private: not a member a host calls, and not in
--- the member manifest. `QX` names the `qx` positions; 1 to 4 and 10 are read above, 8 (creature
--- objectives) and 9 (object objectives) by the creature lookups.
+-- the member manifest. `QX` names the `qx` positions; 1 to 4, 10 and 18 are read above, 8
+-- (creature objectives) and 9 (object objectives) by the creature lookups.
 
 --- Available()'s answer when asking would load nothing: the kept answer, else `false, "client"` off
 --- Forever, `false, "missing"`, or `false, "unloaded"` while ForeverDB is not loaded (asking then

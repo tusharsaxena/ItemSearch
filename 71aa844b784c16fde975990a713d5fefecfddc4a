@@ -1,0 +1,1 @@
+NS-REV4/5 (2026-12-19): NS-FIX-9 review: 2 minor (R1 post-build index step invisible, R2 buffer rows badged) fixed ffd3f0d, d83addc. NS-FIX-10 review: 1 minor (Badge sort fill asked off screen, arrival re-ran fill + re-sorted, off-screen arrivals dropped) fixed 71aa844 by the lead, test red first. Gate: forever 736/0/1 serial + jobs auto, luacheck 0/0 (138), perf exit 0.

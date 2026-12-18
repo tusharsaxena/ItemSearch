@@ -40,7 +40,10 @@ and nothing at all while it is off:
 - **The stepped index build:** any step over 8 ms (`index step <n>: <ms> ms`), and on finishing
   `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms` (`<steps>` counts every
   step this session). Once a build has finished, nothing steps again unless ForeverDB_Full comes in
-  (NS-FIX-9). Before that fix every window show, and every recipe learned or vendor price recorded,
+  (NS-FIX-9), and the first step of any later run is always logged, however cheap: `index step <n>
+  after the build: <ms> ms (a rebuild)` once when Full's rebuild starts, or `(nothing to build)` for a
+  stray step that should not have run (NS-FIX-9 review; before it, a cheap step reached only a later
+  long frame's "last Item Search work"). Before that fix every window show, and every recipe learned or vendor price recorded,
   took one empty step to learn there was nothing to build. That empty step is the "index step 335
   (0.0 ms)" the owner's 2026-12-19 log named some 45 s after a build of 331 steps: it was not a
   rebuild, and it cost nothing itself.

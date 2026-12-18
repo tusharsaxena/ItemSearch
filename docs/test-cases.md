@@ -533,7 +533,7 @@ Total.
 - debug timing: a long frame is logged with the last Item Search work; a short one is not
 - debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's
 
-### test_npc_search_step.lua (8)
+### test_npc_search_step.lua (9)
 
 - npc step: a creature hover after /reload: the load the next frame, one step a frame from the frame after, never in the load's
 - npc step: the key over a creature after /reload: the window opens, Full loads the next frame, the steps follow, the Drops tab fills
@@ -543,6 +543,7 @@ Total.
 - npc step: the window opened in combat before the load: the load and then the steps follow combat's end
 - npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
 - npc step: once the indexes are built for the tables read now, a window show arms no step
+- npc step: once a build has finished, a later run's first step writes an "after the build" [TIMING] line
 
 ### test_npc_search_badges.lua (10)
 
@@ -957,7 +958,7 @@ Total.
 | test_item_search_browse.lua | 13 |
 | test_npc_search_pane.lua | 13 |
 | test_debug_timing.lua | 4 |
-| test_npc_search_step.lua | 8 |
+| test_npc_search_step.lua | 9 |
 | test_npc_search_badges.lua | 10 |
 | test_npc_search_view.lua | 9 |
 | test_item_search_tabs.lua | 20 |
@@ -991,4 +992,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **729** |
+| **Total** | **730** |

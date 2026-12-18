@@ -266,3 +266,47 @@ test("npc step: once the indexes are built for the tables read now, a window sho
     assertEqual(NPC.StepState().steps, steps, "no step after the build")
     spy.restore()
 end)
+
+-- NS-FIX-9 review (R1): NS-PERF-13 says an "index step" line after the build is a failure, but the
+-- stepper logged a step only past its 8 ms budget, so an empty 0.0 ms step (the owner's "index step
+-- 335") reached nothing but a later long frame's last-work note: the check could never fail. Once a
+-- build has finished, each later run's first step is logged. red under: no line for a cheap step.
+test("npc step: once a build has finished, a later run's first step writes an \"after the build\" [TIMING] line", function()
+    local NS, m, _, fake, spy = enabled({ full = "present" })
+    local lines = {}
+    NS.Debug = function(tag, fmt, ...) if tag == "TIMING" then lines[#lines + 1] = fmt:format(...) end end
+    NS.State.debug = true
+    local NPC, IS = NS.NPCSearch, NS.ItemSearch
+    local function after()
+        local n, last = 0, nil
+        for _, s in ipairs(lines) do
+            if s:find("after the build", 1, true) then n, last = n + 1, s end
+        end
+        return n, last
+    end
+    IS.Ask()
+    NPC.PrepareSoon()
+    runOut(NS, m, fake, spy)
+    assertTrue(NPC.Prepared(), "the base's indexes")
+    assertEqual(after(), 0, "the first build's steps are not after a build")
+    -- a stray step: the stepper armed with nothing to build (as every window show did before NS-FIX-9)
+    local fullIn = IS.FullIn
+    IS.FullIn = function() return not fullIn() end
+    NPC.PrepareSoon()
+    IS.FullIn = fullIn
+    assertTrue(NPC.StepState().armed, "armed for the case")
+    runOut(NS, m, fake, spy)
+    local n, line = after()
+    assertEqual(n, 1, "the stray step is in the console")
+    assertTrue(line:find("^index step %d+ after the build: [%d.]+ ms %(nothing to build%)$") ~= nil, tostring(line))
+    -- a real rebuild (ForeverDB_Full coming in): one line at its start, not one a step
+    assertTrue(NS.ItemSearchWindow.ShowCreature(IDS.kobold))
+    assertEqual(fake.fullLoads, 1)
+    local before = spy.steps
+    runOut(NS, m, fake, spy)
+    assertTrue(spy.steps - before > 1, "the rebuild took several steps")
+    n, line = after()
+    assertEqual(n, 2, "one more line for the rebuild")
+    assertTrue(line:find("(a rebuild)", 1, true) ~= nil, tostring(line))
+    spy.restore()
+end)

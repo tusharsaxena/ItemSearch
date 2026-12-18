@@ -218,7 +218,8 @@ build, as unavailable. The stepper is a chain of cancelable next-frame `C_Timer.
 answers `pending`. It is armed by a creature hover, the window's open, and a cache clear, but once a
 build has ended only when ForeverDB_Full's state differs from the one that build read (`IS.FullIn`;
 NS-FIX-9: before, every show and every cache clear took one empty step, the stray "index step 335" of
-the owner's 2026-12-19 log). It steps only once `IS.State()` is `loaded`, never in a frame where ForeverDB
+the owner's 2026-12-19 log). Each later run's first step writes an `index step <n> after the build`
+`[TIMING]` line, however cheap, so a stray step shows in the console (NS-FIX-9 review). It steps only once `IS.State()` is `loaded`, never in a frame where ForeverDB
 or ForeverDB_Full loaded (`IS.LoadPending`, `IS.FullPending`, `IS.JustLoaded`: it waits a frame), never
 in combat (it waits for `PLAYER_REGEN_ENABLED`, the progress kept in the library), and never while
 stood down (the stand-down cancels the pending handle). When a run that had work ends, NPC Search's

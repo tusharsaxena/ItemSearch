@@ -124,6 +124,7 @@ tick = function()
     if IS.State() ~= "loaded" then return beforeLoad(IS) end
     if loadFrame(IS) then return arm() end
     if NS.Compat.InCombatLockdown() then step.waitCombat = true; return end
+    local runStart = step.fresh
     if step.fresh then
         local _, overall = db.IndexStatus()
         step.fresh, step.dirty = false, type(overall) == "table" and overall.pending == true
@@ -131,14 +132,21 @@ tick = function()
     local t0 = NS.Timing.Clock()
     local done, reason = db.PrepareIndexesStep(C.ITEM_SEARCH.INDEX_STEP.BUDGET)
     step.steps = step.steps + 1
+    local ms = t0 and (NS.Timing.Clock() or t0) - t0 or 0
     if t0 then
-        local ms = (NS.Timing.Clock() or t0) - t0
         step.ms, step.largest = (step.ms or 0) + ms, math.max(step.largest or 0, ms)
         if ms > 8 then
             NS.Debug("TIMING", "index step %d: %.1f ms (over the %d ms budget)", step.steps, ms,
                 C.ITEM_SEARCH.INDEX_STEP.BUDGET)
         end
         NS.Timing.Note(("index step %d (%.1f ms)"):format(step.steps, ms))
+    end
+    -- Once a build has finished, a later run's first step is always in the console, however cheap
+    -- (NS-FIX-9 review: the stray 0.0 ms "index step 335" reached only a later long frame's note, so
+    -- NS-PERF-13's check could never fail). One line a run: a ForeverDB_Full rebuild's, or a stray.
+    if prepared and runStart then
+        NS.Debug("TIMING", "index step %d after the build: %.1f ms (%s)", step.steps, ms,
+            step.dirty and "a rebuild" or "nothing to build")
     end
     if done then return finish() end
     if reason == "pending" then step.dirty = true; return arm() end

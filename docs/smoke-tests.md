@@ -793,9 +793,11 @@ built (hover a creature and wait for the `index build:` line).
   Layout, and the empty text shows when a filter leaves no rows. Failure: a row with no tooltip or no
   click, a wrong row's item, a missing pin, or a Lua error. Result:
 - **NS-PERF-13. No stray index step; long frames say how the heap moved.** After the `index build:`
-  line, open and close the window over a few creatures and items → no `index step` line appears. Any
+  line, open and close the window over a few creatures and items → no `index step <n> after the build`
+  line appears (every run after the build writes one at its first step, however cheap). Any
   `long frame:` line now ends with `heap +x.x MB` (or `-x.x MB: the collector ran` when the collector
-  freed a lot in it). Failure: an `index step` line after the build with no ForeverDB_Full load, or a
+  freed a lot in it). Failure: an `index step <n> after the build: ... (nothing to build)` line, an
+  `(a rebuild)` one with no ForeverDB_Full load, or a
   long-frame line with no heap figure. Result:
 
 ## Panel

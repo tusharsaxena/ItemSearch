@@ -278,9 +278,13 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   (`GET_ITEM_INFO_RECEIVED` or `ITEM_DATA_LOAD_RESULT` with success, both `NS.FEATURE_EVENTS` rows
   registered through `NS.SafeRegisterEvent`, so a client without one keeps the other) for a waiting
   item is collected and handed on the next frame, all of a frame's arrivals at once, to
-  `NP.Arrived`: when one of them is a pending drop on screen, the rows on screen go to the pass again
-  (`NP.InView`), which works them out and lands them in place (`NP.BadgesLanded`; no repaint). An
-  arrival for an item off screen or not pending does nothing; the window's hide forgets what it asked
+  `NP.Arrived`: the arrived drops still pending go to the pass (`NB.Want` with `keepFill`, the fill
+  left as it is), wherever their rows now sit, and land in place (`NP.BadgesLanded`; no re-sort, no
+  repaint). Only rows that were on screen asked, so these are few; under the Badge sort a pending drop
+  sits last, off screen, and still settles (NS-FIX-10 review). Only the pass over the rows on screen
+  asks the client for an item: the Badge sort's fill leaves out every item the client has not loaded,
+  so it asks for nothing off screen and never ends with a drop it could still work out. An arrival for
+  an item not pending does nothing; the window's hide forgets what it asked
   (`NB.Hidden`), so a hidden window does nothing; the pass waits out combat as ever. The verdict's own
   memo (`IVD.For`) marks an answer worked out from an uncached item, and that answer is stale as soon
   as the client has the item, for the item tooltip too. The creature tooltip asks for nothing: an

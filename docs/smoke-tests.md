@@ -819,8 +819,10 @@ loaded them). Use a fresh `/reload` each time so the client has not loaded the d
   over creature 7444 (577 drops): open without hovering, then scroll slowly through the Drops tab →
   every row on screen settles to its tooltip's word within a moment of stopping, with no stutter and no
   lasting frame-rate drop; then pick Sort > Badge and wait for the note to end → the `...` rows, if
-  any are left, are listed last, and every other row's badge matches its tooltip. Failure: a Hold the
-  tooltip contradicts, a stutter while the items come in, or a Lua error. Result:
+  any are left, are listed last, and every other row's badge matches its tooltip; scroll to the bottom
+  and wait → a `...` row settles in place as its item comes in, without the list re-sorting under you.
+  Failure: a Hold the tooltip contradicts, a stutter while the items come in, rows jumping while you
+  watch, or a Lua error. Result:
 - **NS-PERF-16. A closed window asks nothing more.** After `/reload`, open the window over 7431 and close
   it at once, before the cells settle → no `badge items in:` line appears after the close, and opening
   it again over 7431 shows the settled badges (or `...` for a moment) with no Hold the tooltip

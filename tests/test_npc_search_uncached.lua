@@ -203,13 +203,13 @@ test("npc uncached: an arrival for an item not in view, or not pending, or while
     spy.zero()
     m.fireEvent("GET_ITEM_INFO_RECEIVED", item(5), true)
     for _ = 1, 3 do m.__fireTimers() end
-    assertEqual(spy.wants, 0, "off screen now: nothing handed to the pass")
-    assertEqual(spy.verdicts, 0)
-    -- scrolled back on, it is worked out as any pending row
-    rawset(g.scroll, "GetVerticalScroll", function() return 0 end)
-    g.scroll:__fire("OnVerticalScroll", 0)
+    -- NS-FIX-10 review: an item the window asked for is handed back wherever its row now sits (only
+    -- rows that were on screen asked, so these are few), and lands in place with no repaint
     runOut(NS, m)
-    assertFalse(drop(NS, item(5)).badgePending == true, "worked out once back on screen")
+    assertEqual(spy.wants, 1, "off screen now: still handed to the pass, once")
+    assertEqual(spy.verdicts, 1, "its badge worked out")
+    assertEqual(spy.refresh, 0, "in place: no window repaint")
+    assertFalse(drop(NS, item(5)).badgePending == true, "landed though off screen")
     -- the window hidden: drop 1 arrives and nothing runs
     NS.ItemSearchWindow.Close()
     for _ = 1, 3 do m.__fireTimers() end
@@ -253,4 +253,36 @@ test("npc uncached: for a cached drop the window's badge is the item tooltip's",
         assertEqual(d.badge.verdict, want.verdict, "verdict of " .. i)
         assertEqual(d.badge.score, want.score, "score of " .. i)
     end
+end)
+
+-- NS-FIX-10 review: under Sort > Badge the fill asked the client for every uncached drop, on screen or
+-- not; an arrival re-ran the whole fill and its end re-sorted and repainted the window once per arrival
+-- frame; and an arrival for a drop the sort had put off screen (pending sorts last) was dropped, so it
+-- read "..." with the item loaded. red under: requests for the off-screen drops, a refresh per arrival,
+-- the arrived drop still pending.
+test("npc uncached: under the Badge sort the fill asks for nothing off screen, and an arrival lands in place", function()
+    -- drop 1 needs two asks: the window's leaves it unloaded through the fill, a second one loads it
+    local NS, m, spy = enabled({ uncached = { [1] = 2, [100] = 99, [110] = 99 } })
+    show(NS)
+    runOut(NS, m)
+    assertEqual(requests(m, item(1)), 1, "the row on screen asked for its item")
+    NS.NPCSearchPane.SortBy("npcDrops", "badge")
+    local frames = runOut(NS, m, 20000)
+    assertTrue(frames < 20000 and not pass(NS).armed, "the fill ends, it does not loop on the uncached")
+    assertEqual(requests(m, item(100)), 0, "no request for a drop off screen")
+    assertEqual(requests(m, item(110)), 0, "no request for a drop off screen")
+    assertTrue(drop(NS, item(100)).badgePending == true, "an off-screen uncached drop stays pending")
+    assertTrue(drop(NS, item(1)).badgePending == true, "pending until its item arrives")
+    m.C_Item.RequestLoadItemDataByID(item(1)); m.__fireTimers()   -- the client loads it after the fill
+    assertTrue(NS.Compat.ItemInfoByID(item(1)) ~= nil, "the client has it now")
+    spy.zero()
+    m.fireEvent("GET_ITEM_INFO_RECEIVED", item(1), true)
+    m.__fireTimers()
+    runOut(NS, m, 20000)
+    assertEqual(spy.refresh, 0, "the arrival lands in place: no re-sort, no window repaint")
+    assertEqual(spy.verdicts, 1, "only the arrived badge worked out")
+    local d = drop(NS, item(1))
+    assertFalse(d.badgePending == true, "landed, though the sort put it off screen")
+    assertEqual(d.badge.verdict, tooltipAnswer(NS, item(1)).verdict, "the tooltip's verdict")
+    spy.restore()
 end)

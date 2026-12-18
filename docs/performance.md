@@ -292,7 +292,9 @@ so its badge costs one `GetItemInfo` read (`Compat.ItemCached`, no table built) 
 one `RequestLoadItemDataByID` a window show, against a full badge before (the facts, the engine's
 read and judge) that answered a wrong Hold. A visit counts toward the pass's `MOST`, so a screen of
 uncached drops asks for at most 10 items a frame, and waiting items are left out of the pass's lists
-until they come in. The arrival events (`GET_ITEM_INFO_RECEIVED`, `ITEM_DATA_LOAD_RESULT`) fire for
+until they come in. Only the rows on screen ask: the Badge sort's fill leaves out the items the client
+has not loaded, so it asks for nothing off screen, and an arrival lands in place with no re-sort or
+window repaint (NS-FIX-10 review). The arrival events (`GET_ITEM_INFO_RECEIVED`, `ITEM_DATA_LOAD_RESULT`) fire for
 every item the client loads; the handler costs two table reads for an item the window did not ask
 for, and a frame's arrivals cost one next-frame handle, one scan of the rows on screen and one pass
 over them. The badges then land in place as any other (`ISG.RepaintRows`), with no repaint of the

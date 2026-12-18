@@ -50,8 +50,9 @@ local _, NS = ...
 -- (GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT with success, both shared rows of core/ItemSearch.lua's
 -- dispatcher, so a client without one keeps the other) for an item asked for here, while the pass is
 -- the open window's, is collected and handed on the next frame, all of a frame's arrivals at once, to
--- the pane (NS.NPCSearchPane.Arrived): when one of them is a pending drop on screen, the rows on screen
--- are handed to the pass again, which works them out and lands them in place. Nothing while the window
+-- the pane (NS.NPCSearchPane.Arrived): the arrived drops still pending are handed to the pass, the
+-- fill left as it is, wherever their rows sit, and land in place. Only the pass over the rows on screen
+-- asks (`me.window`); the Badge sort's fill leaves the uncached out (NS-FIX-10 review). Nothing while the window
 -- is hidden (the hide forgets what was asked), and the pass itself waits out combat. The creature
 -- tooltip's badges ask for nothing: an uncached drop there simply has no badge yet.
 --
@@ -281,6 +282,8 @@ tick = function()
     NB.TakeParts()
     local st = kind == "view" and run.viewStat or run.fillStat
     run.stat = st
+    -- only the rows on screen ask the client for an item (THE UNCACHED); the fill skips the uncached
+    run.me.window = kind == "view"
     local landed, n = work(list, cap)
     run.stat = nil
     local ms = t0 and (clock() or t0) - t0 or 0
@@ -313,22 +316,26 @@ end
 --- @param npcID number|nil nil: want nothing (another tab, another subject)
 --- @param view table|nil
 --- @param fill table|nil
+--- @param keepFill boolean|nil true: `view` only, the fill left as it is (an arrival, NP.Arrived)
 -- `ids` less the items waiting for the client (THE UNCACHED), as a pass list, or nil when none is
 -- left. An item the client has since loaded (its arrival not heard) stops waiting here.
-local function listOf(ids)
+-- `cachedOnly` (the Badge sort's fill, NS-FIX-10 review): the items the client has not loaded are
+-- left out too, so the fill never asks for a drop off screen and never ends with one still pending
+-- (its end re-sorts, which would paint, want and fill the same drops again).
+local function listOf(ids, cachedOnly)
     if type(ids) ~= "table" then return nil end
     local out = ids
-    if next(waiting) then
+    if next(waiting) or cachedOnly then
         out = {}
         for _, id in ipairs(ids) do
             if waiting[id] and IVD().ClientCached(id) then waiting[id] = nil end
-            if not waiting[id] then out[#out + 1] = id end
+            if not waiting[id] and (not cachedOnly or IVD().ClientCached(id)) then out[#out + 1] = id end
         end
     end
     return #out > 0 and { ids = out, at = 1 } or nil
 end
 
-function NB.Want(npcID, view, fill)
+function NB.Want(npcID, view, fill, keepFill)
     if run.down then return end
     if npcID ~= run.npcID then
         NB.Cancel()
@@ -338,7 +345,7 @@ function NB.Want(npcID, view, fill)
     end
     run.view = listOf(view)
     local hadFill = run.fill ~= nil
-    run.fill = listOf(fill)
+    if not keepFill then run.fill = listOf(fill, true) end
     if hadFill and not run.fill and NS.NPCSearchPane.BadgeNote then NS.NPCSearchPane.BadgeNote(nil) end
     if not mode() then
         if run.timer then run.timer:Cancel(); run.timer = nil end

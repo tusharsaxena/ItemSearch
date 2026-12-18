@@ -402,23 +402,25 @@ function NP.InView(key, t, first, last)
 end
 
 --- Items NS.NPCSearchBadges asked the client for came in (`items`, a set of item ids, a frame's
---- arrivals at once, NS-FIX-10): when the Drops tab of creature `npcID` is on screen and one of them is
---- a pending drop on screen, the rows on screen go to the badge pass again (NP.InView), which works
---- them out and lands them in place. Answers how many of them were pending on screen (0: nothing done).
+--- arrivals at once, NS-FIX-10): when the Drops tab of creature `npcID` is on screen, the arrived drops
+--- still pending go to the badge pass, which works them out and lands them in place (NP.BadgesLanded:
+--- no re-sort, no window repaint), wherever their rows now sit: only rows that were on screen asked,
+--- so these are few, and under the Badge sort a pending one sits last, off screen (NS-FIX-10 review).
+--- The fill, if any, is left as it is. Answers how many were handed on (0: nothing done).
 --- @param npcID number
 --- @param items table
 --- @return number
 function NP.Arrived(npcID, items)
     if not (built.key == "npc:" .. tostring(npcID) and built.facts and shownTab == "npcDrops") then return 0 end
-    local t = NP.frame and NP.frame.grid
-    if not (t and t.rows and t.seenFirst) then return 0 end
-    local drops, n = built.facts.drops or {}, 0
-    for i = t.seenFirst, t.seenLast do
-        local d = t.rows[i] and drops[t.rows[i].best]
-        if d and d.badgePending and items[d.id] then n = n + 1 end
+    local ids, seen = {}, {}
+    for _, d in ipairs(built.facts.drops or {}) do
+        if d.badgePending and items[d.id] and not seen[d.id] then
+            seen[d.id] = true
+            ids[#ids + 1] = d.id
+        end
     end
-    if n > 0 then NP.InView("npcDrops", t, t.seenFirst, t.seenLast) end
-    return n
+    if #ids > 0 then NS.NPCSearchBadges.Want(built.id, ids, nil, true) end
+    return #ids
 end
 
 -- The built Drops rows by item id (made once per build, for the badges' landing).

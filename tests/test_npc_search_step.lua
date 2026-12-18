@@ -1,0 +1,243 @@
+-- tests/test_npc_search_step.lua — the creature indexes' stepped build (NS-FIX-3, the owner's smoke of
+-- 2026-12-18: Ctrl-Alt-S over a creature froze the game 5-7 s; modules/NPCSearch.lua, THE INDEXES ARE
+-- STEPPED). One PrepareIndexesStep a frame at most, never in a ForeverDB or ForeverDB_Full load's
+-- frame; while a rebuild steps the lookups answer from the indexes built before and never build; the
+-- end of a run empties the creature caches and repaints the window; the stand-down cancels the
+-- stepper and combat pauses it. A "frame" is one pass of the mock's timer queue (m.__fireTimers):
+-- a handle armed inside a pass runs in the next. Every ForeverDB value is the kit fake's invented
+-- data (tests/_kit/mock_foreverdb.lua).
+
+local T = _G.IS_TEST
+local test, assertEqual, assertTrue, assertFalse =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local TDP = dofile("tests/mock_tooltip_data.lua")
+local IDS = FDB.IDS
+
+local function guid(id) return ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(id) end
+
+-- The addon enabled with the ForeverDB fake (and ForeverDB_Full's with `full`) and the tooltip double,
+-- ForeverDB not loaded. The clock debugprofilestop reads moves 1 ms each read, so a step of the
+-- library spends its budget after a few reads and a build takes several frames. Every
+-- PrepareIndexesStep and PrepareIndexes call is counted (`spy.steps`, `spy.frame`, `spy.oneGo`).
+local function enabled(opts)
+    opts = opts or {}
+    local tdp, fake
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        fake = FDB.install(mm, { preset = "present", full = opts.full })
+        tdp = TDP.install(mm, { fonts = true })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
+        mm.UnitFactionGroup = function() return "Alliance" end
+        local clock = 0
+        mm.debugprofilestop = function() clock = clock + 1; return clock end
+    end }
+    NS.db.profile.tooltip.badge = false
+    NS.db.char = NS.db.char or {}
+    local lib = NS.ForeverDB
+    local spy = { steps = 0, frame = 0, oneGo = 0 }
+    local step, oneGo = lib.PrepareIndexesStep, lib.PrepareIndexes
+    lib.PrepareIndexesStep = function(...)
+        spy.steps, spy.frame = spy.steps + 1, spy.frame + 1
+        return step(...)
+    end
+    lib.PrepareIndexes = function(...)
+        spy.oneGo = spy.oneGo + 1
+        return oneGo(...)
+    end
+    function spy.restore() lib.PrepareIndexesStep, lib.PrepareIndexes = step, oneGo end
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    return NS, m, tdp, fake, spy
+end
+
+-- One frame: every handle armed now runs. Answers the PrepareIndexesStep calls it made and whether
+-- ForeverDB or ForeverDB_Full loaded in it.
+local function frame(m, fake, spy)
+    spy.frame = 0
+    local loads = fake.loads + (fake.fullLoads or 0)
+    m.__fireTimers()
+    return spy.frame, fake.loads + (fake.fullLoads or 0) ~= loads
+end
+
+-- Frames until the stepper has nothing armed (at most `cap`), each holding one step at most and none
+-- in a load's frame. Answers the frames run.
+local function runOut(NS, m, fake, spy, cap)
+    local n = 0
+    while NS.NPCSearch.StepState().armed and n < (cap or 100) do
+        n = n + 1
+        local steps, loaded = frame(m, fake, spy)
+        assertTrue(steps <= 1, ("frame %d made %d steps"):format(n, steps))
+        if loaded then assertEqual(steps, 0, ("frame %d stepped in a load's frame"):format(n)) end
+    end
+    return n
+end
+
+local function dropNames(NP)
+    local out = {}
+    for i, r in ipairs(NP.TableRows()) do out[i] = r._row.cells.item.text end
+    table.sort(out)
+    return table.concat(out, ",")
+end
+
+test("npc step: a creature hover after /reload: the load the next frame, one step a frame from the frame after, never in the load's", function()
+    local NS, m, tdp, fake, spy = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.showUnit(tip, guid(IDS.stalker))
+    assertEqual(#tdp.texts(tip), 1, "no block before the load")
+    assertEqual(fake.loads, 0); assertEqual(spy.steps, 0, "the post call steps nothing")
+    assertTrue(NS.NPCSearch.StepState().armed, "the hover armed the stepper")
+    local steps, loaded = frame(m, fake, spy)
+    assertTrue(loaded, "the base loads the next frame")
+    -- red under: a step in the load's frame (the base's 0.5 s load and a build in one frame)
+    assertEqual(steps, 0, "no step in the load's frame")
+    local frames = runOut(NS, m, fake, spy)
+    -- red under: the whole build in one frame (NPC.Prepare's one-go PrepareIndexes)
+    assertTrue(spy.steps > 1, "built over several frames: " .. spy.steps)
+    assertTrue(frames >= spy.steps, "one step a frame")
+    assertEqual(spy.oneGo, 0, "never built in one go")
+    assertTrue(NS.NPCSearch.Prepared())
+    tdp.hide(tip); tdp.showUnit(tip, guid(IDS.stalker))
+    assertTrue(#tdp.texts(tip) > 1, "the block shows once built")
+    spy.restore()
+end)
+
+test("npc step: the key over a creature after /reload: the window opens, Full loads the next frame, the steps follow, the Drops tab fills", function()
+    local NS, m, _, fake, spy = enabled({ full = "present" })
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    assertTrue(W.ShowCreature(IDS.kobold))
+    assertEqual(fake.loads, 1, "the window's open loads the base now")
+    assertEqual(spy.steps, 0, "and steps nothing in that frame")
+    assertEqual(spy.oneGo, 0)
+    local steps, loaded = frame(m, fake, spy)
+    assertTrue(loaded and fake.fullLoads == 1, "Full loads the frame after")
+    assertEqual(steps, 0, "no step in Full's frame")
+    runOut(NS, m, fake, spy)
+    assertEqual(spy.oneGo, 0, "never built in one go")
+    -- red under: a window that never repaints once the indexes are built
+    NP.SelectTab("npcDrops")
+    assertEqual(dropNames(NP), "Fixture Blade,Invented Ore", "Full's rows")
+    assertEqual(NS.ForeverDB.IndexStatus().drops.origin, "full")
+    spy.restore()
+end)
+
+test("npc step: Full loaded mid-session: the pane shows the base's rows, no lookup builds; the run's end empties the caches and repaints", function()
+    local NS, m, _, fake, spy = enabled({ full = "present" })
+    local W, NP, NPC = NS.ItemSearchWindow, NS.NPCSearchPane, NS.NPCSearch
+    NS.ItemSearch.Ask()
+    NPC.PrepareSoon()
+    runOut(NS, m, fake, spy)
+    assertTrue(NPC.Prepared(), "the base's indexes")
+    -- the window's first open loads Full now, in the call (the base is loaded)
+    assertTrue(W.ShowCreature(IDS.kobold))
+    assertEqual(fake.fullLoads, 1)
+    NP.SelectTab("npcDrops")
+    local lib = NS.ForeverDB
+    local status, overall = lib.IndexStatus()
+    -- red under: a lookup rebuilding the drops index over Full's tables in the window's paint
+    assertEqual(status.drops.origin, "base", "no lookup rebuilt it")
+    assertTrue(overall.pending, "Full's rebuild is pending")
+    assertEqual(dropNames(NP), "Fixture Blade", "the base's rows meanwhile")
+    local kept = NPC.Kept(IDS.kobold)
+    assertTrue(kept ~= nil, "the base's facts are kept while the rebuild steps")
+    local runs = NPC.StepState().runs
+    runOut(NS, m, fake, spy)
+    assertEqual(spy.oneGo, 0, "never built in one go")
+    assertEqual(NPC.StepState().runs, runs + 1)
+    assertTrue(NPC.Kept(IDS.kobold) ~= kept, "the caches emptied and read again")
+    -- the window repainted on its own (no Refresh here)
+    assertEqual(dropNames(NP), "Fixture Blade,Invented Ore", "Full's rows replace the base's")
+    assertEqual(lib.IndexStatus().drops.origin, "full")
+    spy.restore()
+end)
+
+test("npc step: the stand-down cancels the stepper mid-run; the stand-up's next ask goes on", function()
+    local NS, m, _, fake, spy = enabled()
+    local NPC = NS.NPCSearch
+    NS.ItemSearch.Ask()
+    NPC.PrepareSoon()
+    for _ = 1, 3 do
+        if spy.steps == 0 then frame(m, fake, spy) end
+    end
+    assertTrue(spy.steps >= 1 and NPC.StepState().armed, "mid-run")
+    local steps = spy.steps
+    NS.StandDown()
+    assertFalse(NPC.StepState().armed, "the pending handle canceled")
+    NPC.PrepareSoon()
+    assertFalse(NPC.StepState().armed, "no ask arms it while stood down")
+    for _ = 1, 5 do frame(m, fake, spy) end
+    -- red under: a stepper that outlives the stand-down (slash-commands-§7, IS-26)
+    assertEqual(spy.steps, steps, "nothing steps while stood down")
+    NS.StandUp()
+    NPC.PrepareSoon()
+    runOut(NS, m, fake, spy)
+    assertTrue(NPC.Prepared(), "the run finished after the stand-up")
+    spy.restore()
+end)
+
+test("npc step: combat pauses the stepper, its progress kept; it goes on after combat's end", function()
+    local NS, m, _, fake, spy = enabled()
+    local NPC = NS.NPCSearch
+    NS.ItemSearch.Ask()
+    NPC.PrepareSoon()
+    for _ = 1, 3 do
+        if spy.steps == 0 then frame(m, fake, spy) end
+    end
+    local steps = spy.steps
+    assertTrue(steps >= 1 and NPC.StepState().armed, "mid-run")
+    m.inCombat = true
+    frame(m, fake, spy)
+    assertTrue(NPC.StepState().waitingForCombat, "it waits for combat's end")
+    assertFalse(NPC.StepState().armed, "nothing armed while it waits")
+    for _ = 1, 5 do frame(m, fake, spy) end
+    assertEqual(spy.steps, steps, "no step in combat")
+    assertFalse(NPC.Prepared())
+    m.inCombat = false
+    m.fireEvent("PLAYER_REGEN_ENABLED")
+    assertFalse(NPC.StepState().waitingForCombat)
+    assertEqual(spy.steps, steps, "not inside the event either")
+    runOut(NS, m, fake, spy)
+    -- red under: a stepper that never resumes after combat
+    assertTrue(NPC.Prepared(), "the run finished after combat")
+    assertEqual(spy.oneGo, 0)
+    spy.restore()
+end)
+
+test("npc step: the window opened in combat before the load: the load and then the steps follow combat's end", function()
+    local NS, m, _, fake, spy = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    m.inCombat = true
+    assertTrue(W.ShowCreature(IDS.gnoll))
+    assertEqual(fake.loads, 0, "no load in combat")
+    for _ = 1, 3 do frame(m, fake, spy) end
+    assertEqual(spy.steps, 0)
+    m.inCombat = false
+    m.fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(fake.loads, 1, "the load at combat's end")
+    runOut(NS, m, fake, spy)
+    -- red under: a stepper that gave up while the load waited for combat's end
+    assertTrue(NS.NPCSearch.Prepared(), "the steps followed the load")
+    NP.SelectTab("npcDrops")
+    assertTrue(#NP.TableRows() > 0, "the Drops tab filled")
+    spy.restore()
+end)
+
+test("npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once", function()
+    local NS, m, tdp, fake, spy = enabled()
+    local NPC = NS.NPCSearch
+    NS.ItemSearch.Ask()
+    -- red under: a lookup that still builds on first use (Item Search never opted in)
+    local f = NPC.Get(IDS.stalker, { badge = false })
+    assertEqual(#f.drops, 0, "no index to answer from yet")
+    assertEqual(NS.ForeverDB.IndexStatus().drops.built, false, "the lookup built nothing")
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.showUnit(tip, guid(IDS.stalker))
+    assertEqual(#tdp.texts(tip), 1, "the hover draws nothing and asks")
+    runOut(NS, m, fake, spy)
+    assertTrue(NPC.Prepared())
+    local runs, steps = NPC.StepState().runs, spy.steps
+    NS.ItemSearch.Invalidate()   -- a recipe learned: the tables unchanged
+    runOut(NS, m, fake, spy)
+    assertEqual(NPC.StepState().runs, runs, "nothing to rebuild, nothing emptied twice")
+    assertTrue(spy.steps <= steps + 1, "one step at most")
+    spy.restore()
+end)

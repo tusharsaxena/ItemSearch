@@ -33,9 +33,13 @@ item hover ──► TooltipDataProcessor post call ──► IS.Get(itemID) (ca
 creature hover ──► TooltipDataProcessor post call (Unit) ──► gates: addon up, tooltip.enabled,
            │       creatures.enabled, ForeverDB loaded, writable, a creature GUID (IsSecret first),
            │       creatures.modifier held
-           ├── ForeverDB not yet asked ──► IS.Ask the next frame; nothing drawn
-           ├── creature indexes not built ──► NPC.Prepare the next frame (out of combat; the library's
-           │                                  PrepareIndexes); nothing drawn
+           ├── ForeverDB not yet asked ──► IS.Ask the next frame and NPC.PrepareSoon; nothing drawn
+           ├── no creature index built yet ──► NPC.PrepareSoon; nothing drawn
+           │      the stepper (modules/NPCSearch.lua, NS-FIX-3): one PrepareIndexesStep of 5 ms a frame,
+           │      from the frame after any load, out of combat (else it waits for PLAYER_REGEN_ENABLED),
+           │      until done ──► the creature caches emptied, an open window on a creature or quest
+           │      repainted (after the first build, its last search run again)
+           ├── a rebuild stepping (ForeverDB_Full loaded) ──► drawn from the indexes built before
            └──► NPC.Get(npcID): the kept static facts (one per creature, NPC.StaticFacts over the
                 library's DropsOf, QuestsOf, VendorItems, Trains, SkinsInto, Rare, Money, ...) + NPC.Live
                 (the quest-log set, level, race, class, faction, ranks, the verdict glyphs)
@@ -55,6 +59,9 @@ QUEST_LOG_UPDATE ──► NPC Search's quest-log set marked stale; read once on
     every show (a match, a row's click, /is npc, the key over a creature) ──► pushed on the session
                 history; the back and forward marks walk it (50 subjects)
     first open of a session ──► ForeverDB_Full may load (its setting, out of combat, while it stays open)
+    every open ──► NPC.PrepareSoon: the creature indexes step from the frame after the loads; the
+                creature and quest tabs (and search groups) answer from the indexes built so far
+                (none the first time, the base's while Full's rebuild steps), then repaint when it ends
     open and close ──► LibKa0s-Widgets-1.0's fader (NS.FadeShow / NS.FadeHide; general.fade*, FF-2)
     the minimize mark ──► the fold (window.minimized): body and grip hidden, the search and retry
                           timers stopped until the expand (MIN-IS); a locked window has no grip

@@ -50,6 +50,9 @@ local cache = {}
 local load = { deferred = false, waitCombat = false, done = false, ok = false, reason = nil }
 local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
 local lastState
+-- The clock reading (GetTime, one value a frame on the client) of the last ForeverDB or ForeverDB_Full
+-- load, until IS.JustLoaded reads it: the creature indexes' stepper never steps in a load's frame.
+local loadMark
 -- Whether the client knows ForeverDB, read once: its addon list is fixed for the session, and the
 -- adapter's Status() builds a new table on every call (IS-SD-6: a pre-load hover paid for it each time).
 local present
@@ -154,6 +157,26 @@ end
 
 -- ── the load ────────────────────────────────────────────────────────────────────────────────
 
+local function now()
+    return type(GetTime) == "function" and GetTime() or 0
+end
+
+--- Whether ForeverDB or ForeverDB_Full loaded in this frame (the clock has not moved since): read
+--- once, the mark forgotten by the read. The creature indexes' stepper (modules/NPCSearch.lua) waits a
+--- frame on a true answer, so its step never shares a frame with a load.
+--- @return boolean
+function IS.JustLoaded()
+    local mark = loadMark
+    loadMark = nil
+    return mark ~= nil and mark == now()
+end
+
+--- Whether ForeverDB_Full's load waits for the next frame (the window opened before the base loaded).
+--- @return boolean
+function IS.FullPending()
+    return timers.full ~= nil
+end
+
 -- The adapter's session indexes, built now rather than on a hover: one per frame.
 local function warmIndexes()
     local FDB = NS.ForeverDB
@@ -173,7 +196,11 @@ function IS.TryLoad()
         return false
     end
     load.waitCombat = false
+    -- the creature lookups never build an index once opted in (NPC.OptIn, at the stand-up; asked
+    -- again here, before the load); their indexes are stepped a frame at a time (modules/NPCSearch.lua)
+    if NS.NPCSearch and NS.NPCSearch.OptIn then NS.NPCSearch.OptIn() end
     local ok, reason = NS.ForeverDB.Available()
+    loadMark = now()
     load.done, load.ok, load.reason = true, ok == true, reason
     NS.Debug("SEARCH", "ForeverDB load: %s (%s)", tostring(ok == true), tostring(reason))
     IS.State()
@@ -199,6 +226,7 @@ end
 -- ForeverDB_Full is in: what was read without it is read again, and an open window repaints.
 local function onFull(measured)
     full.done, full.ok = true, true
+    loadMark = now()
     IS.Invalidate()
     if IS.ForgetSpots then IS.ForgetSpots() end
     local cost = measured and NS.ForeverDB.FullCost() or nil

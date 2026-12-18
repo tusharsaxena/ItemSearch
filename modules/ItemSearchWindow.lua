@@ -1153,6 +1153,16 @@ function ISW.SearchNow()
     runSearch()
 end
 
+--- The creature indexes' first build ended (modules/NPCSearch.lua): the last search runs again, so its
+--- creature and quest groups are read from them; nothing while the box is empty, a search is pending
+--- or the window is folded (its expand runs the search). Answers whether it ran (and so repainted).
+--- @return boolean
+function ISW.SearchAgain()
+    if searchTimer or query == "" or (frame and frame._folded) then return false end
+    runSearch()
+    return true
+end
+
 --- Enter: run the search now and show its first match (in the Sort in force): the first item, else
 --- the first creature, else the first quest.
 function ISW.ShowFirst()
@@ -1264,9 +1274,11 @@ local function show(s, push)
     shownItem, retries = s.kind == "item" and s.id or nil, 0
     -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
     -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
-    -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad).
+    -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad); the
+    -- creature indexes step from the frame after that (NS.NPCSearch.PrepareSoon, NS-FIX-3).
     IS.WantFull()
     IS.Ask()
+    NS.NPCSearch.PrepareSoon()
     ISW.Refresh()
     if shownItem then retryUncached(shownItem) end
     return true
@@ -1375,6 +1387,7 @@ function ISW.Open(opts)
     NS.FadeShow(f)
     IS.WantFull()
     IS.Ask()
+    NS.NPCSearch.PrepareSoon()
     ISW.Refresh()
     if f.searchBox and f.searchBox.SetFocus and not f._folded then f.searchBox:SetFocus() end
     return true

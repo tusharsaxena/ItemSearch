@@ -121,6 +121,8 @@ test("diagnostics: the creatures section names the index builds and their costs,
     -- red under: a report with no creatures section, or one that builds the indexes to report them
     assertTrue(before:find("creatures: prepared=false kept=0 related=0 quests=0", 1, true) ~= nil, before)
     assertTrue(before:find("creature index drops: built=false ms=nil kb=nil rows=nil origin=nil", 1, true) ~= nil, before)
+    -- the stepper (NS-FIX-3): nothing armed, nothing stepped, the library opted in at the stand-up
+    assertTrue(before:find("creature stepper: armed=false waitingForCombat=false steps=0 runs=0 pending=true", 1, true) ~= nil, before)
     assertTrue(not NS2.NPCSearch.Prepared(), "the report built nothing")
     assertTrue(NS2.NPCSearch.Prepare(), "the indexes build")
     NS2.NPCSearch.Get(FDB.IDS.gnoll)

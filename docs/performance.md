@@ -128,6 +128,36 @@ are where its real size shows. `npcTipCold` (the creature cache emptied, the ind
 the fake's rare elite, as the item scenarios are an item hover. Measured at the change: COLD 12325.2,
 WARM 6848.7, FILL ONLY 544.6 bytes an iteration; the ceilings are COLD 12350 and WARM 6873.
 
+### The stepped creature index build (NS-FIX-3, 2026-12-18)
+
+The owner's smoke of 2026-12-18 found two hitches: the Item Search key (Ctrl-Alt-S) over a creature
+froze the game for 5-7 s while the window opened, and the first tooltip after a `/reload` stuttered for
+about a second. Measured offline over the real ForeverDB v2026.12.14.248 and ForeverDB_Full (Lua 5.1,
+`os.clock`, a scratch harness outside the repo that drives Item Search's own code over the installed
+data, one pass of the mock's timer queue per frame):
+
+| Cost | Before | After |
+|---|---|---|
+| ForeverDB's load (the client's `LoadAddOn`: parse and run) | some 500-530 ms, +110-130 MB | the same: the client's, not Item Search's |
+| ForeverDB_Full's load | some 780-840 ms, +210 MB | the same |
+| The creature indexes over the base | some 200 ms, +23 MB in one frame (`NPC.Prepare`, the frame after a creature hover) | 27-28 steps, one a frame, some 160 ms in all; a step frame's median 5.0 ms |
+| The creature indexes over Full (after Full's load) | some 926 ms, +115 MB in ONE frame (the drops index alone 1,670,797 pairs as small tables), or synchronously inside the window's paint (a lookup rebuilt it) | 159-166 steps, one a frame, some 0.9-1.0 s in all; a step frame's median 5.0 ms; +85 MB of heap during the build (garbage included), the packed drops index keeping some 38 MB |
+| The window's repaint as Full's build ends (its creature's drops read afresh over Full, the item cache emptied by Full's load) | inside the one frozen frame | one frame of some 100-140 ms (a creature with 77 drops) |
+
+So the Ctrl-Alt-S open over a creature right after a `/reload` costs the base's load in its frame,
+Full's load in the next, and from then on frames of about 5 ms until the build ends with one repaint of
+about 0.1 s; the 5-7 s freeze was the two loads, the one-frame Full rebuild and the collector working
+through some 330 MB at once. The first creature hover costs the base's load the next frame and then
+about 28 frames of 5 ms. The two loads stay (Known Limitations in [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+Two offline scenarios hold the build's shape on the kit fake: `npcIndexBuild` (the one-go build,
+12400.5 bytes an iteration over the packed drops and skins, ceiling 12425) and `npcIndexStep` (the same
+build stepped at `C.ITEM_SEARCH.INDEX_STEP.BUDGET` ms on a real clock until done, 31296.5 bytes with
+each index's coroutine, ceiling 31321; the run fails if any single step takes more than twice the
+budget). `npcTipCold` was measuring a hover that drew no block since NS-REV (18af11f: the cache clear
+forgot the prepare, so the cold hover found no index, 737.5 bytes); the scenario now checks that its
+hover draws, and measures 9116.3-9122.9 bytes, so its ceiling moves from 12350 to 9147.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more. It measured 449 bytes an
 iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The
@@ -141,12 +171,14 @@ during a performance capture." until it ends.
 
 ## Budget
 
-Nothing polls per frame. The tooltip block runs on an item hover only, and a warm hover is served by
-the per-item cache, the badge's memo and the lines cache; the window draws only while it is open; ForeverDB (some
-12 MB on disk) loads once, on first use and never at login (clients-§11): the first item hover asks
-and the load runs the next frame, or the window's first open loads it at once, out of combat either
-way; the memory it adds is unmeasured until an in-game capture records it. ForeverDB_Full (some 80 MB)
-loads only on the window's first open of a session; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
+Nothing polls per frame, apart from the creature indexes' stepper while a build is in progress: one
+5 ms step a frame, and none once the build ends (some 28 frames over the base, some 165 over Full; see
+*The stepped creature index build*). The tooltip block runs on an item hover only, and a warm hover is
+served by the per-item cache, the badge's memo and the lines cache; the window draws only while it is
+open; ForeverDB (some 12 MB on disk, some 110-130 MB of Lua heap measured offline) loads once, on first
+use and never at login (clients-§11): the first item hover asks and the load runs the next frame, or the
+window's first open loads it at once, out of combat either way. ForeverDB_Full (some 80 MB on disk, some
+210 MB of heap) loads only on the window's first open of a session; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
 [perf-analysis/README.md](perf-analysis/README.md). The first, `20261210-122253` (WoW Forever), fired
 no bucket: no item was hovered and the window was not opened, so the hover and window costs are still
 unmeasured in game.

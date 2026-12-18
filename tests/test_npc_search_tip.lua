@@ -144,12 +144,12 @@ test("npc tip: the first creature hover loads ForeverDB the next frame; the inde
     assertEqual(fake.loads, 0, "login loads nothing")
     -- red under: a block before the load, or a load inside the post call
     assertEqual(#hover(tdp, tip, IDS.stalker), 0); assertEqual(fake.loads, 0)
-    m.advance(0)
+    m.__fireTimers()   -- one frame
     assertEqual(fake.loads, 1, "the hover asked, the next frame")
-    -- red under: an index build inside the post call (the anti-goal)
+    -- red under: an index build inside the post call (the anti-goal), or a step in the load's frame
     assertEqual(#hover(tdp, tip, IDS.stalker), 0, "the indexes are asked for, not built, in the post call")
-    m.advance(0)
-    assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "built the next frame: the block shows")
+    for _ = 1, 5 do m.__fireTimers() end   -- the stepper's frames (NS-FIX-3)
+    assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "stepped from the frame after the load: the block shows")
 end)
 
 test("npc tip: the indexes are never built in combat; the hover after it builds them", function()
@@ -159,7 +159,8 @@ test("npc tip: the indexes are never built in combat; the hover after it builds 
     hover(tdp, tip, IDS.stalker); m.advance(0)
     assertFalse(NS.NPCSearch.Prepared(), "never in combat")
     m.inCombat = false
-    hover(tdp, tip, IDS.stalker); m.advance(0)
+    -- the stepper waits for combat's end (NS-FIX-3), not for the next hover
+    m.fireEvent("PLAYER_REGEN_ENABLED"); m.advance(0)
     assertTrue(NS.NPCSearch.Prepared())
     assertTrue(#hover(tdp, tip, IDS.stalker) > 0)
 end)
@@ -170,9 +171,9 @@ test("npc tip: a ForeverDB_Full load never rebuilds the creature indexes inside 
     local FDBlib = NS.ForeverDB
     assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "built: the block shows")
     assertEqual(FDBlib.IndexStatus().drops.origin, "base")
-    -- the window's ask loads Full: IS.Invalidate forgets the prepare, and the drops index is stale
+    -- the window's ask loads Full: the drops index is stale, and the base's still answers (NS-FIX-3)
     assertTrue(NS.ItemSearch.WantFull(), "Full is in")
-    assertFalse(NS.NPCSearch.Prepared())
+    assertTrue(NS.NPCSearch.Prepared())
     local prepares, inHover = 0, false
     local prep = FDBlib.PrepareIndexes
     FDBlib.PrepareIndexes = function(...)
@@ -182,25 +183,26 @@ test("npc tip: a ForeverDB_Full load never rebuilds the creature indexes inside 
     inHover = true
     local b = hover(tdp, tip, IDS.stalker)
     inHover = false
-    -- red under: indexesReady trusting IndexStatus' `built` and rebuilding over Full's tables here
+    -- red under: a lookup rebuilding the indexes over Full's tables inside the post call
     assertEqual(prepares, 0, "no PrepareIndexes inside the post call")
     assertEqual(FDBlib.IndexStatus().drops.origin, "base", "no index rebuilt inside the post call")
-    assertEqual(#b, 0, "the hover draws nothing while the indexes are stale")
+    assertTrue(#b > 0, "the hover draws from the base's indexes while Full's rebuild steps")
     m.advance(0)
-    assertTrue(NS.NPCSearch.Prepared(), "built the next frame")
+    assertEqual(prepares, 0, "stepped, never built in one go")
     assertEqual(FDBlib.IndexStatus().drops.origin, "full")
     assertTrue(#hover(tdp, tip, IDS.stalker) > 0)
     FDBlib.PrepareIndexes = prep
 end)
 
-test("npc tip: after a cache clear with the same tables the indexes are prepared the next frame, not on the hover", function()
+test("npc tip: after a cache clear with the same tables nothing rebuilds and no hover is lost", function()
     local NS, m, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
     NS.ItemSearch.Invalidate()
-    assertFalse(NS.NPCSearch.Prepared())
-    m.advance(0)
-    assertTrue(NS.NPCSearch.Prepared(), "a prepared session prepares again the next frame")
+    assertTrue(NS.NPCSearch.Prepared(), "the indexes built stay")
     assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "so no hover is lost")
+    local runs = NS.NPCSearch.StepState().runs
+    m.advance(0)
+    assertEqual(NS.NPCSearch.StepState().runs, runs, "the stepper found nothing to build")
 end)
 
 test("npc tip: a quest under a collapsed log header still reads as in your log (IsOnQuest)", function()
@@ -367,16 +369,18 @@ end)
 test("npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)", function()
     local NS, m = enabled()
     NS.ItemSearch.Invalidate()
-    assertFalse(NS.NPCSearch.Prepared())
+    assertTrue(NS.NPCSearch.StepState().armed, "the stepper is armed")
+    local steps = NS.NPCSearch.StepState().steps
     NS.StandDown()
+    assertFalse(NS.NPCSearch.StepState().armed)
     m.advance(0)
     -- red under: PrepareSoon's bare C_Timer.After(0), which no stand-down can cancel
-    assertFalse(NS.NPCSearch.Prepared(), "nothing builds while stood down")
+    assertEqual(NS.NPCSearch.StepState().steps, steps, "nothing steps while stood down")
     NS.StandUp()
     NS.ItemSearch.Ask()
     NS.ItemSearch.Invalidate()
     m.advance(0)
-    assertTrue(NS.NPCSearch.Prepared() or NS.NPCSearch.Prepare(), "a stood-up session prepares again")
+    assertTrue(NS.NPCSearch.StepState().steps > steps, "a stood-up session steps again")
 end)
 
 test("npc tip: learning a trainer's spells moves its counts on the next hover (SPELLS_CHANGED)", function()

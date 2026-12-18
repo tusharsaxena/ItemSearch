@@ -17,10 +17,11 @@ local _, NS = ...
 -- always, shift, ctrl or alt), and the block not already on this tooltip for this creature.
 --
 -- NEVER A LOAD, NEVER A BUILD IN THE POST CALL. The first creature hover while ForeverDB's load is
--- unanswered asks for it the next frame (IS.Ask(true)), as the item hover does. Once it is loaded,
--- a hover before the creature indexes are built (NS.NPCSearch.Prepare, the library's
--- PrepareIndexes) asks for that build the next frame and draws nothing now; from the next hover on
--- the block shows. A reader with no indexes to build (test mode's canned one) needs none.
+-- unanswered asks for it the next frame (IS.Ask(true)), as the item hover does, and arms the creature
+-- indexes' stepper (NS.NPCSearch.PrepareSoon), whose first step runs the frame after the load. A hover
+-- before any index build ended draws nothing and arms the stepper; once a build ended the block
+-- shows, from the indexes built so far while a rebuild (ForeverDB_Full's) still steps. A reader with
+-- no indexes to build (test mode's canned one) needs none.
 --
 -- WHAT IT WRITES (NT.Lines, pure over NS.NPCSearch.Live's facts; spec §4's order, each section
 -- switched by creatures.sections and capped at tooltip.rows with "and N more"):
@@ -344,11 +345,10 @@ function NT.CreatureOf(tip, data)
     return Compat.CreatureIDFromGUID(Compat.TooltipUnitGUID(tip, data))
 end
 
--- Whether the creature lookups can answer without a build: NPC.Prepare ran since the last
--- IS.Invalidate, or the reader has no indexes to build (test mode's canned one). Never NPC.Prepare
--- here: IndexStatus' `built` says only that an index exists, not that it was built over today's
--- tables, and after a ForeverDB_Full load a prepare would rebuild every reverse index inside the post
--- call. NPC.Invalidate asks for the prepare the next frame, so a hover is lost only inside that frame.
+-- Whether the creature lookups have indexes to answer from: an index build ended this session (the
+-- stepper's, NS.NPCSearch; current or not: while ForeverDB_Full's rebuild steps, the lookups answer
+-- from the base's, and no lookup ever builds), or the reader has no indexes to build (test mode's
+-- canned one). Never a build here.
 local function indexesReady()
     if NPC.Prepared() then return true end
     local db = IS.Reader()
@@ -363,6 +363,7 @@ local function askOnHover(tip, data, o)
     if stoodDown() or not TipBlock.Writable(tip) then return false end
     if not NT.CreatureOf(tip, data) or not Compat.ModifierDown(o.modifier) then return false end
     IS.Ask(true)
+    NPC.PrepareSoon()
     return false
 end
 

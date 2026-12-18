@@ -318,7 +318,7 @@ Total.
 - npc tip: the first creature hover loads ForeverDB the next frame; the indexes build the frame after; then the block
 - npc tip: the indexes are never built in combat; the hover after it builds them
 - npc tip: a ForeverDB_Full load never rebuilds the creature indexes inside the post call
-- npc tip: after a cache clear with the same tables the indexes are prepared the next frame, not on the hover
+- npc tip: after a cache clear with the same tables nothing rebuilds and no hover is lost
 - npc tip: a quest under a collapsed log header still reads as in your log (IsOnQuest)
 - npc tip: the gates: the tooltip switch, the creature switch, the stand-down and the modifier
 - npc tip: never twice: a second post call for the same creature without a clear writes nothing
@@ -514,6 +514,16 @@ Total.
 - npc pane: the header's worth with its money range, the Nearest spawn button, the con color
 - npc pane: without ForeverDB a creature and a quest show no tabs, and no error
 - npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)
+
+### test_npc_search_step.lua (7)
+
+- npc step: a creature hover after /reload: the load the next frame, one step a frame from the frame after, never in the load's
+- npc step: the key over a creature after /reload: the window opens, Full loads the next frame, the steps follow, the Drops tab fills
+- npc step: Full loaded mid-session: the pane shows the base's rows, no lookup builds; the run's end empties the caches and repaints
+- npc step: the stand-down cancels the stepper mid-run; the stand-up's next ask goes on
+- npc step: combat pauses the stepper, its progress kept; it goes on after combat's end
+- npc step: the window opened in combat before the load: the load and then the steps follow combat's end
+- npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
 
 ### test_item_search_tabs.lua (20)
 
@@ -901,6 +911,7 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_browse.lua | 13 |
 | test_npc_search_pane.lua | 12 |
+| test_npc_search_step.lua | 7 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -932,4 +943,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **690** |
+| **Total** | **697** |

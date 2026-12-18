@@ -385,7 +385,8 @@ test("npc search: Get keeps the static facts per creature; the item cache's Inva
     assertNil(f.drops[2].badge)
     -- red under: a Full load (IS.Invalidate) leaving creature facts read without Full's rows
     NS.ItemSearch.Invalidate()
-    assertNil(NPC.Kept(IDS.stalker)); assertFalse(NPC.Prepared())
+    -- the indexes built stay to answer from while a rebuild steps (NS-FIX-3)
+    assertNil(NPC.Kept(IDS.stalker)); assertTrue(NPC.Prepared())
     assertNil(NPC.Get("x"))
 end)
 

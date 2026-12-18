@@ -232,6 +232,10 @@ C.ITEM_SEARCH = {
     -- The window (modules/ItemSearchWindow.lua): its global name (the UISpecialFrames entry), its
     -- default size and its least one, the left pane's width, the matches a name search lists, the
     -- item header's icon, a row pin's size and the retry delay for an item still loading.
+    -- The creature lookups' stepped index build (modules/NPCSearch.lua, NS-FIX-3): BUDGET ms of the
+    -- library's PrepareIndexesStep a frame. At 5 ms the base's six indexes take some 25 frames and
+    -- ForeverDB_Full's rebuild some 140, each frame's step near the budget (docs/performance.md).
+    INDEX_STEP = { BUDGET = 5 },
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 980, HEIGHT = 600, MIN_W = 760, MIN_H = 440,
         LEFT_W = 250, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,

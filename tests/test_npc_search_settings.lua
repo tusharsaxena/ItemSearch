@@ -21,6 +21,8 @@ local function enabled(opts)
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
         NS.ItemSearch.Ask()
+        -- the creature indexes built, as the stepper builds them a frame at a time (NS-FIX-3)
+        NS.NPCSearch.Prepare()
     end
     return NS, m
 end

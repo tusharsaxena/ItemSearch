@@ -162,7 +162,7 @@ event once, its one handler directly or, for an event two rows share, the dispat
 |---|---|---|---|
 | `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
 | `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Item Search key's one-time default (it loads nothing: ForeverDB loads on first use, clients-§11) |
-| `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the engine's held bag read |
+| `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `modules/NPCSearch.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnNPCSearchRegen`, `OnVerdictEvent` | the loads, the key and the reads that waited out combat; the creature indexes' stepper, which waited out combat, steps again the next frame; the engine's held bag read |
 | `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
@@ -179,8 +179,8 @@ by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 (events-frames-taint-§1); a refused name lands in `NS.rejectedEvents`, which the `[Init]` summary and
 the diagnostics report print. The stand-
 down unregisters every event and message and cancels every timer: the AceTimer ones, and each
-one-shot a module arms (the hover's next-frame load, the index warm-up, Full's try, the window's
-uncached-item retry and the verdict panel's retry and throttle), which are `C_Timer.NewTimer` handles
+one-shot a module arms (the hover's next-frame load, the index warm-up, Full's try, the creature
+indexes' stepper, the window's uncached-item retry and the verdict panel's retry and throttle), which are `C_Timer.NewTimer` handles
 for that reason, never `C_Timer.After` (slash-commands-§7, IS-26). The stand-up re-registers from
 current state.
 
@@ -203,11 +203,28 @@ The creature block (NPC Search) keeps the same rules on the Unit post call. The 
 the unit's GUID (`data.guid`, else the tooltip's `GetUnit` through `UnitGUID`), and the GUID meets
 `IsSecret` before any string work (`NS.Compat.CreatureIDFromGUID`): a secret GUID, a player, a pet or
 any other kind gets no block. The block never loads ForeverDB and never builds a reverse index inside
-the post call: the first creature hover asks for ForeverDB the next frame (`IS.Ask`), and a hover
-before the creature indexes stand asks `NS.NPCSearch.Prepare` (the library's `PrepareIndexes`) for
-the next frame and draws nothing. `Prepare` builds only out of combat, and a library lookup that would
-build in combat answers as unavailable, so a hover in combat before the build draws nothing and
-nothing is kept from it. The block shares the item block's guard, so neither re-enters the other.
+the post call: the first creature hover asks for ForeverDB the next frame (`IS.Ask`) and arms the
+creature indexes' stepper (`NS.NPCSearch.PrepareSoon`), and a hover before any index build ended draws
+nothing.
+
+**The stepped index build (NS-FIX-3).** The creature lookups' reverse indexes are built a few
+milliseconds a frame, never in one go: built in one go over ForeverDB_Full (1.67 million drop pairs)
+they froze the client for most of a second, and the owner saw a 5-7 s freeze on the Item Search key
+over a creature. Item Search opts in to the library's stepped build at its stand-up (`NPC.OptIn`, the
+first `PrepareIndexesStep` call, before any load of its own), so no lookup ever builds an index after
+that: a lookup answers from the index last built (the base's while Full's rebuild steps) or, before any
+build, as unavailable. The stepper is a chain of cancelable next-frame `C_Timer.NewTimer` handles, one
+`PrepareIndexesStep(C.ITEM_SEARCH.INDEX_STEP.BUDGET)` call (5 ms) a frame, re-armed while the library
+answers `pending`. It is armed by a creature hover, the window's open, and a cache clear once a build
+has ended (a Full load). It steps only once `IS.State()` is `loaded`, never in a frame where ForeverDB
+or ForeverDB_Full loaded (`IS.LoadPending`, `IS.FullPending`, `IS.JustLoaded`: it waits a frame), never
+in combat (it waits for `PLAYER_REGEN_ENABLED`, the progress kept in the library), and never while
+stood down (the stand-down cancels the pending handle). When a run that had work ends, NPC Search's
+kept creatures, related groups and quest views are emptied and an open window showing a creature or a
+quest repaints (`W.Refresh`, `onFull`'s path), so Full's rows replace the base's; after the session's
+first build the window's last search runs again (`W.SearchAgain`). `NPC.Prepare` (the one-go
+`PrepareIndexes`) stays for the tests and the perf scenarios; no production path calls it. The block
+shares the item block's guard, so neither re-enters the other.
 
 ## Known Limitations
 
@@ -254,10 +271,21 @@ nothing is kept from it. The block shares the item block's guard, so neither re-
   on the figure shows the smallest-to-largest range and the kill count.
 - The Related tab's "Same family" is a heuristic: creatures that share the first word of the name and
   a spawn zone. It can pair unrelated creatures that share a first word.
-- The first creature hover of a session can show nothing twice: once while ForeverDB loads, and once
-  more while the creature indexes build in the frame after. A hover in combat before the indexes have
-  been built shows nothing until combat ends and a later hover builds them. Spawn counts and the Where
+- The first creature hover of a session shows nothing for about half a second: ForeverDB loads the
+  next frame, then the creature indexes step over some 25 frames (5 ms each), and the block shows from
+  the next hover after that. In combat the steps pause until combat ends. Spawn counts and the Where
   tab are fuller with ForeverDB_Full loaded (the library's Spots).
+- Two load hitches remain, and both are the client's own `LoadAddOn` of a data addon: ForeverDB's
+  (some 0.5 s and 110-130 MB of Lua heap, measured offline over the real data at v2026.12.14.248) on
+  the first item or creature hover or the window's first open, and ForeverDB_Full's (some 0.8 s and
+  210 MB) on the window's first open of a session. Item Search cannot spread a `LoadAddOn` across
+  frames. Everything Item Search adds after them is stepped: the creature indexes build over Full in
+  some 165 frames of about 5 ms each (some 0.9 s in all, +85 MB of heap during the build, garbage
+  included; the packed drops index keeps some 38 MB). Until that build ends, the window's creature
+  tabs show the base's rows (or none, the first time), then Full's.
+- When Full's index build ends with the window on a creature, the repaint reads every shown drop's
+  item facts afresh over Full (the item cache was emptied by Full's load): some 0.1 s for a creature
+  with 77 drops, once.
 - Nearest spawn measures yards only where the client's map reads answer; a creature on another
   continent is named with no distance. The quest view draws its three parts (Start and end,
   Objectives, Rewards) as tabs of the window's own kind rather than the mockup's stacked sections, so

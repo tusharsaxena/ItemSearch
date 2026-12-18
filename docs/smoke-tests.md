@@ -19,6 +19,7 @@ free number in its theme, and a retired number is never reused.
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
+| NS-PERF-1..3 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -510,9 +511,9 @@ creature a quest in your log names.
   Result:
 - **NS-TIP-10. A creature hover after ForeverDB_Full loads.** Out of combat, hover creatures until
   the block shows, then open the Item Search window (it loads ForeverDB_Full) and close it; hover a
-  creature at once → no hitch on the hover (at most that one hover draws no block); hover it again →
-  the block shows, its drops read from Full. Failure: a visible hitch on the hover itself, or no block
-  on the second hover. Result:
+  creature at once → no hitch on the hover (the block shows, from the indexes built before Full); hover
+  it again a few seconds later → its drops read from Full. Failure: a visible hitch on the hover itself,
+  or no block on the second hover. Result:
 - **NS-TIP-11. A quest under a collapsed log header.** Take a kill or drop quest, collapse its zone's
   header in the quest log, then hover the quest's creature → the quest is still first, orange with its
   `!` and "· in your log", and its drop still says "for <quest> (in your log)"; the window's Quests
@@ -689,6 +690,31 @@ Each needs ForeverDB enabled.
   time per call, and whether it rose against IS-20's item-hover numbers. Failure: no `tooltipBlock`
   calls from creature hovers, a visible hitch on a hover, or a Lua error. Result:
 
+## NPC Search hitches
+
+NS-PERF-1..3 came with the stepped creature index build (NS-FIX-3, the owner's smoke of 2026-12-18:
+a 5-7 s freeze on the Item Search key over a creature, and a stutter of about a second on the first
+tooltip after a `/reload`). Each needs ForeverDB and ForeverDB_Full enabled and the Item Search key
+bound (Ctrl-Alt-S by default). The two data addons' own loads stay: ForeverDB's (about half a second)
+and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md).
+
+- **NS-PERF-1. The key over a creature right after `/reload`.** `/reload`, hover a creature, press
+  Ctrl-Alt-S → the window opens on the creature after at most ForeverDB's load hitch, then one more
+  hitch of about a second as ForeverDB_Full loads; after that the game runs smoothly (no further
+  freeze while the window fills), apart from one short hitch of a tenth of a second or so when the
+  Drops tab fills. Failure: a freeze of several seconds, or a third long hitch. Result:
+- **NS-PERF-2. The first creature hover after `/reload`.** `/reload`, open nothing, hover a creature →
+  only ForeverDB's load hitch (about half a second, the frame after the hover), and none on the hover
+  itself; hover creatures for the next second or two → no further stutter, and the block shows within
+  about half a second of the load. Failure: a second stutter after the load's, or no block after a
+  few hovers. Result:
+- **NS-PERF-3. The Drops tab gains ForeverDB_Full's rows.** `/reload`, hover creatures until the block
+  shows, then press Ctrl-Alt-S over a creature that drops many items → the window opens with its
+  Drops tab already listing the base's rows; a few seconds later, with nothing clicked, the tab
+  repaints with ForeverDB_Full's rows (more drops, or chances that differ). `/is diagnostics` then
+  shows `creature stepper: armed=false` and `creature index drops: ... origin=full`. Failure: rows that
+  never change, an empty Drops tab after a few seconds, or a Lua error. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -792,6 +818,7 @@ Each needs ForeverDB enabled.
 | NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
 | NS-TM-1 .. NS-TM-5 | NS-IS-06, test mode's canned creatures (ItemSearch#10, 2026-12-18) | the canned groups, the creature sample tooltip, every state and the quest view in test mode are not yet run in the client |
 | NS-DIAG-1, NS-DIAG-2 | NS-IS-06, the diagnostics' creatures section and the creature perf scenarios (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the creature index builds' real cost and a creature hover's cost are not yet measured in the client |
+| NS-PERF-1 .. NS-PERF-3 | NS-FIX-3, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows are not yet run in the client |
 | NS-TIP-10, NS-TIP-11 | NS-REV, the review's two NPC Search fixes: no index rebuild on a hover after a ForeverDB_Full load, and a quest under a collapsed log header still in your log (ItemSearch#10, 2026-12-18) | the hover after Full loads and the collapsed header are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |

@@ -4,13 +4,23 @@ local _, NS = ...
 -- model (modules/NPCSearchModel.lua) reads, the per-creature cache and the quest-log set.
 --
 -- THE READS NEVER LOAD. ForeverDB's state is NS.ItemSearch's (IS.State, modules/ItemSearch.lua): the
--- model reads the reader only once it is "loaded", and nothing here loads it. The creature lookups'
--- reverse indexes are built by NPC.Prepare (the library's PrepareIndexes), out of combat, at a moment
--- the caller chooses and never inside a tooltip post call (NPC.PrepareSoon asks for it the next
--- frame); a lookup that would build one in combat answers "cannot say now" and the static facts it
--- gave are not kept (`partial`), so the next call reads again. An NPC.Invalidate forgets the
--- prepare (a ForeverDB_Full load changes the tables the indexes read, so the library rebuilds them)
--- and, when the session had prepared, asks for it again the next frame, so no hover pays for it.
+-- model reads the reader only once it is "loaded", and nothing here loads it.
+--
+-- THE INDEXES ARE STEPPED (NS-FIX-3, the owner's smoke of 2026-12-18). The creature lookups' reverse
+-- indexes are built a few milliseconds a frame through the library's PrepareIndexesStep, never in one
+-- go: built in one go over ForeverDB_Full they froze the client for most of a second (1.67 million
+-- drop pairs). Item Search opts in to the stepped build before its first load (NPC.OptIn, from
+-- IS.TryLoad), so from then on no lookup ever builds an index: a lookup answers from the index last
+-- built (the base's while Full's rebuild steps), or "cannot say now" before any build. NPC.PrepareSoon
+-- arms the stepper, a chain of cancelable next-frame handles (the stand-down cancels the pending one,
+-- slash-commands-§7, IS-26), one PrepareIndexesStep call of C.ITEM_SEARCH.INDEX_STEP.BUDGET ms a
+-- frame, re-armed while the library answers "pending". It steps only once IS.State() is "loaded",
+-- never in a frame where ForeverDB or ForeverDB_Full loaded (it waits a frame while a load is pending
+-- or has just happened), and never in combat (it waits for PLAYER_REGEN_ENABLED, the progress kept).
+-- When a run that had work finishes, the kept creatures, related groups and quest views are emptied
+-- and an open window showing a creature or a quest repaints, so Full's rows replace the base's
+-- without a lookup ever building. NPC.Prepare (the one-go PrepareIndexes) stays for the tests and the
+-- perf scenarios; no production path calls it.
 --
 -- THE CACHE. NPC.Get(npcID, opts) keeps NPC.StaticFacts' answer per creature for the session and adds the
 -- live reads (quest states, level, professions, the verdict) on every call, as IS.Get does for an
@@ -26,38 +36,136 @@ local _, NS = ...
 
 NS.NPCSearch = NS.NPCSearch or {}
 local NPC = NS.NPCSearch
+local C = NS.Constants
 
 local cache, related, quests = {}, {}, {}
 local log = { ids = nil, stale = true }
-local prepared, prepareAsked = false, false
+local prepared = false   -- an index build finished this session (NPC.Prepare, or a stepped run)
+local optedIn = false    -- NPC.OptIn ran: the library's lookups never build from then on
+-- The stepper (THE INDEXES ARE STEPPED): its armed handle, whether it waits for combat's end, whether
+-- the run in progress had work (so its end empties the caches), and the steps taken (diagnostics).
+local step = { timer = nil, waitCombat = false, fresh = true, dirty = false, steps = 0, runs = 0, down = false }
 
---- Ask for NPC.Prepare the next frame (never inside the caller, so a tooltip post call never builds
---- an index): once per ask, on a cancelable handle the stand-down cancels (slash-commands-§7, IS-26);
---- nothing where the client has no C_Timer.NewTimer.
-function NPC.PrepareSoon()
-    if prepareAsked then return end
+local function liveReader()
+    local db = NS.ItemSearch.Reader()
+    return type(db) == "table" and type(db.PrepareIndexesStep) == "function" and db or nil
+end
+
+--- Opt in to the library's stepped build (its PrepareIndexesStep's first call), once a session, at
+--- the stand-up (OnEnable's), so before Item Search's first ForeverDB load (IS.TryLoad asks again,
+--- for a stand-up that came in test mode): from then on no lookup builds an index. ForeverDB not
+--- loaded yet, the call reads no table; another addon having loaded it, the call is one step of no
+--- budget (a few dozen entries). Nothing in test mode.
+function NPC.OptIn()
+    if optedIn then return end
+    local db = NS.ForeverDB
+    if type(db) ~= "table" or type(db.PrepareIndexesStep) ~= "function" then return end
+    if NS.IsTestMode and NS.IsTestMode() then return end
+    optedIn = true
+    db.PrepareIndexesStep(0)
+end
+
+local function cancelStep()
+    if step.timer then step.timer:Cancel(); step.timer = nil end
+end
+
+local tick
+
+local function arm()
     local timer = C_Timer
     if type(timer) ~= "table" or type(timer.NewTimer) ~= "function" then return end
-    prepareAsked = timer.NewTimer(0, function()
-        prepareAsked = false
-        NPC.Prepare()
-    end)
+    cancelStep()
+    step.timer = timer.NewTimer(0, tick)
 end
 
--- The stand-down: a next-frame prepare still pending is canceled, so nothing builds while stood down.
+-- A run ended with every index built for the tables read now: when it had work, the kept creatures
+-- are read again and an open window repaints if it shows a creature or a quest (onFull's path,
+-- W.Refresh). After the session's first build the window's last search runs again (W.SearchAgain): its
+-- creature and quest groups were read before there was an index to answer them.
+local function finish()
+    local first = not prepared
+    prepared = true
+    local dirty = step.dirty
+    step.fresh, step.dirty = true, false
+    if not dirty then return end
+    step.runs = step.runs + 1
+    cache, related, quests = {}, {}, {}
+    NS.Debug("SEARCH", "creature indexes built (%d steps this session)", step.steps)
+    local W = NS.ItemSearchWindow
+    if not (W and W.IsShown and W.IsShown()) then return end
+    if first and W.SearchAgain() then return end
+    local s = W.Subject()
+    if s and (s.kind == "npc" or s.kind == "quest") then W.Refresh() end
+end
+
+-- Whether a load is pending or has just run (never step in a load's frame): re-armed for the next frame.
+local function loadFrame(IS)
+    return IS.LoadPending() or IS.FullPending() or IS.JustLoaded()
+end
+
+-- ForeverDB not loaded yet: the stepper waits a frame for the base's next-frame load, or for combat's
+-- end when the load waits for it; else it stops (the next ask arms it again).
+local function beforeLoad(IS)
+    local deferred, waitCombat = IS.LoadPending()
+    if deferred then return arm() end
+    if waitCombat then step.waitCombat = true end
+end
+
+-- One frame's step (THE INDEXES ARE STEPPED).
+tick = function()
+    step.timer = nil
+    if step.down then return end
+    local IS = NS.ItemSearch
+    local db = liveReader()
+    if not db then return end
+    if IS.State() ~= "loaded" then return beforeLoad(IS) end
+    if loadFrame(IS) then return arm() end
+    if NS.Compat.InCombatLockdown() then step.waitCombat = true; return end
+    if step.fresh then
+        local _, overall = db.IndexStatus()
+        step.fresh, step.dirty = false, type(overall) == "table" and overall.pending == true
+    end
+    local done, reason = db.PrepareIndexesStep(C.ITEM_SEARCH.INDEX_STEP.BUDGET)
+    step.steps = step.steps + 1
+    if done then return finish() end
+    if reason == "pending" then step.dirty = true; return arm() end
+    if reason == "combat" then step.waitCombat = true; return end
+    step.fresh = true
+    NS.Debug("SEARCH", "creature indexes: stepping stopped (%s)", tostring(reason))
+end
+
+--- Arm the stepper (THE INDEXES ARE STEPPED): its first step runs the next frame at the earliest, never
+--- inside the caller, so a tooltip post call never builds an index. Once per ask: a stepper already
+--- armed, or waiting for combat's end, is left as it is. Nothing where the client has no
+--- C_Timer.NewTimer, or the reader has nothing to step (test mode's canned one).
+function NPC.PrepareSoon()
+    if step.timer or step.waitCombat or step.down or not liveReader() then return end
+    arm()
+end
+
+-- The stand-down: the stepper's pending handle is canceled and no ask arms it until the stand-up (a
+-- later stand-down step's cache clear included), so nothing builds while stood down; a run in
+-- progress keeps its progress in the library and goes on at the next ask.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    if prepareAsked then prepareAsked:Cancel(); prepareAsked = false end
+    cancelStep()
+    step.waitCombat, step.fresh, step.down = false, true, true
 end
 
---- Empty every kept creature, related group and quest view (IS.Invalidate calls it), and forget that
---- the creature indexes were prepared: a ForeverDB_Full load changes the tables they read, and a
---- lookup over the new tables would rebuild them wherever it runs. A session that had prepared
---- prepares again the next frame (a build after a Full load, nothing when the tables are the same).
+-- The stand-up (OnEnable's included): the stepper may be asked again, and Item Search opts in to the
+-- stepped build now, before any load of its own (NPC.OptIn).
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    step.down = false
+    NPC.OptIn()
+end
+
+--- Empty every kept creature, related group and quest view (IS.Invalidate calls it). Once a build
+--- ended this session, the stepper is armed: a ForeverDB_Full load changes the tables the indexes
+--- read, and until the run ends every lookup answers from the indexes built before (the base's); the
+--- tables unchanged, the run ends at its first frame with nothing to do. Before any build nothing is
+--- armed: the indexes are built on first use (a creature hover, the window), never for an item hover.
 function NPC.Invalidate()
     cache, related, quests = {}, {}, {}
-    local was = prepared
-    prepared = false
-    if was then NPC.PrepareSoon() end
+    if prepared then NPC.PrepareSoon() end
 end
 
 -- ── the quest log ───────────────────────────────────────────────────────────────────────────
@@ -140,25 +248,33 @@ end
 
 -- ── the indexes ─────────────────────────────────────────────────────────────────────────────
 
---- Build the creature lookups' indexes now (the library's PrepareIndexes), once ForeverDB is loaded
---- and out of combat; once a session until NPC.Invalidate. Answers whether they are built.
+--- Build the creature lookups' indexes now, in one go (the library's PrepareIndexes), once ForeverDB
+--- is loaded and out of combat. For the tests and the perf scenarios only: no production path calls
+--- it (THE INDEXES ARE STEPPED). Answers whether they are built.
 --- @return boolean
 function NPC.Prepare()
-    if prepared then return true end
     local IS = NS.ItemSearch
     if IS.State() ~= "loaded" or NS.Compat.InCombatLockdown() then return false end
     local db = IS.Reader()
     if type(db.PrepareIndexes) ~= "function" then return false end
     local ok, reason = db.PrepareIndexes()
     NS.Debug("SEARCH", "creature indexes: %s (%s)", tostring(ok == true), tostring(reason))
-    prepared = ok == true
-    return prepared
+    if ok == true then prepared = true end
+    return ok == true
 end
 
---- Whether NPC.Prepare built the indexes this session (since the last NPC.Invalidate).
+--- Whether an index build finished this session (the lookups have indexes to answer from, the
+--- current tables' or, while a rebuild steps, the ones before).
 --- @return boolean
 function NPC.Prepared()
     return prepared
+end
+
+--- The stepper now, for the diagnostics and the tests: `{ armed, waitingForCombat, steps, runs }`
+--- (`steps` every step this session, `runs` the runs that had work), a new table.
+--- @return table
+function NPC.StepState()
+    return { armed = step.timer ~= nil, waitingForCombat = step.waitCombat, steps = step.steps, runs = step.runs }
 end
 
 --- How many creatures, related groups and quest views are kept now (the diagnostics' read).
@@ -247,4 +363,13 @@ NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "QUEST_LOG_UPDATE", "OnNPCSearchQu
 
 function NS.addon.OnNPCSearchQuestLog()
     log.stale = true
+end
+
+-- PLAYER_REGEN_ENABLED is shared too: a stepper that waited for combat's end goes on the next frame.
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnNPCSearchRegen" }
+
+function NS.addon.OnNPCSearchRegen()
+    if not step.waitCombat then return end
+    step.waitCombat = false
+    arm()
 end

@@ -113,9 +113,13 @@ end
 -- NPC Search (ItemSearch#10, spec §7): the creature lookups' index builds and the creature block on a
 -- unit hover, on a fresh instance over the kit's ForeverDB fake and the suites' tooltip double (its
 -- Unit fill: the clear, the unit's line, then every Unit post call). INDEX BUILD forgets the library's
--- creature indexes (its test seam, __resetCreatures) and builds all six again through PrepareIndexes,
--- the cost a session pays once, out of combat, never in a hover: the fake's tables are small, so read
--- it as the shape of the cost, and the in-game capture for its size (docs/performance.md). COLD empties
+-- creature indexes (its test seam, __resetCreatures) and builds all six again in one go through
+-- PrepareIndexes (drops and skins packed one number a pair since NS-FIX-2); INDEX STEP builds them the
+-- way the session does (NS-FIX-3), one PrepareIndexesStep of C.ITEM_SEARCH.INDEX_STEP.BUDGET ms after
+-- another on a real clock until the library answers done, and checks that no single step ran far past
+-- the budget. Both are the cost a session pays once, out of combat, never in a hover: the fake's
+-- tables are small, so read them as the shape of the cost, and the real-data measurement for its size
+-- (docs/performance.md). COLD empties
 -- the creature cache first (the indexes stay built, as after a recipe learned): the static facts and
 -- the lines. WARM is the hover the lines cache serves. FILL ONLY is the same fill with the creature
 -- block off (creatures.enabled = false). The block's share is WARM minus FILL ONLY, within one run.
@@ -144,12 +148,39 @@ do
         reader.__resetCreatures()
         reader.PrepareIndexes()
     end)
+    local budget = NS5.Constants.ITEM_SEARCH.INDEX_STEP.BUDGET
+    local profile = m5.debugprofilestop
+    m5.debugprofilestop = function() return os.clock() * 1000 end
+    local steps, largest = 0, 0
+    rows[#rows + 1] = measure("npcIndexStep", 200, function()
+        reader.__resetCreatures()
+        reader.PrepareIndexesStep(0)   -- opted in again (the seam forgets it)
+        local done = false
+        while not done do
+            local t0 = os.clock()
+            done = reader.PrepareIndexesStep(budget)
+            local ms = (os.clock() - t0) * 1000
+            steps = steps + 1
+            if ms > largest then largest = ms end
+        end
+    end)
+    m5.debugprofilestop = profile
+    print(("npcIndexStep: %.1f steps a build, largest step %.3f ms (budget %d ms)"):format(steps / 200, largest, budget))
+    if largest > 2 * budget then
+        io.stderr:write(("perf: a creature index step ran %.3f ms, past twice its %d ms budget\n"):format(largest, budget))
+        os.exit(1)
+    end
     local tip = tdp.tooltip("GameTooltip")
     local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(FDB.IDS.stalker)
     local function hover() tdp.showUnit(tip, guid) end
     hover()
     if #tdp.texts(tip) <= 1 then
         io.stderr:write("perf: the creature block was not written: no creature hover scenario\n")
+        os.exit(1)
+    end
+    NPC.Invalidate(); hover()
+    if #tdp.texts(tip) <= 1 then
+        io.stderr:write("perf: a cold creature hover wrote no block: no cold scenario\n")
         os.exit(1)
     end
     rows[#rows + 1] = measure("npcTipCold", 1000, function() NPC.Invalidate(); hover() end)
@@ -217,9 +248,15 @@ end
 -- The creature block's hover scenarios (NS-IS-06):
 --   npcTipCold         12350 = 12325.2 + 24
 --   npcTipWarm          6873 =  6848.7 + 24
+-- Moved by the stepped index build (NS-FIX-3, 2026-12-18; reason in docs/performance.md): COLD's
+-- hover draws its block again (since NS-REV 18af11f it measured a hover that drew none, 737.5), and
+-- the two index builds gain ceilings over the packed drops and skins:
+--   npcTipCold          9147 =  9122.9 + 24 (the largest of four runs; 9116.3 to 9122.9)
+--   npcIndexBuild      12425 = 12400.5 + 24
+--   npcIndexStep       31321 = 31296.5 + 24 (the coroutine each index build runs in)
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26068, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 12350, npcTipWarm = 6873 }
+    npcTipCold = 9147, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

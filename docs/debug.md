@@ -24,16 +24,30 @@ and nothing at all while it is off:
   `ForeverDB` and `paint` parts.
 - **The loads:** `ForeverDB load: <ms> ms, heap <+MB>`; `ForeverDB_Full load: <ms> ms, heap <+MB>`;
   then `after Full: caches emptied + repaint <ms> ms`.
-- **The window's creature badges (NS-FIX-8):** the `window show npc <id>` line's `badge Nx` counts only
-  the badges its own frame worked out (at most 20); the rest are stepped, and when the last is in:
-  `badge steps: creature <id>: <n> badges in <steps> steps, <ms> ms in all, largest step <ms> ms`. A
-  creature tooltip's `collect(Judge) Nx` is at most 12 (Still need's bound) and 0 for a drop already
-  judged since the verdict's last change.
+- **The window's creature badges (NS-FIX-8, NS-FIX-9):** the `window show npc <id>` line's `badge Nx`
+  counts only the badges its own frame worked out (at most 20, and none past 8 ms of them). After the
+  show only the rows in view get theirs, and each pass over them ends with `badges in view: creature
+  <id>: <n> badges in <f> frames, <ms> ms (facts …, read …, judge …, rest …), largest frame <ms> ms`.
+  The parts say where a badge's time goes: `facts` is Item Search's facts for the item (mostly
+  ForeverDB's `ItemSources`), `read` the verdict engine's client read (`ReadFacts`: the item info, the
+  tooltip scan and Pawn's score), `judge` the engine's judge (`JudgeFacts`), and `rest` the item info
+  and the verdict itself. While the Drops tab is sorted by Badge the rest are filled at some 2 ms a
+  frame, and the fill ends with `badge fill: creature <id>: <n> badges in <f> frames, <ms> ms in all,
+  <ms> ms a frame (facts …, read …, judge …, rest …), largest frame <ms> ms`. NS-FIX-8's `badge steps:`
+  line is gone with its stepper. A creature tooltip's `collect(Judge) Nx` is at most 12 (Still need's
+  bound) and 0 for a drop already judged since the verdict's last change.
 - **The stepped index build:** any step over 8 ms (`index step <n>: <ms> ms`), and on finishing
-  `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms`.
+  `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms` (`<steps>` counts every
+  step this session). Once a build has finished, nothing steps again unless ForeverDB_Full comes in
+  (NS-FIX-9). Before that fix every window show, and every recipe learned or vendor price recorded,
+  took one empty step to learn there was nothing to build. That empty step is the "index step 335
+  (0.0 ms)" the owner's 2026-12-19 log named some 45 s after a build of 331 steps: it was not a
+  rebuild, and it cost nothing itself.
 - **Long frames:** every frame over 100 ms reads `long frame: <ms> ms (last Item Search work: <what>,
-  <ms> ms before the frame ended)`. A long frame whose Item Search work is small belongs to another
-  addon or to the client.
+  <ms> ms before the frame ended, heap <+/-MB>)`. The heap figure is the Lua heap's move from the frame
+  before to this one, and a drop of 1 MB or more adds `: the collector ran`, so a garbage collection
+  pause reads apart from the client's own layout or render (NS-FIX-9). A long frame whose Item Search
+  work is small belongs to another addon, to the client, or to the collector.
 
 ## The diagnostics report
 

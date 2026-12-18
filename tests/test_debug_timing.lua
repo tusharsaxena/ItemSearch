@@ -84,3 +84,32 @@ test("debug timing: a long frame is logged with the last Item Search work; a sho
     w:__fire("OnUpdate", 0.6)
     assertEqual(#lines, 1, "off: no more lines")
 end)
+
+-- NS-FIX-9: the owner's log showed long frames of 157-228 ms right after a window show with Item Search's
+-- own work ended 2-3 ms before; the line could not tell the collector's pause from the client's layout.
+test("debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's", function()
+    local NS, _, _, lines = enabled(true)
+    local heap = 100 * 1024
+    local real = collectgarbage
+    _G.collectgarbage = function(opt, ...)   -- luacheck: ignore 122
+        if opt == "count" then return heap end
+        return real(opt, ...)
+    end
+    local ok, err = pcall(function()
+        local w = NS.Timing.Watcher()
+        w:__fire("OnUpdate", 0.01)          -- the frame before: the heap read
+        heap = heap + 3 * 1024
+        w:__fire("OnUpdate", 0.2)
+        local line = has(lines, "long frame: 200 ms")
+        -- red under: a long-frame line with no heap figure
+        assertTrue(line ~= nil and line:find("heap +3.0 MB", 1, true) ~= nil, tostring(line))
+        assertTrue(line:find("collector", 1, true) == nil, "a growth is no collection: " .. line)
+        heap = heap - 150 * 1024
+        w:__fire("OnUpdate", 0.25)
+        line = has(lines, "long frame: 250 ms")
+        assertTrue(line ~= nil and line:find("heap -150.0 MB", 1, true) ~= nil, tostring(line))
+        assertTrue(line:find("the collector ran", 1, true) ~= nil, "a big drop is the collector's: " .. line)
+    end)
+    _G.collectgarbage = real   -- luacheck: ignore 122
+    if not ok then error(err, 0) end
+end)

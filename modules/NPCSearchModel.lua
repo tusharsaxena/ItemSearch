@@ -453,8 +453,9 @@ end
 --- your log) and `badge` (for the first me.rows rows). The in-log quest drops always first, then
 --- by me.order (chance by default); a gray drop no quest wants is left out with me.hideGray.
 --- With me.badgeNow (the window's, NS-FIX-8) only the first me.badgeNow badges are worked out
---- (me.badge); past them a row takes the kept one (me.badgeKept answers it and whether it is kept)
---- or is marked `badgePending`, for the window's badge stepper to fill.
+--- (me.badge; one that answers a second value true put it off: its time budget is spent); past them,
+--- or put off, a row takes the kept one (me.badgeKept answers it and whether it is kept) or is marked
+--- `badgePending`, for the window's badge pass to fill (NS-FIX-9).
 --- @param drops table the static rows
 --- @param quests table NPC.LiveQuests' rows
 --- @param me table
@@ -478,7 +479,10 @@ function NPC.LiveDrops(drops, quests, me)
     local cap = math.min(num(me.rows) or #out, #out)
     if type(me.badge) ~= "function" then return out end
     local now = math.min(num(me.badgeNow) or cap, cap)
-    for i = 1, now do out[i].badge = me.badge(out[i].id) end
+    for i = 1, now do
+        local badge, later = me.badge(out[i].id)
+        if later then out[i].badgePending = true else out[i].badge = badge end
+    end
     for i = now + 1, cap do
         local badge, kept = me.badgeKept(out[i].id)
         if kept then out[i].badge = badge else out[i].badgePending = true end

@@ -526,13 +526,14 @@ Total.
 - npc pane: without ForeverDB a creature and a quest show no tabs, and no error
 - npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)
 
-### test_debug_timing.lua (3)
+### test_debug_timing.lua (4)
 
 - debug timing: nothing at all while debug logging is off
 - debug timing: a creature hover, a window show and the key each write their parts
 - debug timing: a long frame is logged with the last Item Search work; a short one is not
+- debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's
 
-### test_npc_search_step.lua (7)
+### test_npc_search_step.lua (8)
 
 - npc step: a creature hover after /reload: the load the next frame, one step a frame from the frame after, never in the load's
 - npc step: the key over a creature after /reload: the window opens, Full loads the next frame, the steps follow, the Drops tab fills
@@ -541,19 +542,31 @@ Total.
 - npc step: combat pauses the stepper, its progress kept; it goes on after combat's end
 - npc step: the window opened in combat before the load: the load and then the steps follow combat's end
 - npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
+- npc step: once the indexes are built for the tables read now, a window show arms no step
 
 ### test_npc_search_badges.lua (10)
 
 - npc badges: the window's show works out a fixed few badges in its own frame, the rest marked pending
-- npc badges: the stepper fills the rest a budgeted step a frame, then repaints once with every badge in
+- npc badges: after the show, the pass works out the rows in view only, a few a frame, lands them in place and stops
 - npc badges: a pending badge reads a muted placeholder and the Badge sort puts it last
 - npc badges: a reopen of the same creature works no badge out and reads no item facts
 - npc badges: the badge pass leaves the verdict engine's item-facts cache as it was
 - npc badges: a creature hover's Still need asks a bounded number of judges, kept until the verdict's generation moves
 - npc badges: a stand-down, a hide and another subject cancel the run; combat pauses it
-- npc badges: the window show's [TIMING] line counts its own frame's badges; the stepper's end writes its own line
+- npc badges: the window show's [TIMING] line counts its own frame's badges; the pass's end writes its line with the parts
 - npc badges: the badge's lighter facts give the verdict the full facts give, for every fixture item
 - npc badges: a verdict memo hit answers the entry's retry time and gear signature too
+
+### test_npc_search_view.lua (8)
+
+- npc view: a 620-row Drops tab paints only the rows in view and a buffer; the content keeps every row's height
+- npc view: a scroll paints the rows that came into view, and only those; their hover and click still work
+- npc view: the table's rows before the scroll frame is laid out: the fallback's few, never every row
+- npc view: a scroll works out the badges of the rows that came into view, and no others
+- npc view: the show's frame stops working badges out at its budget on the real clock
+- npc view: dear badges in view go at a hard average cap: Item Search's time a frame stays near VIEW's rate
+- npc view: the Badge sort fills every badge at the fill's cap, notes what is left, and sorts once at the end
+- npc view: the fill's end writes its [TIMING] line; another tab wants no badge
 
 ### test_item_search_tabs.lua (20)
 
@@ -942,9 +955,10 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_browse.lua | 13 |
 | test_npc_search_pane.lua | 13 |
-| test_debug_timing.lua | 3 |
-| test_npc_search_step.lua | 7 |
+| test_debug_timing.lua | 4 |
+| test_npc_search_step.lua | 8 |
 | test_npc_search_badges.lua | 10 |
+| test_npc_search_view.lua | 8 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -976,4 +990,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **718** |
+| **Total** | **728** |

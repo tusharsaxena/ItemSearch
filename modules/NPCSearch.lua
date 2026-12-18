@@ -85,6 +85,7 @@ end
 local function finish()
     local first = not prepared
     prepared = true
+    step.builtFull = NS.ItemSearch.FullIn()
     local dirty = step.dirty
     step.fresh, step.dirty = true, false
     if not dirty then return end
@@ -146,12 +147,25 @@ tick = function()
     NS.Debug("SEARCH", "creature indexes: stepping stopped (%s)", tostring(reason))
 end
 
+-- Whether a build finished this session over the tables read now: the only change to those tables
+-- in a session is ForeverDB_Full coming in (IS.FullIn), so a build that ended with Full in the same
+-- state leaves nothing to step. A plain comparison: no library read and no table, as every window
+-- show asks.
+local function upToDate()
+    return prepared and step.builtFull ~= nil and step.builtFull == NS.ItemSearch.FullIn()
+end
+
 --- Arm the stepper (THE INDEXES ARE STEPPED): its first step runs the next frame at the earliest, never
 --- inside the caller, so a tooltip post call never builds an index. Once per ask: a stepper already
 --- armed, or waiting for combat's end, is left as it is. Nothing where the client has no
---- C_Timer.NewTimer, or the reader has nothing to step (test mode's canned one).
+--- C_Timer.NewTimer, or the reader has nothing to step (test mode's canned one), and nothing once a
+--- build finished and the indexes are built for the tables read now (NS-FIX-9: every window show and
+--- every IS.Invalidate asked, and the stepper took one empty step to learn it; the owner's log named
+--- that step as the last Item Search work before a long frame). ForeverDB_Full's load changes the
+--- tables, so its ask still arms.
 function NPC.PrepareSoon()
-    if step.timer or step.waitCombat or step.down or not liveReader() then return end
+    if step.timer or step.waitCombat or step.down then return end
+    if not liveReader() or upToDate() then return end
     arm()
 end
 
@@ -171,10 +185,11 @@ NS.STAND_UP[#NS.STAND_UP + 1] = function()
 end
 
 --- Empty every kept creature, related group and quest view (IS.Invalidate calls it). Once a build
---- ended this session, the stepper is armed: a ForeverDB_Full load changes the tables the indexes
---- read, and until the run ends every lookup answers from the indexes built before (the base's); the
---- tables unchanged, the run ends at its first frame with nothing to do. Before any build nothing is
---- armed: the indexes are built on first use (a creature hover, the window), never for an item hover.
+--- ended this session, the stepper is armed when the tables the indexes read changed (a ForeverDB_Full
+--- load: until the run ends every lookup answers from the indexes built before, the base's); the tables
+--- unchanged (a recipe learned, a price recorded), nothing is armed (NPC.PrepareSoon). Before any build
+--- nothing is armed: the indexes are built on first use (a creature hover, the window), never for an
+--- item hover.
 function NPC.Invalidate()
     cache, related, quests = {}, {}, {}
     if prepared then NPC.PrepareSoon() end
@@ -242,11 +257,27 @@ local function collect(itemID)
     return new
 end
 
--- The item's verdict badge, as the item tooltip's, kept per item (NS.NPCSearchBadges' memo).
-local function badgeFor(me)
+-- The item's verdict badge, as the item tooltip's, kept per item (NS.NPCSearchBadges' memo). With
+-- `budgetMs` (the window's show, NS-FIX-9), once that many ms of the real clock are spent from the
+-- first call, a badge not kept is put off (nil, true): the window's badge pass works it out later.
+local function badgeFor(me, budgetMs)
     local IVD = NS.ItemSearchVerdict
     if not (IVD and IVD.ForBadge) then return nil end
-    return function(itemID) return NS.NPCSearchBadges.Badge(itemID, me) end
+    local NB = NS.NPCSearchBadges
+    if not budgetMs or type(debugprofilestop) ~= "function" then
+        return function(itemID) return NB.Badge(itemID, me) end
+    end
+    local deadline
+    return function(itemID)
+        local now = debugprofilestop()
+        deadline = deadline or now + budgetMs
+        if now >= deadline then
+            local answer, kept = NB.Peek(itemID)
+            if kept then return answer end
+            return nil, true
+        end
+        return NB.Badge(itemID, me)
+    end
 end
 
 -- The kept badge only (NS.NPCSearchBadges.Peek): the window's rows past its first ones.
@@ -255,8 +286,8 @@ local function badgeKept(itemID) return NS.NPCSearchBadges.Peek(itemID) end
 --- The live context for the player now (NPC.Live's `me`): level, race, class, faction, ranks, the
 --- known-spell and quest-state reads, the collection and badge reads, and `opts`' order, rows,
 --- otherFaction, groupRepeat and hideGray. `opts.badge` false leaves the badges out; `opts.badgeNow`
---- (the window's, NS-FIX-8) works out that many badges now and only reads the kept ones past them
---- (`badgeKept`). `opts.stillNeed` false leaves Still need out (the window draws none); the tooltip's
+--- (the window's, NS-FIX-8) works out that many badges now, within `opts.badgeBudget` ms (NS-FIX-9),
+--- and only reads the kept ones past them (`badgeKept`). `opts.stillNeed` false leaves Still need out (the window draws none); the tooltip's
 --- scans at most C.ITEM_SEARCH.STILL_NEED_SCAN collectible drops (`stillNeedScan`).
 --- @param opts table|nil
 --- @return table
@@ -271,7 +302,7 @@ function NPC.Me(opts)
         hideGray = opts.hideGray, stillNeed = opts.stillNeed, stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,
     }
     if opts.badge ~= false then
-        me.badge = badgeFor({})
+        me.badge = badgeFor({}, opts.badgeNow and opts.badgeBudget or nil)
         if opts.badgeNow then me.badgeNow, me.badgeKept = opts.badgeNow, badgeKept end
     end
     return me
@@ -290,7 +321,7 @@ function NPC.Prepare()
     if type(db.PrepareIndexes) ~= "function" then return false end
     local ok, reason = db.PrepareIndexes()
     NS.Debug("SEARCH", "creature indexes: %s (%s)", tostring(ok == true), tostring(reason))
-    if ok == true then prepared = true end
+    if ok == true then prepared, step.builtFull = true, IS.FullIn() end
     return ok == true
 end
 

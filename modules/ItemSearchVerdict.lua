@@ -808,6 +808,7 @@ end
 -- While IVD.ForBadge works a badge out (NS-FIX-8), the judge is IVD.PeekJudge's: no load, no entry in
 -- the engine's item-facts cache, no score retry.
 local peeking = false
+local partsSink = nil   -- IVD.SetPartsSink's: where IVD.PeekJudge adds its parts' time
 
 local function scorePending(me)
     for _, r in ipairs(type(me.reasons) == "table" and me.reasons or EMPTY) do
@@ -831,11 +832,25 @@ function IVD.PeekJudge(link)
         if not ok or type(me) ~= "table" then return nil, false end
         return me, pending == true
     end
+    local sink = partsSink
+    local t0 = sink and debugprofilestop()
     local ok, facts = pcall(v.ReadFacts, v, link)
+    local t1 = sink and debugprofilestop()
+    if sink then sink.read = sink.read + (t1 - t0) end
     if not ok or type(facts) ~= "table" then return nil, false end
     local judged, me = pcall(v.JudgeFacts, v, facts)
+    if sink then sink.judge = sink.judge + (debugprofilestop() - t1) end
     if not judged or type(me) ~= "table" then return nil, false end
     return me, scorePending(me)
+end
+
+--- Time IVD.PeekJudge's two parts into `sink` (`read`: the engine's ReadFacts, the client read and
+--- Pawn's score; `judge`: its JudgeFacts), in ms, while set; nil stops (NS-FIX-9: the window's badge
+--- pass, modules/NPCSearchBadges.lua, reports where a badge's time goes). Nothing where the client
+--- has no debugprofilestop.
+--- @param sink table|nil
+function IVD.SetPartsSink(sink)
+    partsSink = type(debugprofilestop) == "function" and sink or nil
 end
 
 local function judgeOf(link)

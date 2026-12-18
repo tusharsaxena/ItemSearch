@@ -236,8 +236,33 @@ test("npc step: before any build a lookup builds nothing and a hover draws nothi
     assertTrue(NPC.Prepared())
     local runs, steps = NPC.StepState().runs, spy.steps
     NS.ItemSearch.Invalidate()   -- a recipe learned: the tables unchanged
+    -- NS-FIX-9 (the owner's log: "index step 335" ~45 s after a build of 331 steps): red under a stepper
+    -- armed for one empty step on every invalidation
+    assertFalse(NPC.StepState().armed, "nothing to rebuild: nothing armed")
     runOut(NS, m, fake, spy)
     assertEqual(NPC.StepState().runs, runs, "nothing to rebuild, nothing emptied twice")
-    assertTrue(spy.steps <= steps + 1, "one step at most")
+    assertEqual(spy.steps, steps, "no step")
+    spy.restore()
+end)
+
+-- NS-FIX-9: the owner's second [TIMING] log (2026-12-19) showed "index step 335 (0.0 ms)" as the last
+-- Item Search work before a long frame, some 45 s after the build had ended at step 331: each window
+-- show asked the stepper (NPC.PrepareSoon), which took one empty step to learn there was nothing to do.
+test("npc step: once the indexes are built for the tables read now, a window show arms no step", function()
+    local NS, m, _, fake, spy = enabled()
+    local W, NPC = NS.ItemSearchWindow, NS.NPCSearch
+    assertTrue(W.ShowCreature(IDS.kobold))
+    runOut(NS, m, fake, spy)
+    assertTrue(NPC.Prepared())
+    local steps = NPC.StepState().steps
+    W.Close(); m.__fireTimers()
+    for _ = 1, 4 do
+        assertTrue(W.ShowCreature(IDS.gnoll))
+        -- red under: NPC.PrepareSoon arming a step on every show
+        assertFalse(NPC.StepState().armed, "nothing armed")
+        frame(m, fake, spy)
+        W.Close(); m.__fireTimers()
+    end
+    assertEqual(NPC.StepState().steps, steps, "no step after the build")
     spy.restore()
 end)

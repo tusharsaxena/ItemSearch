@@ -44,6 +44,7 @@ local picked = {}       -- [kind] = the tab picked last, for the session
 local built = {}        -- { key, kind, facts, rows, nearest }: the last build, for a view-only repaint
 local reuseNext = false -- the next paint may reuse `built` (a sort, filter, Reset or tab click)
 local shownTab          -- the tab on screen now
+local badgesLeft        -- the badges the Badge sort's fill still has to read (NS-FIX-9), or nil
 
 local function TM() return NS.TipMarks end
 local function ISW() return NS.ItemSearchWindow end
@@ -347,7 +348,7 @@ end
 local function buildFor(subject, facts)
     NT.auction = Compat.AuctionatorLoaded() == true and NS.GetSetting("window.auctionColumn") ~= false
     local me = NP.Me()
-    local out = { key = subject.kind .. ":" .. subject.id, kind = subject.kind, facts = facts }
+    local out = { key = subject.kind .. ":" .. subject.id, kind = subject.kind, id = subject.id, facts = facts }
     if subject.kind == "npc" then
         local loaded = NS.ItemSearch.State() == "loaded"
         local ctx = NP.Context(me, loaded and NS.NPCSearch.RelatedOf(subject.id) or nil)
@@ -361,47 +362,97 @@ end
 
 --- The creature's facts for the window: every quest kept (the other faction's marked `other`, the
 --- Quests tab's filter hides them), the repeatables grouped, every drop with its badge or marked
---- `badgePending` (NS-FIX-8: C.ITEM_SEARCH.BADGE_STEP.FIRST badges worked out now, the kept ones read,
---- the rest handed to NS.NPCSearchBadges' stepper, which repaints once they are in). No Still need:
---- the window draws none.
+--- `badgePending` (at most C.ITEM_SEARCH.BADGE_STEP.FIRST badges worked out now, within SHOW_BUDGET
+--- ms, the kept ones read; NS.NPCSearchBadges' pass works out the rest as their rows come into view,
+--- NS-FIX-9). No Still need: the window draws none.
 --- @param npcID number
 --- @return table|nil
 function NP.CreatureFacts(npcID)
-    local NB = NS.NPCSearchBadges
-    if NS.ItemSearch.State() ~= "loaded" then NB.Cancel(); return nil end
-    local facts = NS.NPCSearch.Get(npcID, { otherFaction = true, order = "chance", stillNeed = false,
-        badgeNow = C.ITEM_SEARCH.BADGE_STEP.FIRST })
-    local pending = {}
-    for _, d in ipairs(facts and facts.drops or {}) do
-        if d.badgePending then pending[#pending + 1] = d.id end
-    end
-    NB.Start(npcID, pending)
-    return facts
+    if NS.ItemSearch.State() ~= "loaded" then NS.NPCSearchBadges.Cancel(); return nil end
+    local B = C.ITEM_SEARCH.BADGE_STEP
+    return NS.NPCSearch.Get(npcID, { otherFaction = true, order = "chance", stillNeed = false,
+        badgeNow = B.FIRST, badgeBudget = B.SHOW_BUDGET })
 end
 
---- The badge stepper's end for creature `npcID` (NS-FIX-8, modules/NPCSearchBadges.lua): when the last
---- build is that creature's, its pending drops take their kept badges in place (the cell and the Badge
---- sort key) and the pane repaints view only, so the end costs no rebuild of the creature's rows; a
---- badge no longer kept (the verdict's generation moved meanwhile), or another build, repaints in full.
---- @param npcID number
-function NP.BadgesIn(npcID)
+-- The pending drops of the Drops tab's rows `rows` from `first` to `last`, their item ids in order.
+local function pendingIn(rows, first, last)
+    local drops, out = built.facts and built.facts.drops or {}, {}
+    for i = first, last do
+        local d = rows[i] and drops[rows[i].best]
+        if d and d.badgePending then out[#out + 1] = d.id end
+    end
+    return out
+end
+
+--- The table painted its rows in view (ISG.PaintTable's or a scroll's `onView`, NS-FIX-9): on a
+--- creature's Drops tab, the pending badges in view go to NS.NPCSearchBadges' pass, in the view's
+--- order, and every pending one while the tab is sorted by Badge (the sort needs them all); on any
+--- other tab the pass wants nothing.
+--- @param key string the tab
+--- @param t table the grid (`t.rows` the view)
+--- @param first number
+--- @param last number
+function NP.InView(key, t, first, last)
     local NB = NS.NPCSearchBadges
-    if not (built.key == "npc:" .. tostring(npcID) and built.rows and built.facts) then return ISW().Refresh() end
-    local drops, ctx, stale = built.facts.drops or {}, { badgeText = badgeText }, false
-    for _, row in ipairs(built.rows.npcDrops or {}) do
-        local d = drops[row.best]
-        if d and d.badgePending then
-            local badge, kept = NB.Peek(d.id)
-            if kept then
-                d.badge, d.badgePending = badge, nil
+    if not (key == "npcDrops" and built.kind == "npc" and built.facts) then return NB.Want(nil) end
+    local fill = stateOf(key).sort.col == "badge" and pendingIn(t.rows, 1, #t.rows) or nil
+    NB.Want(built.id, pendingIn(t.rows, first, last), fill)
+end
+
+-- The built Drops rows by item id (made once per build, for the badges' landing).
+local function dropRowsByItem()
+    if built.byItem then return built.byItem end
+    local out = {}
+    for _, row in ipairs(built.rows and built.rows.npcDrops or {}) do
+        local list = out[row.itemID]
+        if not list then list = {}; out[row.itemID] = list end
+        list[#list + 1] = row
+    end
+    built.byItem = out
+    return out
+end
+
+--- Badges worked out by NS.NPCSearchBadges' pass for creature `npcID` (`{ { id, answer } }`): when the
+--- last build is that creature's, each drop takes its badge in place (the cell and the Badge sort
+--- key) and the rows in view among them repaint where they stand (nothing is sorted or rebuilt).
+--- @param npcID number
+--- @param landed table
+function NP.BadgesLanded(npcID, landed)
+    if not (built.key == "npc:" .. tostring(npcID) and built.rows and built.facts) then return end
+    local drops, ctx, byItem, changed = built.facts.drops or {}, { badgeText = badgeText }, dropRowsByItem(), {}
+    for _, l in ipairs(landed) do
+        for _, row in ipairs(byItem[l.id] or {}) do
+            local d = drops[row.best]
+            if d and d.badgePending then
+                d.badge, d.badgePending = l.answer, nil
                 row.cells.badge, row.sort.badge = NC.DropBadge(d, ctx)
-            else
-                stale = true
+                changed[row] = true
             end
         end
     end
-    if stale then return ISW().Refresh() end
-    repaintView()
+    local p = NP.frame
+    if p and p.grid and shownTab == "npcDrops" and next(changed) then ISG.RepaintRows(p.grid, changed) end
+end
+
+--- The Badge sort's fill ended for creature `npcID` (modules/NPCSearchBadges.lua): the Drops tab sorts
+--- once more, view only, now that every badge is in.
+--- @param npcID number
+function NP.BadgesIn(npcID)
+    if built.key == "npc:" .. tostring(npcID) then repaintView() end
+end
+
+--- The fill's progress on the Drops tab's section header: "Reading badges: n left" in place of the
+--- sort note, muted, while `n` is a number; the sort note again for nil.
+--- @param n number|nil
+function NP.BadgeNote(n)
+    badgesLeft = n
+    local p = NP.frame
+    if not (p and p.section and shownTab == "npcDrops") then return end
+    if n then
+        p.section.note:SetText(L["Reading badges: %d left"]:format(n))
+    else
+        p.section.note:SetText(L["sorted: %s"]:format(TABS.SortLabel(shownTab, stateOf(shownTab).sort)))
+    end
 end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
@@ -434,6 +485,7 @@ local function tableOpts(tab, st, m)
         onOpen = function(id) W.ShowItem(id) end, onOpenNPC = function(id) W.ShowCreature(id) end,
         onOpenQuest = function(id) W.ShowQuest(id) end,
         empty = L["No rows match these filters."],
+        onView = function(t, first, last) NP.InView(tab, t, first, last) end,
     }
 end
 
@@ -443,7 +495,8 @@ local function paintTable(p, key, rows, m)
     local def = TABS.DEF[key]
     ISG.PaintHeader(p.section, {
         title = def.title, count = TABS.CountText(key, #view, #rows),
-        note = L["sorted: %s"]:format(TABS.SortLabel(key, st.sort)),
+        note = (key == "npcDrops" and badgesLeft) and L["Reading badges: %d left"]:format(badgesLeft)
+            or L["sorted: %s"]:format(TABS.SortLabel(key, st.sort)),
         marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(key, st) }, sort = { shown = true },
             reset = { shown = not atStart(key, st) } },
     })

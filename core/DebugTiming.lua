@@ -13,8 +13,11 @@
 --   * NS.Timing.Note(what) remembers the last thing Item Search did, for the hitch watch.
 --   * THE HITCH WATCH. While debug logging is on, one OnUpdate logs every frame longer than
 --     HITCH_MS with the last thing Item Search did and how long before. A long frame whose Item
---     Search work is small is someone else's (another addon's, or the client's). The OnUpdate is set
---     only while logging is on (performance: nothing per frame when off).
+--     Search work is small is someone else's (another addon's, or the client's). The line also says how
+--     the Lua heap moved across the frame (read at each OnUpdate, so from the frame before to this one):
+--     a drop of GC_DROP_MB or more says the collector ran in it, so a GC pause reads apart from the
+--     client's own layout or render (NS-FIX-9). The OnUpdate is set only while logging is on
+--     (performance: nothing per frame when off).
 
 local _, NS = ...
 
@@ -22,9 +25,11 @@ local T = {}
 NS.Timing = T
 
 local HITCH_MS = 100
+local GC_DROP_MB = 1
 
 local counters, last = {}, nil
 local watcher
+local frameKB   -- the heap at the last OnUpdate (the hitch watch's)
 
 local function on() return NS.State ~= nil and NS.State.debug == true end
 local function clock() return debugprofilestop() end
@@ -94,12 +99,21 @@ function T.Note(what)
     last = { what = what, at = clock() }
 end
 
+-- The heap's move across the frame, for the long-frame line ("" before the first read).
+local function heapMove(kb, before)
+    if not before then return "" end
+    local mb = (kb - before) / 1024
+    return (", heap %+.1f MB%s"):format(mb, mb <= -GC_DROP_MB and ": the collector ran" or "")
+end
+
 local function onUpdate(_, elapsed)
+    local kb, before = heapKB(), frameKB
+    frameKB = kb
     local ms = (elapsed or 0) * 1000
     if ms < HITCH_MS then return end
     local since = last and ("last Item Search work: %s, %.0f ms before the frame ended"):format(last.what, clock() - last.at)
         or "no Item Search work this session"
-    NS.Debug("TIMING", "long frame: %.0f ms (%s)", ms, since)
+    NS.Debug("TIMING", "long frame: %.0f ms (%s%s)", ms, since, heapMove(kb, before))
 end
 
 --- Start or stop the hitch watch (debug logging switched on or off).
@@ -110,6 +124,7 @@ function T.Watch(enabled)
         watcher = CreateFrame("Frame")
     end
     if not watcher then return end
+    frameKB = nil
     watcher:SetScript("OnUpdate", enabled and onUpdate or nil)
 end
 

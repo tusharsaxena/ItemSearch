@@ -215,8 +215,8 @@ end
 
 local LOOK_ORDER = { keep = 1, auction = 2, vendor = 3, hold = 4, toss = 5 }
 
--- A badge the window's badge stepper has not worked out yet (NS-FIX-8): a muted placeholder, and no
--- sort key, so the Badge sort puts it last until the stepper's repaint brings it in.
+-- A badge the window's badge pass has not worked out yet (NS-FIX-8, NS-FIX-9): a muted placeholder,
+-- and no sort key, so the Badge sort puts it last until the pass lands it.
 local function pendingCell() return { text = L["..."], tone = "muted" } end
 
 --- A drop row's Badge cell and its sort key (the verdict's look in LOOK_ORDER): the placeholder and

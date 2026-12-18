@@ -176,7 +176,7 @@ function IS.JustLoaded()
 end
 
 --- Whether ForeverDB or ForeverDB_Full loaded in this frame, read without forgetting the mark (the
---- window's badge stepper, modules/NPCSearchBadges.lua, waits a frame on a true answer and leaves the
+--- window's badge pass, modules/NPCSearchBadges.lua, waits a frame on a true answer and leaves the
 --- mark to IS.JustLoaded's reader).
 --- @return boolean
 function IS.LoadedThisFrame()
@@ -324,6 +324,13 @@ end
 function IS.FullState()
     return { asked = full.asked, waitingForCombat = full.waitCombat, done = full.done, ok = full.ok,
         reason = full.reason }
+end
+
+--- Whether ForeverDB_Full is in for Item Search (its load, or another addon's, noticed): a plain
+--- boolean, no table (the creature indexes' stepper asks it on every window show, NS-FIX-9).
+--- @return boolean
+function IS.FullIn()
+    return full.done == true and full.ok == true
 end
 
 -- A load that did not happen inside the asking call (the next frame's, or combat's end) is in:

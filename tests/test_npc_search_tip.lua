@@ -368,6 +368,9 @@ end)
 
 test("npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)", function()
     local NS, m = enabled()
+    -- the tables the indexes read changed (ForeverDB_Full came in): the invalidation arms a rebuild
+    -- (NS-FIX-9: with the tables unchanged it arms nothing)
+    NS.ItemSearch.FullIn = function() return true end
     NS.ItemSearch.Invalidate()
     assertTrue(NS.NPCSearch.StepState().armed, "the stepper is armed")
     local steps = NS.NPCSearch.StepState().steps

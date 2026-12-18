@@ -195,19 +195,21 @@ do
 end
 
 -- ---------------------------------------------------------------------------------------------
--- The window's show over a creature with hundreds of drops (NS-FIX-8, the owner's 11.7 s freeze on
--- Ctrl-Alt-S over a creature with 540): a fresh instance over the kit fake plus an invented creature
--- dropping 620 invented items, the creature indexes built. SHOW MANY is one ShowCreature with the
--- badge memo and the item caches emptied first (IS.Invalidate: the verdict's generation moves): its
--- own frame works out C.ITEM_SEARCH.BADGE_STEP.FIRST badges and hands the rest to the badge stepper,
--- which is canceled before the next iteration (W.Close). A show that works out more than FIRST badges
--- fails the run. Then one full run of the stepper on a real clock: its largest single step is printed
--- and fails the run past twice its BUDGET (a step is BUDGET ms of badges, always one).
+-- The window's show over a creature with hundreds of drops (NS-FIX-8, NS-FIX-9: the owner's 11.7 s
+-- freeze on Ctrl-Alt-S over a creature with 540, then 462 ms painting 577 rows and some 19 ms a badge
+-- a frame for seconds): a fresh instance over the kit fake plus an invented creature dropping 620
+-- invented items, the creature indexes built, the Drops table's scroll frame laid out SEEN pixels
+-- tall. SHOW MANY is one ShowCreature with the badge memo and the item caches emptied first
+-- (IS.Invalidate: the verdict's generation moves). The run fails if a show works out more than
+-- C.ITEM_SEARCH.BADGE_STEP.FIRST badges in its frame, or paints more than the rows in view and the
+-- buffer (THE VIRTUAL ROWS). Then, on a real clock, the badge pass for the rows in view and the
+-- Badge sort's fill: each prints its frames, its badges and its largest frame and the fill its time
+-- a frame; the run fails if the fill's average passes twice FILL.RATE or a pass leaves a badge out.
 -- ---------------------------------------------------------------------------------------------
 do
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
-    local HOARDER, FIRST_ITEM, DROPS = 990950, 9800001, 620
+    local HOARDER, FIRST_ITEM, DROPS, SEEN = 990950, 9800001, 620, 400
     local D = FDB.fixture()
     D.npc[HOARDER] = { "Fixture Hoarder", nil, 30, 31, 0 }
     for i = 1, DROPS do
@@ -229,14 +231,21 @@ do
     end
     m6.__fireTimers()
     local W, IVD, K = NS6.ItemSearchWindow, NS6.ItemSearchVerdict, NS6.Constants.ITEM_SEARCH.BADGE_STEP
+    local NP, NB, ISG = NS6.NPCSearchPane, NS6.NPCSearchBadges, NS6.ItemSearchGrid
+    W.ShowCreature(HOARDER)
+    local grid = NP.frame.grid
+    rawset(grid.scroll, "GetHeight", function() return SEEN end)
+    W.Close(); m6.__fireTimers()
+    local h = NS6.Rows.Metrics().height
+    local inView = math.ceil(SEEN / h) + 1 + 2 * ISG.BUFFER
     local vFor, verdicts = IVD.For, 0
     IVD.For = function(...) verdicts = verdicts + 1; return vFor(...) end
-    local most = 0
+    local most, painted = 0, 0
     rows[#rows + 1] = measure("npcWindowShowMany", 50, function()
         NS6.ItemSearch.Invalidate()
         verdicts = 0
         W.ShowCreature(HOARDER)
-        most = math.max(most, verdicts)
+        most, painted = math.max(most, verdicts), math.max(painted, grid.painted or 0)
         W.Close()
         m6.__fireTimers()
     end)
@@ -244,19 +253,39 @@ do
         io.stderr:write(("perf: a many-drops window show worked out %d badges in its frame, past %d\n"):format(most, K.FIRST))
         os.exit(1)
     end
+    print(("npcWindowShowMany: %d of %d rows painted (in view and buffer %d)"):format(painted, DROPS, inView))
+    if painted > inView then
+        io.stderr:write(("perf: a many-drops window show painted %d rows, past the %d in view and the buffer\n"):format(painted, inView))
+        os.exit(1)
+    end
     m6.debugprofilestop = function() return os.clock() * 1000 end
+    local function runOut()
+        local frames, total, largest = 0, 0, 0
+        while NB.State().armed and frames < 20000 do
+            frames = frames + 1
+            m6.__now = (m6.__now or 0) + 0.016   -- a frame's GetTime: a load's frame is over
+            local t0 = os.clock()
+            m6.__fireTimers()
+            local ms = (os.clock() - t0) * 1000
+            total, largest = total + ms, math.max(largest, ms)
+        end
+        return frames, total, largest
+    end
     NS6.ItemSearch.Invalidate()
     W.ShowCreature(HOARDER)
-    local frames = 0
-    while NS6.NPCSearchBadges.State().armed and frames < 1000 do
-        frames = frames + 1
-        m6.__fireTimers()
-    end
-    local last = NS6.NPCSearchBadges.State().last or {}
-    print(("npcBadgeSteps: %d badges in %d steps, %.1f ms in all, largest step %.3f ms (budget %d ms)"):format(
-        last.badges or 0, last.steps or 0, last.ms or 0, last.largest or 0, K.BUDGET))
-    if (last.badges or 0) ~= DROPS - K.FIRST or (last.largest or 0) > 2 * K.BUDGET then
-        io.stderr:write("perf: the badge stepper did not finish, or a step ran past twice its budget\n")
+    verdicts = 0
+    local frames, total, largest = runOut()
+    print(("npcBadgesInView: %d badges in %d frames, %.1f ms in all, largest frame %.3f ms (rate %d ms)"):format(
+        verdicts, frames, total, largest, K.VIEW.RATE))
+    local viewed = verdicts
+    NP.SortBy("npcDrops", "badge")
+    verdicts = 0
+    frames, total, largest = runOut()
+    local avg = total / math.max(1, frames)
+    print(("npcBadgeFill: %d badges in %d frames, %.1f ms in all, %.3f ms a frame, largest frame %.3f ms (rate %d ms)"):format(
+        verdicts, frames, total, avg, largest, K.FILL.RATE))
+    if NB.State().left ~= 0 or viewed + verdicts + K.FIRST < DROPS or avg > 2 * K.FILL.RATE then
+        io.stderr:write("perf: the badge pass left badges out, or the fill ran past twice its rate a frame\n")
         os.exit(1)
     end
 end
@@ -334,10 +363,16 @@ end
 -- ceiling is the larger plus some 2%:
 --   npcTipCold          4857 =  4833.4 + 24
 --   npcWindowShowMany 4600000 (4500300.2 the largest of six runs)
+-- Lowered by NS-FIX-9 (2026-12-19; reason in docs/performance.md): the many-drops show paints the rows
+-- in view and the buffer, not all 620 (543584.6 over four runs, against 4500175.8 before; its ceiling
+-- the figure plus some 2%), and npcTipCold's NPC.Invalidate no longer arms the creature indexes'
+-- stepper (a next-frame handle) once they are built for the tables read now:
+--   npcTipCold          4597 =  4572.5 + 24 (the largest of four runs; 4571.6 to 4572.5)
+--   npcWindowShowMany 555000
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 4857, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
-    npcWindowShowMany = 4600000 }
+    npcTipCold = 4597, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
+    npcWindowShowMany = 555000 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

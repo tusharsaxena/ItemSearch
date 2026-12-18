@@ -377,6 +377,7 @@ L["Near color"] = true
 L["Nearest"] = true
 L["Nearest spawn"] = true
 L["Reading ForeverDB..."] = true
+L["Reading badges: %d left"] = true
 L["This creature's drops, stock and skins fill in when it is done"] = true
 L["Needs Add Item Search to item tooltips (Item Search > Item tooltip)."] = true
 L["Needs Add Item Search to item tooltips."] = true

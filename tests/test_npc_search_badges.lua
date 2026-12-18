@@ -1,9 +1,10 @@
 -- tests/test_npc_search_badges.lua — a creature's drop badges (NS-FIX-8, the owner's [TIMING] log of
 -- 2026-12-19: Ctrl-Alt-S over a creature with 540 drops froze the game 11.7 s, 11.2 s of it a verdict
 -- badge per drop in the window's frame; modules/NPCSearchBadges.lua). The window's show works out a
--- few badges and steps the rest a frame at a time, repainting once; a reopen works nothing out; the
--- badge pass never fills the verdict engine's item-facts cache; a hover's Still need asks a bounded,
--- kept number of collection judges; a stand-down, a hide or another subject cancels the run. The
+-- few badges; after it only the rows in view get theirs (NS-FIX-9, tests/test_npc_search_view.lua has
+-- the scroll and the Badge sort's fill); a reopen works nothing out; the badge pass never fills the
+-- verdict engine's item-facts cache; a hover's Still need asks a bounded, kept number of collection
+-- judges; a stand-down, a hide or another subject cancels the pass. The
 -- creature with hundreds of drops is built here over the kit fake's invented data
 -- (tests/_kit/mock_foreverdb.lua): every name and id is invented. A "frame" is one pass of the mock's
 -- timer queue (m.__fireTimers); the mock's clock never moves, so a step ends on its badge count.
@@ -54,6 +55,7 @@ local function enabled(opts)
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
     NS.ItemSearch.Ask()
     assertTrue(NS.NPCSearch.Prepare(), "the indexes build")
+    m.__now = (m.__now or 0) + 1   -- a later frame: the load's frame is over (IS.LoadedThisFrame)
     m.__fireTimers()
     local spy = { verdicts = 0, facts = 0, judges = 0, refresh = 0 }
     local IVD, IS, W, v = NS.ItemSearchVerdict, NS.ItemSearch, NS.ItemSearchWindow, NS.VerdictEngine
@@ -69,7 +71,7 @@ end
 
 local function stepper(NS) return NS.NPCSearchBadges and NS.NPCSearchBadges.State() or { armed = false } end
 
--- Frames until the badge stepper has nothing armed (at most `cap`). Answers the frames and the most
+-- Frames until the badge pass has nothing armed (at most `cap`). Answers the frames and the most
 -- verdicts any one frame worked out.
 local function runOut(NS, m, spy, cap)
     local frames, most = 0, 0
@@ -105,25 +107,31 @@ test("npc badges: the window's show works out a fixed few badges in its own fram
     for _, d in ipairs(facts.drops) do if d.badgePending then pending = pending + 1 end end
     assertEqual(pending, DROPS - K.FIRST, "the rest wait for the stepper")
     assertTrue(facts.drops[1].badge ~= nil and not facts.drops[1].badgePending, "the most likely first")
-    assertTrue(stepper(NS).armed, "the stepper is armed for the next frame")
+    assertTrue(stepper(NS).armed, "the pass is armed for the next frame")
+    assertEqual(spy.refresh, 1, "the show's one paint")
 end)
 
-test("npc badges: the stepper fills the rest a budgeted step a frame, then repaints once with every badge in", function()
+-- NS-FIX-9: NS-FIX-8's stepper worked out every drop's badge, at least one a frame, until all 620 were
+-- in (the owner's 19 ms a frame for seconds). red under: a pass that goes on past the rows in view.
+test("npc badges: after the show, the pass works out the rows in view only, a few a frame, lands them in place and stops", function()
     local NS, m, spy = enabled()
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
     NS.ItemSearchWindow.ShowCreature(HOARDER)
+    local inView = #NS.NPCSearchPane.TableRows()
     spy.zero()
     local frames, most = runOut(NS, m, spy)
-    -- red under: a stepper that works the whole list out in one frame (or none at all)
-    assertTrue(most <= K.MOST, ("a frame worked out %d"):format(most))
-    assertTrue(frames >= math.ceil((DROPS - K.FIRST) / K.MOST), "over several frames: " .. frames)
-    assertEqual(spy.verdicts, DROPS - K.FIRST, "each pending badge once")
-    assertEqual(spy.refresh, 1, "one repaint when the last is in")
+    assertTrue(most <= K.VIEW.MOST, ("a frame worked out %d"):format(most))
+    assertEqual(spy.verdicts, inView - K.FIRST, "each pending badge in view once, none off screen")
+    assertTrue(frames >= math.ceil((inView - K.FIRST) / K.VIEW.MOST), "over several frames: " .. frames)
+    assertEqual(spy.refresh, 0, "landed in place: no repaint of the window")
+    assertEqual(pendingCells(NS), 0, "no row in view reads the placeholder")
     local facts = NS.NPCSearchPane.Kept({ kind = "npc", id = HOARDER })
-    for _, d in ipairs(facts.drops) do assertFalse(d.badgePending == true, "no badge pending after the repaint") end
-    assertEqual(pendingCells(NS), 0)
+    local pending = 0
+    for _, d in ipairs(facts.drops) do if d.badgePending then pending = pending + 1 end end
+    assertEqual(pending, DROPS - inView, "the rows off screen keep waiting")
+    assertFalse(stepper(NS).armed, "nothing left to do")
     local last = stepper(NS).last
-    assertEqual(last.badges, DROPS - K.FIRST); assertEqual(last.steps, frames)
+    assertEqual(last.badges, inView - K.FIRST); assertEqual(last.frames, frames)
 end)
 
 test("npc badges: a pending badge reads a muted placeholder and the Badge sort puts it last", function()
@@ -155,17 +163,17 @@ test("npc badges: a reopen of the same creature works no badge out and reads no 
     -- red under: every drop's verdict and item facts read again (the owner's 336.8 ms reopen)
     assertEqual(spy.verdicts, 0, "no verdict worked out")
     assertEqual(spy.facts, 0, "no item facts read")
-    assertFalse(stepper(NS).armed, "nothing to step")
-    -- a repaint of the same creature (a sort) works nothing out either
-    NS.NPCSearchPane.SortBy("npcDrops", "badge")
+    assertFalse(stepper(NS).armed, "nothing in view to work out")
+    -- a repaint of the same creature (another sort) works nothing out either
+    NS.NPCSearchPane.SortBy("npcDrops", "vendor")
     assertEqual(spy.verdicts, 0)
-    -- the verdict's generation moving (a quest log update) makes them stale: stepped again
+    -- the verdict's generation moving (a quest log update) makes them stale: worked out again
     m.fireEvent("QUEST_LOG_UPDATE")
     W.ShowCreature(FDB.IDS.kobold)
     spy.zero()
     W.ShowCreature(HOARDER)
     assertTrue(spy.verdicts <= NS.Constants.ITEM_SEARCH.BADGE_STEP.FIRST, "the show's few")
-    assertTrue(stepper(NS).armed, "the rest stepped again")
+    assertTrue(stepper(NS).armed, "the rows in view worked out again")
 end)
 
 test("npc badges: the badge pass leaves the verdict engine's item-facts cache as it was", function()
@@ -220,7 +228,7 @@ test("npc badges: a stand-down, a hide and another subject cancel the run; comba
     W.Close()
     spy.zero()
     m.__fireTimers()
-    -- the window fades out: its next frame's step finds it hidden and ends the run, working nothing out
+    -- the window fades out: its next frame finds it hidden and ends the pass, working nothing out
     assertFalse(stepper(NS).armed, "the hide canceled it")
     assertEqual(spy.verdicts, 0)
     W.ShowCreature(HOARDER)
@@ -238,10 +246,10 @@ test("npc badges: a stand-down, a hide and another subject cancel the run; comba
     m.fireEvent("PLAYER_REGEN_ENABLED")
     runOut(NS, m, spy)
     assertEqual(stepper(NS).left, 0, "finished after combat")
-    assertEqual(spy.refresh, 1)
+    assertTrue(spy.verdicts > 0, "the rows in view worked out")
 end)
 
-test("npc badges: the window show's [TIMING] line counts its own frame's badges; the stepper's end writes its own line", function()
+test("npc badges: the window show's [TIMING] line counts its own frame's badges; the pass's end writes its line with the parts", function()
     local NS, m, spy = enabled()
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
     local lines = {}
@@ -253,13 +261,16 @@ test("npc badges: the window show's [TIMING] line counts its own frame's badges;
     local show
     for _, s in ipairs(lines) do if s:find(("window show npc %d: "):format(HOARDER), 1, true) then show = s end end
     assertTrue(show ~= nil and show:find(("badge %dx"):format(K.FIRST), 1, true) ~= nil, tostring(show))
+    local inView = #NS.NPCSearchPane.TableRows()
     local frames = runOut(NS, m, spy)
     local done
-    for _, s in ipairs(lines) do if s:find("badge steps: ", 1, true) then done = s end end
-    -- red under: a stepper whose work the console never shows
-    assertEqual(done:match("^badge steps: creature (%d+)"), tostring(HOARDER))
-    assertTrue(done:find(("%d badges in %d steps"):format(DROPS - K.FIRST, frames), 1, true) ~= nil, done)
-    assertTrue(done:find("largest step ", 1, true) ~= nil, done)
+    for _, s in ipairs(lines) do if s:find("badges in view: ", 1, true) then done = s end end
+    -- red under: a pass whose work, and where its time went, the console never shows
+    assertEqual(done:match("^badges in view: creature (%d+)"), tostring(HOARDER))
+    assertTrue(done:find(("%d badges in %d frames"):format(inView - K.FIRST, frames), 1, true) ~= nil, done)
+    for _, part in ipairs({ "facts ", "read ", "judge ", "rest ", "largest frame " }) do
+        assertTrue(done:find(part, 1, true) ~= nil, part .. " in " .. done)
+    end
 end)
 
 test("npc badges: the badge's lighter facts give the verdict the full facts give, for every fixture item", function()

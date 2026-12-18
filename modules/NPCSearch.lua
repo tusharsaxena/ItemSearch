@@ -134,6 +134,17 @@ function NPC.Prepared()
     return prepared
 end
 
+--- How many creatures, related groups and quest views are kept now (the diagnostics' read).
+--- @return number creatures, number related, number quests
+function NPC.Counts()
+    local function count(t)
+        local n = 0
+        for _ in pairs(t) do n = n + 1 end
+        return n
+    end
+    return count(cache), count(related), count(quests)
+end
+
 -- ── the model, cached ───────────────────────────────────────────────────────────────────────
 
 --- The static facts about creature `npcID` (NPC.StaticFacts'), kept for the session once ForeverDB is

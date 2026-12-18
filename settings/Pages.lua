@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- settings/Pages.lua — the Item Search page and the Keep or Sell page (options-ui-§1, §13), between
+-- settings/Pages.lua — the Item Search, Creatures and Keep or Sell pages (options-ui-§1, §13), between
 -- General (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last). Their
 -- layout is the settings reorg of 2026-11-29 (docs/superpowers/plans/2026-11-29-settings-reorg.md).
 --
@@ -8,6 +8,8 @@ local addonName, NS = ...
 --                 the section order's drag list under its Section order heading (settings/ItemSearchPage.lua)
 --                 and the arrow's Reset position after its Position block. The Item Search key is
 --                 General > Keybindings' alone.
+--   Creatures     the rows of settings/CreatureRows.lua (NPC Search, ItemSearch#10) on three schema tabs
+--                 (General, Contents, Item Search window).
 --   Keep or Sell  every input that decides the badge's word: the Prices tab (the Auctionator
 --                 comparison, settings/ItemSearchRows.lua), then the verdict's six settings,
 --                 LibKa0s-Verdict-1.0's drop-in section (owner ruling R10, `NS.Verdict.Settings`):
@@ -35,6 +37,9 @@ local PAGES = {
           for name, fn in pairs(NS.Settings.ITEM_SEARCH_ARROW_HOOKS or {}) do hooks[name] = fn end
           return hooks
       end)() },
+    -- NPC Search (ItemSearch#10): the creature block and the window's creature rows (settings/CreatureRows.lua).
+    { key = NS.Settings.CREATURES_PAGE, title = L["Creatures"],
+      tip = L["Reset the Creatures page's settings (the creature tooltip's block, its sections and quests, and what the Item Search window's search finds and how a creature's drops start sorted) to their defaults."] },
 }
 
 -- ── the Keep or Sell page: Prices, then the verdict's section (owner ruling R10) ─────────────

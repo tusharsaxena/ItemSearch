@@ -111,3 +111,24 @@ test("diagnostics: the search section's lines, word for word, with every store p
         saved[1], saved[2], saved[3], saved[4], saved[5]
     NS.db.char = savedChar
 end)
+
+test("diagnostics: the creatures section names the index builds and their costs, and builds nothing (NPC Search)", function()
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local NS2, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS2.ItemSearch.Ask()
+    local before = flat(NS2.DebugLog:BuildDiagnostics())
+    -- red under: a report with no creatures section, or one that builds the indexes to report them
+    assertTrue(before:find("creatures: prepared=false kept=0 related=0 quests=0", 1, true) ~= nil, before)
+    assertTrue(before:find("creature index drops: built=false ms=nil kb=nil rows=nil origin=nil", 1, true) ~= nil, before)
+    assertTrue(not NS2.NPCSearch.Prepared(), "the report built nothing")
+    assertTrue(NS2.NPCSearch.Prepare(), "the indexes build")
+    NS2.NPCSearch.Get(FDB.IDS.gnoll)
+    local after = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(after:find("creatures: prepared=true kept=1", 1, true) ~= nil, after)
+    for _, name in ipairs({ "drops", "npcNames", "questTitles", "quests", "skins", "vendors" }) do
+        assertTrue(after:find("creature index " .. name .. ": built=true ms=%S+ kb=%d+ rows=%d+ origin=base") ~= nil,
+            name .. " in:\n" .. after)
+    end
+    assertTrue(not after:find("raised", 1, true), "a section raised:\n" .. after)
+end)

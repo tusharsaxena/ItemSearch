@@ -63,8 +63,34 @@ local function repaintView()
     ISW().Refresh()
 end
 
+-- The Drops tab's start order (window.dropsSort, the Creatures page): its setting's word as the tab's
+-- sort key ("value" is the Per kill column; "chance" is the tab's "best", the Sort mark's Chance).
+NP.DROPS_SORT = { chance = "best", quality = "quality", value = "perKill", quests = "quests" }
+
+--- A tab's start state: TABS' default, the Drops tab in window.dropsSort's order (a column or extra
+--- sort in its first direction). Reset puts this state back.
+--- @param tab string
+--- @return table
+function NP.StartState(tab)
+    local st = TABS.DefaultState(tab, {})
+    if tab ~= "npcDrops" then return st end
+    local key = NP.DROPS_SORT[NS.GetSetting("window.dropsSort")]
+    if key and key ~= "best" then st.sort = TABS.NextSort(tab, st.sort, key) end
+    return st
+end
+
+-- Whether `st` is its tab's start state (Reset hides): the start's sort and every filter at its default.
+local function atStart(tab, st)
+    local start = NP.StartState(tab)
+    if st.sort.col ~= start.sort.col or (st.sort.desc == true) ~= (start.sort.desc == true) then return false end
+    for key, v in pairs(start.filters) do
+        if (st.filters[key] == true) ~= v then return false end
+    end
+    return true
+end
+
 local function stateOf(tab)
-    if not views[tab] then views[tab] = TABS.DefaultState(tab, {}) end
+    if not views[tab] then views[tab] = NP.StartState(tab) end
     return views[tab]
 end
 
@@ -95,7 +121,8 @@ function NP.SetFilter(tab, key, on)
     repaintView()
 end
 
---- Reset tab `tab`: its "best" order and every filter at its default.
+--- Reset tab `tab`: its start order (NP.StartState: "best", the Drops tab window.dropsSort's) and every
+--- filter at its default.
 --- @param tab string
 function NP.ResetView(tab)
     views[tab] = nil
@@ -377,7 +404,7 @@ local function paintTable(p, key, rows, m)
         title = def.title, count = TABS.CountText(key, #view, #rows),
         note = L["sorted: %s"]:format(TABS.SortLabel(key, st.sort)),
         marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(key, st) }, sort = { shown = true },
-            reset = { shown = not TABS.IsDefault(key, st, {}) } },
+            reset = { shown = not atStart(key, st) } },
     })
     local w = tableWidth()
     p.grid._w = w

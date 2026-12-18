@@ -1125,8 +1125,11 @@ end
 local function runSearch()
     searchTimer = nil
     local db = loadedDB()
-    local rows, note = ISV.Matches(query, { state = fdbState(), db = db, clientItem = Compat.ItemInfoByID,
-        limit = WIN.MATCHES })
+    local rows, note = {}, nil   -- window.searchItems off: the box lists no item (the Creatures page)
+    if setting("searchItems", true) ~= false then
+        rows, note = ISV.Matches(query, { state = fdbState(), db = db, clientItem = Compat.ItemInfoByID,
+            limit = WIN.MATCHES })
+    end
     local ctx = { state = fdbState(), db = db, limit = WIN.MATCHES, on = setting("searchNPCs", true) ~= false }
     local creatures = BR.Creatures(query, ctx)
     ctx.on = setting("searchQuests", true) ~= false
@@ -1176,6 +1179,7 @@ function ISW.ShowTestSet(text, itemID)
             matches.rows[#matches.rows + 1] = { id = r.id, name = r.name, quality = r.quality }
         end
     end
+    matches.creatures, matches.quests = BR.Everything(IS.Reader(), WIN.MATCHES)   -- the canned creatures and quests
     ISW.ShowItem(itemID)
 end
 
@@ -1256,6 +1260,7 @@ local function show(s, push)
     expand()
     if push then HIST.Push(history, s) end
     subject = s
+    if NS.TestMode and NS.TestMode.OnSubject then NS.TestMode.OnSubject(s) end   -- the canned creature's sample tooltip
     shownItem, retries = s.kind == "item" and s.id or nil, 0
     -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
     -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the

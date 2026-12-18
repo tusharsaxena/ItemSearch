@@ -48,6 +48,15 @@ local function search(db, name, text, limit)
     return list(fn(text, limit))
 end
 
+local function creatureRow(r)
+    return { id = r.id, name = r.name, subname = r.subname, minLevel = num(r.minLevel), maxLevel = num(r.maxLevel),
+        rank = num(r.rank) }
+end
+
+local function questRow(r)
+    return { id = r.id, name = r.title, level = num(r.level), minLevel = num(r.minLevel) }
+end
+
 local function wanted(ctx, q)
     return ctx.state == "loaded" and type(ctx.db) == "table" and (q.kind == "id" or q.kind == "name")
 end
@@ -63,10 +72,7 @@ function B.Creatures(text, ctx)
     local out = {}
     if ctx.on == false or not wanted(ctx, q) then return out end
     for _, r in ipairs(search(ctx.db, "SearchNPCs", q.kind == "id" and tostring(q.id) or q.query, ctx.limit)) do
-        if type(r) == "table" and num(r.id) then
-            out[#out + 1] = { id = r.id, name = r.name, subname = r.subname, minLevel = num(r.minLevel),
-                maxLevel = num(r.maxLevel), rank = num(r.rank) }
-        end
+        if type(r) == "table" and num(r.id) then out[#out + 1] = creatureRow(r) end
     end
     return out
 end
@@ -82,11 +88,26 @@ function B.Quests(text, ctx)
     local out = {}
     if ctx.on == false or not wanted(ctx, q) then return out end
     for _, r in ipairs(search(ctx.db, "SearchQuests", q.kind == "id" and tostring(q.id) or q.query, ctx.limit)) do
-        if type(r) == "table" and num(r.id) then
-            out[#out + 1] = { id = r.id, name = r.title, level = num(r.level), minLevel = num(r.minLevel) }
-        end
+        if type(r) == "table" and num(r.id) then out[#out + 1] = questRow(r) end
     end
     return out
+end
+
+--- Every creature and every quest a reader lists for an empty query, as B.Creatures' and B.Quests'
+--- rows: test mode's canned reader answers its whole set (the window's test set lists it, as it lists
+--- every canned item); ForeverDB's own reader answers none for a query under two characters.
+--- @param db table|nil the reader
+--- @param limit number|nil
+--- @return table creatures, table quests
+function B.Everything(db, limit)
+    local creatures, quests = {}, {}
+    for _, r in ipairs(search(db, "SearchNPCs", "", limit)) do
+        if type(r) == "table" and num(r.id) then creatures[#creatures + 1] = creatureRow(r) end
+    end
+    for _, r in ipairs(search(db, "SearchQuests", "", limit)) do
+        if type(r) == "table" and num(r.id) then quests[#quests + 1] = questRow(r) end
+    end
+    return creatures, quests
 end
 
 --- Whether the left pane groups its matches: a creature or a quest group has rows.

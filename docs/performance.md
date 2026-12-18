@@ -111,6 +111,23 @@ live copy away alone brings WARM to 8059.3, and ranking the objectives alone, as
 back to 7259.3, so the whole rise is the one extra line and none of it is waste. IS-7 (the section
 heading icons) adds nothing: its escapes are memoized per pick.
 
+NPC Search (ItemSearch#10, NS-IS-06, 2026-12-18) raised COLD to 26068 (26044.2 plus 24). Bisected
+with `git archive` and `tests/perf.lua`: the re-vendor of LibKa0s v1.136.0 (NS-IS-00, 13cfcc8) moved
+COLD from 25587.9 to 25852.1, the ForeverDB shell's minor 7 (the library's, as at IS-SD-6), and the
+creature model's cache (NS-IS-01, 396282d) to 26044.1: the scenario empties the item cache on every
+iteration (`IS.Invalidate`), which now empties NPC Search's three caches too (three fresh tables,
+192 bytes). WARM did not move (8523.5). Both are the scenario's shape or the library's, so the ceiling
+follows.
+
+The same run added the creature scenarios. `npcIndexBuild` forgets the library's six creature
+indexes (its test seam) and builds them again through `PrepareIndexes`: what a session pays once,
+out of combat, never in a hover. On the kit fake it is about 0.09 ms and 12.8 KB; the fake's tables
+are tiny, so the in-game `/is diagnostics` lines (`creature index <name>: built ms kb rows origin`)
+are where its real size shows. `npcTipCold` (the creature cache emptied, the indexes still built),
+`npcTipWarm` (the lines cache's hit) and `npcTipFillOnly` (the creature block off) are a unit hover on
+the fake's rare elite, as the item scenarios are an item hover. Measured at the change: COLD 12325.2,
+WARM 6848.7, FILL ONLY 544.6 bytes an iteration; the ceilings are COLD 12350 and WARM 6873.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more. It measured 449 bytes an
 iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The

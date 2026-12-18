@@ -208,3 +208,26 @@ end
 function SP.Relayout(f, rowH)
     NP.Relayout(f.subjectPane, rowH)
 end
+
+-- ── the slash verb ──────────────────────────────────────────────────────────────────────────
+
+--- `/is npc <name or id>` (settings/Slash.lua): an id shows that creature; a name runs the window's
+--- search with it and shows its first creature, the search's other groups listed beside it; nothing
+--- opens the window. Answers whether the window shows. The window switched off says so once.
+--- @param rest string|nil
+--- @return boolean
+function SP.SlashNPC(rest)
+    local W = NS.ItemSearchWindow
+    if not W.Available() then
+        NS.Print(L["Item Search's window is switched off."])
+        return false
+    end
+    local t = (tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+    if t == "" then return W.Open() end
+    local q = NS.ItemSearchView.Classify(t)
+    if q.kind == "id" then return W.ShowCreature(q.id) end
+    W.SlashSearch(t)
+    local first = W.Groups().creatures[1]
+    if first then return W.ShowCreature(first.id) end
+    return W.IsShown()
+end

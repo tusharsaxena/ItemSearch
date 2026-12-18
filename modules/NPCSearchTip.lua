@@ -419,6 +419,36 @@ function NT.OnTooltip(tip, data)
     return wrote
 end
 
+-- The sample's body: the unit hover's gates less the unit, the modifier and the index build (test mode's
+-- canned reader has none to build).
+local function sample(tip, npcID)
+    local o = NT.Options()
+    if not (o.enabled and IST.Active()) or not TipBlock.Writable(tip) or block:Marked(tip, -npcID) then return false end
+    local static = NPC.Static(npcID)
+    if not static then return false end
+    local lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)
+    if #lines == 0 then return false end
+    block:Mark(tip, -npcID)
+    IST.Paint(tip, lines, false, -npcID)
+    return true
+end
+
+--- Write creature `npcID`'s block straight onto `tip`, with no unit behind it: test mode's sample
+--- tooltip (modules/TestModeCreatures.lua), whose canned creatures have no unit to hover. The same
+--- lines, cache, guard and perf bucket as a hover; the switches still decide. Answers whether it wrote.
+--- @param tip table
+--- @param npcID number
+--- @return boolean
+function NT.Sample(tip, npcID)
+    if not block or type(npcID) ~= "number" then return false end
+    local prev = PerfParent.key
+    if Perf.on then PerfParent.key = "tooltipBlock" end
+    local ok, wrote = pcall(block.Guard, block, sample, tip, npcID)
+    PerfParent.key = prev
+    if not ok then error(wrote, 0) end
+    return wrote
+end
+
 local function postCall(tip, data) NT.OnTooltip(tip, data) end
 local installed = false
 

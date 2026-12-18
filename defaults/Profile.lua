@@ -47,8 +47,11 @@ NS.defaults = {
         window = {
             enabled = true, barFromSkin = true, barClassColor = false,
             barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true, minimized = false,
-            -- NPC Search (ItemSearch#10): the search box finds creatures and quests too; rows in NS-IS-05.
-            searchNPCs = true, searchQuests = true,
+            -- NPC Search (ItemSearch#10, the Creatures page's Window tab): what the search box finds
+            -- (items, creatures, quests), the order a creature's Drops table starts in ("chance",
+            -- "quality", "value" or "quests") and its Auction column while Auctionator is loaded.
+            searchItems = true, searchNPCs = true, searchQuests = true, dropsSort = "chance",
+            auctionColumn = true,
         },
         -- Only the professions you know, in the tooltip and as the window's default.
         myProfessionsOnly = true,

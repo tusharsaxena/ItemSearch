@@ -38,6 +38,8 @@ NS.COMMANDS = {
     {"toggle",      L["Show or hide the Item Search window"],     function() NS.Window.Toggle() end},
     {"search",      L["Search an item by name or id \226\128\148 `/is search <name or id>`"],
                                                                   function(rest) NS.ItemSearchWindow.SlashSearch(rest) end},
+    {"npc",         L["Search a creature by name or id \226\128\148 `/is npc <name or id>`"],
+                                                                  function(rest) NS.ItemSearchSubject.SlashNPC(rest) end},
     {"lock",        L["Lock the window in place"],                function() setAndEcho("locked", true) end},
     {"unlock",      L["Unlock the window so it can be dragged"],  function() setAndEcho("locked", false) end},
     {"test",        L["Turn test mode on or off"],                function() NS.ToggleTestMode() end},

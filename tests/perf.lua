@@ -110,6 +110,60 @@ do
 end
 
 -- ---------------------------------------------------------------------------------------------
+-- NPC Search (ItemSearch#10, spec §7): the creature lookups' index builds and the creature block on a
+-- unit hover, on a fresh instance over the kit's ForeverDB fake and the suites' tooltip double (its
+-- Unit fill: the clear, the unit's line, then every Unit post call). INDEX BUILD forgets the library's
+-- creature indexes (its test seam, __resetCreatures) and builds all six again through PrepareIndexes,
+-- the cost a session pays once, out of combat, never in a hover: the fake's tables are small, so read
+-- it as the shape of the cost, and the in-game capture for its size (docs/performance.md). COLD empties
+-- the creature cache first (the indexes stay built, as after a recipe learned): the static facts and
+-- the lines. WARM is the hover the lines cache serves. FILL ONLY is the same fill with the creature
+-- block off (creatures.enabled = false). The block's share is WARM minus FILL ONLY, within one run.
+-- ---------------------------------------------------------------------------------------------
+do
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local TDP = dofile("tests/mock_tooltip_data.lua")
+    local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+    local tdp
+    local NS5, _, m5 = loadAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present" })
+        tdp = TDP.install(mm, { fonts = true })
+        mm.GetCoinTextureString = function(copper) return tostring(copper) end
+    end }
+    NS5.addon:OnInitialize()
+    NS5.db.profile.skin.pickerSeen = true
+    NS5.addon:OnEnable()
+    m5.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS5.ItemSearch.Ask()
+    local NPC, reader = NS5.NPCSearch, NS5.ForeverDB
+    if NS5.ItemSearch.State() ~= "loaded" or type(reader.__resetCreatures) ~= "function" or not NPC.Prepare() then
+        io.stderr:write("perf: ForeverDB's fake did not load, or the creature indexes did not build: no creature scenario\n")
+        os.exit(1)
+    end
+    rows[#rows + 1] = measure("npcIndexBuild", 200, function()
+        reader.__resetCreatures()
+        reader.PrepareIndexes()
+    end)
+    local tip = tdp.tooltip("GameTooltip")
+    local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(FDB.IDS.stalker)
+    local function hover() tdp.showUnit(tip, guid) end
+    hover()
+    if #tdp.texts(tip) <= 1 then
+        io.stderr:write("perf: the creature block was not written: no creature hover scenario\n")
+        os.exit(1)
+    end
+    rows[#rows + 1] = measure("npcTipCold", 1000, function() NPC.Invalidate(); hover() end)
+    rows[#rows + 1] = measure("npcTipWarm", 1000, hover)
+    NS5.SchemaRuntime.Set("creatures.enabled", false)
+    hover()
+    if #tdp.texts(tip) ~= 1 then
+        io.stderr:write("perf: the creature block switched off still wrote lines: no fill-only scenario\n")
+        os.exit(1)
+    end
+    rows[#rows + 1] = measure("npcTipFillOnly", 1000, hover)
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- The first hover's ask (clients-§11, audit IS-01): an item hover before ForeverDB has loaded, on a
 -- fresh instance. The first post call asks for the load, deferred to the next frame (IS.Ask); the
 -- clock never moves here, so every measured hover finds the ask pending and writes no block: the
@@ -156,8 +210,16 @@ end
 -- ranks it and copies it live (its state, for Hide completed quests):
 --   itemSearchTipCold  25612 = 25587.9 + 24
 --   itemSearchTipWarm   8548 =  8523.3 + 24
+-- Raised by NPC Search (NS-IS-06, 2026-12-18; reason in docs/performance.md): LibKa0s v1.136.0's
+-- ForeverDB shell (+264) and IS.Invalidate emptying NPC Search's three caches (+192) on every cold
+-- iteration:
+--   itemSearchTipCold  26068 = 26044.2 + 24
+-- The creature block's hover scenarios (NS-IS-06):
+--   npcTipCold         12350 = 12325.2 + 24
+--   npcTipWarm          6873 =  6848.7 + 24
 -- ---------------------------------------------------------------------------------------------
-local CEILINGS = { itemSearchTipCold = 25612, itemSearchTipWarm = 8548, itemSearchTipAsk = 24 }
+local CEILINGS = { itemSearchTipCold = 26068, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
+    npcTipCold = 12350, npcTipWarm = 6873 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

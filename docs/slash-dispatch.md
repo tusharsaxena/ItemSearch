@@ -11,6 +11,7 @@
 | `skin` | `NS.RunSkinVerb` → `O.SkinVerb` | refused (one line) |
 | `show` / `hide` / `toggle` | `NS.Window.Show` / `Hide` / `Toggle` | refused |
 | `search` | `NS.ItemSearchWindow.SlashSearch` (the rest of the line is the name or the item id) | refused |
+| `npc` | `NS.ItemSearchSubject.SlashNPC` (an id shows that creature; a name runs the search and shows its first creature) | refused |
 | `lock` / `unlock` | `NS.SetByPath("locked", ...)` then the stored echo | refused |
 | `test` | `NS.ToggleTestMode` | refused |
 | `enable` / `disable` | `NS.SetByPath("enabled", ...)` then the echo | answers |

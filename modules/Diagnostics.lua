@@ -99,6 +99,35 @@ local function search(out)
     keyLine(out)
 end
 
+-- NPC Search's creature lookups (ItemSearch#10): whether this session built their indexes, what is
+-- kept, then one line per reverse index the library builds (LibKa0s-ForeverDB-1.0's IndexStatus:
+-- built, its last build's cost in ms and KB, its rows and whether it read ForeverDB_Full). Never a
+-- build or a load: IndexStatus only reports. ForeverDB's own reader is asked, test mode or not (the
+-- canned reader builds no index); a payload without the member says so on one line.
+local function round(v, step)
+    if type(v) ~= "number" then return nil end
+    return math.floor(v / step + 0.5) * step
+end
+
+local function creatures(out)
+    local NPC = NS.NPCSearch
+    local kept, related, quests = NPC.Counts()
+    out:add(TAG, "creatures: prepared=%s kept=%s related=%s quests=%s", NPC.Prepared(), kept, related, quests)
+    local status = read(NS.ForeverDB.IndexStatus)
+    if type(status) ~= "table" then
+        out:add(TAG, "creature indexes: %s", status)
+        return
+    end
+    local names = {}
+    for name in pairs(status) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local st = type(status[name]) == "table" and status[name] or {}
+        out:add(TAG, "creature index %s: built=%s ms=%s kb=%s rows=%s origin=%s", name, st.built == true,
+            round(st.ms, 0.1), round(st.kb, 1), st.rows, st.origin)
+    end
+end
+
 -- The verdict engine and the optional addons it and the window read, each by presence alone.
 local function integrations(out)
     local Lc = NS.Launcher
@@ -116,6 +145,7 @@ function NS.Diagnostics.Sections()
         { "settings", settings },
         { "state", state },
         { "search", search },
+        { "creatures", creatures },
         { "integrations", integrations },
         { "skin", skin },
         { "rejected", rejected },

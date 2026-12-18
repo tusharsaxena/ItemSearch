@@ -27,6 +27,10 @@ local _, NS = ...
 -- reader) and TMODE.ClientFacts (the sell price, bind type and auction price the verdict reads,
 -- NS.ItemSearchVerdict's IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
 --
+-- NPC SEARCH (ItemSearch#10). The reader's creature lookups (DropsOf, QuestsOf, VendorItems, Trains,
+-- SearchNPCs, QuestInfo, ...) and the creature sample tooltip are modules/TestModeCreatures.lua's, over
+-- the creatures and quests below (two creatures and five quests of its own among them).
+--
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
 -- facts through its usual path; the per-item cache is emptied on each edge, so no canned fact
@@ -115,6 +119,11 @@ local CREATURES = {
     [990021] = { name = "Sample Plains Stalker", minLevel = 11, maxLevel = 12, faction = nil, rank = 0 },
     [990022] = { name = "Sample Ridge Bear", minLevel = 37, maxLevel = 38, faction = nil, rank = 0 },
     [990023] = { name = "Sample Crag Basilisk", minLevel = 30, maxLevel = 31, faction = nil, rank = 0 },
+    -- NPC Search's canned creatures (modules/TestModeCreatures.lua): a trainer, and one with nothing to
+    -- say (no block, no tabs: not even a spot).
+    [990031] = { name = "Sample Leatherworking Trainer", minLevel = 30, maxLevel = 30, faction = "AH",
+        subname = "Leatherworking Trainer" },
+    [990041] = { name = "Sample Wandering Moth", minLevel = 3, maxLevel = 3, faction = nil, rank = 0, noSpots = true },
 }
 
 -- Gathering nodes keep the game's node names (IS.GatherKind files them by name): a herb, a vein at
@@ -150,6 +159,18 @@ local QUESTS = {
         givers = { { kind = "npc", id = 990012 } } },
     [990208] = { id = 990208, title = "The Quarry Ledger", level = 16, minLevel = 10,
         givers = { { kind = "npc", id = 990013 } } },
+    -- NPC Search's canned quests (modules/TestModeCreatures.lua): the Sample Gnoll Scout's kill and drop
+    -- quests, in your log and not, and a repeatable turn-in offered in two places.
+    [990209] = { id = 990209, title = "Pelts for the Furrier", level = 9, minLevel = 5,
+        givers = { { kind = "npc", id = 990012 } } },
+    [990210] = { id = 990210, title = "Gnoll Scouting Report", level = 8, minLevel = 4,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990211] = { id = 990211, title = "Scraps of Linen", level = 7, minLevel = 3,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990212] = { id = 990212, title = "A Donation of Sample Cloth", level = 10, minLevel = 8,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990213] = { id = 990213, title = "A Donation of Sample Cloth", level = 10, minLevel = 8,
+        givers = { { kind = "npc", id = 990012 } } },
 }
 
 -- Every canned quest's state while test mode is on (TS-2): the live quest log never holds an
@@ -160,6 +181,7 @@ local QUESTS = {
 local QUEST_STATE = {
     [990201] = "todo", [990202] = "log", [990203] = "todo", [990204] = "todo", [990205] = "todo",
     [990206] = "todo", [990207] = "todo", [990208] = "done",
+    [990209] = "todo", [990210] = "log", [990211] = "log", [990212] = "todo", [990213] = "todo",
 }
 
 -- [itemID] = the reader's ItemSources shape.
@@ -218,6 +240,13 @@ local PRICES = { ["990011:2678"] = 10, ["990012:2678"] = 10, ["990013:2678"] = 1
 
 -- One spot per source, on Elwynn Forest (map 1429), so a row carries a waypoint pin.
 local SPOT_MAP = 1429
+
+-- Every canned creature's and quest's id, ascending (modules/TestModeCreatures.lua lists and searches them).
+TMODE.NPC_IDS, TMODE.QUEST_IDS = {}, {}
+for id in pairs(CREATURES) do TMODE.NPC_IDS[#TMODE.NPC_IDS + 1] = id end
+for id in pairs(QUESTS) do TMODE.QUEST_IDS[#TMODE.QUEST_IDS + 1] = id end
+table.sort(TMODE.NPC_IDS)
+table.sort(TMODE.QUEST_IDS)
 
 local BY_ID = {}
 for _, it in ipairs(TMODE.ITEMS) do BY_ID[it.id] = it end
@@ -296,7 +325,7 @@ function R.SearchItems(text, limit)
 end
 
 function R.Spots(kind, id)
-    if (kind == "npc" and CREATURES[id]) or (kind == "object" and OBJECTS[id]) then
+    if (kind == "npc" and CREATURES[id] and not CREATURES[id].noSpots) or (kind == "object" and OBJECTS[id]) then
         return { [SPOT_MAP] = { { x = 0.42, y = 0.65 } } }
     end
     return nil

@@ -195,6 +195,9 @@ modules\ItemSearchWindow.lua
 modules\ItemSearchKey.lua
 # Conventional: NS.TestMode, test mode's canned reader; registers its TestModeChanged receiver at load.
 modules\TestMode.lua
+# LOAD-BEARING: extends NS.TestMode.Reader (the line above) with the canned creature lookups at load and
+# publishes NS.TestMode.OnSubject (the creature sample tooltip), which modules\ItemSearchWindow.lua calls at run time.
+modules\TestModeCreatures.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key bindings' buttons and labels, made at FILE SCOPE),
 # read by settings\General.lua and settings\ItemSearchPage.lua at FILE SCOPE.
 modules\Window.lua
@@ -221,6 +224,9 @@ settings\ItemSearchPage.lua
 # LOAD-BEARING: calls NS.ItemSearchWaypoint.SettingsRows with NS.Helpers at FILE SCOPE and publishes
 # NS.Settings.ITEM_SEARCH_ARROW_HOOKS, which settings\Pages.lua takes at load.
 settings\ItemSearchArrowRows.lua
-# LOAD-BEARING: registers the Item Search and Keep or Sell pages after General and before Profiles.
+# LOAD-BEARING: appends the Creatures page's rows (NPC Search) and publishes NS.Settings.CREATURES_PAGE,
+# which settings\Pages.lua (below) takes at load.
+settings\CreatureRows.lua
+# LOAD-BEARING: registers the Item Search, Creatures and Keep or Sell pages after General and before Profiles.
 settings\Pages.lua
 settings\Profiles.lua

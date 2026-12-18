@@ -47,7 +47,24 @@ test("database: v2 folds the tooltip's old also section into Quests, in every st
     T.assertNil(rawget(p.Alt.tooltip.sections, "quests"), "also off: Quests as it was")
     assertEqual(table.concat(p.Main.tooltip.order, ","), "drops,quests")
     assertEqual(table.concat(p.Alt.tooltip.order, ","), "quests,vendors", "Quests keeps its place")
-    assertEqual(A.db.global.schemaVersion, 2)
+    assertEqual(A.db.global.schemaVersion, A.SCHEMA_VERSION, "the runner goes on to the code's target")
     A:RunMigrations()
     assertEqual(table.concat(p.Main.tooltip.order, ","), "drops,quests", "idempotent")
+end)
+
+test("database: v3 stamps the creature settings' arrival and moves no stored value (NPC Search)", function()
+    local A = T.newAddon()
+    _G.ItemSearchDB = { global = { schemaVersion = 2 }, profiles = {
+        Default = { window = { searchNPCs = false }, tooltip = { rows = 5 } },
+    } }
+    A.addon:OnInitialize()
+    -- red under: a SCHEMA_VERSION left at 2, or a step that rewrites what the player stored
+    assertEqual(A.db.global.schemaVersion, 3)
+    assertEqual(A.db.profile.window.searchNPCs, false, "a stored value stays")
+    assertEqual(A.db.profile.tooltip.rows, 5)
+    -- the new rows read their defaults
+    assertEqual(A.db.profile.window.searchItems, true)
+    assertEqual(A.db.profile.window.dropsSort, "chance")
+    assertEqual(A.db.profile.window.auctionColumn, true)
+    assertEqual(A.db.profile.creatures.enabled, true)
 end)

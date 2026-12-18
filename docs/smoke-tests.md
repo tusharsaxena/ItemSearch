@@ -592,6 +592,70 @@ one-line summaries.
   open their item; a Related row opens that creature. Shift-click an item row → it links in chat and
   nothing opens. Failure: a click that does nothing, or a history step missing. Result:
 
+## NPC Search settings and slash
+
+NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is npc` (NS-IS-05).
+
+- **NS-SET-1. The Creatures page.** `/is config` → the sidebar lists Item Search, Creatures, Keep or
+  Sell in that order. Open Creatures → three tabs: General (Add Item Search to creature tooltips,
+  unheaded; Display: Show it, Top drops order), Contents (Sections shown: eight switches and Hide gray
+  drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
+  one row), Item Search window (Search finds: Items, Creatures, Quests; Drops table: Drops table starts
+  sorted by, Show the Auction column with Auctionator). Hover each row → its tooltip. Failure: a row
+  on the wrong tab, a missing tooltip, or a Lua error. Result:
+- **NS-SET-2. The switches and Show it.** Untick Add Item Search to creature tooltips → hover a creature:
+  no block, and every other General and Contents row dims. Tick it; set Show it to While holding Shift
+  → a hover shows no block until you hold Shift as the tooltip opens; Ctrl and Alt the same. On Item
+  Search > Item tooltip untick Add Item Search to item tooltips → the Creatures page's rows dim too.
+  Failure: a block that ignores a switch or the key, or a row that stays lit. Result:
+- **NS-SET-3. Top drops order and the sections.** Set Top drops order to Quality, then Value, then
+  Quests first → the next hover's Top drops heading names the order and the rows follow it (a drop a
+  quest in your log needs still leads). Untick each section in turn → that section leaves the block;
+  untick Rare and spawn count → the label line keeps the level and drops the rank and spawns. Tick
+  Hide gray drops → no gray drop in Top drops. Failure: a section that stays, or an order that does
+  not change. Result:
+- **NS-SET-4. Quests.** Hover a creature with a quest for the other faction (or race or class) → it is
+  not listed; untick Leave out ... → it is listed. Hover a cloth donation quest giver in a capital
+  with Group repeatable turn-ins on → one row; off → one row per quest. Failure: a quest you cannot
+  take listed with the switch on. Result:
+- **NS-SET-5. Search finds.** Type `kurzen` in the window: untick Items → no item listed, the
+  creatures and quests stay; untick Creatures → the Creatures group goes at once; untick Quests → the
+  Quests group goes. Failure: a group that stays listed, or a search that needs retyping. Result:
+- **NS-SET-6. Drops table.** Set Drops table starts sorted by to Per kill → open a creature: its Drops
+  tab says "sorted: Per kill, high to low"; sort by Quality, then press Reset → Per kill again. With
+  Auctionator loaded untick Show the Auction column ... → the Auction column goes; tick → it is back.
+  Failure: a start order that ignores the setting, or a Reset to another order. Result:
+- **NS-SET-7. `/is npc`.** `/is help` lists `npc`. `/is npc kurzen jungle fighter` → the window opens on
+  that creature with the search listed on the left; `/is npc 937` → that creature by id; `/is npc` →
+  the window opens. With the window switched off → one chat line saying it is switched off. Failure:
+  the item search alone, or a Lua error. Result:
+
+## NPC Search test mode
+
+NS-TM-1..5 came with test mode's canned creatures (NS-IS-06). No ForeverDB is needed: test mode reads
+its own invented creatures and quests, every one named "Sample ...".
+
+- **NS-TM-1. The canned groups.** `/is test` → the window opens on Linen Cloth as before, and the left
+  pane lists Items, Creatures (every Sample creature with its level range) and Quests (the sample
+  quests). Failure: no creature or quest group, or a Lua error. Result:
+- **NS-TM-2. The creature sample tooltip.** Click Sample Gnoll Scout → the window shows its Drops,
+  Quests, Where and Related tabs, and a tooltip beside the window shows its name, level and the Item
+  Search block: the test-data line, Gnoll Scouting Report and Scraps of Linen orange with "in your
+  log", Pelts for the Furrier with its level, one "A Donation of Sample Cloth" row, Top drops with Linen Cloth
+  orange and "for Scraps of Linen (in your log)" under it, and Worth per kill. Failure: no tooltip, no
+  test-data line, or a missing section. Result:
+- **NS-TM-3. Every state.** Click Sample Grocer → Sells 2 (Tigerseye marked limited) and its Sells tab;
+  Sample Leatherworking Trainer → Trains 3 and its Trains tab; Sample Ridge Prowler → "Rare" on the
+  label line; Sample Plains Stalker → Skinned into with the skill it needs; Sample Wandering Moth →
+  the tooltip shows its name and level and no block, the window no tab. Failure: a state with no
+  section, or a block on the moth. Result:
+- **NS-TM-4. The quest view.** Click Gnoll Scouting Report in the Quests group → Start and end (Sample
+  Grocer), Objectives (Sample Gnoll Scout to kill) and Rewards (money, experience, a choice of Tough
+  Jerky or Linen Cloth). Failure: an empty view. Result:
+- **NS-TM-5. Down again.** With a creature sample up, click an item row → the sample goes; show a
+  creature again, then `/is test` → the window clears and the sample goes; nothing canned stays after
+  a `/reload`. Failure: a sample left on screen. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -692,6 +756,8 @@ one-line summaries.
 |---|---|---|
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
+| NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
+| NS-TM-1 .. NS-TM-5 | NS-IS-06, test mode's canned creatures (ItemSearch#10, 2026-12-18) | the canned groups, the creature sample tooltip, every state and the quest view in test mode are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |

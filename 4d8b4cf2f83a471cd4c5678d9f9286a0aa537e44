@@ -1,0 +1,1 @@
+NS-REV3 (2026-12-19): review of NS-FIX-8 found one minor (IVD.For memo hit dropped retryAt/gearSig); fixed 4d8b4cf, test red first. Lead gate: forever 718/0/1 serial + jobs auto, luacheck 0/0 (136), perf exit 0; payload == v1.136.0 (sounds pruned).

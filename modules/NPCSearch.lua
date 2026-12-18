@@ -91,6 +91,8 @@ local function finish()
     step.runs = step.runs + 1
     cache, related, quests = {}, {}, {}
     NS.Debug("SEARCH", "creature indexes built (%d steps this session)", step.steps)
+    NS.Debug("TIMING", "index build: %d steps, %.0f ms of steps in all, largest step %.1f ms", step.steps,
+        step.ms or 0, step.largest or 0)
     local W = NS.ItemSearchWindow
     if not (W and W.IsShown and W.IsShown()) then return end
     if first and W.SearchAgain() then return end
@@ -125,8 +127,18 @@ tick = function()
         local _, overall = db.IndexStatus()
         step.fresh, step.dirty = false, type(overall) == "table" and overall.pending == true
     end
+    local t0 = NS.Timing.Clock()
     local done, reason = db.PrepareIndexesStep(C.ITEM_SEARCH.INDEX_STEP.BUDGET)
     step.steps = step.steps + 1
+    if t0 then
+        local ms = (NS.Timing.Clock() or t0) - t0
+        step.ms, step.largest = (step.ms or 0) + ms, math.max(step.largest or 0, ms)
+        if ms > 8 then
+            NS.Debug("TIMING", "index step %d: %.1f ms (over the %d ms budget)", step.steps, ms,
+                C.ITEM_SEARCH.INDEX_STEP.BUDGET)
+        end
+        NS.Timing.Note(("index step %d (%.1f ms)"):format(step.steps, ms))
+    end
     if done then return finish() end
     if reason == "pending" then step.dirty = true; return arm() end
     if reason == "combat" then step.waitCombat = true; return end
@@ -211,7 +223,9 @@ local function collect(itemID)
     local v = NS.VerdictEngine
     local info = NS.Compat.ItemInfoByID(itemID)
     if not (v and type(info) == "table" and info.link) then return false end
+    local t0 = NS.Timing.Clock()
     local ok, me = pcall(v.Judge, v, info.link)
+    NS.Timing.Count("collect(Judge)", t0)
     return ok and type(me) == "table" and me.collect == true and me.verdict == "newCollect"
 end
 
@@ -220,10 +234,13 @@ local function badgeFor(me)
     local IS, IVD = NS.ItemSearch, NS.ItemSearchVerdict
     if not (IVD and IVD.For) then return nil end
     return function(itemID)
+        local t0 = NS.Timing.Clock()
         local facts = IS.Get(itemID)
-        if not facts then return nil end
+        if not facts then NS.Timing.Count("badge", t0); return nil end
         me.item = me.item or IS.Me(facts.ranks)
-        return IVD.For(itemID, facts, me.item)
+        local v = IVD.For(itemID, facts, me.item)
+        NS.Timing.Count("badge", t0)
+        return v
     end
 end
 

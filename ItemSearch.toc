@@ -64,6 +64,8 @@ core\LifecycleSetup.lua
 core\PerfSetup.lua
 # LOAD-BEARING: after Constants (FONT_MONO), State (the flag) and CoreSetup (the printer); before any NS.Debug call.
 core\DebugLogSetup.lua
+# NS.Timing (NS-DBG-1): after DebugLogSetup (NS.Debug at call time); the files below time with it.
+core\DebugTiming.lua
 # LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
 core\ItemSearch.lua
 core\Database.lua

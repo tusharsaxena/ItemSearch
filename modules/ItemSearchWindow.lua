@@ -1266,6 +1266,7 @@ end
 -- Show subject `s` (opening and expanding the window), pushed on the history unless a back or forward
 -- step shows it (ONE BROWSER).
 local function show(s, push)
+    local t = NS.Timing.Start(("window show %s %s"):format(tostring(s.kind), tostring(s.id)))
     if not ISW.IsShown() then NS.FadeShow(ensureFrame()) end
     expand()
     if push then HIST.Push(history, s) end
@@ -1276,11 +1277,16 @@ local function show(s, push)
     -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
     -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad); the
     -- creature indexes step from the frame after that (NS.NPCSearch.PrepareSoon, NS-FIX-3).
+    NS.Timing.Mark(t, "frame")
     IS.WantFull()
+    NS.Timing.Mark(t, "ForeverDB_Full")
     IS.Ask()
+    NS.Timing.Mark(t, "ForeverDB")
     NS.NPCSearch.PrepareSoon()
     ISW.Refresh()
+    NS.Timing.Mark(t, "paint")
     if shownItem then retryUncached(shownItem) end
+    NS.Timing.Done(t)
     return true
 end
 
@@ -1384,11 +1390,16 @@ function ISW.Open(opts)
     local f = ensureFrame()
     local id = opts and tonumber(opts.itemID)
     if id then return ISW.ShowItem(id) end
+    local t = NS.Timing.Start("window open")
     NS.FadeShow(f)
     IS.WantFull()
+    NS.Timing.Mark(t, "ForeverDB_Full")
     IS.Ask()
+    NS.Timing.Mark(t, "ForeverDB")
     NS.NPCSearch.PrepareSoon()
     ISW.Refresh()
+    NS.Timing.Mark(t, "paint")
+    NS.Timing.Done(t)
     if f.searchBox and f.searchBox.SetFocus and not f._folded then f.searchBox:SetFocus() end
     return true
 end

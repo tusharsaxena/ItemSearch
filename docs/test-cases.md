@@ -526,6 +526,12 @@ Total.
 - npc pane: without ForeverDB a creature and a quest show no tabs, and no error
 - npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)
 
+### test_debug_timing.lua (3)
+
+- debug timing: nothing at all while debug logging is off
+- debug timing: a creature hover, a window show and the key each write their parts
+- debug timing: a long frame is logged with the last Item Search work; a short one is not
+
 ### test_npc_search_step.lua (7)
 
 - npc step: a creature hover after /reload: the load the next frame, one step a frame from the frame after, never in the load's
@@ -923,6 +929,7 @@ Total.
 | test_item_search_window.lua | 49 |
 | test_item_search_browse.lua | 13 |
 | test_npc_search_pane.lua | 13 |
+| test_debug_timing.lua | 3 |
 | test_npc_search_step.lua | 7 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
@@ -955,4 +962,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **705** |
+| **Total** | **708** |

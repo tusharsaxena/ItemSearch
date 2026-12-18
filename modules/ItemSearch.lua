@@ -199,7 +199,14 @@ function IS.TryLoad()
     -- the creature lookups never build an index once opted in (NPC.OptIn, at the stand-up; asked
     -- again here, before the load); their indexes are stepped a frame at a time (modules/NPCSearch.lua)
     if NS.NPCSearch and NS.NPCSearch.OptIn then NS.NPCSearch.OptIn() end
+    local t0 = NS.Timing.Clock()
+    local kb0 = t0 and collectgarbage("count")
     local ok, reason = NS.ForeverDB.Available()
+    if t0 then
+        NS.Debug("TIMING", "ForeverDB load: %.0f ms, heap %+.1f MB", (NS.Timing.Clock() or t0) - t0,
+            (collectgarbage("count") - kb0) / 1024)
+        NS.Timing.Note("ForeverDB load")
+    end
     loadMark = now()
     load.done, load.ok, load.reason = true, ok == true, reason
     NS.Debug("SEARCH", "ForeverDB load: %s (%s)", tostring(ok == true), tostring(reason))
@@ -267,8 +274,20 @@ function IS.TryFull()
         return false
     end
     full.waitCombat = false
+    local t0 = NS.Timing.Clock()
+    local kb0 = t0 and collectgarbage("count")
     local ok, reason = FDB.LoadFull()
-    if ok then onFull(true); return true end
+    if t0 then
+        NS.Debug("TIMING", "ForeverDB_Full load: %.0f ms, heap %+.1f MB (%s)", (NS.Timing.Clock() or t0) - t0,
+            (collectgarbage("count") - kb0) / 1024, tostring(ok and "loaded" or reason))
+        NS.Timing.Note("ForeverDB_Full load")
+    end
+    if ok then
+        local t1 = NS.Timing.Clock()
+        onFull(true)
+        if t1 then NS.Debug("TIMING", "after Full: caches emptied + repaint %.0f ms", (NS.Timing.Clock() or t1) - t1) end
+        return true
+    end
     full.done, full.reason = reason ~= "combat", reason
     NS.Debug("SEARCH", "ForeverDB_Full load refused: %s", tostring(reason))
     return false

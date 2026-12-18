@@ -11,6 +11,25 @@ the item facts' counts, the default key, the profession window's learner), `[Ini
 handler that raised), `[Migrate]`, `[Bus]`, the verdict engine's own lines (through `host.debug`),
 plus the library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.
 
+## Timing lines
+
+`core/DebugTiming.lua` (NS-DBG-1) writes `[TIMING]` lines while debug logging is on (`/is debug on`),
+and nothing at all while it is off:
+
+- **A creature hover:** `creature hover <id>: <ms> ms (facts(cold|cached) …, lines …, paint …,
+  badge Nx …, collect(Judge) Nx …) heap <+MB> drops=<n>`. The two counters are the per-drop verdict
+  badges and the "do you still need it" checks inside the hover.
+- **The Item Search key:** `key press: <ms> ms (decide …) act=<item|creature|close|open>`. The
+  window's own line follows: `window show <kind> <id>` or `window open`, with its `ForeverDB_Full`,
+  `ForeverDB` and `paint` parts.
+- **The loads:** `ForeverDB load: <ms> ms, heap <+MB>`; `ForeverDB_Full load: <ms> ms, heap <+MB>`;
+  then `after Full: caches emptied + repaint <ms> ms`.
+- **The stepped index build:** any step over 8 ms (`index step <n>: <ms> ms`), and on finishing
+  `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms`.
+- **Long frames:** every frame over 100 ms reads `long frame: <ms> ms (last Item Search work: <what>,
+  <ms> ms before the frame ended)`. A long frame whose Item Search work is small belongs to another
+  addon or to the client.
+
 ## The diagnostics report
 
 Two forms and no third: `/is diagnostics` and `/is debug diagnostics`, plus the console title bar's

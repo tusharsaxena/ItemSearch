@@ -1,0 +1,121 @@
+-- core/DebugTiming.lua — timing lines in the debug console, while debug logging is on (NS-DBG-1).
+--
+-- The owner's in-game report (2026-12-18): a freeze on a creature hover and on Ctrl-Alt-S that
+-- offline measurement does not reproduce. `/is perf` times only the tooltip and window buckets, so
+-- these lines time the rest: a hover's parts, the key's parts, the ForeverDB loads, the stepped
+-- index build, and every frame that runs long.
+--
+--   * NS.Timing.Start(label) answers a timer, or nil while debug logging is off (so every call below
+--     is one nil test when off). T.Mark(t, part) closes a part; T.Done(t, extra) writes one
+--     "[TIMING] <label>: <ms> ms (<part ms>, ...) heap <+MB>" line, with the counters added meanwhile.
+--   * NS.Timing.Count(key, t0) adds one call (started at T.Clock's t0) to a named counter the next Done prints and
+--     empties ("judge 12x 340.2 ms"): the per-item costs inside a hover.
+--   * NS.Timing.Note(what) remembers the last thing Item Search did, for the hitch watch.
+--   * THE HITCH WATCH. While debug logging is on, one OnUpdate logs every frame longer than
+--     HITCH_MS with the last thing Item Search did and how long before. A long frame whose Item
+--     Search work is small is someone else's (another addon's, or the client's). The OnUpdate is set
+--     only while logging is on (performance: nothing per frame when off).
+
+local _, NS = ...
+
+local T = {}
+NS.Timing = T
+
+local HITCH_MS = 100
+
+local counters, last = {}, nil
+local watcher
+
+local function on() return NS.State ~= nil and NS.State.debug == true end
+local function clock() return debugprofilestop() end
+local function heapKB() return collectgarbage("count") end
+
+--- A timer for `label`, or nil while debug logging is off.
+--- @param label string
+--- @return table|nil
+function T.Start(label)
+    if not on() then return nil end
+    local now = clock()
+    counters = {}
+    return { label = label, t0 = now, at = now, kb = heapKB(), parts = {} }
+end
+
+--- Close the part `part` of timer `t` (nil: nothing).
+--- @param t table|nil
+--- @param part string
+function T.Mark(t, part)
+    if not t then return end
+    local now = clock()
+    t.parts[#t.parts + 1] = ("%s %.1f"):format(part, now - t.at)
+    t.at = now
+end
+
+--- The clock now, or nil while debug logging is off (a hot path's start mark for T.Count).
+--- @return number|nil
+function T.Clock()
+    if not on() then return nil end
+    return clock()
+end
+
+--- Add one call, started at `t0` (T.Clock's; nil: nothing), to the counter `key`.
+--- @param key string
+--- @param t0 number|nil
+function T.Count(key, t0)
+    if not t0 then return end
+    local ms = clock() - t0
+    local c = counters[key]
+    if not c then c = { n = 0, ms = 0 }; counters[key] = c end
+    c.n, c.ms = c.n + 1, c.ms + ms
+end
+
+--- Write timer `t`'s line (nil: nothing) and remember it for the hitch watch.
+--- @param t table|nil
+--- @param extra string|nil
+function T.Done(t, extra)
+    if not t then return end
+    local ms = clock() - t.t0
+    local keys = {}
+    for key in pairs(counters) do keys[#keys + 1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local c = counters[key]
+        t.parts[#t.parts + 1] = ("%s %dx %.1f"):format(key, c.n, c.ms)
+    end
+    counters = {}
+    NS.Debug("TIMING", "%s: %.1f ms (%s) heap %+.1f MB%s", t.label, ms, table.concat(t.parts, ", "),
+        (heapKB() - t.kb) / 1024, extra and (" " .. extra) or "")
+    T.Note(("%s (%.0f ms)"):format(t.label, ms))
+end
+
+--- Remember `what` as the last thing Item Search did (the hitch watch names it).
+--- @param what string
+function T.Note(what)
+    if not on() then return end
+    last = { what = what, at = clock() }
+end
+
+local function onUpdate(_, elapsed)
+    local ms = (elapsed or 0) * 1000
+    if ms < HITCH_MS then return end
+    local since = last and ("last Item Search work: %s, %.0f ms before the frame ended"):format(last.what, clock() - last.at)
+        or "no Item Search work this session"
+    NS.Debug("TIMING", "long frame: %.0f ms (%s)", ms, since)
+end
+
+--- Start or stop the hitch watch (debug logging switched on or off).
+--- @param enabled boolean
+function T.Watch(enabled)
+    if enabled and not watcher then
+        if type(CreateFrame) ~= "function" then return end
+        watcher = CreateFrame("Frame")
+    end
+    if not watcher then return end
+    watcher:SetScript("OnUpdate", enabled and onUpdate or nil)
+end
+
+--- The hitch watch's frame (nil before the first Watch(true)), for the tests.
+--- @return table|nil
+function T.Watcher() return watcher end
+
+--- The hitch threshold, for the tests.
+T.HITCH_MS = HITCH_MS

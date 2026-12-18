@@ -293,6 +293,7 @@ Kit.run{
         "test_item_search_window",
         "test_item_search_browse",
         "test_npc_search_pane",
+        "test_debug_timing",
         "test_npc_search_step",
         "test_item_search_tabs",
         "test_item_search_header_marks",

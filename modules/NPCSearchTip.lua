@@ -374,13 +374,23 @@ local function onUnit(tip, data)
     local npcID = NT.CreatureOf(tip, data)
     if not npcID or block:Marked(tip, -npcID) then return false end
     if not Compat.ModifierDown(o.modifier) then return false end
-    if not indexesReady() then NPC.PrepareSoon(); return false end
+    local t = NS.Timing.Start(("creature hover %d"):format(npcID))
+    if not indexesReady() then
+        NPC.PrepareSoon()
+        NS.Timing.Done(t, "(indexes not built yet: no block, stepper asked)")
+        return false
+    end
+    local cached = NPC.Kept(npcID) ~= nil
     local static = NPC.Static(npcID)
-    if not static then return false end
+    NS.Timing.Mark(t, cached and "facts(cached)" or "facts(cold)")
+    if not static then NS.Timing.Done(t, "(no facts)"); return false end
     local lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)
-    if #lines == 0 then return false end
+    NS.Timing.Mark(t, "lines")
+    if #lines == 0 then NS.Timing.Done(t, "(no rows: no block)"); return false end
     block:Mark(tip, -npcID)
     IST.Paint(tip, lines, true, -npcID)
+    NS.Timing.Mark(t, "paint")
+    NS.Timing.Done(t, ("drops=%d"):format(#(static.drops or {})))
     return true
 end
 

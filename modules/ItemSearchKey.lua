@@ -97,9 +97,11 @@ function IK.Press()
         NS.Print(NS.L["Item Search's window is switched off."])
         return "off"
     end
+    local t = NS.Timing.Start("key press")
     local hovered = IK.HoveredItem()
     local creature = not hovered and IK.HoveredCreature() or nil
     local act = IK.Decide(W.IsShown(), W.ShownItem(), hovered, creature)
+    NS.Timing.Mark(t, "decide")
     if act == "close" then
         W.Close()
     elseif act == "show" then
@@ -111,6 +113,8 @@ function IK.Press()
     else
         W.Open()
     end
+    NS.Timing.Done(t, ("act=%s%s"):format(tostring(act),
+        creature and (" creature=" .. creature) or hovered and (" item=" .. hovered) or ""))
     return act
 end
 

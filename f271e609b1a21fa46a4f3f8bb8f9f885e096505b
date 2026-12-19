@@ -1,0 +1,1 @@
+Independent review 2026-12-19 of d690cba..f271e60 (IS13-1..6, ItemSearch#13): no serious findings; 6 low, 4 fixed in 8d1d083 (IS13-R), 2 by design (world-only creature opens on Drops 0, static quest-drop rule).

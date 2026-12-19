@@ -68,6 +68,8 @@ ItemSearchDB
       modifier = "always",       -- Show it: "always" | "shift" | "ctrl" | "alt"
       order = "chance",          -- Top drops order: "chance" | "quality" | "value" | "quests"
       hideGray = false,          -- Hide gray drops no quest wants
+      worldDrops = false,        -- Show world drops (ItemSearch#13): a drop with no chance or under 0.1%
+                                 -- that no quest wants; the block's and the window Drops tab's default
       hideOther = true,          -- leave out other factions', races' and classes' quests (and gone ones)
       groupRepeat = true,        -- group repeatable turn-ins into one row, sorted last
       sections = { quests, drops, stillNeed, worth, vendor, trainer, skins, rare = true },
@@ -122,7 +124,7 @@ writers (architecture-§5):
 |---|---|---|
 | 0 → 1 | pre-versioning | nothing to reshape; the stamp itself |
 | 1 → 2 | `foldAlso`, per profile (IS-9, ItemSearch#9) | the tooltip's "also" section (Reward from / starts quest) folded into Quests: `tooltip.sections.also` removed, Quests switched on when it was on, and "also" taken out of `tooltip.order` (Quests keeps its place) |
-| 2 → 3 | a no-op (NPC Search, ItemSearch#10) | the stamp: `creatures.*` and `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort`, `.auctionColumn` arrive with their defaults; no stored value moves or changes meaning |
+| 2 → 3 | a no-op (NPC Search, ItemSearch#10) | the stamp: `creatures.*` (`creatures.worldDrops` too, ItemSearch#13, added before v3 shipped) and `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort`, `.auctionColumn` arrive with their defaults; no stored value moves or changes meaning |
 
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
 raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's

@@ -395,6 +395,71 @@ after, 2 ms of it `ItemVendors`; 7448 (505 drops) 268-278 ms before and 14 ms af
 read as sold (2 of 7444's, none of 7448's) either way, and `tests/test_npc_search_badges.lua` holds the
 vendors, prices and verdict to the full facts' with no `ItemSources` call.
 
+### A creature's world drops hidden (ItemSearch#13, 2026-12-19)
+
+The owner's log of 2026-12-19 (ItemSearch d690cba) put most of each creature window open in the paint's
+`rows` and `facts` parts: `window show npc 7451: 146.9 ms (... facts 31.2, rows 85.9, table 14.3 ...)`,
+7458 `facts 30.1, rows 96.3`, 7443 `rows 56.9`, 7455 `rows 51.4`. Those creatures list 482 to 649 drops,
+and nearly all are world drops (docs/ARCHITECTURE.md, *World drops*). With the World drops filter off
+by default, the hidden ones build no row, get no badge and are not in the table; the live half no
+longer copies and sorts them.
+
+The split over the installed ForeverDB and ForeverDB_Full (build 2026-12-14; the scratch harness of
+NS-FIX-12, which drives Item Search's own code over the data):
+
+| Creature | Drops | Its own (quest drops under the floor among them) | World drops hidden (no chance / under 0.1%) |
+|---|---|---|---|
+| 7443 | 581 | 16 (3) | 565 (498 / 67) |
+| 7448 Chillwind Chimaera | 505 | 11 (2) | 494 (443 / 51) |
+| 7451 | 616 | 22 (1) | 594 (538 / 56) |
+| 7455 | 482 | 11 (1) | 471 (448 / 23) |
+| 7458 | 649 | 28 (6) | 621 (540 / 81) |
+
+The window show's paint parts, offline (Lua 5.1, `os.clock`), the tree before (IS13-1's parent, d690cba)
+and after, run in turn on the same machine. Each creature's first show of the run (its static facts and
+related groups cold, the first badges worked out), then the mean of three reopens. Milliseconds:
+
+| Creature | | Before: paint (facts, rows, table) | After: paint (facts, rows, table) |
+|---|---|---|---|
+| 7443 | first show | 17.3 (3.0, 12.0, 1.3) | 8.8 (0.4, 7.4, 0.5) |
+| | reopen | 17.8 (4.6, 10.1, 1.2) | 13.1 (1.8, 8.5, 0.7) |
+| 7448 | first show | 27.9 (7.5, 17.2, 2.1) | 23.0 (6.5, 15.5, 0.5) |
+| | reopen | 17.3 (4.6, 9.4, 1.2) | 12.6 (2.9, 7.4, 0.6) |
+| 7451 | first show | 38.2 (13.7, 22.1, 1.4) | 35.4 (11.0, 20.2, 3.4) |
+| | reopen | 19.6 (7.2, 8.9, 1.3) | 11.9 (2.6, 6.6, 1.0) |
+| 7455 | first show | 25.8 (7.5, 16.5, 1.0) | 21.4 (5.4, 15.1, 0.4) |
+| | reopen | 18.9 (6.4, 8.9, 1.5) | 14.0 (3.0, 8.5, 0.7) |
+| 7458 | first show | 44.5 (12.3, 29.9, 1.1) | 37.8 (8.6, 25.8, 2.7) |
+| | reopen | 23.7 (6.5, 13.3, 1.2) | 16.4 (4.4, 9.7, 1.1) |
+
+A reopen's paint fell by a quarter to two fifths, `facts` by half or more, and the `sort` part (a view
+sort over 500 rows) from some 0.4 ms to nothing. `rows` fell less than the drop count would say, because
+the drop rows were not most of it: a sample of `NS.NPCSearchCells.Creature` puts most of its time in the
+Related tab's rows. Its "Drops your quest items" lists every creature that drops a quest item the
+creature drops, and a gem a quest asks for brings hundreds: Star Ruby (7910, under 0.1% but a quest
+drop, so the creature's own by the rule) is the best chance of 1,537 creatures for 7448, and 7458's
+Star Ruby, Major Healing Potion, Kingsblood and Liferoot bring 2,206. The Related tab builds 1,540 to
+2,209 rows for these five creatures on every show; it is outside ItemSearch#13 (Related is unchanged)
+and is the next cut to make. The first show's `facts` is mostly the static facts, kept per creature for
+the session: their per-drop item and price reads are 2.5-4 ms of the 5.3-7.6 ms (best of five, cold),
+once. They are not cut: Worth per kill reads every drop with a chance, Related reads the quest drops,
+and showing the world drops would need a second read.
+
+The creature tooltip's lines (NS.NPCSearchTipCache's build, a fresh tooltip each time so nothing is
+kept; the verdict badge off offline, the mean of five builds): before, 3.2-4.9 ms over the five
+creatures; after, 0.9-1.8 ms with Show world drops off and 2.8-4.0 ms with it on. The owner's log
+measured warm hovers rebuilding their lines at 5.7-12.2 ms in game, with `collect(Judge)` 5x 2.5-4.1 ms
+among them: Still need's collection reads, which asked mostly about world-drop recipes and now ask
+none for them.
+
+`tests/perf.lua` gains `npcWindowShowWorld`: an invented creature with 12 drops of its own and 600
+world drops, the tail hidden, against `npcWindowShowWorldAll`, the same with it shown. Over five runs
+the hidden show allocated 220,726 to 220,938 bytes against 1,350,909 to 1,351,444 shown (some 9 ms
+against 16 ms offline), and builds 12 Drops rows against 612. The run fails if the hidden show builds a
+row past the creature's own or passes a quarter of the shown show's bytes; its ceiling is 225,000, the
+largest plus some 2%. `npcWindowShowMany` (620 drops, every one above the floor) moved from 1,062,546
+to 1,049,457 bytes; its ceiling stands.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

@@ -467,7 +467,7 @@ end
 -- bytes a hover before and after; the larger module moves the collector's steps, and so the net growth:
 --   npcTipCold          9008 =  8983.5 + 24 (the largest of five runs; 8962.8 to 8983.5)
 -- Added by ItemSearch#13 (2026-12-19; reason in docs/performance.md): a creature with 12 drops of its own
--- and a tail of 600 world drops, the tail hidden, measured 220,726.3 to 220,923.5 bytes a show over four
+-- and a tail of 600 world drops, the tail hidden, measured 220,726.3 to 220,937.5 bytes a show over five
 -- runs against 1,350,908.6 to 1,351,443.7 with the tail shown (npcWindowShowWorldAll, no ceiling: the
 -- run's own check holds the hidden show under a quarter of it); its ceiling the largest plus some 2%:
 --   npcWindowShowWorld 225000

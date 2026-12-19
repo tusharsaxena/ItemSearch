@@ -32,7 +32,8 @@ end
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldAlso },
-    -- 2 -> 3 (NPC Search, ItemSearch#10): the Creatures page's settings (`creatures.*`) and the
+    -- 2 -> 3 (NPC Search, ItemSearch#10): the Creatures page's settings (`creatures.*`, Show world drops
+    -- `creatures.worldDrops` among them, ItemSearch#13, added before v3 shipped) and the
     -- window's new rows (`window.searchItems`, `.dropsSort`, `.auctionColumn`) arrive with their
     -- defaults (defaults/Profile.lua); no stored value moves or changes meaning, so the step is a
     -- no-op that stamps the version.

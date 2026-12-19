@@ -589,6 +589,20 @@ Total.
 - npc uncached: for a cached drop the window's badge is the item tooltip's
 - npc uncached: under the Badge sort the fill asks for nothing off screen, and an arrival lands in place
 
+### test_npc_search_world.lua (11)
+
+- npc world: the split: a known chance at the 0.1% floor or more, or a quest drop at any chance, is the creature's own
+- npc world: LiveDrops leaves the world drops out on ask, counts them, and works out no badge for one
+- npc world: Live counts the hidden ones; Worth per kill stays over every drop; Still need lists own drops only
+- npc world: the Drops tab opens on the creature's own drops; the tab, header and note count them
+- npc world: the filter shows them, built then and once, and hides them again; the counts follow
+- npc world: the filter menu names the floor; the funnel and Reset read the toggle
+- npc world: the Badge sort's fill covers the shown rows only
+- npc world: a creature with world drops alone still has its Drops tab, empty, with the note
+- npc world: Show world drops is off by default, on the Creatures page, and stored in the profile
+- npc world: the setting is the filter's default, and its change applies to the open window
+- npc world: the creature tooltip's drop lines follow the same rule and setting
+
 ### test_item_search_tabs.lua (20)
 
 - item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
@@ -765,10 +779,11 @@ Total.
 - test mode: one canned item ties to all six sections: its block draws six headings, each with its icon (IS-7)
 - test mode: Tough Jerky drops for and is the reward of one quest: one line, Drop for quest (IS-9)
 
-### test_npc_test_mode.lua (7)
+### test_npc_test_mode.lua (8)
 
 - npc test mode: the canned reader answers the creature lookups in the library's shapes, invented ids only
 - npc test mode: the window lists the canned creatures and quests and draws a canned creature's tabs
+- npc test mode: Sample Gnoll Scout drops two world drops besides its own, so the World drops filter has work (ItemSearch#13)
 - npc test mode: a canned creature shown puts up its sample tooltip with the creature block
 - npc test mode: the vendor, the trainer, the rare and the beast each draw their section
 - npc test mode: a creature with nothing to say gets no block, and no tab in the window
@@ -981,6 +996,7 @@ Total.
 | test_npc_search_badges.lua | 14 |
 | test_npc_search_view.lua | 14 |
 | test_npc_search_uncached.lua | 6 |
+| test_npc_search_world.lua | 11 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -993,7 +1009,7 @@ Total.
 | test_npc_search_settings.lua | 12 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
-| test_npc_test_mode.lua | 7 |
+| test_npc_test_mode.lua | 8 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -1012,4 +1028,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **746** |
+| **Total** | **758** |

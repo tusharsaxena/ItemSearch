@@ -114,6 +114,7 @@ icons are semantic and stay fixed (the owner's ruling, 2026-12-13). The panel ro
 
 NPC Search's rows (schema v3, 2026-12-18): the creature block's `creatures.*` (its switch, under
 `tooltip.enabled`; the modifier, always / Shift / Ctrl / Alt; the top drops order; Hide gray drops;
+Show world drops (`creatures.worldDrops`, ItemSearch#13: the block's and the window's Drops tab's default);
 leave out other factions', races' and classes' quests; group repeatable turn-ins; one switch per
 section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort` and
 `.auctionColumn`, on the Creatures page. Rows per section stays the item block's `tooltip.rows`. The
@@ -340,6 +341,39 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   the verdict's generation, for at most `C.ITEM_SEARCH.STILL_NEED_SCAN` (12) collectible drops past the
   top rows, most likely first; the window draws no Still need and asks none.
 
+**World drops (ItemSearch#13).** ForeverDB gives every creature of a level band its world drops: the
+band's recipes, ores and gems under 0.1%, and the world epics, blues and set greens with no chance at
+all. Chillwind Chimaera (7448) lists 505 drops and about a dozen are its own. A drop is the creature's
+own when its chance is known and at least `C.ITEM_SEARCH.DROP_FLOOR` (0.001, 0.1%), or it has quest rows
+(a quest drop), whatever its chance; every other drop is a world drop (`NPC.IsWorldDrop`,
+`modules/NPCSearchModel.lua`). The rule reads the chance alone, never ForeverDB's `world` table, so a
+creature's real drop is never hidden, and a drop at exactly the floor shows.
+
+- *The cut is in the live half.* `NPC.LiveDrops` with `me.worldDrops` false leaves the world drops out
+  before anything else and only counts them, so they are not copied, sorted or badged; `NPC.Live`
+  carries `worldHidden` (that count) and `worldShown`. The static facts (`NPC.StaticFacts`, kept per
+  creature for the session) still carry every drop: Worth per kill stays over every drop (a fact about
+  the creature; an unknown chance adds nothing anyway), Related reads them, and showing the world drops
+  needs no second read. Their per-drop item and price reads are some 2.5-4 ms once per creature a
+  session (docs/performance.md, *ItemSearch#13*).
+- *The window.* The Drops tab's filter menu has "World drops", off by default, its default
+  `creatures.worldDrops` (Show world drops, Creatures > Contents > Drops, off). Like the other filters it
+  is view state for the session, never saved, and Reset puts the default back; the setting's change
+  moves it in an open window (`NP.WorldDefault`). Unlike them it decides what is built:
+  `NP.CreatureFacts` asks for the facts with the filter's value, so a hidden world drop gets no row
+  (`NS.NPCSearchCells.Creature`), no badge (the show's first ones, the pass in view and the Badge sort's
+  fill all read the built rows) and no place in the table. A flip is a view click, but `NP.Kept`
+  answers nil for facts built the other way, so its repaint builds afresh, once, and every view-only
+  repaint after it reuses that build. The tab label counts the rows built (`Drops 12`; every drop with
+  the filter on), the section header's note adds "· N world drops hidden" after the sort note or the
+  fill's "Reading badges" while any are hidden, and the filter tooltip names the floor and the quest
+  exception. A creature with world drops alone keeps its Drops tab, empty, so the filter stays in reach
+  (`NT.Tabs`' `hidden`).
+- *The creature tooltip* reads the same setting (`NT.Options`' `worldDrops`, in the lines cache's key):
+  Top drops and Still need list the creature's own drops while it is off.
+- Item views, Related, Quests and the other tabs are unchanged. Test mode's Sample Gnoll Scout has two
+  world drops (one under the floor, one with no chance) for the smoke tests.
+
 ## Known Limitations
 
 - WoW Forever only: Retail does not list the addon (ItemSearch#1 tracks a Retail data source).
@@ -378,6 +412,11 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   library's `QuestInfo` does not answer position 18). A quest item ForeverDB links to no quest
   (Wanted Notice 221314 has only `item` and `drop` rows) reads "Quest item (quest unknown)": the gap
   is ForeverDB's data, and Item Search keeps no quest seed of its own (the owner's ruling).
+- A creature's world drops are hidden by chance alone (ItemSearch#13): a drop of its own that ForeverDB
+  records with no chance, or under 0.1%, reads as a world drop unless a quest wants it. The Drops tab's
+  World drops filter and Show world drops show them. The Related tab's "Drops your quest items" still
+  lists every creature that drops a quest item, so a gem a quest asks for (Star Ruby, under 0.1%) brings
+  some 1,500 creatures, the largest part left in a creature window's open (docs/performance.md).
 - NPC Search has no pickpocket loot: ForeverDB carries no pickpocket table, so a creature's drops are
   its kill loot alone.
 - A creature's window badges past the first ones fill as their rows come into view (NS-FIX-9): a row

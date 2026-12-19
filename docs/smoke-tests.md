@@ -859,6 +859,58 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
   (offline a cold badge's facts fell from some 0.5 ms to some 0.03 ms). Failure: a badge that
   disagrees with its tooltip, a `facts` part as large as before, or a Lua error. Result:
 
+## NPC Search world drops
+
+NS-WD-1..7 came with ItemSearch#13: a creature's world drops (no chance, or under 0.1%, and no quest
+wanting them) are hidden by default in the window's Drops tab and on the creature tooltip. Each needs
+ForeverDB and ForeverDB_Full enabled and Show world drops at its default (off) unless the row says
+otherwise. The offline counts (docs/performance.md, *ItemSearch#13*) are over build 2026-12-14; a newer
+build may move them a little.
+
+- **NS-WD-1. Chillwind Chimaera opens on its own drops.** Open the window over creature 7448 (Chillwind
+  Chimaera, Winterspring; `/is npc 7448`) → the Drops tab reads about a dozen (`Drops 11` offline), its
+  section header `· 11 items` and its note `sorted: Chance · 494 world drops hidden`; the rows are its
+  own (the horns and scales, Chillwind Meat, Forked Tongue, Chillwind E'ko, the scroll, and the quest
+  drops such as Star Ruby even under 0.1%), with no world epic (Destiny, Lifestone), no set green and no
+  recipe at <0.1%. The funnel is filled. Failure: `Drops 505`, a world drop listed, a quest drop
+  missing, no note, or a Lua error. Result:
+- **NS-WD-2. The filter shows the world drops and hides them again.** Over 7448, click the Drops tab's
+  funnel → the menu has World drops, unchecked; hover the funnel → its tooltip names the 0.1% floor and
+  that a quest drop always shows. Check World drops → the tab reads `Drops 505`, the note says only the
+  sort, and the world drops are listed (their chance `?` or `<0.1%`) and sort and scroll as any row;
+  uncheck it → back to `Drops 11` and the note; check it and press Reset → hidden again. Open another
+  creature with it checked → its world drops show too (the filter is the session's, as the others).
+  Failure: the count or note not following, a hitch much longer than a normal open when it turns on, a
+  Lua error. Result:
+- **NS-WD-3. Show world drops sets the default.** Settings → Creatures → Contents → Drops: Show world
+  drops, hover it → its tooltip names the 0.1% floor and the quest exception. Turn it on with the window
+  open over 7448 → the Drops tab reads `Drops 505` at once and the funnel's World drops is checked;
+  `/reload` and open 7448 again → still 505 (the setting is saved); turn it off → `Drops 11` again. The
+  row stays usable with Add Item Search to creature tooltips off. Failure: the window not following, the
+  setting lost on `/reload`, or a Lua error. Result:
+- **NS-WD-4. The creature tooltip lists its own drops.** Hover a Chillwind Chimaera (or any Winterspring
+  creature) → Top drops lists its own drops only, and Still need lists no world recipe or pattern;
+  turn Show world drops on and hover again → the world drops and the recipes you lack are back; turn
+  it off. With `/is debug` on, the warm `creature hover` lines' `lines` part is well under the 5-12 ms
+  of the owner's 2026-12-19 log (offline it fell from some 3-5 ms to some 1-2 ms), with fewer
+  `collect(Judge)` reads. Failure: a world drop or world recipe on the tooltip with the setting off,
+  nothing back with it on, or a Lua error. Result:
+- **NS-WD-5. The badges cover the shown rows only.** `/reload`, open 7448, let the rows settle → the
+  `badges in view` line reads a handful of badges; pick Sort > Badge → the note reads `Reading badges: n
+  left · 494 world drops hidden`, n counting down from about a dozen, not some 500, and the tab sorts
+  within a second or so; check World drops → the world rows come in with their badges pending (`...`)
+  and the fill goes on over them. Failure: a fill over every drop while they are hidden, the world-drop
+  count missing from the note during the fill, or a Lua error. Result:
+- **NS-WD-6. The window show line falls.** With `/is debug` on, open 7451 and 7458 twice each → the
+  reopens' `window show npc` lines read a smaller `paint` than the owner's 2026-12-19 log (7451 146.9
+  ms, `facts` 31.2, `rows` 85.9, `table` 14.3; 7458 132.4 ms), `facts` and `table` most of all.
+  `rows` stays the largest part: the Related tab's rows, which ItemSearch#13 leaves alone. Failure: the
+  same figures as the log, or a Lua error. Result:
+- **NS-WD-7. Test mode has both kinds.** Test mode on (`/is test`), open Sample Gnoll Scout → `Drops 2`
+  with `· 2 world drops hidden`; check World drops → `Drops 4`, Small Glimmering Shard at `<0.1%` and
+  Greater Shadow Protection Potion at `?`; its sample tooltip's Top drops lists the two own drops only.
+  Failure: no world drop in test mode, or a Lua error. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -965,6 +1017,7 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-WD-1 .. NS-WD-7 | IS13, a creature's world drops hidden by default (ItemSearch#13, 2026-12-19) | 7448's own drops and the note, the World drops filter both ways, Show world drops as the default, the creature tooltip's own drops, the badges and the Badge sort over the shown rows, the window show line and test mode's two world drops are not yet run in the client |
 | NS-PERF-20 | NS-FIX-14, the badges read an item's vendors from ItemVendors alone, not ItemSources (LibKa0s#151) | the badges over 7444 and 7448 and the `badges in view` facts part are not yet read in the client |
 | NS-PERF-19 | NS-DBG-2, the window show's paint parts in its `[TIMING]` line (the owner's question of 2026-12-19: where a reopen's some 65 ms of paint go) | the parts over 7458 are not yet read in the client |
 | NS-PERF-18 | NS-FIX-13, the Badge sort's fill on the real time, not the frame rate (the owner's ruling of 2026-12-19) | the fill over 7444 at the owner's frame rate is not yet run in the client |

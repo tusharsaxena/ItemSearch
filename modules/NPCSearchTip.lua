@@ -32,10 +32,12 @@ local _, NS = ...
 --     and "<why> · level N"; grouped repeatables last ("repeatable (N)");
 --   * Top drops, in creatures.order (chance by default; the order word on the heading's right), the
 --     creature's own drops unless creatures.worldDrops is on (ItemSearch#13: a drop with no chance or one
---     under 0.1% that no quest wants is a world drop, left out of Top drops and Still need alike): the
+--     under 0.1% that no quest wants is a world drop, left out of Top drops): the
 --     verdict badge's glyph, a quest mark on a quest drop (orange `!` when its quest is in your log,
 --     the row orange too and "for <quest> (in your log)" under it), the name in its quality color;
---   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), a green check;
+--   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), a green check; the
+--     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
+--     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
 --   * Worth per kill: drops (chance x sell price) plus money's average, with the two parts under it;
 --   * Sells N: the vendor's stock, best for you first, its price, limited stock marked;
 --   * Trains N: how many you can learn now and the next one;

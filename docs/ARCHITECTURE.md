@@ -377,7 +377,11 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   exception. A creature with world drops alone keeps its Drops tab, empty, so the filter stays in reach
   (`NT.Tabs`' `hidden`).
 - *The creature tooltip* reads the same setting (`NT.Options`' `worldDrops`, in the lines cache's key):
-  Top drops and Still need list the creature's own drops while it is off.
+  Top drops lists the creature's own drops while it is off. Still need keeps the world recipes whatever
+  the setting (IS13-7, the owner's ruling): `NPC.LiveDrops` keeps the cut world drops' collectibles
+  aside (the static rows, sorted in the drops' order) and `NPC.StillNeed` scans them after the own drops
+  past the top rows, inside the same `STILL_NEED_SCAN` (12) asks, so a cold hover asks at most 12
+  collection reads either way (docs/performance.md, *Still need keeps the world recipes*).
 - Related, Quests and the creature's other tabs are unchanged. An item view lists every source as
   before, world drops included: a world drop is a creature's to hide, never an item's. Test mode's Sample
   Gnoll Scout has two world drops for the smoke tests, Small Glimmering Shard (10978, under the floor) and

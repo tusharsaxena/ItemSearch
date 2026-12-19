@@ -151,20 +151,48 @@ test("npc world: LiveDrops leaves the world drops out on ask, counts them, and w
     assertEqual(#NPC.LiveDrops(drops, {}, {}), 5, "a caller that does not ask keeps every drop")
 end)
 
-test("npc world: Live counts the hidden ones; Worth per kill stays over every drop; Still need lists own drops only", function()
+local function ids(rows)
+    local out = {}
+    for i, r in ipairs(rows) do out[i] = r.id end
+    return table.concat(out, ",")
+end
+
+test("npc world: Live counts the hidden ones; Worth per kill stays over every drop; Still need keeps the world recipes (IS13-7)", function()
     local NPC = T.newAddon().NPCSearch
     local static = { id = 9, quests = {}, vendor = {}, skins = {}, worth = { drops = 77, money = 3, total = 80 },
         drops = { { id = 1, chance = 0.5, classID = 9, quests = {} }, { id = 2, chance = nil, classID = 9, quests = {} },
-            { id = 3, chance = 0.0004, classID = 9, quests = {} } } }
+            { id = 3, chance = 0.0004, classID = 9, quests = {} }, { id = 4, chance = 0.0002, classID = 4, quests = {} } } }
     local me = { worldDrops = false, rows = 0, collect = function() return true end }
     local f = NPC.Live(static, me)
-    assertEqual(#f.drops, 1); assertEqual(f.worldHidden, 2); assertFalse(f.worldShown)
+    assertEqual(#f.drops, 1); assertEqual(f.worldHidden, 3); assertFalse(f.worldShown)
     assertEqual(f.worth.total, 80, "the worth is the static facts', over every drop")
-    -- red under: a world recipe listed under Still need
-    assertEqual(#f.stillNeed, 1); assertEqual(f.stillNeed[1].id, 1)
+    -- the owner's ruling (IS13-7): world recipes stay in Still need whatever the World drops setting;
+    -- red under: the world recipes cut from Still need with the drop lines
+    assertEqual(ids(f.stillNeed), "1,3,2", "own first, then the world recipes, most likely first")
     me.worldDrops = true
     f = NPC.Live(static, me)
-    assertEqual(#f.drops, 3); assertEqual(f.worldHidden, 0); assertTrue(f.worldShown); assertEqual(#f.stillNeed, 3)
+    assertEqual(#f.drops, 4); assertEqual(f.worldHidden, 0); assertTrue(f.worldShown)
+    assertEqual(ids(f.stillNeed), "1,3,2", "the same list with the world drops shown")
+    me.rows = 1
+    assertEqual(ids(NPC.Live(static, me).stillNeed), "3,2", "past the shown rows")
+    me.worldDrops = false
+    assertEqual(ids(NPC.Live(static, me).stillNeed), "3,2", "past the shown rows, the world ones too")
+    me.stillNeed = false
+    assertEqual(#NPC.Live(static, me).stillNeed, 0, "the window asks none")
+end)
+
+test("npc world: Still need's world recipes stay inside the scan cap and never reach the drop lines (IS13-7)", function()
+    local NPC = T.newAddon().NPCSearch
+    local drops = { { id = 1, chance = 0.5, classID = 2, quests = {} } }
+    for i = 1, 60 do drops[#drops + 1] = { id = 100 + i, chance = i % 2 == 0 and i / 1000000 or nil, classID = 9, quests = {} } end
+    local asked = 0
+    local me = { worldDrops = false, rows = 3, stillNeedScan = 12, hideGray = false,
+        collect = function(id) asked = asked + 1; return id % 3 == 0 end }
+    local f = NPC.Live({ id = 9, quests = {}, vendor = {}, skins = {}, drops = drops }, me)
+    assertEqual(asked, 12, "at most the scan's 12 asks")
+    assertEqual(#f.drops, 1, "the drop lines keep following the cut")
+    -- the most likely world recipes asked first (0.006% down to 0.0038%), the unknown ones never reached
+    assertEqual(ids(f.stillNeed), "156,150,144,138")
 end)
 
 -- ── the window ──────────────────────────────────────────────────────────────────────────────

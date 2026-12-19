@@ -35,8 +35,9 @@ local _, NS = ...
 --   otherFaction      true keeps the quests another faction, race or class takes (marked `other`)
 --   groupRepeat       false lists each repeatable on its own row (default: grouped by title)
 --   hideGray          true leaves out the gray (poor) drops that no quest wants
---   worldDrops        false leaves out the world drops (NPC.IsWorldDrop, ItemSearch#13): no row, no badge,
---                     no Still need; only counted. Nil or true keeps every drop
+--   worldDrops        false leaves out the world drops (NPC.IsWorldDrop, ItemSearch#13): no row, no badge;
+--                     only counted, and their collectibles kept aside for Still need, which lists world
+--                     recipes whatever this says (IS13-7, the owner's ruling). Nil or true keeps every drop
 --
 -- SAME FAMILY, OTHER LEVELS AND QUEST-ITEM DROPPERS (NPC.Related) and THE QUEST VIEW
 -- (NPC.QuestStatic, NPC.QuestStatus) read the reader too and are pure the same way; the window asks
@@ -416,6 +417,12 @@ end
 
 local function chanceKey(c) return num(c) or -1 end
 
+-- An item the verdict's collection part can call new: a recipe, a miscellaneous item (pets,
+-- mounts, toys) or one whose class is not known.
+local function collectible(d)
+    return d.classID == nil or d.classID == CLASS.recipe or d.classID == CLASS.misc
+end
+
 --- Whether a static drop row is a world drop (ItemSearch#13): not a quest drop (no quest rows) and its
 --- chance unknown or under C.ITEM_SEARCH.DROP_FLOOR (0.1%). ForeverDB gives every creature of a level
 --- band its world drops (the band's recipes, ores and gems under 0.1%, the world epics and set greens
@@ -473,21 +480,27 @@ end
 --- or put off, a row takes the kept one (me.badgeKept answers it and whether it is kept) or is marked
 --- `badgePending`, for the window's badge pass to fill (NS-FIX-9). With me.worldDrops false the world
 --- drops (NPC.IsWorldDrop) are left out before anything else, and only counted (ItemSearch#13: no row
---- copied, sorted or badged for them); a world drop kept is marked `worldDrop`.
+--- copied, sorted or badged for them); a world drop kept is marked `worldDrop`. While they are left out
+--- and Still need is asked for (me.collect, me.stillNeed not false), their collectibles are kept aside,
+--- the static rows themselves, in the drops' order: Still need lists world recipes whatever the cut
+--- (IS13-7, the owner's ruling).
 --- @param drops table the static rows
 --- @param quests table NPC.LiveQuests' rows
 --- @param me table
---- @return table rows, number hidden the world drops left out
+--- @return table rows, number hidden the world drops left out, table|nil their collectibles
 function NPC.LiveDrops(drops, quests, me)
     local shown = {}
     for _, q in ipairs(quests) do
         for _, id in ipairs(q.ids or { q.id }) do shown[id] = q end
     end
     local out, hidden, cut = {}, 0, me.worldDrops == false
+    local aside = cut and type(me.collect) == "function" and me.stillNeed ~= false and {} or nil
+    local before = dropBefore(ORDER_KEY[me.order] or ORDER_KEY.chance)
     for _, d in ipairs(list(drops)) do
         local world = NPC.IsWorldDrop(d)
         if world and cut then
             hidden = hidden + 1
+            if aside and collectible(d) and not (me.hideGray and d.quality == 0) then aside[#aside + 1] = d end
         else
             local ids, logged = dropQuests(d, shown)
             if not (me.hideGray and d.quality == 0 and #ids == 0) then
@@ -498,9 +511,10 @@ function NPC.LiveDrops(drops, quests, me)
             end
         end
     end
-    table.sort(out, dropBefore(ORDER_KEY[me.order] or ORDER_KEY.chance))
+    table.sort(out, before)
+    if aside then table.sort(aside, before) end
     local cap = math.min(num(me.rows) or #out, #out)
-    if type(me.badge) ~= "function" then return out, hidden end
+    if type(me.badge) ~= "function" then return out, hidden, aside end
     local now = math.min(num(me.badgeNow) or cap, cap)
     for i = 1, now do
         local badge, later = me.badge(out[i].id)
@@ -510,35 +524,39 @@ function NPC.LiveDrops(drops, quests, me)
         local badge, kept = me.badgeKept(out[i].id)
         if kept then out[i].badge = badge else out[i].badgePending = true end
     end
-    return out, hidden
+    return out, hidden, aside
 end
 
--- An item the verdict's collection part can call new: a recipe, a miscellaneous item (pets,
--- mounts, toys) or one whose class is not known.
-local function collectible(d)
-    return d.classID == nil or d.classID == CLASS.recipe or d.classID == CLASS.misc
-end
-
---- What the player still needs from the creature: the drops past the first me.rows (every drop when
---- me.rows is nil) the verdict's collection part calls new (me.collect), at any chance, most likely
---- first as `drops` is ordered. At most me.stillNeedScan collectible drops are asked (NS-FIX-8: a
---- hover over a creature with hundreds asked every one); none with me.stillNeed false. The same rows
---- as `drops`, not copies.
---- @param drops table NPC.LiveDrops' rows
---- @param me table
---- @return table
-function NPC.StillNeed(drops, me)
-    local out = {}
-    if type(me.collect) ~= "function" or me.stillNeed == false then return out end
-    local from, left = (num(me.rows) or 0) + 1, num(me.stillNeedScan) or math.huge
-    for i = from, #drops do
-        local d = drops[i]
+-- Ask me.collect over `rows` from `from` on, collectibles only, while `left` asks remain; the new ones
+-- go to `out`. Answers the asks left.
+local function scanNeed(rows, from, left, me, out)
+    for i = from, #rows do
+        local d = rows[i]
         if collectible(d) then
             if left <= 0 then break end
             left = left - 1
             if me.collect(d.id) == true then out[#out + 1] = d end
         end
     end
+    return left
+end
+
+--- What the player still needs from the creature: the drops past the first me.rows (every drop when
+--- me.rows is nil) the verdict's collection part calls new (me.collect), at any chance, most likely
+--- first as `drops` is ordered, then the world drops' collectibles LiveDrops kept aside (`world`, when
+--- it left the world drops out), most likely first: world recipes stay in Still need whatever the World
+--- drops setting (IS13-7, the owner's ruling). At most me.stillNeedScan collectible drops are asked in
+--- all (NS-FIX-8: a hover over a creature with hundreds asked every one); none with me.stillNeed false.
+--- The same rows as `drops` and `world`, not copies.
+--- @param drops table NPC.LiveDrops' rows
+--- @param me table
+--- @param world table|nil NPC.LiveDrops' third answer
+--- @return table
+function NPC.StillNeed(drops, me, world)
+    local out = {}
+    if type(me.collect) ~= "function" or me.stillNeed == false then return out end
+    local left = scanNeed(drops, (num(me.rows) or 0) + 1, num(me.stillNeedScan) or math.huge, me, out)
+    if world then scanNeed(world, 1, left, me, out) end
     return out
 end
 
@@ -651,9 +669,10 @@ function NPC.Live(static, me)
     me = me or {}
     local out = copy(static)
     out.quests, out.hiddenQuests = NPC.LiveQuests(static.quests, me)
-    out.drops, out.worldHidden = NPC.LiveDrops(static.drops, out.quests, me)
+    local aside
+    out.drops, out.worldHidden, aside = NPC.LiveDrops(static.drops, out.quests, me)
     out.worldShown = me.worldDrops ~= false
-    out.stillNeed = NPC.StillNeed(out.drops, me)
+    out.stillNeed = NPC.StillNeed(out.drops, me, aside)
     out.vendorLive = #list(static.vendor) > 0 and NPC.LiveVendor(static.vendor, me) or nil
     out.trainer = NPC.TrainerCounts(static.trains, me)
     out.skinning = NPC.Skinning(static, me)

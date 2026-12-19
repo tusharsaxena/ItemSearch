@@ -460,6 +460,34 @@ row past the creature's own or passes a quarter of the shown show's bytes; its c
 largest plus some 2%. `npcWindowShowMany` (620 drops, every one above the floor) moved from 1,062,546
 to 1,049,457 bytes; its ceiling stands.
 
+### Still need keeps the world recipes (IS13-7, 2026-12-19)
+
+The owner's ruling after ItemSearch#13: the creature tooltip's Still need keeps the world recipes, the
+recipes and patterns you lack that ForeverDB gives every creature of a level band under 0.1%, whatever
+Show world drops says; the drop lines keep following the cut. The cut world drops' collectibles are kept
+aside (no copy: the static rows, sorted in the drops' order; 18 to 74 for these creatures, nearly all
+recipes) and Still need scans them after the creature's own drops, inside the same cap of
+`STILL_NEED_SCAN` (12) collection reads.
+
+The hover's lines offline (the scratch harness, Show world drops off; Lua 5.1, `os.clock`, the mean of
+five builds; the collection reads are offline judge calls, cheaper than the client's):
+
+| Creature | Warm lines, before | Warm lines, after | Cold lines, before (judge reads) | Cold lines, after (judge reads) |
+|---|---|---|---|---|
+| 7443 | 1.46-1.60 ms | 1.98-2.09 ms | 2.19 ms (2) | 2.81 ms (12) |
+| 7448 | 0.75-0.83 ms | 0.85-0.87 ms | 0.83 ms (1) | 1.51 ms (12) |
+| 7451 | 0.81-0.94 ms | 0.93-1.02 ms | 1.03 ms (3) | 1.64 ms (12) |
+| 7455 | 0.68 ms | 0.74-0.82 ms | 0.88 ms (3) | 1.63 ms (12) |
+| 7458 | 0.87-0.97 ms | 1.07-1.10 ms | 0.96 ms (0) | 1.79 ms (12) |
+
+A warm build (the collection answers kept per item under the verdict's generation) moves by 0.1 ms or
+less outside 7443's noise. A cold one, after a generation change, asks the full 12 reads again, as it
+did with Show world drops on (12 reads, 3.2-4.2 ms offline over every drop's lines); before the ruling it
+asked 0 to 3. In game the owner's log put a read at some 0.5-0.8 ms, so a cold hover can pay some 5-7
+ms more than under ItemSearch#13, once a generation, and never more than the 12 reads NS-FIX-8 bounded
+it to. The offline player knows no profession, so Still need lists no row here; the smoke row NS-WD-8
+reads it in game.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

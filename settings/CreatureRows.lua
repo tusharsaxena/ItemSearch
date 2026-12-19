@@ -119,7 +119,7 @@ local function contents()
         L["Leave the gray (poor) drops no quest wants out of the Top drops section."] .. NEEDS_BLOCK, shown)
     local floor = NS.ItemSearch.Percent(NS.Constants.ITEM_SEARCH.DROP_FLOOR)
     M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
-        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Worth per kill counts every drop either way."]:format(floor, floor),
+        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Still need lists the world recipes you lack and Worth per kill counts every drop either way."]:format(floor, floor),
         { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
     local quests = M.with(shown, { subgroup = L["Quests"] })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],

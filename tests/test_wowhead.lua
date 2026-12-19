@@ -437,6 +437,26 @@ test("wowhead button: beside Nearest spawn on a creature, in the header's corner
     assertTrue(rawget(f.name, "__wrap") == false, "one line, truncated, as before")
 end)
 
+test("wowhead button: the name's hover and Shift-click area is the rendered name, capped at the name's width (IS13-R2)", function()
+    local NS, m = enabled()
+    m.textCharWidth = 7
+    local W = NS.ItemSearchWindow
+    W.Open()
+    local f = W.Frame()
+    rawset(f.name, "__boundWidth", 200)
+    f.name:SetWidth(200)   -- the width the name's TOPLEFT and RIGHT points give it
+    W.ShowItem(IDS.blade)
+    local b, text = f.nameButton, f.name:GetText()
+    -- red under: SetAllPoints(f.name), the button over the empty space after a short name
+    assertEqual(b:GetWidth(), #text * 7, "a short name: the button is the text's width")
+    local point, rel, relPoint = b:GetPoint(1)
+    assertEqual(point, "TOPLEFT"); assertTrue(rel == f.name); assertEqual(relPoint, "TOPLEFT")
+    f.name:SetText(("Invented Very Long Item Name "):rep(3))
+    assertEqual(b:GetWidth(), 200, "a long name: capped at the name's width, where it truncates")
+    f.name:SetText("Tiny")
+    assertEqual(b:GetWidth(), 28, "set again: sized again")
+end)
+
 test("wowhead button: the fold hides it with the body and brings it back", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow

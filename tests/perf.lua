@@ -321,10 +321,14 @@ end
 -- 0.5% to 90%) and TAIL world drops (no chance), every item in the client's cache, the indexes built, the
 -- table SEEN pixels tall. WORLD HIDDEN is one ShowCreature with the caches emptied first (as SHOW MANY),
 -- the World drops filter at its default (off); WORLD SHOWN the same with it on. The run fails if the
--- hidden show builds a Drops row past the creature's own, or if a reopen (the facts kept) with them
--- hidden allocates more than a quarter of one with them shown, both gross with the collector stopped
--- (grossOf; IS13-8: the net growth the table measures moved with the collector's pace, not the code,
--- once the show built one tab): the show's cost follows the rows shown, not the drops ForeverDB lists.
+-- hidden show builds a Drops row past the creature's own, if a reopen (the facts kept) with them
+-- hidden allocates more than a quarter of one with them shown, or if a fresh show (the caches emptied)
+-- with them hidden allocates more than half of one with them shown, all gross with the collector
+-- stopped (grossOf; IS13-8: the net growth the table measures moved with the collector's pace, not the
+-- code, once the show built one tab): the show's cost follows the rows shown, not the drops ForeverDB
+-- lists. The fresh-show pair (IS13-R2) guards the hidden show itself, which otherwise had only its
+-- absolute ceiling (about 6% over the figure); its bound is half, not a quarter, because a fresh show
+-- reads every drop's static facts either way (1,823,592 against 4,272,955 bytes gross: 0.43).
 -- ---------------------------------------------------------------------------------------------
 do
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
@@ -380,19 +384,21 @@ do
     local hidden = measure("npcWindowShowWorld", 50, show)
     rows[#rows + 1] = hidden
     local hiddenBuilt = built
+    local hiddenFresh = grossOf(show)
     reopen()
     local hiddenGross = grossOf(reopen)
     NP.SetFilter("npcDrops", "world", true)
     built = 0
     local shown = measure("npcWindowShowWorldAll", 50, show)
     rows[#rows + 1] = shown
+    local shownFresh = grossOf(show)
     reopen()
     local shownGross = grossOf(reopen)
     NP.ResetView("npcDrops")
-    print(("npcWindowShowWorld: %d of %d drops built (%d with the world drops shown); %.0f against %.0f bytes a show; a reopen %.0f against %.0f bytes gross"):format(
-        hiddenBuilt, OWN + TAIL, built, hidden.bytes, shown.bytes, hiddenGross, shownGross))
-    if hiddenBuilt > OWN or built ~= OWN + TAIL or hiddenGross > shownGross / 4 then
-        io.stderr:write("perf: a world-drop tail built hidden rows, or the hidden show cost more than a quarter of the shown one\n")
+    print(("npcWindowShowWorld: %d of %d drops built (%d with the world drops shown); %.0f against %.0f bytes a show; gross, a fresh show %.0f against %.0f, a reopen %.0f against %.0f"):format(
+        hiddenBuilt, OWN + TAIL, built, hidden.bytes, shown.bytes, hiddenFresh, shownFresh, hiddenGross, shownGross))
+    if hiddenBuilt > OWN or built ~= OWN + TAIL or hiddenGross > shownGross / 4 or hiddenFresh > shownFresh / 2 then
+        io.stderr:write("perf: a world-drop tail built hidden rows, the hidden reopen cost more than a quarter of the shown one, or the hidden fresh show more than half\n")
         os.exit(1)
     end
 end

@@ -549,6 +549,21 @@ fell from 1,355,730 to 435,474 bytes, which broke IS13-5's check that the hidden
 quarter of the shown one. That check now compares a reopen's gross bytes with the collector stopped
 (124,496 hidden against 2,485,987 shown), which the collector's pace cannot move.
 
+### The hidden show's fresh-show guard and Still need off (IS13-R2, 2026-12-19)
+
+IS13-8's reopen check left a fresh hidden show (the caches emptied, every drop's static facts read
+again) guarded only by `npcWindowShowWorld`'s absolute ceiling, 225,000 against some 210,000-220,000
+net: about 6% headroom, and a net figure the collector's pace moves. `tests/perf.lua` now also measures a
+fresh show each way gross, with the collector stopped (`grossOf`): 1,823,592 bytes with the world drops
+hidden against 4,272,955 shown (0.43, the same over three runs), and the run fails if the hidden one
+passes half of the shown one. The bound is half, not the reopen's quarter, because a fresh show reads
+every drop's static facts whether its rows are built or not. No ceiling moved.
+
+The creature tooltip's Still need switched off (`creatures.sections.stillNeed`) now asks none of its
+collect reads. Since IS13-7 kept the world recipes in Still need, a cold hover with the section off still
+asked up to 12 of them (some 5-7 ms in game) for a section it never drew; the lines cache already keyed
+on the section switches, so the fix is the live context's `stillNeed` set from the switch.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

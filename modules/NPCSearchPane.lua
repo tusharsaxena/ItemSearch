@@ -159,6 +159,15 @@ function NP.WorldDefault()
     if W and W.IsShown and W.IsShown() then W.Refresh() end
 end
 
+--- The Drops tab restarts from the settings: its kept view state is dropped, so it takes its start state
+--- (NP.StartState: window.dropsSort's order, creatures.worldDrops's filter) again, and an open window
+--- repaints. A change of window.dropsSort and a profile switch, copy or reset (IS13-R2) land here.
+function NP.RestartDrops()
+    views.npcDrops = nil
+    local W = ISW()
+    if W and W.IsShown and W.IsShown() then repaintView() end
+end
+
 --- Show tab `key` and remember it as the one picked last for its subject kind.
 --- @param key string
 function NP.SelectTab(key)
@@ -233,13 +242,19 @@ local function sortRows(tab)
     return rows
 end
 
+-- The world drops the last build left out, on the Drops tab (ItemSearch#13), else 0.
+local function worldLeft(key)
+    return key == "npcDrops" and built.facts and built.facts.worldHidden or 0
+end
+
 --- The Filter mark's tooltip for tab `tab`: what narrows the rows now.
 --- @param tab string|nil
 function NP.FilterTip(tab)
     if not tab then return end
-    local st, on = stateOf(tab), {}
+    local st, on, left = stateOf(tab), {}, worldLeft(tab)
     for _, flt in ipairs(TABS.DEF[tab].filters) do
-        if (st.filters[flt.key] == true) == flt.narrows then
+        -- a `builtOut` filter that left nothing out is not named, as the funnel (TABS.Narrowed, IS13-R2)
+        if (st.filters[flt.key] == true) == flt.narrows and not (flt.builtOut and left <= 0) then
             on[#on + 1] = flt.narrows and flt.label or L["no %s"]:format(flt.label:lower())
         end
     end
@@ -529,11 +544,6 @@ end
 --- @param npcID number
 function NP.BadgesIn(npcID)
     if built.key == "npc:" .. tostring(npcID) then repaintView() end
-end
-
--- The world drops the last build left out, on the Drops tab (ItemSearch#13), else 0.
-local function worldLeft(key)
-    return key == "npcDrops" and built.facts and built.facts.worldHidden or 0
 end
 
 -- The section header's note for tab `key`: the fill's progress on the Drops tab while it runs, else the

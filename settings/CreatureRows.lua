@@ -75,11 +75,11 @@ local function worldDefault()
     if NP and NP.WorldDefault then NP.WorldDefault() else repaintSearchWindow() end
 end
 
--- The Drops tab's start order moved: the creature tabs' kept view state is dropped, so the next paint
--- starts in the new order.
+-- The Drops tab's start order moved: its kept view state is dropped, so the next paint starts in the
+-- new order (NP.RestartDrops, which a profile switch runs too).
 local function restartDrops()
     local NP = NS.NPCSearchPane
-    if NP and NP.ResetView then NP.ResetView("npcDrops") else repaintSearchWindow() end
+    if NP and NP.RestartDrops then NP.RestartDrops() else repaintSearchWindow() end
 end
 
 local function off() return NS.GetSetting("tooltip.enabled") ~= true or NS.GetSetting("creatures.enabled") ~= true end

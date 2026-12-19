@@ -942,6 +942,23 @@ build may move them a little.
   hidden); on its Drops tab check Hide gray → still filled; open the Quests tab of a creature with another
   faction's quests → filled while Other faction's quests is unchecked, as before. Failure: a filled funnel
   with nothing hidden, a plain one over 7448, or a Lua error. Result:
+- **NS-WD-12. Still need off gives a cheap cold hover (IS13-R2).** Settings → Creatures → Contents →
+  Sections shown: untick Recipes and collectibles you still need. With `/is debug` on, `/reload`, then
+  hover a creature with a long world-drop tail (Winterspring's 7448 or 7458) → the block has no Still
+  need, and the cold `creature hover` line has no `collect(Judge)` part (before the fix it asked up to 12,
+  some 5-7 ms). Switch Still need back on and hover another such creature → Still need is back and the
+  cold line's `collect(Judge)` part shows again. Failure: a `collect(Judge)` part with the section off,
+  no Still need with it on, or a Lua error. Result:
+- **NS-WD-13. A profile switch takes the new Drops sort (IS13-R2).** In profile A set Settings → Creatures
+  → Item Search window → Drops table starts sorted by to Per kill, and Show world drops on; in profile B set it
+  to Quality, and Show world drops off. In A, open 7448 (sorted by Per kill, `Drops 505`). With the window
+  open, switch to B → the Drops tab is sorted by Quality, reads `Drops 11`, World drops is unchecked, and
+  the header shows no Reset mark. Switch back to A → Per kill, `Drops 505`, no Reset. Failure: the old
+  profile's sort kept, a Reset mark showing right after the switch, or a Lua error. Result:
+- **NS-WD-14. The filter tooltip on a creature with nothing hidden (IS13-R2).** Show world drops off, open
+  a creature with no world drop (as NS-WD-11: its funnel is plain) and hover the Drops tab's funnel → the
+  tooltip's Showing line reads `everything`, not "no world drops". Open 7448 and hover the funnel → it
+  reads `no world drops`. Failure: "no world drops" beside a plain funnel, or a Lua error. Result:
 
 ## Wowhead link
 
@@ -1107,6 +1124,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-WD-12 .. NS-WD-14 | IS13-R2, the review's fixes (Still need off asks nothing, a profile switch restarts the Drops view, the filter tooltip) (2026-12-19) | the cheap cold hover with Still need off, the new profile's Drops sort with Reset hidden, and the filter tooltip with nothing hidden are not yet run in the client |
 | NS-WD-9 .. NS-WD-11 | IS13-8, a tab's rows built when it is shown, and IS13-R, the review's fixes (the World drops filter on a profile switch, the funnel) (2026-12-19) | the Related count before selection and its rows on selection, the faster reopen, the filter following a profile switch, copy and reset, and the plain funnel are not yet run in the client |
 | NS-WD-8 | IS13-7, Still need keeps the world recipes whatever Show world drops says (the owner's ruling of 2026-12-19) | the world recipes under Still need with the setting off and on are not yet read in the client |
 | NS-WD-1 .. NS-WD-7 | IS13, a creature's world drops hidden by default (ItemSearch#13, 2026-12-19) | 7448's own drops and the note, the World drops filter both ways, Show world drops as the default, the creature tooltip's own drops, the badges and the Badge sort over the shown rows, the window show line and test mode's two world drops are not yet run in the client |

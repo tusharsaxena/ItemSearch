@@ -57,7 +57,8 @@ local meOpts = {}
 local function build(npcID, static, o, co, keyText)
     meOpts.order, meOpts.rows, meOpts.otherFaction = co.order, o.rows, co.otherFaction
     meOpts.groupRepeat, meOpts.hideGray, meOpts.badge = co.groupRepeat, co.hideGray, o.badge
-    meOpts.worldDrops = co.worldDrops
+    -- the section off asks none of Still need's collect reads (IS13-R2); the key holds the sections
+    meOpts.worldDrops, meOpts.stillNeed = co.worldDrops, co.sections.stillNeed ~= false
     local me = NPC.Me(meOpts)
     local facts = NPC.Live(static, me)
     facts.id = npcID

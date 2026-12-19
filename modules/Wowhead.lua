@@ -288,6 +288,26 @@ function WH.BuildButton(f, p)
     f.linkHint:ClearAllPoints()
     f.linkHint:SetPoint("RIGHT", b, "LEFT", -8, 0)
     f.name:SetPoint("RIGHT", f.linkHint, "LEFT", -WH.NAME_GAP, 0)
+    -- the name's hover and Shift-click area is the name as drawn, not the space after a short one
+    -- (IS13-R2): sized each time the name is set (its one set-name path, SetText) or the window resizes
+    local nb, setText = f.nameButton, f.name.SetText
+    nb:ClearAllPoints()
+    nb:SetPoint("TOPLEFT", f.name, "TOPLEFT", 0, 0)
+    nb:SetPoint("BOTTOMLEFT", f.name, "BOTTOMLEFT", 0, 0)
+    f.name.SetText = function(fs, ...)
+        setText(fs, ...)
+        WH.SizeName(f)
+    end
+    f:HookScript("OnSizeChanged", function() WH.SizeName(f) end)
+end
+
+--- Size the item name's button (`f.nameButton`) to the name as drawn: its string width, capped at the
+--- name's own width (its points end at the link hint, where a long name truncates).
+--- @param f table the window
+function WH.SizeName(f)
+    local w, cap = f.name:GetStringWidth() or 0, f.name:GetWidth() or 0
+    if cap > 0 and w > cap then w = cap end
+    f.nameButton:SetWidth(math.max(1, w))
 end
 
 --- Place and show the button for `subject` (nil, an item, a creature or a quest): beside Nearest spawn

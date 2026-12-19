@@ -341,7 +341,8 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   `OnHide` hook and each frame's check) and the window showing another subject cancel the pass.
 - *Still need* (the creature tooltip) asks the verdict engine's collection judge, kept per item under
   the verdict's generation, for at most `C.ITEM_SEARCH.STILL_NEED_SCAN` (12) collectible drops past the
-  top rows, most likely first; the window draws no Still need and asks none.
+  top rows, most likely first; the window draws no Still need and asks none, nor does a hover with the
+  section switched off (`creatures.sections.stillNeed`, the live context's `stillNeed`, IS13-R2).
 
 **A tab's rows built when it is shown (IS13-8).** A creature or quest show builds the shown tab's rows
 alone (`NP.Paint` through `rowsOf`: `NS.NPCSearchCells.CreatureTab` or `QuestTab`); another tab's are built
@@ -384,10 +385,12 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   answers nil for facts built the other way, so its repaint builds afresh, once, and every view-only
   repaint after it reuses that build. Each Drops row carries its drop's `worldDrop` mark, so a build
   made with them shown and then reused with the filter off still leaves them out of the view (IS13-R).
-  A profile switch, copy or reset moves the filter to the new profile's setting, as a change of the
-  setting does (`reloadProfile`, core/ItemSearch.lua). The funnel fills for this filter only while the
-  build left a world drop out (the filter's `builtOut`, `TABS.Narrowed`' third argument): a creature
-  with none to hide shows a plain funnel. The tab label counts the rows built (`Drops 12`; every drop with
+  A profile switch, copy or reset restarts the Drops tab from the new profile (`NP.RestartDrops`, from
+  `reloadProfile` in core/ItemSearch.lua, the same path a change of `window.dropsSort` takes): its start
+  sort and its World drops filter are the new profile's and Reset hides (IS13-R2). The funnel fills for
+  this filter only while the build left a world drop out (the filter's `builtOut`, `TABS.Narrowed`' third
+  argument): a creature with none to hide shows a plain funnel, and the filter tooltip's "Showing" does
+  not name it either (`NP.FilterTip`, IS13-R2). The tab label counts the rows built (`Drops 12`; every drop with
   the filter on), the section header's note adds "· N world drops hidden" after the sort note or the
   fill's "Reading badges" while any are hidden, and the filter tooltip names the floor and the quest
   exception. A creature with world drops alone keeps its Drops tab, empty, so the filter stays in reach

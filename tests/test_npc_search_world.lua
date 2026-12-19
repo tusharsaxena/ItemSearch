@@ -336,6 +336,32 @@ test("npc world: a profile switch, copy or reset puts the World drops filter at 
     W.Close()
 end)
 
+test("npc world: a profile switch restarts the Drops tab in the new profile's sort and World drops filter, Reset hidden (IS13-R2)", function()
+    local NS = enabled({ setup = function(NS0)
+        NS0.db.profile.creatures.worldDrops = true
+        NS0.db.profile.window.dropsSort = "value"
+    end })
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    local home = NS.db:GetCurrentProfile()
+    NS.db:SetProfile("IS13R2 Other")
+    NS.db.profile.skin.pickerSeen = true
+    NS.db.profile.window.dropsSort = "quality"
+    NS.db.profile.creatures.worldDrops = false
+    NS.HideSkinPicker()
+    NS.db:SetProfile(home)
+    NS.HideSkinPicker()
+    assertTrue(W.ShowCreature(TAILER))
+    assertEqual(NP.ViewState("npcDrops").sort.col, "perKill", "the first profile's start sort")
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 43")
+    NS.db:SetProfile("IS13R2 Other")
+    -- red under: the first profile's Per kill sort kept, so the view is off its start and Reset shows
+    assertEqual(NP.ViewState("npcDrops").sort.col, "quality", "the new profile's start sort")
+    assertFalse(NP.ViewState("npcDrops").filters.world == true, "the new profile's World drops filter")
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 3", "the open window follows")
+    assertFalse(NP.frame.section.marks.reset:IsShown(), "the new profile's start state: Reset hidden")
+    W.Close()
+end)
+
 test("npc world: the Badge sort's fill covers the shown rows only", function()
     local NS, m, spy = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
@@ -372,6 +398,28 @@ test("npc world: a creature with world drops alone still has its Drops tab, empt
     assertTrue(note(NS):find("40 world drops hidden", 1, true) ~= nil)
     NP.SetFilter("npcDrops", "world", true)
     assertEqual(tabLabel(NS, "npcDrops"), "Drops 40")
+    W.Close()
+end)
+
+test("npc world: the filter tooltip names no world drops filter while nothing is hidden, as the funnel (IS13-R2)", function()
+    local NS = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    ownOnly(NS)
+    assertTrue(W.ShowCreature(TAILER))
+    assertNil(NP.frame.section.marks.filter:GetBadge(), "nothing hidden: the funnel is plain")
+    local _, showing = NP.FilterTip("npcDrops")
+    -- red under: "Showing: no world drops" beside a plain funnel
+    assertNil(showing:find("world drops", 1, true), "the tooltip agrees with the funnel: " .. showing)
+    assertTrue(showing:find("everything", 1, true) ~= nil, showing)
+    W.Close()
+end)
+
+test("npc world: the filter tooltip names the world drops filter while some are hidden (IS13-R2)", function()
+    local NS = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    assertTrue(W.ShowCreature(TAILER))
+    local _, showing = NP.FilterTip("npcDrops")
+    assertTrue(showing:find("no world drops", 1, true) ~= nil, showing)
     W.Close()
 end)
 
@@ -424,4 +472,20 @@ test("npc world: the creature tooltip's drop lines follow the same rule and sett
     text = hoverLines(tdp)
     assertTrue(text:find("Invented Wide Trinket", 1, true) ~= nil, "the setting shows them, its lines rebuilt")
     NS.SetByPath("creatures.worldDrops", false)
+end)
+
+test("npc world: the Still need section off asks no collection read on a cold hover; on, it does (IS13-R2)", function()
+    local NS, _, _, tdp = enabled()
+    local IVD = NS.ItemSearchVerdict
+    local peek, asked = IVD.PeekJudge, 0
+    IVD.PeekJudge = function(...) asked = asked + 1; return peek(...) end
+    NS.db.profile.creatures.sections = NS.db.profile.creatures.sections or {}
+    NS.db.profile.creatures.sections.stillNeed = false
+    hoverLines(tdp)
+    -- red under: Still need's scan (the world recipes kept aside, IS13-7) run for a section never drawn
+    assertEqual(asked, 0, "the section off: no collect read")
+    NS.db.profile.creatures.sections.stillNeed = true
+    hoverLines(tdp)
+    assertTrue(asked > 0, "the section on: Still need asks its collect reads")
+    IVD.PeekJudge = peek
 end)

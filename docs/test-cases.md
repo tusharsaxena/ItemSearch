@@ -408,7 +408,7 @@ Total.
 - item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
 - item search key: every key constant the addon binds is in the client's canonical modifier order
 
-### test_wowhead.lua (27)
+### test_wowhead.lua (28)
 
 - wowhead: the address for an item, a creature and a quest, on WoW Forever's Wowhead
 - wowhead: the window shows the address selected and focused, with its line and a Close button
@@ -432,6 +432,7 @@ Total.
 - wowhead key: in combat the default waits for the combat's end
 - wowhead button: the subject header carries it for an item, a creature and a quest
 - wowhead button: beside Nearest spawn on a creature, in the header's corner otherwise
+- wowhead button: the name's hover and Shift-click area is the rendered name, capped at the name's width (IS13-R2)
 - wowhead button: the fold hides it with the body and brings it back
 - wowhead slash: a kind and an id, or a bare id for an item
 - wowhead slash: with no argument it links what the window shows; with nothing shown it prints the usage
@@ -619,7 +620,7 @@ Total.
 - npc uncached: for a cached drop the window's badge is the item tooltip's
 - npc uncached: under the Badge sort the fill asks for nothing off screen, and an arrival lands in place
 
-### test_npc_search_world.lua (15)
+### test_npc_search_world.lua (19)
 
 - npc world: the split: a known chance at the 0.1% floor or more, or a quest drop at any chance, is the creature's own
 - npc world: LiveDrops leaves the world drops out on ask, counts them, and works out no badge for one
@@ -631,11 +632,15 @@ Total.
 - npc world: the funnel is plain on a creature with no world drop hidden, filled once one is (IS13-R)
 - npc world: a row built with the world drops shown carries the mark, and the filter off hides it from a reused build (IS13-R)
 - npc world: a profile switch, copy or reset puts the World drops filter at the new profile's setting (IS13-R)
+- npc world: a profile switch restarts the Drops tab in the new profile's sort and World drops filter, Reset hidden (IS13-R2)
 - npc world: the Badge sort's fill covers the shown rows only
 - npc world: a creature with world drops alone still has its Drops tab, empty, with the note
+- npc world: the filter tooltip names no world drops filter while nothing is hidden, as the funnel (IS13-R2)
+- npc world: the filter tooltip names the world drops filter while some are hidden (IS13-R2)
 - npc world: Show world drops is off by default, on the Creatures page, and stored in the profile
 - npc world: the setting is the filter's default, and its change applies to the open window
 - npc world: the creature tooltip's drop lines follow the same rule and setting
+- npc world: the Still need section off asks no collection read on a cold hover; on, it does (IS13-R2)
 
 ### test_npc_search_lazy.lua (7)
 
@@ -1031,7 +1036,7 @@ Total.
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
-| test_wowhead.lua | 27 |
+| test_wowhead.lua | 28 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
@@ -1043,7 +1048,7 @@ Total.
 | test_npc_search_badges.lua | 14 |
 | test_npc_search_view.lua | 14 |
 | test_npc_search_uncached.lua | 6 |
-| test_npc_search_world.lua | 15 |
+| test_npc_search_world.lua | 19 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
@@ -1076,4 +1081,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **798** |
+| **Total** | **803** |

@@ -408,6 +408,34 @@ Total.
 - item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
 - item search key: every key constant the addon binds is in the client's canonical modifier order
 
+### test_wowhead.lua (25)
+
+- wowhead: the address for an item, a creature and a quest, on WoW Forever's Wowhead
+- wowhead: the window shows the address selected and focused, with its line and a Close button
+- wowhead: one window, reused: a second link replaces the address in the same frame
+- wowhead: a typed key never changes the address in the box
+- wowhead: the window opens in combat: the copy window is not protected
+- wowhead: stood down, the window closes and the key refuses
+- wowhead key: over an item tooltip it shows the item's address
+- wowhead key: over a creature's unit tooltip it shows the creature's address
+- wowhead key: over a quest tooltip it shows the quest's address
+- wowhead key: over a 1.12-style quest log title it shows that quest's address
+- wowhead key: over a quest log entry that carries its quest id it shows that quest's address
+- wowhead key: over the window's rows it shows the row's item, creature or quest
+- wowhead key: over nothing it does nothing and says nothing
+- wowhead key: a press writes a [TIMING] line while debug logging is on
+- wowhead key: Ctrl-Alt-W (ALT-CTRL-W) is bound at the first PLAYER_ENTERING_WORLD on a free key
+- wowhead key: a bound ALT-CTRL-W that is not ours is left alone, for good
+- wowhead key: once per character: a key the player clears is not put back; a key of their own stays
+- wowhead key: in combat the default waits for the combat's end
+- wowhead button: the subject header carries it for an item, a creature and a quest
+- wowhead button: beside Nearest spawn on a creature, in the header's corner otherwise
+- wowhead button: the fold hides it with the body and brings it back
+- wowhead slash: a kind and an id, or a bare id for an item
+- wowhead slash: with no argument it links what the window shows; with nothing shown it prints the usage
+- wowhead slash: bad input prints the usage and opens nothing
+- wowhead slash: /is help lists the verb
+
 ### test_tip_marks.lua (3)
 
 - tip marks: the escape is the whole 64x64 canvas at the text's height, tinted as 0..255
@@ -799,7 +827,7 @@ Total.
 
 ### test_keybinds.lua (4)
 
-- keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default
+- keybinds: Bindings.xml is three CLICK lines in this addon's category, no header, no default
 - keybinds: the bound button is plain and runs the window's one toggle handler
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
@@ -937,7 +965,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (8)
+### test_skin_switch.lua (10)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -945,6 +973,8 @@ Total.
 - skin switch: the Item Search window changes with the Scope ignored
 - skin switch: the Item Search window in test mode changes
 - skin switch: the Item Search window in test mode changes with the Scope ignored
+- skin switch: the Wowhead link window changes
+- skin switch: the Wowhead link window changes with the Scope ignored
 - skin switch: the debug console changes
 - skin switch: the debug console changes with the Scope ignored
 
@@ -985,6 +1015,7 @@ Total.
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
+| test_wowhead.lua | 25 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
@@ -1024,8 +1055,8 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 8 |
+| test_skin_switch.lua | 10 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **758** |
+| **Total** | **785** |

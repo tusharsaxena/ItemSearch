@@ -22,6 +22,7 @@ ItemSearchDB
     learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
   char
     keyDefaulted = true          -- the Item Search key's one-time default was tried here; no default
+    wowheadKeyDefaulted = true   -- the Wowhead key's one-time default (Ctrl-Alt-W) was tried here; no default
   profiles.<name>
     enabled = true               -- Enable Ka0s Item Search; /is enable, /is disable
     scale   = 1                  -- Master scale (0.5 .. 2)
@@ -116,6 +117,7 @@ writers (architecture-§5):
 | `global.prices` | `modules/ItemSearchPrices.lua` | the merchant window's read (MERCHANT_SHOW, a debounced MERCHANT_UPDATE); the cap's prune |
 | `global.learnedRecipes` | `modules/ItemSearchLearn.lua` (store made by `modules/ItemSearch.lua`'s `IS.Learned`) | the profession window's read; the session's first `IS.Learned` prunes entries the shipped table covers |
 | `char.keyDefaulted` | `modules/ItemSearchKey.lua` | `IK.TryDefaultKey`, once per character |
+| `char.wowheadKeyDefaulted` | `modules/ItemSearchKey.lua` | `IK.TryWowheadKey`, once per character |
 | `global.minimap.minimapPos` | LibDBIcon | LibDBIcon's own drag |
 
 ## Migrations

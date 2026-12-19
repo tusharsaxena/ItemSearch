@@ -19,6 +19,8 @@ and nothing at all while it is off:
 - **A creature hover:** `creature hover <id>: <ms> ms (facts(cold|cached) …, lines …, paint …,
   badge Nx …, collect(Judge) Nx …) heap <+MB> drops=<n>`. The two counters are the per-drop verdict
   badges and the "do you still need it" checks inside the hover.
+- **The Wowhead key:** `wowhead key: <ms> ms (decide …) act=<item|npc|quest>=<id>`, or `act=none`
+  over nothing. `decide` is the read of what is under the pointer (modules/Wowhead.lua, WH.Hovered).
 - **The Item Search key:** `key press: <ms> ms (decide …) act=<item|creature|close|open>`. The
   window's own line follows: `window show <kind> <id>` or `window open`, with its `ForeverDB_Full`,
   `ForeverDB` and `paint` parts. The `paint` part carries its own parts in brackets (NS-DBG-2), in

@@ -65,10 +65,11 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchGroups.lua` | the left pane as groups (Items, Creatures, Quests), each with its Sort mark and fold | takes the browse half, the grid and the view at load |
 | `modules/ItemSearchSubject.lua` | the title bar's back and forward marks and the creature and quest pane's header; `/is npc` | takes the browse half and the pane at load |
 | `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, the search, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS, its test-mode marker `spec.marker`, FF-3), its open and close through the fader (THE FADE, FF-2), its corner grip hidden and refused while locked (Core's `MakeResizable` `isLocked`, synced in `applyLook`, R8B-GRIP), the subject (item, creature or quest) and its history (NPC Search) | takes the pure halves, the grid and the four NPC Search window files |
-| `modules/ItemSearchKey.lua` | the Item Search key's press (an item, else a creature under the pointer) and its one-time Ctrl-Alt-S default | conventional |
+| `modules/ItemSearchKey.lua` | the Item Search key's press (an item, else a creature under the pointer) and the one-time defaults, Ctrl-Alt-S for it and Ctrl-Alt-W for the Wowhead key | conventional |
+| `modules/Wowhead.lua` | the Wowhead link: the address (`C.ITEM_SEARCH.WOWHEAD.BASE`), its copy window (LibKa0s-Widgets-1.0's `CopyWindow` with a line and a Close button), the Wowhead key's press and what is under the pointer, the subject header's Wowhead button, `/is wowhead` | appends a `NS.STAND_DOWN` step at load |
 | `modules/TestMode.lua` | test mode's canned reader and its edges (the window's set, the sample tooltip) | registers its `TEST_MODE_CHANGED` receiver at load |
 | `modules/TestModeCreatures.lua` | test mode's canned creatures and quests (the library's creature lookups on the canned reader, every value invented) and the creature sample tooltip | extends the canned reader at load |
-| `modules/Window.lua` | `NS.Window`, the one surface every opener calls; both key bindings' buttons | publishes `NS.BINDINGS` for the settings pages |
+| `modules/Window.lua` | `NS.Window`, the one surface every opener calls; the three key bindings' buttons | publishes `NS.BINDINGS` for the settings pages |
 | `modules/Diagnostics.lua` | the diagnostics report's sections (NPC Search's `creatures` among them) | read at run time |
 | `settings/Schema.lua` | the schema and the single write seam (LibKa0s-Schema-1.0) | before Slash, OptionsSetup and the pages |
 | `settings/Slash.lua` | `NS.COMMANDS` and the dispatcher (LibKa0s-Slash-1.0) | before the landing spec reads it |

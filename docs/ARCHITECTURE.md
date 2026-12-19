@@ -68,7 +68,9 @@ one builder for the tooltip's pill and the verdict panel's), the badge, the wind
 the diagnostics sections, and NPC Search's files (the creature model `modules/NPCSearchModel.lua` and
 its cache `modules/NPCSearch.lua`, the creature block `modules/NPCSearchTip.lua` and its lines cache,
 the window's history, groups and subject pane, the creature's tabs, rows and pane, test mode's canned
-creatures); `settings/` holds the schema, the slash table, the row makers and
+creatures) and the Wowhead link (`modules/Wowhead.lua`: an item's, creature's or quest's address on
+WoW Forever's Wowhead pages in LibKa0s-Widgets-1.0's copy window, from the Wowhead key, the subject
+header's Wowhead button or `/is wowhead`); `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
@@ -124,8 +126,8 @@ value moves.
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size`, `.tab` and
 `.minimized` (owner `modules/ItemSearchWindow.lua`; `minimized` is the window folded to its title bar by
 the minimize mark, MIN-IS), the recorded `global.prices` (`modules/ItemSearchPrices.lua`),
-the learned `global.learnedRecipes` (`modules/ItemSearchLearn.lua`) and `char.keyDefaulted`
-(`modules/ItemSearchKey.lua`); each owner and writer is in [schema.md](schema.md)'s Writers table.
+the learned `global.learnedRecipes` (`modules/ItemSearchLearn.lua`) and `char.keyDefaulted` and
+`char.wowheadKeyDefaulted` (`modules/ItemSearchKey.lua`); each owner and writer is in [schema.md](schema.md)'s Writers table.
 LibDBIcon also writes its own `minimapPos` into `global.minimap`, the table the Minimap button row
 shares. NPC Search stores nothing beyond its settings: the window's history of subjects, each group's
 fold and sort, each creature or quest tab's view state and the tab picked last per subject kind live
@@ -148,7 +150,7 @@ catalog, so a misspelled constant raises.
 ## Slash Commands
 
 `/is` and `/itemsearch`, one LibKa0s-Slash-1.0 dispatcher over `NS.COMMANDS` (`settings/Slash.lua`):
-`help`, `config`, `skin`, `show`, `hide`, `toggle`, `search`, `npc`, `lock`, `unlock`, `test`, `enable`,
+`help`, `config`, `skin`, `show`, `hide`, `toggle`, `search`, `npc`, `wowhead`, `lock`, `unlock`, `test`, `enable`,
 `disable`, `list`, `get`, `set`, `reset`, `resetall`, `debug`, `diagnostics`, `perf`, `version`. The bare
 command opens the settings panel. While disabled, every verb but the library's live set refuses on
 one line. The table with each verb's handler and refusal: [slash-dispatch.md](slash-dispatch.md).
@@ -386,6 +388,10 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   on. The window's first open loads it at once (a one-time hitch of the 12 MB load).
 - The gathering nodes' skills are typed in from the classic values and keyed by the English node
   names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1; probe P-LOC1).
+- The Wowhead key reads a quest from GameTooltip's own data (`Enum.TooltipDataType.Quest`) or from a
+  quest log entry under the mouse (a `questID` on the entry, or the 1.12-style `QuestLogTitle<n>`
+  button). Which of these WoW Forever's quest log and quest tooltips give is not measured (smoke
+  WH-3); the window's own quest rows always count. A chat link's pinned tooltip is never a hover.
 - WoW Forever's auction deposits (5%, 20%, 60% by length) are assumed from the Classic house's rule,
   never measured: the client's GetAuctionDeposit needs an item in the sell slot (probe P-AH1,
   `docs/forever-probes.md`).
@@ -529,6 +535,7 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
+| launcher-§6, *No default key* | The Wowhead key's binding (`CLICK ItemSearchWowheadKey:LeftButton`, Bindings.xml's third row, labeled "Show Wowhead link") gets a default key at run time: Ctrl-Alt-W (stored `ALT-CTRL-W`), set once per character by `NS.ItemSearchKey.TryWowheadKey` (`modules/ItemSearchKey.lua`, the `char.wowheadKeyDefaulted` flag) by the Item Search key's rules: only while the key runs nothing and the binding has no key, out of combat, saved to the binding set in force; Bindings.xml carries no `default` attribute | The owner's request of 2026-12-19 (the Wowhead link, Ka0sAddonsCommonTasks session of the NPC Search run): the key is the link's main way in, and the never-steal check answers the rule's reason as for the row above (`tests/test_wowhead.lua`; smoke WH-1, WH-8) | 2026-12-19 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
 | options-ui-§16 (*A size-only font row*) | The verdict badge's size-only font rows (`tooltip.badgeSize`, `tooltip.badgeFlags`) sit beside a per-verdict text color, `tooltip.badgeColors.<look>.text`, one swatch per verdict under one `tooltip.badgeColorsFromSkin` companion for all ten swatches (`settings/ItemSearchRows.lua`, `modules/ItemSearchTipBadge.lua`), while the size-only shape carries no color (the moment one is offered, the whole block binds) | Owner ruling (2026-11-28, tooltip polish, `docs/superpowers/plans/2026-11-28-tooltip-polish.md`): the owner asked for per-verdict colors, which a single composed Font block's one color cannot express. Narrowed 2026-12-08 (audit IS-32): the size-only rows themselves are compliant since v2.124.0, and the colors stay registered only until the owner rules whether they are the badge font's color or a per-verdict meaning palette (options-ui-§17), which would need no row | 2026-11-28 | The owner reading the per-verdict colors as a meaning palette (delete this row), or a request for the badge's face or shadow to be configurable |
 
 Settled by the standard (audit 2026-12-08, IS-32): v2.124.0 added options-ui-§16's size-only font row and

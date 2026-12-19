@@ -20,6 +20,7 @@ free number in its theme, and a retired number is never reused.
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
+| WH-1..8 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -911,6 +912,60 @@ build may move them a little.
   Greater Shadow Protection Potion at `?`; its sample tooltip's Top drops lists the two own drops only.
   Failure: no world drop in test mode, or a Lua error. Result:
 
+## Wowhead link
+
+WH-1..8 came with the owner's request of 2026-12-19: the Wowhead key (Ctrl-Alt-W), the window's
+Wowhead button and `/is wowhead` show an item's, creature's or quest's address on WoW Forever's
+Wowhead pages (`https://www.wowhead.com/forever/item=<id>`, `npc=`, `quest=`) in a small copy window
+titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran nothing before.
+
+- **WH-1. The key over a bag item.** Log in → Settings → AddOns → Ka0s Item Search → General →
+  Keybindings lists Show Wowhead link on Ctrl-Alt-W. Hover an item in your bags and press Ctrl-Alt-W →
+  the Wowhead Link window opens with the line "Press Ctrl+C to copy, then paste the link into your
+  browser.", the address `https://www.wowhead.com/forever/item=<the item's id>` selected in the box and
+  a Close button under it; the Item Search window does not open. Press it over another item → the same
+  window, the new address. Over nothing (the open world, no tooltip) → nothing happens and nothing is
+  printed. Failure: no window, a wrong id, the Item Search window opening, a chat line over nothing, or
+  a Lua error. Result:
+- **WH-2. The key over a creature.** Hover a creature in the world (its unit tooltip up) and press
+  Ctrl-Alt-W → `.../forever/npc=<its id>`. In the Item Search window, hover a creature row (a Drops from
+  row, or a creature in the left pane's Creatures group) and press it → that creature's address.
+  Failure: no window, a player's or a pet's GUID read as a creature, or a Lua error. Result:
+- **WH-3. The key over a quest.** Press Ctrl-Alt-W over a quest row in the Item Search window (a
+  creature's Quests tab, or the left pane's Quests group) → `.../forever/quest=<its id>`. Then try a
+  quest in the game's quest log, and a quest's tooltip if one shows, and note which of the two give a
+  link (modules/Wowhead.lua reads a `questID` on the log entry, the 1.12-style QuestLogTitle button, and
+  GameTooltip's own Quest data; none is measured on WoW Forever yet). Failure: no link over the
+  window's quest rows, or a Lua error; record the quest log and tooltip outcome either way. Result:
+- **WH-4. The header button.** Open an item in the Item Search window → a Wowhead button (a link
+  mark) at the header's top right, the "Shift-click the name or icon to link it" hint to its left; its
+  tooltip names the address; a click opens the Wowhead Link window on the item. Open a creature with
+  a known spawn → the button sits left of Nearest spawn, the creature's name clear of both; on a
+  creature with no Nearest spawn and on a quest it sits at the top right. Fold the window with the
+  minimize mark → the button hides with the body and comes back on expand. Failure: the button over
+  another control or the name, a wrong address, or a Lua error. Result:
+- **WH-5. The slash forms.** `/is wowhead npc 7448` → `.../forever/npc=7448`; `/is wowhead quest 2`
+  → `quest=2`; `/is wowhead item 2589` and `/is wowhead 2589` → `item=2589`. With the Item Search window
+  open on a creature, `/is wowhead` → that creature's address; with the window closed, `/is wowhead`,
+  `/is wowhead spell 5` and `/is wowhead npc abc` each print one line, `Usage: /is wowhead
+  [item|npc|quest] <id>`, and open nothing. `/is help` lists `wowhead`. Failure: a link for bad input, a
+  silent refusal, or a Lua error. Result:
+- **WH-6. Copy and paste.** With the window open, press Ctrl+C (the address is already selected), then
+  paste it into a web browser's address bar → the item's, creature's or quest's page on Wowhead's WoW
+  Forever section opens. Type a key into the box → the address stays as it was. Failure: an empty
+  clipboard, a partial address, a page that is not the subject's, or a box the address can be typed
+  away in. Result:
+- **WH-7. Escape and Close.** With the box focused, press Escape → the window fades out and closes.
+  Open it again and press Escape with the box not focused (click the window's title first) → it
+  closes. Open it again and click Close, then the title bar's close mark → each closes it. Enter
+  combat and press Ctrl-Alt-W over an item → the window still opens (it is a plain frame). Failure: a
+  window Escape leaves open, an error in combat, or a Lua error. Result:
+- **WH-8. A rebind in Key Bindings.** In the game's Key Bindings (Options → Keybindings → AddOns → Ka0s
+  Item Search) or on General → Keybindings, bind Show Wowhead link to another key → that key opens the
+  link and Ctrl-Alt-W no longer does; `/reload` → the new key stays and Ctrl-Alt-W is not put back. On
+  a new character whose Ctrl-Alt-W already runs something else, Item Search leaves it alone. Failure:
+  a default that comes back or takes a bound key, or a Lua error. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -1009,6 +1064,7 @@ build may move them a little.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
 | NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |

@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-758%2F758_passing-green)
+![Tests](https://img.shields.io/badge/Tests-785%2F785_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -115,6 +115,12 @@ creatures and quests in separate groups, and clicking a creature, item or quest 
 window opens it. The back and forward arrows beside the title take you through what you opened.
 Settings → Creatures turns the block or any of its sections off, or shows it only while you hold
 Shift, Ctrl or Alt. Pickpocket loot isn't listed, because ForeverDB doesn't record it.
+
+Press **Ctrl-Alt-W** over an item, a creature or a quest, in your bags, in the world or in the
+window, and a small window shows its Wowhead link already selected: Ctrl+C copies it for your
+browser. The Wowhead button in the window's header does the same for what the window shows, and
+`/is wowhead npc 7448` (or `item`, `quest`, or a bare item id) works from chat. Ctrl-Alt-W is set the
+way Ctrl-Alt-S is: once, and only if the key is free.
 
 Each section heading in the tooltip and the window carries a small icon. Pick your own on Settings →
 Item Search → Contents → Section icons: a game icon, a raid marker or a glyph in any color, or

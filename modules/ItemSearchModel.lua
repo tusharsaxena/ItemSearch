@@ -741,7 +741,9 @@ end
 --- same fields built the same way: `id`, `fdb`, `item`, `crafting`, and from ForeverDB `vendors`,
 --- `quests` and `startsQuest`. The drop, gathering, reward and skinning rows are left out: describing
 --- every source of every drop (a creature's 600) was most of a cold badge's cost. Their arrays are
---- present and empty, so IS.Live reads it as it reads IS.Static's.
+--- present and empty, so IS.Live reads it as it reads IS.Static's. The vendors come from ItemVendors
+--- (NS-FIX-14, LibKa0s#151), which reads no drop table: ItemSources built and sorted every source row
+--- of the item only for its vendors (303 ms of a cold 308 ms over one creature's 577 drops).
 --- @param itemID number
 --- @param ctx table IS.Static's
 --- @return table|nil nil for no item id
@@ -757,7 +759,7 @@ function IS.BadgeStatic(itemID, ctx)
     }
     if not db then return out end
     out.testSources = 0
-    out.vendors = vendorsOf(db, db.ItemSources(itemID), itemID, ctx, out)
+    out.vendors = vendorsOf(db, db.ItemVendors(itemID), itemID, ctx, out)
     out.quests = questRows(db, itemID, ctx)
     out.startsQuest = briefRow(db, db.StartsQuest(itemID))
     return out

@@ -37,8 +37,8 @@ and nothing at all while it is off:
   show only the rows on screen get theirs (the rows painted just off screen wait until they scroll on),
   and each pass over them ends with `badges in view: creature
   <id>: <n> badges in <f> frames, <ms> ms (facts …, read …, judge …, rest …), largest frame <ms> ms`.
-  The parts say where a badge's time goes: `facts` is Item Search's facts for the item (mostly
-  ForeverDB's `ItemSources`), `read` the verdict engine's client read (`ReadFacts`: the item info, the
+  The parts say where a badge's time goes: `facts` is Item Search's facts for the item (its
+  vendors from ForeverDB's `ItemVendors` since NS-FIX-14, its quests and crafting), `read` the verdict engine's client read (`ReadFacts`: the item info, the
   tooltip scan and Pawn's score), `judge` the engine's judge (`JudgeFacts`), and `rest` the item info
   and the verdict itself. While the Drops tab is sorted by Badge the rest are filled at about half the
   real time (NS-FIX-13), and the fill ends with `badge fill: creature <id>: <n> badges in <f> frames

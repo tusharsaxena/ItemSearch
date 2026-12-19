@@ -852,6 +852,12 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
   small `rest`; open an item from a row → its line reads `rows` and `table` in place of the
   creature's parts. Note which part holds most of a reopen's time. Failure: a `paint` part with no
   brackets, a `rest` near the whole paint, or a Lua error. Result:
+- **NS-PERF-20. The badges read an item's vendors alone.** `/reload`, open the window over creature
+  7444 (Winterspring, 577 drops), let the Drops tab's rows in view settle and hover a few rows' items;
+  do the same over 7448 → every badge agrees with its item's tooltip (a sold item still reads its
+  vendor's verdict), and the `badges in view` line's `facts` part is much lower than before NS-FIX-14
+  (offline a cold badge's facts fell from some 0.5 ms to some 0.03 ms). Failure: a badge that
+  disagrees with its tooltip, a `facts` part as large as before, or a Lua error. Result:
 
 ## Panel
 
@@ -959,6 +965,7 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-PERF-20 | NS-FIX-14, the badges read an item's vendors from ItemVendors alone, not ItemSources (LibKa0s#151) | the badges over 7444 and 7448 and the `badges in view` facts part are not yet read in the client |
 | NS-PERF-19 | NS-DBG-2, the window show's paint parts in its `[TIMING]` line (the owner's question of 2026-12-19: where a reopen's some 65 ms of paint go) | the parts over 7458 are not yet read in the client |
 | NS-PERF-18 | NS-FIX-13, the Badge sort's fill on the real time, not the frame rate (the owner's ruling of 2026-12-19) | the fill over 7444 at the owner's frame rate is not yet run in the client |
 | NS-PERF-17 | NS-FIX-12, a creature's drop badge kept across the quest log updates that cannot change it (the owner's ruling of 2026-12-19) | the reopen after a quest change is not yet run in the client |

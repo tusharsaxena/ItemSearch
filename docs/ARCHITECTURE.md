@@ -388,11 +388,9 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   listed last, and the tab sorts once when the last is in. A window badge does not wait for Pawn: it
   reads the verdict engine's judge without the engine's score retry, so a gear drop Pawn has not scored
   yet reads its badge with no gear part (as the tooltip's first answer does) until the creature is shown
-  again after the memo's retry time. A cold badge still reads the item's sources from ForeverDB
-  (`ItemSources`, for its vendors), which builds and sorts a row for every creature that drops it:
-  offline that is some 98% of a cold badge's facts over creature 7444's drops (365,655 source rows for
-  577 items, two of which have a vendor). LibKa0s has no vendors-only read for an item, so the cut
-  waits on one.
+  again after the memo's retry time. A cold badge reads the item's vendors alone (`ItemVendors`,
+  NS-FIX-14, LibKa0s#151), never its drop rows: before, `ItemSources` built and sorted 365,655 source
+  rows over creature 7444's 577 drops, some 98% of a cold badge's facts, for two vendors.
 - The window's tables paint only the rows in view (NS-FIX-9). A very fast scroll paints the rows that
   came in during that frame's scroll event; the client's own layout of the rows painted is outside Item
   Search's timing lines.

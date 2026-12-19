@@ -375,6 +375,19 @@ before). Nothing new runs on a creature hover: with the collector stopped the co
 34,209.2 bytes before and after. The figure is the net growth while the collector runs, and the larger
 `core/DebugTiming.lua` moves the collector's steps.
 
+### An item's vendors alone (NS-FIX-14, 2026-12-19)
+
+A badge's facts (`IS.BadgeStatic`) read only an item's vendors from ForeverDB, but asked
+`ItemSources`, which builds and sorts every drop, object, item and world row of the item first. They
+now ask LibKa0s-ForeverDB-1.0's `ItemVendors` (minor 7, LibKa0s#151), the same vendors from the same
+reader with no drop table read; a no-vendor item answers nil, read as no vendor. The full item view
+(`IS.Static`) keeps its one `ItemSources` call, since it draws the drops too. Measured offline over the
+installed ForeverDB and ForeverDB_Full (the scratch harness of NS-FIX-12), a cold `IS.BadgeFacts` over
+every drop, two runs each: 7444 (577 drops) 306-310 ms before, 296 ms of it `ItemSources`, and 16-18 ms
+after, 2 ms of it `ItemVendors`; 7448 (505 drops) 268-278 ms before and 14 ms after. The same items
+read as sold (2 of 7444's, none of 7448's) either way, and `tests/test_npc_search_badges.lua` holds the
+vendors, prices and verdict to the full facts' with no `ItemSources` call.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

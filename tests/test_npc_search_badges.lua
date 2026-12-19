@@ -305,6 +305,36 @@ test("npc badges: the badge's lighter facts give the verdict the full facts give
     assertTrue(IS.BadgeFacts(I.blade).badgeOnly == nil, "IS.Get's facts once kept")
 end)
 
+-- NS-FIX-14 (LibKa0s#151): a badge's facts read the item's vendors from ItemVendors, never ItemSources,
+-- whose drop rows it built and sorted only for the vendors (303 ms of a cold 308 ms over 577 drops).
+-- The vendors and the verdict are the ones the full facts (ItemSources') give, for a sold item and a
+-- drop no vendor sells. red under: BadgeStatic reading db.ItemSources for its vendors.
+test("npc badges: the badge's facts read the vendors alone, never ItemSources, and answer as before", function()
+    local NS = enabled()
+    local IS, IVD, I = NS.ItemSearch, NS.ItemSearchVerdict, FDB.IDS
+    local me = IS.Me()
+    local lib = NS.ForeverDB
+    local orig, calls = lib.ItemSources, 0
+    lib.ItemSources = function(...) calls = calls + 1; return orig(...) end
+    local light = { [I.blade] = IS.BadgeFacts(I.blade), [FIRST_ITEM] = IS.BadgeFacts(FIRST_ITEM) }
+    lib.ItemSources = orig
+    assertEqual(calls, 0, "BadgeFacts asked ItemSources")
+    for id, want in pairs({ [I.blade] = true, [FIRST_ITEM] = false }) do
+        local full = IS.Get(id)
+        local ids = function(rows)
+            local out = {}
+            for i, v in ipairs(rows) do out[i] = v.id .. "=" .. tostring(v.price) end
+            return table.concat(out, ",")
+        end
+        assertEqual(#light[id].vendors > 0, want, "vendors of " .. id)
+        assertEqual(ids(light[id].vendors), ids(full.vendors), "the same vendors and prices for " .. id)
+        local item = IVD.ClientFacts(id, full)
+        local a, b = IS.Verdict(light[id], me, item), IS.Verdict(full, me, item)
+        assertEqual(a.verdict, b.verdict, "verdict of " .. id)
+        assertEqual(table.concat(a.reasons, "|"), table.concat(b.reasons, "|"), "reasons of " .. id)
+    end
+end)
+
 -- NS-FIX-8 review: a memo hit in IVD.For answered the answer alone, so a badge saved off IVD's memo
 -- kept no retry time and no gear signature and was never worked out again (a pending gear score, a
 -- new piece of gear) until the verdict's generation moved. red under: `return e.answer` on the hit.

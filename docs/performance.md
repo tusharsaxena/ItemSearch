@@ -357,7 +357,14 @@ Over 577 drops that is some 4.6 s at 300 fps. A badge cannot be split, so a badg
 alone in its frame and the next frames idle while the credit is repaid: at the owner's 19 ms a badge the
 fill takes some 22 s over 577 drops, half the time either way. `tests/test_npc_search_view.lua` pins
 the three clients on the kit fake (602 badges at 4 ms: at most 5 s, 5 s and 7.5 s over 577, no frame
-past 8 ms), and `npcBadgeFill` in `tests/perf.lua` fails if the fill's average frame passes the slice.
+past 8 ms), and `npcBadgeFill` in `tests/perf.lua` fails if the fill's average frame passes the slice
+or any frame passes twice it.
+
+The pace is independent of the frame rate from about 60 fps up. Below that, the 8 ms bank binds every
+frame, so the fill takes 8 ms a frame and slows with the frame rate: some 10 s at 30 fps over 577 drops
+at 4 ms a badge. That is the price of keeping each frame's share bounded (the NS-FIX-13 review). Without
+a clock (no `debugprofilestop`) no cost is measured, and the fill works out at most `FILL.BLIND` (2)
+badges a frame.
 
 ### The window show's paint parts (NS-DBG-2, 2026-12-19)
 

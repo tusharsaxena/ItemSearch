@@ -779,10 +779,10 @@ built (hover a creature and wait for the `index build:` line).
   blank or stale rows, `...` cells that never fill while in view, a stutter, or a Lua error. Result:
 - **NS-PERF-11. The Badge sort reads its badges at a steady frame rate and settles once.** On 7444's
   Drops tab (best order, few badges in yet), pick Sort > Badge → the section header's note reads
-  "Reading badges: n left" in gray and counts down over some seconds (it can take a minute over 577
-  drops); the frame rate stays near normal throughout; the rows not in yet are listed last; when the
+  "Reading badges: n left" in gray and counts down over some seconds (superseded by NS-PERF-18 after
+  NS-FIX-13: a few seconds over 577 drops); the frame rate stays near normal throughout; the rows not in yet are listed last; when the
   count ends the note goes back to "sorted: Badge", the table sorts once (Keep rows first), and the
-  console reads `badge fill: creature 7444: ... ms a frame (...)` with about 2 ms a frame. Pick another
+  console reads `badge fill: creature 7444: ...` (after NS-FIX-13 up to 8 ms a frame and "over N s", as NS-PERF-18). Pick another
   sort mid-fill → the note goes back at once and the reading stops. Failure: a frame-rate drop while it
   reads, a note that never ends, the rows re-sorting more than once, or a Lua error. Result:
 - **NS-PERF-12. Every other tab's rows still work.** On a creature, open each tab it has (Quests, Where,

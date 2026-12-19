@@ -49,6 +49,10 @@ local _, NS = ...
 -- would carry the frame's work past SLICE ms (a single badge dearer than that still runs alone). At
 -- 4 ms a badge that is some 4.6 s over 577 drops at 300 fps, and two badges a frame at 60 fps (some
 -- 4.8 s where the frame has the idle time, some 7 s where the client already takes the whole 16.7 ms).
+-- The pace is independent of the frame rate from about 60 fps up; below that BANK binds every frame,
+-- so the fill takes BANK ms a frame and slows with the frame rate (some 10 s at 30 fps), the price of
+-- keeping each frame's share bounded (NS-FIX-13 review). Without a clock (no debugprofilestop) no cost
+-- is measured, and the fill works out at most BLIND badges a frame.
 -- Never in a frame where ForeverDB or ForeverDB_Full loaded (it waits a frame),
 -- never in combat (it waits for PLAYER_REGEN_ENABLED, the progress kept). Each frame's badges land in
 -- the pane's rows in place and the rows in view repaint (NS.NPCSearchPane.BadgesLanded); while the fill
@@ -294,7 +298,10 @@ end
 local function work(list, cap)
     local landed, n, tries, scratch = {}, 0, 0, run.me
     local spent, last = 0, 0
-    while run.credit > 0 and tries < cap.MOST do
+    -- without a clock no cost is measured, so neither the credit nor the slice can bound the frame:
+    -- BLIND badges at most (NS-FIX-13 review)
+    local most = clock() == nil and (cap.BLIND or cap.MOST) or cap.MOST
+    while run.credit > 0 and tries < most do
         local id = nextOf(list)
         if not id then break end
         local answer, kept = NB.Peek(id)
@@ -398,6 +405,8 @@ function NB.Want(npcID, view, fill, keepFill)
     run.view = listOf(view)
     local hadFill = run.fill ~= nil
     if not keepFill then run.fill = listOf(fill, true) end
+    -- a new fill (none was running) counts its own frames, badges and seconds (NS-FIX-13 review)
+    if run.fill and not hadFill then run.fillStat = newStat() end
     if hadFill and not run.fill and NS.NPCSearchPane.BadgeNote then NS.NPCSearchPane.BadgeNote(nil) end
     if not mode() then
         if run.timer then run.timer:Cancel(); run.timer = nil end

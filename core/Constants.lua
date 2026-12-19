@@ -248,7 +248,7 @@ C.ITEM_SEARCH = {
     -- tooltip's Still need scans at most STILL_NEED_SCAN collectible drops, most likely first (the
     -- collection judge is a client read).
     BADGE_STEP = { FIRST = 20, SHOW_BUDGET = 8, VIEW = { RATE = 6, MOST = 10 },
-        FILL = { SHARE = 0.5, FLOOR = 0.25, BANK = 8, SLICE = 8, MOST = 16 },
+        FILL = { SHARE = 0.5, FLOOR = 0.25, BANK = 8, SLICE = 8, MOST = 16, BLIND = 2 },
         MEMO_CAP = 4096 },
     STILL_NEED_SCAN = 12,
     WINDOW = {

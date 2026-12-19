@@ -295,8 +295,9 @@ do
     local avg = total / math.max(1, frames)
     print(("npcBadgeFill: %d badges in %d frames, %.1f ms in all, %.3f ms a frame, largest frame %.3f ms (share %.2f, slice %d ms)"):format(
         verdicts, frames, total, avg, largest, K.FILL.SHARE, K.FILL.SLICE))
-    if NB.State().left ~= 0 or viewed + verdicts + K.FIRST < DROPS or avg > K.FILL.SLICE then
-        io.stderr:write("perf: the badge pass left badges out, or the fill ran past its slice a frame on average\n")
+    if NB.State().left ~= 0 or viewed + verdicts + K.FIRST < DROPS or avg > K.FILL.SLICE
+        or largest > 2 * K.FILL.SLICE then
+        io.stderr:write("perf: the badge pass left badges out, or the fill ran past its slice (on average, or one frame past twice it)\n")
         os.exit(1)
     end
 end

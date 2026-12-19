@@ -47,6 +47,7 @@ local function enabled(opts)
             return info(x)
         end
         if opts.clock then mm.debugprofilestop = function() return opts.clock.ms end end
+        if opts.noClock then mm.debugprofilestop = nil end
     end }
     NS.db.char = NS.db.char or {}
     NS.db.profile.tooltip.badge = false
@@ -336,6 +337,43 @@ test("npc view: at 60 fps CPU-bound the fill is held by its slice, still some se
     assertTrue(per577(wall, n) <= 7500, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
         per577(wall, n)))
     assertTrue(largest <= K.FILL.SLICE + 1e-6, ("largest frame %.1f ms"):format(largest))
+end)
+
+-- NS-FIX-13 review: without a clock no badge's cost is measured, so neither the credit nor the slice
+-- bounds a frame. red under: MOST (16) badges a frame.
+test("npc view: without a clock the fill works out at most BLIND badges a frame", function()
+    local NS, m, spy = enabled({ noClock = true })
+    local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
+    showLaidOut(NS)
+    runOut(NS, m)
+    NS.NPCSearchPane.SortBy("npcDrops", "badge")
+    assertTrue(pass(NS).fill > K.FILL.BLIND, "a fill to run")
+    for _ = 1, 3 do
+        spy.zero()
+        m.__fireTimers()
+        assertTrue(spy.verdicts <= K.FILL.BLIND, ("%d badges in one frame"):format(spy.verdicts))
+    end
+end)
+
+-- NS-FIX-13 review: a fill canceled by another sort and started again counts from its new start.
+-- red under: the line's seconds counting the first attempt and the minute between.
+test("npc view: a Badge sort picked again counts its fill's seconds from the new start", function()
+    local clock = { ms = 0 }
+    local NS, m = enabled({ clock = clock, badgeMs = BADGE_MS })
+    local lines = {}
+    NS.Debug = function(tag, fmt, ...) if tag == "TIMING" then lines[#lines + 1] = fmt:format(...) end end
+    NS.State.debug = true
+    local NP = NS.NPCSearchPane
+    sortByBadge(NS, m, clock, 1000 / 300)
+    runSim(NS, m, clock, 1000 / 300, nil, 5)
+    NP.SortBy("npcDrops", "best")
+    clock.ms = clock.ms + 60000
+    NP.SortBy("npcDrops", "badge")
+    runSim(NS, m, clock, 1000 / 300)
+    local fill
+    for _, s in ipairs(lines) do if s:find("badge fill: ", 1, true) then fill = s end end
+    local secs = fill and tonumber(fill:match(" frames over ([%d.]+) s, "))
+    assertTrue(secs ~= nil and secs < 30, tostring(fill))
 end)
 
 test("npc view: the fill's end writes its [TIMING] line; another tab wants no badge", function()

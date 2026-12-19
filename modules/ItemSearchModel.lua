@@ -759,7 +759,10 @@ function IS.BadgeStatic(itemID, ctx)
     }
     if not db then return out end
     out.testSources = 0
-    out.vendors = vendorsOf(db, db.ItemVendors(itemID), itemID, ctx, out)
+    -- a reader without ItemVendors (never the vendored library's) still answers through ItemSources
+    local vendors
+    if type(db.ItemVendors) == "function" then vendors = db.ItemVendors(itemID) else vendors = db.ItemSources(itemID) end
+    out.vendors = vendorsOf(db, vendors, itemID, ctx, out)
     out.quests = questRows(db, itemID, ctx)
     out.startsQuest = briefRow(db, db.StartsQuest(itemID))
     return out

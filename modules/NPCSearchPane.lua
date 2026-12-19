@@ -516,6 +516,7 @@ end
 local function paintTable(p, key, rows, m)
     local st = stateOf(key)
     local view = TABS.View(key, rows, st)
+    NS.Timing.Sub("sort")
     local def = TABS.DEF[key]
     ISG.PaintHeader(p.section, {
         title = def.title, count = TABS.CountText(key, #view, #rows),
@@ -524,9 +525,11 @@ local function paintTable(p, key, rows, m)
         marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(key, st) }, sort = { shown = true },
             reset = { shown = not atStart(key, st) } },
     })
+    NS.Timing.Sub("section")
     local w = tableWidth()
     p.grid._w = w
     ISG.PaintTable(p.grid, key, view, w, tableOpts(key, st, m))
+    NS.Timing.Sub("table")
 end
 
 local function paintHeader(p, b)
@@ -557,13 +560,16 @@ function NP.Paint(p, subject, facts, m, reuse)
     reuseNext = false
     local key = subject.kind .. ":" .. subject.id
     if not (reuse and built.key == key and built.rows) then built = buildFor(subject, facts) end
+    NS.Timing.Sub("rows")   -- the window show's paint parts (NS-DBG-2)
     paintHeader(p, built)
+    NS.Timing.Sub("header")
     local tabs = NT.Tabs(built.rows, subject.kind)
     local tab = TABS.Pick(tabs, picked[subject.kind])
     shownTab = tab
     NP.ShowTabs(p, tab ~= nil)
     if not tab then return end
     paintTabs(p, tabs, tab)
+    NS.Timing.Sub("tabs")
     paintTable(p, tab, built.rows[tab], m)
 end
 

@@ -390,9 +390,13 @@ end
 -- plus some 2%:
 --   npcTipCold          8960 =  8935.7 + 24 (the largest of four runs; 8935.2 to 8935.7)
 --   npcWindowShowMany 1085000
+-- Raised by NS-DBG-2 (2026-12-19; reason in docs/performance.md): core/DebugTiming.lua's paint parts
+-- run nothing on a hover (debug logging off), and with the collector stopped COLD allocates 34,209.2
+-- bytes a hover before and after; the larger module moves the collector's steps, and so the net growth:
+--   npcTipCold          9008 =  8983.5 + 24 (the largest of five runs; 8962.8 to 8983.5)
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 8960, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
+    npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
     npcWindowShowMany = 1085000 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

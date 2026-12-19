@@ -1059,8 +1059,10 @@ local function paintDetail(m, reuse)
         lastBuild.item, lastBuild.facts = shownItem, facts
         lastBuild.rows = ISC.Build(facts, IS.Me(facts and facts.ranks), cellsContext())
     end
+    NS.Timing.Sub("rows")
     itemHeader(lastBuild.facts)
     paintTab(lastBuild.rows, m)
+    NS.Timing.Sub("table")
 end
 
 local function paintFooter()
@@ -1086,9 +1088,12 @@ local function paint(reuse)
     local m = NS.Rows.Metrics()
     VP().Paint(frame, shownItem, m)
     SP.PaintNav(frame, HIST.CanBack(history), HIST.CanForward(history))
+    NS.Timing.Sub("panel")   -- a window show's paint parts (NS-DBG-2; nothing outside a show)
     paintLeft(m)
+    NS.Timing.Sub("matches")
     paintDetail(m, reuse)
     paintFooter()
+    NS.Timing.Sub("footer")
 end
 
 --- Repaint the whole window from the current state (a no-op while it is closed).
@@ -1282,6 +1287,7 @@ local function show(s, push)
     NS.Timing.Mark(t, "ForeverDB_Full")
     IS.Ask()
     NS.Timing.Mark(t, "ForeverDB")
+    NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
     NS.NPCSearch.PrepareSoon()
     ISW.Refresh()
     NS.Timing.Mark(t, "paint")
@@ -1396,6 +1402,7 @@ function ISW.Open(opts)
     NS.Timing.Mark(t, "ForeverDB_Full")
     IS.Ask()
     NS.Timing.Mark(t, "ForeverDB")
+    NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
     NS.NPCSearch.PrepareSoon()
     ISW.Refresh()
     NS.Timing.Mark(t, "paint")

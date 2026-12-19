@@ -359,6 +359,22 @@ fill takes some 22 s over 577 drops, half the time either way. `tests/test_npc_s
 the three clients on the kit fake (602 badges at 4 ms: at most 5 s, 5 s and 7.5 s over 577, no frame
 past 8 ms), and `npcBadgeFill` in `tests/perf.lua` fails if the fill's average frame passes the slice.
 
+### The window show's paint parts (NS-DBG-2, 2026-12-19)
+
+The owner asked where a reopen's some 65 ms of `paint` go (`window show npc 7458: 72.1 ms (... paint
+71.6) heap +12.4 MB`, no badge work). The line's `paint` part now carries its parts (docs/debug.md).
+Offline over the installed ForeverDB and ForeverDB_Full (the scratch harness of NS-FIX-12), three
+reopens each: 7458 (649 drops) 16.7-17.8 ms, of it `rows` 9.8-10.1 (the tabs' rows built,
+`NC.Creature` over every drop), `facts` 3.0-5.5 (`NP.CreatureFacts`), `table` 0.8-1.5 (the rows in
+view painted), the rest under 1 ms each; 7443 (581 drops) 15.7-16.2 ms, `rows` 8.0-8.4 and `facts`
+3.1-6.0. So offline some 60% of a reopen's paint is building every drop's row and some 25% the
+creature's facts; the in-game line will say whether the client keeps those shares.
+
+`npcTipCold`'s ceiling moves from 8960 to 9008 bytes (8962.8 to 8983.5 over five runs, against 8925.6
+before). Nothing new runs on a creature hover: with the collector stopped the cold hover allocates
+34,209.2 bytes before and after. The figure is the net growth while the collector runs, and the larger
+`core/DebugTiming.lua` moves the collector's steps.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

@@ -68,6 +68,49 @@ test("debug timing: a creature hover, a window show and the key each write their
         tostring(key))
 end)
 
+-- NS-DBG-2 (the owner, 2026-12-19: where do a reopen's some 65 ms of `paint` go?). The window show's
+-- paint part carries its sub-parts, in the order they ran, and what none of them covers as `rest`.
+-- red under: a bare "paint 71.6" with nothing to place its time.
+local function partsOf(line)
+    local inner = line:match("paint [%d.]+ %(([^)]*)%)")
+    local out = {}
+    for name, ms in (inner or ""):gmatch("([%a_]+) ([%d.]+)") do out[#out + 1] = { name = name, ms = tonumber(ms) } end
+    return out, inner
+end
+
+test("debug timing: a creature window show's paint carries its parts (facts, rows, header, tabs, table, ...)", function()
+    local NS, m, _, lines = enabled(true)
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ItemSearch.Ask()
+    NS.NPCSearch.Prepare()
+    NS.ItemSearchWindow.ShowCreature(IDS.gnoll)
+    local show = has(lines, ("window show npc %d: "):format(IDS.gnoll))
+    assertTrue(show ~= nil, table.concat(lines, "\n"))
+    local parts, inner = partsOf(show)
+    assertTrue(inner ~= nil, "paint's parts in brackets: " .. show)
+    local seen = {}
+    for _, p in ipairs(parts) do seen[p.name] = true end
+    for _, name in ipairs({ "panel", "matches", "facts", "subject", "rows", "header", "tabs", "sort", "section",
+        "table", "footer", "rest" }) do
+        assertTrue(seen[name] == true, name .. " in " .. show)
+    end
+    assertEqual(parts[#parts].name, "rest", "rest last")
+    -- the other parts of the line are as before
+    assertTrue(show:find("frame ", 1, true) ~= nil and show:find("ForeverDB_Full ", 1, true) ~= nil, show)
+    -- a repaint outside a show writes nothing and leaves no part behind for the next show
+    local n = #lines
+    NS.ItemSearchWindow.Refresh()
+    assertEqual(#lines, n, "no line for a plain repaint")
+    NS.ItemSearchWindow.ShowItem(IDS.blade)
+    local item = has(lines, ("window show item %d: "):format(IDS.blade))
+    local itemParts = partsOf(item)
+    local names = {}
+    for _, p in ipairs(itemParts) do names[#names + 1] = p.name end
+    local joined = table.concat(names, ",")
+    assertTrue(joined:find("rows", 1, true) and joined:find("table", 1, true) and joined:find("rest", 1, true)
+        and not joined:find("facts", 1, true) and true or false, item)
+end)
+
 test("debug timing: a long frame is logged with the last Item Search work; a short one is not", function()
     local NS, _, _, lines = enabled(true)
     NS.Timing.Note("creature hover 1 (3 ms)")

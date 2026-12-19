@@ -159,6 +159,7 @@ end
 
 local function creature(p, id, reuse)
     local facts = reuse and NP.Kept({ kind = "npc", id = id }) or NP.CreatureFacts(id)
+    NS.Timing.Sub("facts")   -- the window show's paint parts (NS-DBG-2); the first badges in it
     facts = facts or { id = id }
     local n = type(facts.npc) == "table" and facts.npc or {}
     p.name:SetText(n.name or L["Creature %d"]:format(id))
@@ -200,6 +201,7 @@ function SP.Paint(f, subject, m, reuse)
     p.icon:SetTexture(NS.Icon(SP.ICON[kind]))
     local facts = kind == "npc" and creature(p, subject.id, reuse) or quest(p, subject.id)
     p:Show()
+    NS.Timing.Sub("subject")
     NP.Paint(p, subject, facts, m or NS.Rows.Metrics(), reuse)
     return facts
 end

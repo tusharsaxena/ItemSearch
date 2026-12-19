@@ -8,6 +8,10 @@
 --   * NS.Timing.Start(label) answers a timer, or nil while debug logging is off (so every call below
 --     is one nil test when off). T.Mark(t, part) closes a part; T.Done(t, extra) writes one
 --     "[TIMING] <label>: <ms> ms (<part ms>, ...) heap <+MB>" line, with the counters added meanwhile.
+--   * T.Split(t) opens sub-parts in timer `t`'s next part (NS-DBG-2: the window show's paint, whose
+--     code sits in other modules): NS.Timing.Sub(part) closes one wherever it is called, a nil test
+--     while no timer is split, and the next T.Mark(t, part) writes "<part> <ms> (<sub ms>, ..., rest
+--     <ms>)", `rest` the time no sub-part covers. T.Done ends a split its timer left open.
 --   * NS.Timing.Count(key, t0) adds one call (started at T.Clock's t0) to a named counter the next Done prints and
 --     empties ("judge 12x 340.2 ms"): the per-item costs inside a hover.
 --   * NS.Timing.Note(what) remembers the last thing Item Search did, for the hitch watch.
@@ -28,6 +32,7 @@ local HITCH_MS = 100
 local GC_DROP_MB = 1
 
 local counters, last = {}, nil
+local split   -- the timer T.Split opened sub-parts in (NS-DBG-2), until its next Mark or its Done
 local watcher
 local frameKB   -- the heap at the last OnUpdate (the hitch watch's)
 
@@ -41,18 +46,52 @@ local function heapKB() return collectgarbage("count") end
 function T.Start(label)
     if not on() then return nil end
     local now = clock()
-    counters = {}
+    counters, split = {}, nil   -- a split an error left open ends here
     return { label = label, t0 = now, at = now, kb = heapKB(), parts = {} }
 end
 
---- Close the part `part` of timer `t` (nil: nothing).
+-- The sub-parts of a split part, then `rest`, as "a 1.0, b 2.0, rest 0.3".
+local function subText(t, total)
+    local covered = 0
+    for _, s in ipairs(t.subs) do covered = covered + s.ms end
+    local out = {}
+    for _, s in ipairs(t.subs) do out[#out + 1] = ("%s %.1f"):format(s.part, s.ms) end
+    out[#out + 1] = ("rest %.1f"):format(math.max(0, total - covered))
+    return table.concat(out, ", ")
+end
+
+--- Close the part `part` of timer `t` (nil: nothing), with its sub-parts when `t` was split.
 --- @param t table|nil
 --- @param part string
 function T.Mark(t, part)
     if not t then return end
     local now = clock()
-    t.parts[#t.parts + 1] = ("%s %.1f"):format(part, now - t.at)
+    local ms = now - t.at
+    if split == t then
+        t.parts[#t.parts + 1] = ("%s %.1f (%s)"):format(part, ms, subText(t, ms))
+        split, t.subs = nil, nil
+    else
+        t.parts[#t.parts + 1] = ("%s %.1f"):format(part, ms)
+    end
     t.at = now
+end
+
+--- Open sub-parts in timer `t`'s next part (nil: nothing): each NS.Timing.Sub closes one, from the
+--- last Sub (or this call) on, until the next T.Mark(t, ...).
+--- @param t table|nil
+function T.Split(t)
+    if not t then return end
+    split, t.subs, t.subAt = t, {}, clock()
+end
+
+--- Close the sub-part `part` of the split timer, if any (one nil test otherwise).
+--- @param part string
+function T.Sub(part)
+    local t = split
+    if not t then return end
+    local now = clock()
+    t.subs[#t.subs + 1] = { part = part, ms = now - t.subAt }
+    t.subAt = now
 end
 
 --- The clock now, or nil while debug logging is off (a hot path's start mark for T.Count).
@@ -78,6 +117,7 @@ end
 --- @param extra string|nil
 function T.Done(t, extra)
     if not t then return end
+    if split == t then split = nil end
     local ms = clock() - t.t0
     local keys = {}
     for key in pairs(counters) do keys[#keys + 1] = key end

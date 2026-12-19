@@ -21,7 +21,15 @@ and nothing at all while it is off:
   badges and the "do you still need it" checks inside the hover.
 - **The Item Search key:** `key press: <ms> ms (decide …) act=<item|creature|close|open>`. The
   window's own line follows: `window show <kind> <id>` or `window open`, with its `ForeverDB_Full`,
-  `ForeverDB` and `paint` parts.
+  `ForeverDB` and `paint` parts. The `paint` part carries its own parts in brackets (NS-DBG-2), in
+  the order they ran: `panel` (the title, the verdict panel and the back and forward buttons),
+  `matches` (the left pane's lists), then for a creature or a quest `facts` (the creature's facts,
+  `NP.CreatureFacts`, with the show's first badges in it, which the `badge Nx` counter also gives
+  alone), `subject` (its name and line), `rows` (the tabs' rows built), `header` (Worth per kill,
+  Nearest spawn), `tabs`, `sort` (the tab's view sorted and filtered), `section` (its header) and
+  `table` (`ISG.PaintTable`, the rows in view), or for an item `rows` (its facts and rows) and `table` (its header and table); then
+  `footer`, and `rest` for what none of them covers. A creature's reopen without badge work places
+  its time this way.
 - **The loads:** `ForeverDB load: <ms> ms, heap <+MB>`; `ForeverDB_Full load: <ms> ms, heap <+MB>`;
   then `after Full: caches emptied + repaint <ms> ms`.
 - **The window's creature badges (NS-FIX-8, NS-FIX-9):** the `window show npc <id>` line's `badge Nx`

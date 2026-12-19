@@ -1,0 +1,1 @@
+Independent review 2026-12-19 of 71aa844..b56e039 (NS-FIX-12, NS-FIX-13, NS-DBG-2, NS-FIX-14): no serious findings; 7 low/info findings, fixed in d690cba except the repeated paint part names (by design). Reviewer gate: 744/0/1, luacheck 0/0, perf exit 0.

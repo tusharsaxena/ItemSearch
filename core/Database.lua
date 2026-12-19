@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 2
+NS.SCHEMA_VERSION = 3
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -32,6 +32,12 @@ end
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldAlso },
+    -- 2 -> 3 (NPC Search, ItemSearch#10): the Creatures page's settings (`creatures.*`, Show world drops
+    -- `creatures.worldDrops` among them, ItemSearch#13, added before v3 shipped) and the
+    -- window's new rows (`window.searchItems`, `.dropsSort`, `.auctionColumn`) arrive with their
+    -- defaults (defaults/Profile.lua); no stored value moves or changes meaning, so the step is a
+    -- no-op that stamps the version.
+    { to = 3, run = function() end },
 }
 
 function NS:InitDB()

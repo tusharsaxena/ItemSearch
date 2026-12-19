@@ -254,6 +254,11 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.Window.Hide()
         end },
+        -- the Wowhead link window (modules/Wowhead.lua): LibKa0s's copy window, skinned by its owner
+        { name = "the Wowhead link window", build = function()
+            NS.Wowhead.Show("item", 990101)
+            return NS.Wowhead.Frame()
+        end, reset = function() NS.Wowhead.Hide() end },
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
@@ -275,19 +280,32 @@ Kit.run{
         "test_item_search",
         "test_recipes_seam",
         "test_item_search_rank",
+        "test_npc_search_model",
         "test_item_search_sources",
+        "test_item_search_source_quest",
         "test_item_search_prices",
         "test_item_search_auction",
         "test_item_search_tip",
         "test_item_search_tip_fonts",
         "test_item_search_tip_block",
+        "test_npc_search_tip",
         "test_item_search_verdict",
         "test_item_search_badge",
         "test_item_search_key",
+        "test_wowhead",
         "test_tip_marks",
         "test_row_tooltip",
         "test_tooltip_placement",
         "test_item_search_window",
+        "test_item_search_browse",
+        "test_npc_search_pane",
+        "test_debug_timing",
+        "test_npc_search_step",
+        "test_npc_search_badges",
+        "test_npc_search_view",
+        "test_npc_search_uncached",
+        "test_npc_search_world",
+        "test_npc_search_lazy",
         "test_item_search_tabs",
         "test_item_search_header_marks",
         "test_item_search_fold",
@@ -297,8 +315,10 @@ Kit.run{
         "test_item_search_panel",
         "test_item_search_round7",
         "test_item_search_settings",
+        "test_npc_search_settings",
         "test_no_foreverdb",
         "test_test_mode",
+        "test_npc_test_mode",
         "test_launcher",
         "test_keybinds",
         "test_skinsetup",

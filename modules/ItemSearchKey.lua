@@ -11,6 +11,9 @@ local _, NS = ...
 --   * an item is hovered (GameTooltip or a comparison tooltip, the first that is shown and holds an
 --     item): the window shows that item, opening if it is closed. Over the item it already shows,
 --     the window stays open with its tab and nothing is repainted;
+--   * else a creature is hovered (GameTooltip shown on a unit whose GUID is a creature's; NPC Search,
+--     ItemSearch#10): the window shows that creature, opening if it is closed; over the creature it
+--     already shows, nothing is repainted;
 --   * none is hovered: the key toggles the window (closed: it opens empty with the search box
 --     focused; open: it closes).
 --   A chat link's pinned tooltip (ItemRefTooltip and its comparisons) is not a hover: it stays on
@@ -25,6 +28,11 @@ local _, NS = ...
 -- db.char.keyDefaulted whatever it found, so a key the player clears later is never put back.
 -- Bindings.xml itself carries no `default` attribute (launcher-§6's MUST NOT). No binding is read
 -- from or carried over from any other addon (owner ruling R5).
+--
+-- THE WOWHEAD KEY (modules/Wowhead.lua, the owner's request of 2026-12-19) gets its default here too:
+-- Ctrl-Alt-W, stored `ALT-CTRL-W` (C.ITEM_SEARCH.WOWHEAD.DEFAULT_KEY), by the same rules, recorded in
+-- its own flag, db.char.wowheadKeyDefaulted. Its press is NS.Wowhead.Press, which reads the hover
+-- through IK.HoveredItem and IK.HoveredCreature below.
 
 NS.ItemSearchKey = NS.ItemSearchKey or {}
 local IK = NS.ItemSearchKey
@@ -56,20 +64,32 @@ function IK.HoveredItem()
     return nil
 end
 
---- What a press does, from the window's state and the hovered item (pure): "show" (the hovered
---- item, whatever the window shows), else a toggle: "close" or "open" (empty, search focused).
---- `shown` no longer decides anything (round 3 spec §4.7); it stays in the signature for callers.
+--- The creature GameTooltip shows while it is on screen (its unit's GUID through NS.Compat, secret-
+--- checked before any string work), or nil.
+--- @return number|nil
+function IK.HoveredCreature()
+    local tip = _G.GameTooltip
+    if not (tip and tip.IsShown and tip:IsShown()) then return nil end
+    return Compat.CreatureIDFromGUID(Compat.TooltipUnitGUID(tip))
+end
+
+--- What a press does, from the window's state and the hovered item or creature (pure): "show" (the
+--- hovered item, whatever the window shows), else "creature" (the hovered creature), else a toggle:
+--- "close" or "open" (empty, search focused). `shown` no longer decides anything (round 3 spec
+--- §4.7); it stays in the signature for callers.
 --- @param open boolean the window is shown
 --- @param shown number|nil the item it shows
 --- @param hovered number|nil the hovered item tooltip's item
+--- @param creature number|nil the hovered creature
 --- @return string
-function IK.Decide(open, shown, hovered) -- luacheck: no unused args
+function IK.Decide(open, shown, hovered, creature) -- luacheck: no unused args
     if hovered then return "show" end
+    if creature then return "creature" end
     return open and "close" or "open"
 end
 
 --- The key's press (the binding button's click). Answers what it did: "refused", "off" (the window
---- is switched off), "close", "show" or "open".
+--- is switched off), "close", "show", "creature" or "open".
 --- @return string
 function IK.Press()
     local line = NS.StoodDownRefusal()
@@ -82,16 +102,24 @@ function IK.Press()
         NS.Print(NS.L["Item Search's window is switched off."])
         return "off"
     end
+    local t = NS.Timing.Start("key press")
     local hovered = IK.HoveredItem()
-    local act = IK.Decide(W.IsShown(), W.ShownItem(), hovered)
+    local creature = not hovered and IK.HoveredCreature() or nil
+    local act = IK.Decide(W.IsShown(), W.ShownItem(), hovered, creature)
+    NS.Timing.Mark(t, "decide")
     if act == "close" then
         W.Close()
     elseif act == "show" then
         -- Over the item already shown in the open window: nothing new to paint (round 3 spec §4.7).
         if not (W.IsShown() and W.ShownItem() == hovered) then W.ShowItem(hovered) end
+    elseif act == "creature" then
+        local s = W.Subject()
+        if not (W.IsShown() and s and s.kind == "npc" and s.id == creature) then W.ShowCreature(creature) end
     else
         W.Open()
     end
+    NS.Timing.Done(t, ("act=%s%s"):format(tostring(act),
+        creature and (" creature=" .. creature) or hovered and (" item=" .. hovered) or ""))
     return act
 end
 
@@ -103,42 +131,63 @@ local function charStore()
     return type(c) == "table" and c or nil
 end
 
---- Set the default key once per character (see the header). Answers what happened: "bound",
---- "taken" (the key runs something else), "has" (the binding already has a key), "done" (tried
---- before), "combat" (waits for the combat's end) or "unavailable".
---- @return string
-function IK.TryDefaultKey()
+-- One default key's try (see the header): `d` is { flag, command, key, name }, `flag` the char
+-- store's field that records the try.
+local function tryDefault(d)
     local store = charStore()
     if not store then return "unavailable" end
-    if store.keyDefaulted == true then return "done" end
+    if store[d.flag] == true then return "done" end
     if Compat.InCombatLockdown() then
         waitCombat = true
         return "combat"
     end
-    waitCombat = false
-    local command, key = C.ITEM_SEARCH.BINDING, C.ITEM_SEARCH.DEFAULT_KEY
-    local has, action = Compat.HasBinding(command), Compat.BindingAction(key)
+    local has, action = Compat.HasBinding(d.command), Compat.BindingAction(d.key)
     if has == nil or action == nil then return "unavailable" end
-    store.keyDefaulted = true
+    store[d.flag] = true
     if has then return "has" end
     if action ~= "" then
-        NS.Debug("SEARCH", "default key %s left alone: it runs %s", key, action)
+        NS.Debug("SEARCH", "default key %s left alone: it runs %s", d.key, action)
         return "taken"
     end
-    if not Compat.BindKey(key, command) then
-        store.keyDefaulted = nil
+    if not Compat.BindKey(d.key, d.command) then
+        store[d.flag] = nil
         return "unavailable"
     end
-    NS.Debug("SEARCH", "default key %s bound to Item Search", key)
+    NS.Debug("SEARCH", "default key %s bound to %s", d.key, d.name)
     return "bound"
+end
+
+-- The two default keys: the Item Search key's, and the Wowhead key's (modules/Wowhead.lua, the
+-- owner's request of 2026-12-19), each with its own once-per-character flag.
+IK.DEFAULTS = {
+    search  = { flag = "keyDefaulted", command = C.ITEM_SEARCH.BINDING, key = C.ITEM_SEARCH.DEFAULT_KEY,
+                name = "Item Search" },
+    wowhead = { flag = "wowheadKeyDefaulted", command = C.ITEM_SEARCH.WOWHEAD.BINDING,
+                key = C.ITEM_SEARCH.WOWHEAD.DEFAULT_KEY, name = "the Wowhead link" },
+}
+
+--- Set the Item Search key's default once per character (see the header). Answers what happened:
+--- "bound", "taken" (the key runs something else), "has" (the binding already has a key), "done"
+--- (tried before), "combat" (waits for the combat's end) or "unavailable".
+--- @return string
+function IK.TryDefaultKey() return tryDefault(IK.DEFAULTS.search) end
+
+--- The same for the Wowhead key: Ctrl-Alt-W (`ALT-CTRL-W`), its own flag `char.wowheadKeyDefaulted`.
+--- @return string
+function IK.TryWowheadKey() return tryDefault(IK.DEFAULTS.wowhead) end
+
+local function tryBoth()
+    waitCombat = false
+    IK.TryDefaultKey()
+    IK.TryWowheadKey()
 end
 
 -- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher);
 -- modules/ItemSearch.lua's handlers call these.
 function IK.OnWorld()
-    IK.TryDefaultKey()
+    tryBoth()
 end
 
 function IK.OnRegen()
-    if waitCombat then IK.TryDefaultKey() end
+    if waitCombat then tryBoth() end
 end

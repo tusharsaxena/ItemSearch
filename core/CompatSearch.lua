@@ -204,6 +204,124 @@ function Compat.QuestReady(questID)
     return logTitleComplete(questID)
 end
 
+-- The quest ids of C_QuestLog's entries (GetNumQuestLogEntries, GetInfo's `questID` and `isHeader`),
+-- into `out`; false when the client has not both.
+local function logIDsByInfo(ql, out)
+    if type(ql) ~= "table" or type(ql.GetNumQuestLogEntries) ~= "function" or type(ql.GetInfo) ~= "function" then
+        return false
+    end
+    local ok, n = pcall(ql.GetNumQuestLogEntries)
+    if not ok or not plainNumber(n) then return false end
+    for i = 1, n do
+        local ok2, info = pcall(ql.GetInfo, i)
+        if ok2 and plainTable(info) and info.isHeader ~= true and plainId(info.questID) then out[info.questID] = true end
+    end
+    return true
+end
+
+-- The same through the 1.12-style log: GetNumQuestLogEntries, then GetQuestLogTitle's eighth answer
+-- (the quest id; its fourth, isHeader, skips a header), into `out`; false when the client has not both.
+local function logIDsByTitle(out)
+    local count, titleOf = GetNumQuestLogEntries, GetQuestLogTitle
+    if type(count) ~= "function" or type(titleOf) ~= "function" then return false end
+    local ok, n = pcall(count)
+    if not ok or not plainNumber(n) then return false end
+    for i = 1, n do
+        local ok2, _, _, _, header, _, _, _, questID = pcall(titleOf, i)
+        if ok2 and header ~= true and header ~= 1 and plainId(questID) then out[questID] = true end
+    end
+    return true
+end
+
+--- The quest ids in the player's log now, a new set `{ [questID] = true }` (NPC Search, ItemSearch#10):
+--- C_QuestLog's entries where the client has them, else the 1.12-style log's; headers, secret and
+--- non-id answers skipped, each call in pcall. Nil when neither API reads (a caller then asks
+--- Compat.QuestInLog per quest).
+--- @return table|nil
+function Compat.QuestLogIDs()
+    local out = {}
+    if logIDsByInfo(C_QuestLog, out) or logIDsByTitle(out) then return out end
+    return nil
+end
+
+-- ── what is under the pointer (the Wowhead key, modules/Wowhead.lua) ────────────────────────
+
+--- The frame under the mouse: GetMouseFoci's first (the topmost; both clients' API sets list it, and
+--- not the retired GetMouseFocus), or nil when it answers no plain table. The call in pcall.
+--- @return table|nil
+function Compat.MouseFocus()
+    local foci = GetMouseFoci
+    if type(foci) ~= "function" then return nil end
+    local ok, list = pcall(foci)
+    list = ok and plainTable(list) or nil
+    return list and plainTable(list[1]) or nil
+end
+
+--- The quest a shown tooltip's own data names (GetTooltipData, its type Enum.TooltipDataType.Quest,
+--- resolved by name), or nil: a hidden or forbidden tooltip, another data type, no API, a secret.
+--- @param tip table|nil
+--- @return number|nil
+function Compat.TooltipQuestID(tip)
+    tip = plainTable(tip)
+    if not (tip and type(tip.IsShown) == "function" and type(tip.GetTooltipData) == "function") then return nil end
+    if type(tip.IsForbidden) == "function" and tip:IsForbidden() == true then return nil end
+    if tip:IsShown() ~= true then return nil end
+    local types = plainTable(Enum) and plainTable(Enum.TooltipDataType)
+    local questType = types and plainNumber(types.Quest)
+    if not questType then return nil end
+    local ok, data = pcall(tip.GetTooltipData, tip)
+    data = ok and plainTable(data) or nil
+    if not (data and plainNumber(data.type) == questType) then return nil end
+    return plainId(data.id)
+end
+
+-- `f`'s method `name` called in pcall: its first answer, or nil when it has none or raises.
+local function ask(f, name)
+    local fn = f[name]
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, f)
+    return ok and v or nil
+end
+
+--- Whether `f` is a forbidden frame (its IsForbidden answers true): every other method of one raises
+--- "attempt to access forbidden object". A plain table with no IsForbidden is not.
+--- @param f table
+--- @return boolean
+function Compat.IsForbiddenFrame(f)
+    return type(f) == "table" and ask(f, "IsForbidden") == true
+end
+
+-- The 1.12-style quest log's title button `f` (QuestLogTitle<n>, its id the log index): the quest
+-- GetQuestLogTitle's eighth answer names, or nil. GetName and GetID in pcall.
+local function logTitleQuest(f)
+    local name = plainString(ask(f, "GetName"))
+    local titleOf = GetQuestLogTitle
+    if not (name and name:match("^QuestLogTitle%d+$") and type(titleOf) == "function") then
+        return nil
+    end
+    local index = plainId(ask(f, "GetID"))
+    if not index then return nil end
+    local ok, _, _, _, header, _, _, _, questID = pcall(titleOf, index)
+    if not ok or header == true or header == 1 then return nil end
+    return plainId(questID)
+end
+
+--- The quest a quest-log entry under the mouse stands for (`f`, Compat.MouseFocus's): a `questID`
+--- the entry or its parent carries (Retail's quest log buttons), else the 1.12-style title button's
+--- quest; nil for anything else, a forbidden frame among them.
+--- @param f table|nil
+--- @return number|nil
+function Compat.QuestOfFrame(f)
+    f = plainTable(f)
+    if not f or Compat.IsForbiddenFrame(f) then return nil end
+    local id = plainId(rawget(f, "questID"))
+    if id then return id end
+    local ok, parent = false, nil
+    if type(f.GetParent) == "function" then ok, parent = pcall(f.GetParent, f) end
+    id = ok and plainTable(parent) and plainId(rawget(parent, "questID")) or nil
+    return id or logTitleQuest(f)
+end
+
 -- ── spells and professions ──────────────────────────────────────────────────────────────────
 
 -- Keep the higher of `rank` and what `ranks` already has for `line` (nil: no line).
@@ -265,6 +383,16 @@ function Compat.ItemInfoByID(itemID)
         subclassID = plainNumber(subclassID), equipLoc = plainString(equipLoc), sellPrice = plainNumber(sellPrice),
         bindType = plainNumber(bindType), stackCount = plainNumber(stackCount),
     }
+end
+
+--- Whether the client has item `itemID`'s data now: Compat.ItemInfoByID would answer it. No table is
+--- built (NS-FIX-10: the window's badges ask this of every drop before working one out).
+--- @param itemID number
+--- @return boolean
+function Compat.ItemCached(itemID)
+    local item = C_Item
+    if not (plainId(itemID) and type(item) == "table" and type(item.GetItemInfo) == "function") then return false end
+    return plainString((item.GetItemInfo(itemID))) ~= nil
 end
 
 --- The client's version and build as one string (`1.60.1.70938`), from GetBuildInfo; nil without
@@ -389,6 +517,17 @@ end
 --- @return boolean
 function Compat.ShiftDown()
     return type(IsShiftKeyDown) == "function" and IsShiftKeyDown() == true
+end
+
+--- Whether the modifier a "show it with" setting names is held: "always" (or any unknown word)
+--- always is; "shift", "ctrl" and "alt" read the client's key state (false without the API).
+--- @param which string|nil
+--- @return boolean
+function Compat.ModifierDown(which)
+    if which == "shift" then return Compat.ShiftDown() end
+    if which == "ctrl" then return type(IsControlKeyDown) == "function" and IsControlKeyDown() == true end
+    if which == "alt" then return type(IsAltKeyDown) == "function" and IsAltKeyDown() == true end
+    return true
 end
 
 -- The coins drawn by hand (R5-DW-11): the client's MoneyFrame icons, which both clients ship, each
@@ -576,10 +715,8 @@ end
 --- @return number|nil
 function Compat.MerchantNpcID()
     local ok, guid = pcall(Compat.UnitGUID, "npc")
-    if not ok or Compat.IsSecret(guid) or type(guid) ~= "string" then return nil end
-    local kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
-    if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
-    return plainId(tonumber(id))
+    if not ok then return nil end
+    return Compat.CreatureIDFromGUID(guid)
 end
 
 -- One merchant slot's price, quantity and whether it costs something else than copper: from

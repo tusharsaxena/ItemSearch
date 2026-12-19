@@ -27,8 +27,9 @@ read_globals = {
   "C_MerchantFrame", "C_CurrencyInfo",
   "UnitRace", "UnitLevel", "UnitGUID", "UnitFactionGroup", "UnitClass",
   "GetInventoryItemID", "GetProfessions", "GetProfessionInfo", "IsSpellKnown", "IsPlayerSpell",
-  "GetQuestLogTitle", "GetQuestLogIndexByID", "GetBuildInfo", "GetCoinTextureString",
-  "GetMerchantNumItems", "GetMerchantItemInfo", "GetMerchantItemID", "IsShiftKeyDown",
+  "GetQuestLogTitle", "GetQuestLogIndexByID", "GetNumQuestLogEntries", "GetBuildInfo", "GetCoinTextureString",
+  "GetMouseFoci",                -- the Wowhead key's window-row and quest-log reads (core/CompatSearch.lua)
+  "GetMerchantNumItems", "GetMerchantItemInfo", "GetMerchantItemID", "IsShiftKeyDown", "IsControlKeyDown", "IsAltKeyDown",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
   "ChatFrameUtil", "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
   -- the optional addons, each presence-guarded at its one read (core/CompatSearch.lua)

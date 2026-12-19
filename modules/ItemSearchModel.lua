@@ -440,13 +440,35 @@ local function briefRow(db, q)
     return q
 end
 
+-- One reader row onto `out` when the player's race and class may take it. `source`: the row came from
+-- QuestsSourcingItem, so it is marked `source = true` (IS.QuestLinks reads it as Used in quest, never
+-- Drop for quest).
+local function addQuestRow(out, db, q, ctx, source)
+    if type(q) ~= "table" or not num(q.id) then return end
+    if not (IS.MaskAllows(q.races, ctx.race) and IS.MaskAllows(q.classes, ctx.class)) then return end
+    out[#out + 1] = { id = q.id, title = q.title, level = num(q.level), minLevel = num(q.minLevel),
+        preQuests = list(q.preQuests), giver = questGiver(db, q.id), source = source or nil }
+end
+
+local function hasQuest(rows, id)
+    for _, r in ipairs(rows) do
+        if r.id == id then return true end
+    end
+    return false
+end
+
+-- The item's quests: the ones it is an objective of (QuestsForItem, qx position 10), then the ones
+-- whose source item it is (QuestsSourcingItem, qx position 18, NS-FIX-6: the item the quest hands over
+-- at accept and wants back, such as Linken's Training Sword for It's a Secret to Everybody), once per
+-- quest id: a quest the item is both is an objective row. The rows are few, so the repeat check is a
+-- scan, with no set allocated on every cold hover (tests/perf.lua itemSearchTipCold). A reader without
+-- QuestsSourcingItem (an older library) answers the objectives alone.
 local function questRows(db, itemID, ctx)
     local out = {}
-    for _, q in ipairs(list(db.QuestsForItem(itemID))) do
-        if type(q) == "table" and num(q.id) and IS.MaskAllows(q.races, ctx.race)
-            and IS.MaskAllows(q.classes, ctx.class) then
-            out[#out + 1] = { id = q.id, title = q.title, level = num(q.level), minLevel = num(q.minLevel),
-                preQuests = list(q.preQuests), giver = questGiver(db, q.id) }
+    for _, q in ipairs(list(db.QuestsForItem(itemID))) do addQuestRow(out, db, q, ctx, false) end
+    if type(db.QuestsSourcingItem) == "function" then
+        for _, q in ipairs(list(db.QuestsSourcingItem(itemID))) do
+            if not (type(q) == "table" and hasQuest(out, q.id)) then addQuestRow(out, db, q, ctx, true) end
         end
     end
     return out
@@ -496,7 +518,8 @@ end
 --- minLevel, giver, state, ... }`) plus `relation`, one of IS.RELATIONS. A quest the item ties to
 --- twice (it starts the quest and is one of its objectives) takes the relation that comes first in
 --- IS.RELATIONS, its fields merged. Pure: reads `facts.startsQuest`, `quests`, `rewardFrom` and
---- `drops` (an objective with a drop row is a Drop for quest).
+--- `drops` (an objective with a drop row is a Drop for quest; a row marked `source`, a quest the item
+--- is the source item of and no objective of, is Used in quest whatever the drops, NS-FIX-6).
 --- @param facts table IS.Static's or IS.Live's answer, or a case's
 --- @return table
 function IS.QuestLinks(facts)
@@ -504,7 +527,9 @@ function IS.QuestLinks(facts)
     local out, at = {}, {}
     linkRow(out, at, facts.startsQuest, "starts")
     local objective = #list(facts.drops) > 0 and "drop" or "used"
-    for _, q in ipairs(list(facts.quests)) do linkRow(out, at, q, objective) end
+    for _, q in ipairs(list(facts.quests)) do
+        linkRow(out, at, q, type(q) == "table" and q.source and "used" or objective)
+    end
     for _, q in ipairs(list(facts.rewardFrom)) do linkRow(out, at, q, "reward") end
     return out
 end
@@ -709,6 +734,37 @@ function IS.Static(itemID, ctx)
         crafting = IS.CraftingRows(itemID, ctx.recipes, ctx.learned),
     }
     if db then fromForeverDB(out, db, itemID, ctx) end
+    return out
+end
+
+--- The part of IS.Static's facts the verdict reads (NS-FIX-8: a creature's badges in the window), the
+--- same fields built the same way: `id`, `fdb`, `item`, `crafting`, and from ForeverDB `vendors`,
+--- `quests` and `startsQuest`. The drop, gathering, reward and skinning rows are left out: describing
+--- every source of every drop (a creature's 600) was most of a cold badge's cost. Their arrays are
+--- present and empty, so IS.Live reads it as it reads IS.Static's. The vendors come from ItemVendors
+--- (NS-FIX-14, LibKa0s#151), which reads no drop table: ItemSources built and sorted every source row
+--- of the item only for its vendors (303 ms of a cold 308 ms over one creature's 577 drops).
+--- @param itemID number
+--- @param ctx table IS.Static's
+--- @return table|nil nil for no item id
+function IS.BadgeStatic(itemID, ctx)
+    itemID = num(itemID)
+    if not itemID or itemID < 1 then return nil end
+    ctx = ctx or {}
+    local db = ctx.fdb == "loaded" and type(ctx.db) == "table" and ctx.db or nil
+    local out = {
+        id = itemID, fdb = ctx.fdb or "missing", item = itemFacts(itemID, ctx, db), badgeOnly = true,
+        drops = {}, gathered = {}, vendors = {}, quests = {}, rewardFrom = {}, skinnedFrom = {}, questLinks = {},
+        crafting = IS.CraftingRows(itemID, ctx.recipes, ctx.learned),
+    }
+    if not db then return out end
+    out.testSources = 0
+    -- a reader without ItemVendors (never the vendored library's) still answers through ItemSources
+    local vendors
+    if type(db.ItemVendors) == "function" then vendors = db.ItemVendors(itemID) else vendors = db.ItemSources(itemID) end
+    out.vendors = vendorsOf(db, vendors, itemID, ctx, out)
+    out.quests = questRows(db, itemID, ctx)
+    out.startsQuest = briefRow(db, db.StartsQuest(itemID))
     return out
 end
 

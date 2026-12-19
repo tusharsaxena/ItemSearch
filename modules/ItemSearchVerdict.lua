@@ -74,7 +74,9 @@ local _, NS = ...
 -- learned, and Item Search's own cache emptied (ForeverDB or ForeverDB_Full loading, a recipe
 -- learned, a vendor's price recorded). A gear verdict is worked out again when your gear's snapshot
 -- moved, and a verdict whose item info or gear verdict was still loading is worked out again
--- C.ITEM_SEARCH.VERDICT.RETRY seconds on. A warm hover reads the memo and builds no table. The
+-- C.ITEM_SEARCH.VERDICT.RETRY seconds on. The quest log and a turn-in are quest-only bumps (NS-FIX-12):
+-- IVD.Generation moves, IVD.SteadyGeneration does not, so a caller that knows its answer read no
+-- quest state keeps it (NS.NPCSearchBadges' memo). A warm hover reads the memo and builds no table. The
 -- client's facts come from NS.Compat.ItemInfoByID (the sell price and the bind type) and, for
 -- Auctionator's price and the gear and collection verdicts, from the hovered link (else the base
 -- item's link), the engine's item facts and the verdict engine's judge of you (NS.VerdictEngine:Judge, core/VerdictSetup.lua).
@@ -153,11 +155,20 @@ local function questRow(q, me, acc)
 end
 
 local IN_HAND = { done = true, log = true, ready = true }
+local IN_LOG = { log = true, ready = true }
+
+-- Whether `q`, one of the item's quests, is the quest the item starts and is not in your log yet: the
+-- start's own part scores it then (NS-FIX-6: an item that starts a quest is often its source item
+-- too), so it is counted once.
+local function startedHere(q, starts, me)
+    return type(starts) == "table" and num(starts.id) == num(q.id) and not IN_LOG[questStateOf(q, me) or ""]
+end
 
 local function questPart(facts, me, acc)
     local total, can = 0, 0
+    local starts = facts.startsQuest
     for _, q in ipairs(list(facts.quests)) do
-        if type(q) == "table" then
+        if type(q) == "table" and not startedHere(q, starts, me) then
             local points, pickUp = questRow(q, me, acc)
             total = total + points
             if pickUp then can = can + 1 end
@@ -165,7 +176,6 @@ local function questPart(facts, me, acc)
     end
     -- the quests you could pick up as one count, like the recipes you could learn (R5-DW-03)
     if can > 0 then both(acc, "quest", can * V.QUEST_CAN, L["Quests you could pick up (%d)"]:format(can), "questCan") end
-    local starts = facts.startsQuest
     if type(starts) == "table" and not IN_HAND[questStateOf(starts, me) or ""] then
         both(acc, "quest", V.STARTS, L["Starts a quest: %s"]:format(titleOf(starts)), "starts")
         total = total + V.STARTS
@@ -282,11 +292,14 @@ end
 -- all turned in, its recipes in your professions all gray.
 local function trivial(facts, me)
     local uses, spent = 0, 0
-    for _, q in ipairs(list(facts.quests)) do
-        uses = uses + 1
-        if type(q) == "table" and questStateOf(q, me) == "done" then spent = spent + 1 end
-    end
     local starts = facts.startsQuest
+    local startsID = type(starts) == "table" and num(starts.id) or nil
+    for _, q in ipairs(list(facts.quests)) do
+        if not (startsID and type(q) == "table" and num(q.id) == startsID) then   -- the start counts it below
+            uses = uses + 1
+            if type(q) == "table" and questStateOf(q, me) == "done" then spent = spent + 1 end
+        end
+    end
     if type(starts) == "table" then
         uses = uses + 1
         if questStateOf(starts, me) == "done" then spent = spent + 1 end
@@ -764,12 +777,18 @@ end
 
 -- Per item id: `{ gen, answer, retryAt, gearSig }`. An entry under an older generation is stale;
 -- it is filled again in place (a cold hover builds no new entry for an item seen before).
-local memo, generation = {}, 0
+-- `steady` (NS-FIX-12) moves on every bump but a quest-only one (the quest log, a turn-in), so a
+-- caller that knows its answer read no quest state (a creature's drop badge, NS.NPCSearchBadges)
+-- keeps it across the many QUEST_LOG_UPDATE bumps.
+local memo, generation, steady = {}, 0, 0
 
 --- Make every kept verdict stale: what a verdict read can have moved (see the header). Also the
---- suites' handle.
-function IVD.Bump()
+--- suites' handle. `questOnly` true (the quest log or a turn-in, NS-FIX-12): only the quest state
+--- moved, so IVD.SteadyGeneration stays.
+--- @param questOnly boolean|nil
+function IVD.Bump(questOnly)
     generation = generation + 1
+    if questOnly ~= true then steady = steady + 1 end
 end
 
 --- The memo's generation: it moves on every IVD.Bump, so a caller that keeps what it drew from a
@@ -777,6 +796,13 @@ end
 --- @return number
 function IVD.Generation()
     return generation
+end
+
+--- The generation past the quest state (NS-FIX-12): it moves on every IVD.Bump but a quest-only one,
+--- so an answer that read no quest state is kept while it stands (NS.NPCSearchBadges' memo).
+--- @return number
+function IVD.SteadyGeneration()
+    return steady
 end
 
 local function now()
@@ -794,10 +820,64 @@ end
 -- cold path: the memo keeps the answer). Nil, nil while the item is still loading (the engine asks
 -- for it and the memo's retry reads it again); nil gear while the scorer is pending (Pawn not ready
 -- yet) or the verdict is unknown.
+-- While IVD.ForBadge works a badge out (NS-FIX-8), the judge is IVD.PeekJudge's: no load, no entry in
+-- the engine's item-facts cache, no score retry.
+local peeking = false
+local partsSink = nil   -- IVD.SetPartsSink's: where IVD.PeekJudge adds its parts' time
+
+local function scorePending(me)
+    for _, r in ipairs(type(me.reasons) == "table" and me.reasons or EMPTY) do
+        if type(r) == "table" and r.key == "scorePending" then return true end
+    end
+    return false
+end
+
+--- The verdict engine's judge of `link` read without its side effects (NS-FIX-8): the client's facts
+--- read now (the engine's ReadFacts, uncached) and judged (JudgeFacts), so a creature's hundreds of
+--- drops never fill the engine's item-facts cache (its least recently used 512) nor its score retry.
+--- Answers the engine's `me` and whether its score is pending, or nil while the client has not
+--- cached the item; Judge's answer on an engine without the two reads.
+--- @param link string|nil
+--- @return table|nil me, boolean pending
+function IVD.PeekJudge(link)
+    local v = NS.VerdictEngine
+    if not (link and v) then return nil, false end
+    if not (type(v.ReadFacts) == "function" and type(v.JudgeFacts) == "function") then
+        local ok, me, pending = pcall(v.Judge, v, link)
+        if not ok or type(me) ~= "table" then return nil, false end
+        return me, pending == true
+    end
+    local sink = partsSink
+    local t0 = sink and debugprofilestop()
+    local ok, facts = pcall(v.ReadFacts, v, link)
+    local t1 = sink and debugprofilestop()
+    if sink then sink.read = sink.read + (t1 - t0) end
+    if not ok or type(facts) ~= "table" then return nil, false end
+    local judged, me = pcall(v.JudgeFacts, v, facts)
+    if sink then sink.judge = sink.judge + (debugprofilestop() - t1) end
+    if not judged or type(me) ~= "table" then return nil, false end
+    return me, scorePending(me)
+end
+
+--- Time IVD.PeekJudge's two parts into `sink` (`read`: the engine's ReadFacts, the client read and
+--- Pawn's score; `judge`: its JudgeFacts), in ms, while set; nil stops (NS-FIX-9: the window's badge
+--- pass, modules/NPCSearchBadges.lua, reports where a badge's time goes). Nothing where the client
+--- has no debugprofilestop.
+--- @param sink table|nil
+function IVD.SetPartsSink(sink)
+    partsSink = type(debugprofilestop) == "function" and sink or nil
+end
+
 local function judgeOf(link)
     local v = NS.VerdictEngine
     if not (link and v) then return nil, nil end
-    local ok, me, pending = pcall(v.Judge, v, link)
+    local ok, me, pending
+    if peeking then
+        me, pending = IVD.PeekJudge(link)
+        ok = true
+    else
+        ok, me, pending = pcall(v.Judge, v, link)
+    end
     if not ok or type(me) ~= "table" then return nil, nil end
     if me.collect then return nil, me.verdict == "newCollect" end
     if pending or me.verdict == "unknown" then return nil, false end
@@ -816,6 +896,16 @@ local function cannedFacts(item, c)
     item.auctionator = true
     item.equippable, item.gear, item.newCollect = false, nil, false
     return item
+end
+
+--- Whether the client has `itemID`'s data now (its item info answers, or test mode cans it): what
+--- IVD.ClientFacts' `cached` reads, without the facts (NS-FIX-10: a creature's drop badge is never
+--- worked out from an item the client has not loaded).
+--- @param itemID number
+--- @return boolean
+function IVD.ClientCached(itemID)
+    if NS.TestMode.ClientFacts(itemID) then return true end
+    return NS.Compat.ItemCached(itemID)
 end
 
 --- The client's facts IS.Verdict reads for `itemID` (see the header), and whether the client had the
@@ -912,6 +1002,8 @@ end
 local function stale(e)
     if e.gen ~= generation then return true end
     if e.retryAt and now() >= e.retryAt then return true end
+    -- worked out before the client had the item, which it has now (NS-FIX-10): again, at once
+    if e.uncached and IVD.ClientCached(e.itemID) then return true end
     return e.gearSig ~= nil and gearSignature() ~= e.gearSig
 end
 
@@ -921,16 +1013,18 @@ end
 --- so is one worked out again to the same verdict, score, use value, confidence, reasons, fix and
 --- prices (the score's every input among them, R6-DW-07). `link`, the hovered tooltip's (IS-39), is
 --- judged and priced in place of the base item, and its answer kept under the link, so two variants
---- of one id keep two answers.
+--- of one id keep two answers. An answer worked out while the client had not cached the item is
+--- stale as soon as it has (NS-FIX-10), and says so (`uncached`, the fourth answer).
 --- @param itemID number
 --- @param facts table NS.ItemSearch.Get's answer
 --- @param me table NS.ItemSearch.Me's answer
 --- @param link string|nil
---- @return table
+--- @return table answer, number|nil retryAt, string|boolean|nil gearSig (the memo entry's stale rule), boolean uncached
 function IVD.For(itemID, facts, me, link)
     local key = link or itemID
     local e = memo[key]
-    if e and not stale(e) then return e.answer end
+    -- the hit answers the entry's stale rule too, or a caller keeping it never works it out again
+    if e and not stale(e) then return e.answer, e.retryAt, e.gearSig, e.uncached end
     local item, cached = IVD.ClientFacts(itemID, facts, clientScratch, link)
     e = e or {}
     local fresh = IS.Verdict(facts, me, item, answerScratch)
@@ -938,22 +1032,48 @@ function IVD.For(itemID, facts, me, link)
     e.gen = generation
     e.retryAt = (not cached or (item.equippable and item.gear == nil)) and now() + V.RETRY or nil
     e.gearSig = item.equippable and gearSignature() or nil
+    e.itemID, e.uncached = itemID, not cached
     memo[key] = e
-    return e.answer
+    return e.answer, e.retryAt, e.gearSig, e.uncached
 end
+
+--- IVD.For for a creature's drop badge (NS-FIX-8): the same verdict and memo, the judge read through
+--- IVD.PeekJudge (no item load, no engine cache entry, no score retry), and with it the answer's
+--- retry time (nil when settled) and gear signature (nil for an item that is not gear), the memo's
+--- own stale rule, for a caller that keeps the answer; and whether the client had not cached the
+--- item (the answer then reads no sell price, auction or bind: the caller keeps it pending, NS-FIX-10).
+--- @param itemID number
+--- @param facts table NS.ItemSearch.BadgeFacts' (or Get's) answer
+--- @param me table NS.ItemSearch.Me's answer
+--- @return table answer, number|nil retryAt, string|boolean|nil gearSig, boolean uncached
+function IVD.ForBadge(itemID, facts, me)
+    peeking = true
+    local ok, answer, retryAt, gearSig, uncached = pcall(IVD.For, itemID, facts, me)
+    peeking = false
+    if not ok then error(answer, 0) end
+    return answer, retryAt, gearSig, uncached == true
+end
+
+--- The clock the memo's retry times are on (GetTime's seconds; 0 without it).
+--- @return number
+function IVD.Now() return now() end
 
 -- ── events ──────────────────────────────────────────────────────────────────────────────────
 
 -- Each event is shared with its other rows through core/ItemSearch.lua's
--- dispatcher.
+-- dispatcher. The quest log and a turn-in move the quest state alone (NS-FIX-12: a quest-only bump).
+local QUEST_ONLY = { QUEST_LOG_UPDATE = true, QUEST_TURNED_IN = true }
+
 for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "SKILL_LINES_CHANGED", "TRADE_SKILL_SHOW",
     "PLAYER_LEVEL_UP", "NEW_RECIPE_LEARNED", "NEW_MOUNT_ADDED", "NEW_PET_ADDED", "NEW_TOY_ADDED",
     -- Auctionator's prices move while the auction house is open (its scans): read again once it shuts
     -- (R5-DW-13).
-    "AUCTION_HOUSE_CLOSED" }) do
+    "AUCTION_HOUSE_CLOSED",
+    -- A spell learned at a trainer moves the creature block's trainer counts (NPC Search, NS-REV).
+    "SPELLS_CHANGED" }) do
     NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnItemSearchVerdictEvent" }
 end
 
-function NS.addon.OnItemSearchVerdictEvent()
-    IVD.Bump()
+function NS.addon.OnItemSearchVerdictEvent(_, event)
+    IVD.Bump(QUEST_ONLY[event] == true)
 end

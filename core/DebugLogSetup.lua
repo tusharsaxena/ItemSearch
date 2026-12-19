@@ -98,7 +98,10 @@ NS.DebugLog = lib:New({
 
     -- The flag stays the addon's, session-only (debug-logging-§5).
     isEnabled  = function() return NS.State.debug == true end,
-    setEnabled = function(on) NS.State.debug = on and true or false end,
+    setEnabled = function(on)
+        NS.State.debug = on and true or false
+        if NS.Timing then NS.Timing.Watch(NS.State.debug) end   -- the hitch watch (core/DebugTiming.lua)
+    end,
 
     -- Call-time forwarders: NS.Print is reclaimed from AceConsole in a later file.
     print        = function(line) NS.Print(line) end,

@@ -132,7 +132,11 @@ local function decorateGeometry(M, f)
             r.__layer, r.__template = layer, template
             self.__regions[#self.__regions + 1] = r
             decorateText(r)
-            if kind == "FontString" then measureText(M, r) end
+            if kind == "FontString" then
+                measureText(M, r)
+                -- the wrap it was given (`__wrap`): a one-line label truncates where its points end
+                r.SetWordWrap = function(s, v) s.__wrap = v; return s end
+            end
             r.__points = {}
             r.SetPoint = function(s, ...) s.__points[#s.__points + 1] = { ... }; return s end
             r.ClearAllPoints = function(s) s.__points = {}; return s end

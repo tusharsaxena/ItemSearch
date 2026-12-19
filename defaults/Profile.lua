@@ -47,6 +47,11 @@ NS.defaults = {
         window = {
             enabled = true, barFromSkin = true, barClassColor = false,
             barColor = { r = 0.90, g = 0.75, b = 0.30 }, pins = true, minimized = false,
+            -- NPC Search (ItemSearch#10, the Creatures page's Window tab): what the search box finds
+            -- (items, creatures, quests), the order a creature's Drops table starts in ("chance",
+            -- "quality", "value" or "quests") and its Auction column while Auctionator is loaded.
+            searchItems = true, searchNPCs = true, searchQuests = true, dropsSort = "chance",
+            auctionColumn = true,
         },
         -- Only the professions you know, in the tooltip and as the window's default.
         myProfessionsOnly = true,
@@ -78,6 +83,20 @@ NS.defaults = {
             -- the player's pick, a texture path or FileDataID (none: the shipped icon,
             -- C.ITEM_SEARCH.HEAD_ICONS), and a picked glyph's color, six lowercase hex digits (none: white).
             icons = {}, iconColors = {},
+        },
+        -- The creature block on unit tooltips (modules/NPCSearchTip.lua, ItemSearch#10): its switch
+        -- (under the tooltip block's, tooltip.enabled), when it shows ("always", "shift", "ctrl" or
+        -- "alt" held), the top drops' order ("chance", "quality", "value" or "quests"), gray drops no
+        -- quest wants left out, the other faction's, race's and class's quests left out, repeatable
+        -- turn-ins grouped to one row, and each section's switch. Rows per section are the item
+        -- block's (tooltip.rows). Show world drops (ItemSearch#13), off: a creature's drops with no
+        -- chance or one under 0.1% that no quest wants are left out of the block and, to start with, out
+        -- of the window's Drops tab.
+        creatures = {
+            enabled = true, modifier = "always", order = "chance", hideGray = false, hideOther = true,
+            groupRepeat = true, worldDrops = false,
+            sections = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true,
+                trainer = true, skins = true, rare = true },
         },
         -- Record the prices the merchant window shows (into global.prices,
         -- modules/ItemSearchPrices.lua), and when ForeverDB_Full loads: "window" (the window's first

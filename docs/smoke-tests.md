@@ -14,6 +14,13 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| NS-TIP-1..11 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
+| NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
+| NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
+| NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
+| NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
+| NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
+| WH-1..8 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -88,6 +95,10 @@ free number in its theme, and a retired number is never reused.
   Mithril Deposit at 175, red for a low miner. Small Glimmering Shard → Drops from shows the Ornate
   Bronze Lockbox (Container) and a Sample Supply Crate (Object), and Gathered from shows Floating
   Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result: pass (owner-marked 2026-12-10)
+  *Note 2026-12-19 (IS13-R):* since ItemSearch#13 test mode's Sample Gnoll Scout drops Small Glimmering
+  Shard (at `<0.1%`) and Greater Shadow Protection Potion (no chance), its two world drops, so the shard's
+  Drops from tab now lists Sample Gnoll Scout too, beside the lockbox and the crate, and the potion's
+  lists it with a `?` chance. The result above was recorded before that change.
 - **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
   its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
   player row). Result: pass (owner-marked 2026-12-16)
@@ -456,6 +467,555 @@ free number in its theme, and a retired number is never reused.
   the other profile's icons show (and the browser, if open, closes). Open the browser, then `/is
   disable` → it closes and Choose icon... does nothing until `/is enable`. Enter combat and click
   Choose icon... → refused with the gray in-combat notice. Result: pass (owner-marked 2026-12-16)
+- **IS-49. A carried quest item names its quest (NS-FIX-6, the owner's smoke of 2026-12-18).** On
+  WoW Forever, with "It's a Secret to Everybody" in the quest log (complete or not, not turned in),
+  hover Linken's Training Sword (11133) → the Quests section reads one line, "Used in quest: It's a
+  Secret to Everybody (52)", with no "Quest item (quest unknown)" line, and the verdict reads Keep
+  (its breakdown: In your quest log: It's a Secret to Everybody), not Hold 50 with "A quest item counts
+  20 at least". Show it in the window and select Quests → one row for the quest, Role Used in quest;
+  click it → the quest view opens on It's a Secret to Everybody. Failure: "quest unknown", the quest
+  floor's Hold, the quest listed twice, or a Lua error. Result:
+
+## NPC Search tooltip
+
+Each check needs ForeverDB enabled. Hover creatures in a zone that has a quest you are on (Stranglethorn
+Vale's Kurzen camp at level 33 to 35 is the mockup's: *The Second Rebellion* and *Bad Medicine*), or any
+creature a quest in your log names.
+
+- **NS-TIP-1. The block on a creature (ItemSearch#10).** `/reload`, then hover a hostile creature that
+  drops things → under the game's lines a separator and the "Item Search" label with "Level a-b ·
+  <rank> · N spawns" on its right, then the sections that have rows, in this order: Quests, Top
+  drops (with "by chance" on its heading's right), Still need, Worth per kill (copper total, then "in
+  drops" and "money (average)"), Sells N, Trains N, Skinned into (the skill it needs on the right, red
+  above your Skinning), then the key hint. Each section at most 3 rows and "and N more". Failure: a
+  section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result:
+- **NS-TIP-2. Quests in your log (orange).** With a quest in your log that needs a kill or a drop of
+  the hovered creature → its row first, in orange with an orange `!`, "kill · in your log" or "its drop
+  · in your log" on the right; the drop that quest needs heads Top drops, orange, with "for <quest>
+  (in your log)" under it. Turn the quest in and hover again → the row is no longer orange (a done
+  quest is left out while Hide completed quests is on). Failure: an in-log quest not first or not
+  orange, or the drop not marked. Result:
+- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the gray `?` and "<why>
+  · level N"; the other faction's, race's and class's quests are absent; a creature that takes cloth
+  turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
+  character (or the reverse), or each turn-in on its own row. Result:
+- **NS-TIP-4. The badge glyph on drops.** Each shown drop row starts with the Keep / Hold / Auction /
+  Vendor / Toss icon in its color (the item tooltip's badge, as a glyph), then the name in its quality
+  color. Switch Show the badge off → the glyphs go. Failure: a glyph on a row past the first 3, or a
+  glyph that disagrees with that item's own tooltip badge. Result:
+- **NS-TIP-5. The first hover after login.** Log in, open nothing, hover a creature → no block (and no
+  hitch); hover it again a moment later → the block shows (ForeverDB loaded and the creature indexes
+  built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result:
+- **NS-TIP-6. Never on players or pets.** Hover your own character, another player, a hunter's or
+  warlock's pet and a critter → only creatures that are not pets get a block. Failure: any block on a
+  player or a pet. Result:
+- **NS-TIP-7. The switches.** In SavedVariables or with `/run`, set the creature block's modifier to
+  Shift (`creatures.modifier = "shift"`; its settings row comes with the Creatures page) → no block
+  until Shift is held while hovering; turn the item block off (Item tooltip → Add Item Search to item
+  tooltips) → no creature block either. Failure: a block with the modifier up, or with the item block
+  off. Result:
+- **NS-TIP-8. Holding the tooltip.** Hover a creature and keep the pointer still for ten seconds while
+  it moves and its health changes → the block stays, drawn once, with no flicker and no growing list of
+  lines; mouse off and on again → the same block. Failure: duplicated lines, a blink, or a Lua error.
+  Result:
+- **NS-TIP-9. Combat and the stand-down.** Enter combat and hover creatures → once the block has shown
+  out of combat this session, it shows on every creature in combat too, with no hitch; `/is disable` → no block on any creature;
+  `/is enable` → the next hover shows it again. Failure: a block while disabled, or a Lua error.
+  Result:
+- **NS-TIP-10. A creature hover after ForeverDB_Full loads.** Out of combat, hover creatures until
+  the block shows, then open the Item Search window (it loads ForeverDB_Full) and close it; hover a
+  creature at once → no hitch on the hover (the block shows, from the indexes built before Full); hover
+  it again a few seconds later → its drops read from Full. Failure: a visible hitch on the hover itself,
+  or no block on the second hover. Result:
+- **NS-TIP-11. A quest under a collapsed log header.** Take a kill or drop quest, collapse its zone's
+  header in the quest log, then hover the quest's creature → the quest is still first, orange with its
+  `!` and "· in your log", and its drop still says "for <quest> (in your log)"; the window's Quests
+  tab does not call it Available. Failure: the gray `?` and "· level N" while the header is collapsed.
+  Result:
+
+## NPC Search window
+
+Each check needs ForeverDB enabled. NS-WIN-1..8 came with the window as one browser (NS-IS-03);
+NS-WIN-9..15 with the creature's tabs and the quest view (NS-IS-04), which replaced the panes'
+one-line summaries.
+
+- **NS-WIN-1. One box, three groups (ItemSearch#10).** Open the window and type `kurzen` → the list
+  shows "Matches · n" and under it an "Items · n" header (if any item matches), a "Creatures · n"
+  header with each Kurzen creature and its level range on the right, and a "Quests · n" header with
+  each quest whose title holds the word and its level on the right; each header has its own Sort mark.
+  Type `linen cloth` → items alone, under "Matches · n" with no group headers, as before. Failure: a
+  group without a header, a header with no count, or a Lua error. Result:
+- **NS-WIN-2. Folds and sorts.** With `kurzen` typed, click the "Creatures" header's title → its rows
+  fold away and the caret turns; click again → they come back. Pick Name on the Quests header's Sort
+  mark → the quests sort by title and the creatures keep their order; pick Item id on the "Matches"
+  header's mark → every group sorts by id. Failure: a fold that leaves rows, or one group's sort
+  moving another's. Result:
+- **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
+  creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
+  creature's tabs (NS-WIN-9); the item header, its tabs and the verdict panel are gone, and the row wears the selection.
+  Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
+  item parts left on screen, an empty pane, or a Lua error. Result:
+- **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
+  is in your log), "Level N · Requires level M · [Alliance only|Horde only ·] <status> · id N" and
+  the quest view's tabs (NS-WIN-14). Failure: a quest in your log not orange, or a missing giver.
+  Result:
+- **NS-WIN-5. Back and forward.** Show an item, then a creature, then a quest → the title bar's back
+  chevron (left of the title) is lit and its tooltip names the creature; click it twice → the
+  creature, then the item; forward is lit and walks back to the quest. Show a new item after two steps
+  back → forward goes dim. Close and reopen the window → back still walks the same history; `/reload`
+  → the history is empty (session only). Failure: a step that pushes a new entry, or a lit mark that
+  does nothing. Result:
+- **NS-WIN-6. Cross-links from an item.** Show an item that drops from creatures (Drops from tab) →
+  each creature row's tooltip ends "Click: show this creature"; click one → its creature pane.
+  Back → the item, on the tab it was on. The same from Sold by (a vendor) and Skinned from (a
+  skinnable creature); a container or object row opens nothing new; Shift-click on a creature row
+  does not open it. Failure: a click that does nothing, or a container row that opens a creature.
+  Result:
+- **NS-WIN-7. The key over a creature.** Hover a creature (its tooltip up) and press the Item Search
+  key (Ctrl-Alt-S by default) → the window opens on that creature; press again over the same
+  creature → it stays open, nothing new in the history; hover a player and press → the window toggles
+  closed. Over an item the key still shows the item. Failure: the key toggling over a creature, or a
+  Lua error. Result:
+- **NS-WIN-8. Without ForeverDB.** Disable ForeverDB, `/reload`, open the window and type a creature's
+  name → no creature or quest groups (the usual ForeverDB line under the matches). Hover a creature
+  and press the Item Search key → its pane names it "Creature <id>" with "id <id>", under the ForeverDB
+  notice, and no Lua error. Result:
+- **NS-WIN-9. The creature's header.** Show a creature well below your level (e.g. a Kobold Vermin
+  at 10+) → its name is gray; one at your level yellow, one well above red. Its line says Hostile (or
+  Friendly for a guard of your faction) and the zone you are in when it spawns there. At the right,
+  "Worth per kill: <money>"; hover it → Drops, Money, "Money range: <smallest> to <largest>" and
+  Kills recorded. Failure: a white name on a creature with levels, or no range on the hover. Result:
+- **NS-WIN-10. Nearest spawn.** With a creature that spawns in your zone, hover Nearest spawn →
+  "At <zone> x, y", "Distance: N yd" and the arrow that will draw; click it → chat says "Waypoint
+  set: ..." and TomTom's or Item Search's arrow points the way. Show a creature on another continent
+  → the tooltip names its zone "(another continent)" with no yards. Turn off the window's pins → no
+  button. Failure: a waypoint at the wrong place, or yards to another continent. Result:
+- **NS-WIN-11. The tabs, only with rows.** Show a plain mob (e.g. a Defias Thug) → Drops, Quests (when
+  a quest wants it), Where, Related; a vendor → Sells; a trainer → Trains; a skinnable beast →
+  Skinned into. No empty tab shows. Click Skinned into, then show another skinnable beast → it opens
+  on Skinned into. Failure: an empty tab, or a missing one with rows. Result:
+- **NS-WIN-12. Drops: sorts, filters, Auction.** On a creature's Drops tab the header says "sorted:
+  Chance"; the quest drops for quests in your log sit first, their Quest cell orange. The Sort mark
+  offers Chance, the columns, Quality and Quests first; Quality puts the best quality first. Filter →
+  Quest drops only leaves the quest drops; Hide gray drops the gray ones; Reset puts it back. With
+  Auctionator loaded, an Auction column shows its last prices; without it, no Auction column. Each
+  row's Badge is the item tooltip's verdict. Failure: a missing column, a filter that changes nothing.
+  Result:
+- **NS-WIN-13. Quests, Where, Related, Sells, Trains.** Quests: each quest's mark, level, why this
+  creature (Kill it, Drops <item>, Gives it, Takes it in), its giver and For you (In your log,
+  Available, Too high, Completed; the cloth turn-ins grouped as "N repeatables"); Filter → Other
+  faction's quests shows the other side's. Where: each zone with its spawns, your zone first, Nearest
+  in yards and a pin. Related: "Drops your quest items", "Same family", "Same name" rows. Sells: price,
+  stack, limited stock with its restock, and "A recipe you lack" / "Reagent for your recipes" / "For
+  your level". Trains: Learn now, Skill N, Level N, Known. Failure: a wrong status, a pin that sets
+  nothing. Result:
+- **NS-WIN-14. The quest view.** Show a quest → Start and end (who gives it and takes it in, a pin
+  each), Objectives (Kill, Collect with its best dropper and chance, every dropper on the hover; Use
+  for an object) and Rewards (money, experience, You choose and You get items). Failure: a missing
+  giver, or an objective with no dropper where one is known. Result:
+- **NS-WIN-15. Clicks through the history.** From a creature's Drops click an item → the item; Back →
+  the creature, on Drops. Click a Quests row → the quest view; click its ender → that creature; Back
+  twice → the creature. A Rewards item, a Sells item, a Skinned into item and a trained recipe's row
+  open their item; a Related row opens that creature. Shift-click an item row → it links in chat and
+  nothing opens. Failure: a click that does nothing, or a history step missing. Result:
+
+## NPC Search settings and slash
+
+NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is npc` (NS-IS-05).
+
+- **NS-SET-1. The Creatures page.** `/is config` → the sidebar lists Item Search, Creatures, Keep or
+  Sell in that order. Open Creatures → three tabs: General (Add Item Search to creature tooltips,
+  unheaded; Display: Show it, Top drops order), Contents (Sections shown: eight switches and Hide gray
+  drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
+  one row), Item Search window (Search finds: Items, Creatures, Quests; Drops table: Drops table starts
+  sorted by, Show the Auction column with Auctionator). Hover each row → its tooltip. Failure: a row
+  on the wrong tab, a missing tooltip, or a Lua error. Result:
+- **NS-SET-2. The switches and Show it.** Untick Add Item Search to creature tooltips → hover a creature:
+  no block, and every other General and Contents row dims. Tick it; set Show it to While holding Shift
+  → a hover shows no block until you hold Shift as the tooltip opens; Ctrl and Alt the same. On Item
+  Search > Item tooltip untick Add Item Search to item tooltips → the Creatures page's rows dim too.
+  Failure: a block that ignores a switch or the key, or a row that stays lit. Result:
+- **NS-SET-3. Top drops order and the sections.** Set Top drops order to Quality, then Value, then
+  Quests first → the next hover's Top drops heading names the order and the rows follow it (a drop a
+  quest in your log needs still leads). Untick each section in turn → that section leaves the block;
+  untick Rare and spawn count → the label line keeps the level and drops the rank and spawns. Tick
+  Hide gray drops → no gray drop in Top drops. Failure: a section that stays, or an order that does
+  not change. Result:
+- **NS-SET-4. Quests.** Hover a creature with a quest for the other faction (or race or class) → it is
+  not listed; untick Leave out ... → it is listed. Hover a cloth donation quest giver in a capital
+  with Group repeatable turn-ins on → one row; off → one row per quest. Failure: a quest you cannot
+  take listed with the switch on. Result:
+- **NS-SET-5. Search finds.** Type `kurzen` in the window: untick Items → no item listed, the
+  creatures and quests stay; untick Creatures → the Creatures group goes at once; untick Quests → the
+  Quests group goes. Failure: a group that stays listed, or a search that needs retyping. Result:
+- **NS-SET-6. Drops table.** Set Drops table starts sorted by to Per kill → open a creature: its Drops
+  tab says "sorted: Per kill, high to low"; sort by Quality, then press Reset → Per kill again. With
+  Auctionator loaded untick Show the Auction column ... → the Auction column goes; tick → it is back.
+  Failure: a start order that ignores the setting, or a Reset to another order. Result:
+- **NS-SET-7. `/is npc`.** `/is help` lists `npc`. `/is npc kurzen jungle fighter` → the window opens on
+  that creature with the search listed on the left; `/is npc 937` → that creature by id; `/is npc` →
+  the window opens. With the window switched off → one chat line saying it is switched off. Failure:
+  the item search alone, or a Lua error. Result:
+
+## NPC Search test mode
+
+NS-TM-1..5 came with test mode's canned creatures (NS-IS-06). No ForeverDB is needed: test mode reads
+its own invented creatures and quests, every one named "Sample ...".
+
+- **NS-TM-1. The canned groups.** `/is test` → the window opens on Linen Cloth as before, and the left
+  pane lists Items, Creatures (every Sample creature with its level range) and Quests (the sample
+  quests). Failure: no creature or quest group, or a Lua error. Result:
+- **NS-TM-2. The creature sample tooltip.** Click Sample Gnoll Scout → the window shows its Drops,
+  Quests, Where and Related tabs, and a tooltip beside the window shows its name, level and the Item
+  Search block: the test-data line, Gnoll Scouting Report and Scraps of Linen orange with "in your
+  log", Pelts for the Furrier with its level, one "A Donation of Sample Cloth" row, Top drops with Linen Cloth
+  orange and "for Scraps of Linen (in your log)" under it, and Worth per kill. Failure: no tooltip, no
+  test-data line, or a missing section. Result:
+- **NS-TM-3. Every state.** Click Sample Grocer → Sells 2 (Tigerseye marked limited) and its Sells tab;
+  Sample Leatherworking Trainer → Trains 3 and its Trains tab; Sample Ridge Prowler → "Rare" on the
+  label line; Sample Plains Stalker → Skinned into with the skill it needs; Sample Wandering Moth →
+  the tooltip shows its name and level and no block, the window no tab. Failure: a state with no
+  section, or a block on the moth. Result:
+- **NS-TM-4. The quest view.** Click Gnoll Scouting Report in the Quests group → Start and end (Sample
+  Grocer), Objectives (Sample Gnoll Scout to kill) and Rewards (money, experience, a choice of Tough
+  Jerky or Linen Cloth). Failure: an empty view. Result:
+- **NS-TM-5. Down again.** With a creature sample up, click an item row → the sample goes; show a
+  creature again, then `/is test` → the window clears and the sample goes; nothing canned stays after
+  a `/reload`. Failure: a sample left on screen. Result:
+
+## NPC Search diagnostics and perf
+
+NS-DIAG-1..2 came with the diagnostics' creatures section and the creature perf scenarios (NS-IS-06).
+Each needs ForeverDB enabled.
+
+- **NS-DIAG-1. The creatures section (ItemSearch#10).** `/reload`, `/is diagnostics` before any
+  creature hover → the report has a `creatures` section between `search` and `integrations`:
+  `prepared=false`, and one `creature index <name>` line per index with `built=false`. Hover two or
+  three creatures until the block shows, then `/is diagnostics` again → `prepared=true`, `kept=` at
+  least 1, and every index line `built=true` with its `ms`, `kb` and `rows` filled and `origin=base`
+  (`full` once ForeverDB_Full has loaded and a later build read it). Record each index's ms and kb:
+  they are the real build cost the kit's fake cannot show (docs/performance.md). Failure: a missing
+  section, an index never built, or a Lua error. Result:
+- **NS-DIAG-2. A creature hover's cost.** With the block shown once this session, start a `/is perf`
+  capture, hold the pointer still on a creature with several sections for ten seconds, move across
+  five or six creatures, and finish the capture → `/is perf report` lists the `tooltipBlock` bucket
+  (the creature block's hover is bracketed in it, as the item hover is). Record its calls and the
+  time per call, and whether it rose against IS-20's item-hover numbers. Failure: no `tooltipBlock`
+  calls from creature hovers, a visible hitch on a hover, or a Lua error. Result:
+
+## NPC Search hitches
+
+NS-PERF-1..3 came with the stepped creature index build (NS-FIX-3, the owner's smoke of 2026-12-18:
+a 5-7 s freeze on the Item Search key over a creature, and a stutter of about a second on the first
+tooltip after a `/reload`). Each needs ForeverDB and ForeverDB_Full enabled and the Item Search key
+bound (Ctrl-Alt-S by default). The two data addons' own loads stay: ForeverDB's (about half a second)
+and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md).
+
+- **NS-PERF-1. The key over a creature right after `/reload`.** `/reload`, hover a creature, press
+  Ctrl-Alt-S → the window opens on the creature after at most ForeverDB's load hitch, then one more
+  hitch of about a second as ForeverDB_Full loads; after that the game runs smoothly (no further
+  freeze while the window fills), apart from one short hitch of a tenth of a second or so when the
+  Drops tab fills. Failure: a freeze of several seconds, or a third long hitch. Result:
+- **NS-PERF-2. The first creature hover after `/reload`.** `/reload`, open nothing, hover a creature →
+  only ForeverDB's load hitch (about half a second, the frame after the hover), and none on the hover
+  itself; hover creatures for the next second or two → no further stutter, and the block shows within
+  about half a second of the load. Failure: a second stutter after the load's, or no block after a
+  few hovers. Result:
+- **NS-PERF-3. The Drops tab gains ForeverDB_Full's rows.** `/reload`, hover creatures until the block
+  shows, then press Ctrl-Alt-S over a creature that drops many items → the window opens with its
+  Drops tab already listing the base's rows; a few seconds later, with nothing clicked, the tab
+  repaints with ForeverDB_Full's rows (more drops, or chances that differ). `/is diagnostics` then
+  shows `creature stepper: armed=false` and `creature index drops: ... origin=full`. Failure: rows that
+  never change, an empty Drops tab after a few seconds, or a Lua error. Result:
+- **NS-PERF-4. The header says ForeverDB is being read.** `/reload`, hover nothing, then press
+  Ctrl-Alt-S over a creature that drops items → for the first few seconds the header's top right
+  reads "Reading ForeverDB..." (its tooltip says the drops, stock and skins fill in when it is done)
+  in place of the worth, then, with nothing clicked, the tabs fill and the worth figure shows.
+  Failure: an empty creature with no note, a note that never goes away, or a Lua error. Result:
+
+NS-PERF-5..8 came with the window's creature badges (NS-FIX-8, the owner's `[TIMING]` log of
+2026-12-19: 11.7 s over creature 7045 with 540 drops, nearly all of it a badge per drop). Turn
+`/is debug on` first, so the console shows the `[TIMING]` lines each row names. Use a creature that
+drops hundreds of items (7045, 7041 or 9695 in the owner's log), with ForeverDB already loaded (hover a
+creature first).
+
+- **NS-PERF-5. No freeze over a creature with hundreds of drops.** Hover such a creature and press
+  Ctrl-Alt-S → the window opens within a short hitch (well under a second), never a freeze of several
+  seconds; the console's `window show npc <id>` line reads `badge 20x` or fewer. Failure: a freeze of a
+  second or more, or a `badge` count in the hundreds on that line. Result:
+- **NS-PERF-6. The Badge column fills within a few seconds.** *Superseded by NS-PERF-9 to NS-PERF-11
+  (NS-FIX-9): only the rows in view get their badges now, and every badge only under the Badge sort;
+  do not run it.* Right after NS-PERF-5, open the Drops tab
+  → the first rows carry their badge at once and the rows further down read a gray `...`; within a few
+  seconds, with nothing clicked, every row carries its badge, and the console reads `badge steps:
+  creature <id>: <n> badges in <steps> steps, ... largest step <ms> ms`. Sort by Badge while the `...`
+  rows remain → they sort last; again after the fill → Keep rows first. Failure: `...` rows that never
+  fill, a stutter while they fill, or a Lua error. Result:
+- **NS-PERF-7. A reopen is instant, and nothing hitches once a second after.** Close the window, hover
+  the same creature and press Ctrl-Alt-S again → it opens at once with every badge in (no `...`), and
+  the console's `window show` line has no `badge` count; stand still for ten seconds after either show
+  → no long frames once a second, and no batch of `[SCORE] score retry: gave up on ...` lines.
+  Failure: the badges worked out again (`badge 540x` or so), a stutter each second, or the gave-up
+  batch. Result:
+- **NS-PERF-8. A creature hover stays light.** Hover such a creature several times, then again after a
+  quest log change (accept or abandon a quest) → each `creature hover <id>` line reads
+  `collect(Judge)` 12x or fewer (none at all on a repeat hover with nothing changed), and the hover
+  shows no visible stutter. Failure: a `collect(Judge)` count in the dozens, or a stutter. Result:
+
+NS-PERF-9..13 came with the virtual rows and the badges in view (NS-FIX-9, the owner's second
+`[TIMING]` log of 2026-12-19: 474 ms to open over creature 7444, 462 ms of it painting 577 rows, then
+"300 fps down to 40 for a few seconds" while the badge stepper took some 19 ms a frame). Turn
+`/is debug on` first, and show the client's frame rate (or an FPS addon). Use creatures 7444
+(Winterspring, 577 drops) and 7045 (540 drops), with ForeverDB already loaded and the creature indexes
+built (hover a creature and wait for the `index build:` line).
+
+- **NS-PERF-9. No frame-rate drop after the open.** Hover 7444 and press Ctrl-Alt-S → the window opens
+  with one short hitch, and the frame rate is back where it was within a second, with no seconds-long
+  dip. The console's `window show npc 7444` line has a much smaller `paint` than the old 462 ms; one
+  `badges in view: creature 7444: ...` line follows, then no more badge lines while you scroll nothing.
+  Copy that line's parts (`facts`, `read`, `judge`, `rest`) into the result: they say where a badge's
+  time goes in game. Close, then do the same over 7045. Failure: a dip of several seconds, a `paint`
+  in the hundreds of ms, or badge lines that go on with nothing scrolled. Result:
+- **NS-PERF-10. A fast scroll fills rows and badges as they come into view.** On 7444's Drops tab, drag
+  the scroll bar fast to the bottom and back, then wheel through the list → each screen of rows shows
+  at once (no blank rows), its Badge cells read a gray `...` for a moment and then their badge, with no
+  stutter and no lasting frame-rate drop; a `badges in view:` line follows each place you stop, its
+  badge count no more than the rows on screen (the rows just off screen wait). Failure:
+  blank or stale rows, `...` cells that never fill while in view, a stutter, or a Lua error. Result:
+- **NS-PERF-11. The Badge sort reads its badges at a steady frame rate and settles once.** On 7444's
+  Drops tab (best order, few badges in yet), pick Sort > Badge → the section header's note reads
+  "Reading badges: n left" in gray and counts down over some seconds (superseded by NS-PERF-18 after
+  NS-FIX-13: a few seconds over 577 drops); the frame rate stays near normal throughout; the rows not in yet are listed last; when the
+  count ends the note goes back to "sorted: Badge", the table sorts once (Keep rows first), and the
+  console reads `badge fill: creature 7444: ...` (after NS-FIX-13 up to 8 ms a frame and "over N s", as NS-PERF-18). Pick another
+  sort mid-fill → the note goes back at once and the reading stops. Failure: a frame-rate drop while it
+  reads, a note that never ends, the rows re-sorting more than once, or a Lua error. Result:
+- **NS-PERF-12. Every other tab's rows still work.** On a creature, open each tab it has (Quests, Where,
+  Related, Sells, Trains, Skinned into), a quest's tabs (Start and end, Objectives, Rewards) and an
+  item's tabs (Drops from, Sold by, Quests, Crafting), scrolling each long one → every row hovers its
+  tooltip (an item row the item's game tooltip), a click opens what it names, a shift-click on an item
+  row links it in chat, a pin sets the waypoint, the stripes alternate, the row font follows Window >
+  Layout, and the empty text shows when a filter leaves no rows. Failure: a row with no tooltip or no
+  click, a wrong row's item, a missing pin, or a Lua error. Result:
+- **NS-PERF-13. No stray index step; long frames say how the heap moved.** After the `index build:`
+  line, open and close the window over a few creatures and items → no `index step <n> after the build`
+  line appears (every run after the build writes one at its first step, however cheap). Any
+  `long frame:` line now ends with `heap +x.x MB` (or `-x.x MB: the collector ran` when the collector
+  freed a lot in it). Failure: an `index step <n> after the build: ... (nothing to build)` line, an
+  `(a rebuild)` one with no ForeverDB_Full load, or a
+  long-frame line with no heap figure. Result:
+
+NS-PERF-14..16 came with the uncached badges (NS-FIX-10, the owner's report of 2026-12-19 on WoW
+Forever: over creature Frostsaber 7431's Drops tab, Tiger Meat, Sabertooth Fang, Long Soft Tail and
+Patch of Fine Leather read Hold while each item's tooltip said Auction 75 or Vendor, until a hover
+loaded them). Use a fresh `/reload` each time so the client has not loaded the drops yet, turn
+`/is debug on`, and do not hover any row of the table until the check says so.
+
+- **NS-PERF-14. No badge from an item the client has not loaded.** After `/reload`, hover Frostsaber
+  (7431) and press Ctrl-Alt-S, and open the Drops tab without hovering any row → each Badge cell
+  either reads a gray `...` for a moment and then its badge, or reads its badge at once; no cell reads
+  Hold where the item's own tooltip (hover the row only after the cells have settled) says Auction,
+  Vendor, Keep or Toss. Tiger Meat, Sabertooth Fang, Long Soft Tail and Patch of Fine Leather read the
+  same word as their tooltips. The console's `badges in view: creature 7431: ...` line ends with
+  `<n> not loaded by the client`, and when n is above 0 a `badge items in: creature 7431: ...` line
+  follows shortly. Failure: a cell reading Hold that its tooltip contradicts, a `...` that never
+  fills while its row stays on screen, or a Lua error. Result:
+- **NS-PERF-15. The same over a creature with hundreds of drops.** After another `/reload`, do the same
+  over creature 7444 (577 drops): open without hovering, then scroll slowly through the Drops tab →
+  every row on screen settles to its tooltip's word within a moment of stopping, with no stutter and no
+  lasting frame-rate drop; then pick Sort > Badge and wait for the note to end → the `...` rows, if
+  any are left, are listed last, and every other row's badge matches its tooltip; scroll to the bottom
+  and wait → a `...` row settles in place as its item comes in, without the list re-sorting under you.
+  Failure: a Hold the tooltip contradicts, a stutter while the items come in, rows jumping while you
+  watch, or a Lua error. Result:
+- **NS-PERF-16. A closed window asks nothing more.** After `/reload`, open the window over 7431 and close
+  it at once, before the cells settle → no `badge items in:` line appears after the close, and opening
+  it again over 7431 shows the settled badges (or `...` for a moment) with no Hold the tooltip
+  contradicts. Failure: a `badge items in:` line while the window is closed, or a Lua error. Result:
+
+NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` log over creatures 7443,
+7455 and 7458 (NS-FIX-12, NS-FIX-13, NS-DBG-2). Turn `/is debug on` first.
+
+- **NS-PERF-17. A quest log change keeps the badges it cannot move.** Open the window over creature 7444
+  (Winterspring, 577 drops) and let the Drops tab's rows in view settle, then close it. Accept or
+  abandon a quest, or turn one in, and open the window over 7444 again → the `window show npc 7444:`
+  line has no `badge` part or only a few (at most the few drops tied to a quest), and the `badges in
+  view` line, if any, reads a handful of badges, not a screen's worth. Then learn a skill rank or a
+  recipe and reopen → the badges are worked out again as before. Failure: a reopen after a quest
+  change that works out 20 or more badges, or a badge that disagrees with its item's tooltip. Result:
+- **NS-PERF-18. The Badge sort settles in seconds.** `/reload`, open the window over creature 7444
+  (Winterspring, 577 drops), open the Drops tab and pick Sort > Badge → the header reads "Reading
+  badges: n left" and counts down, and the tab sorts once within a few seconds (about 5 at some 4 ms
+  a badge; the `badge fill:` line gives the seconds it took, its frames and Item Search's time). The
+  frame rate falls while it runs (at 300 fps to about 150) and comes back when it ends, with no frame
+  that stutters. Failure: the fill takes much longer than 10 seconds, the game stutters, or the frame
+  rate falls to less than about half for its length, or a Lua error. Result:
+- **NS-PERF-19. The window show line places its paint.** With the window closed, hover creature 7458
+  and press Ctrl-Alt-S, close it and press Ctrl-Alt-S again → each `window show npc 7458:` line's
+  `paint` part reads `paint <ms> (panel …, matches …, facts …, subject …, rows …, header …, tabs …,
+  sort …, section …, table …, footer …, rest …)`, the parts adding up to the paint's figure with a
+  small `rest`; open an item from a row → its line reads `rows` and `table` in place of the
+  creature's parts. Note which part holds most of a reopen's time. Failure: a `paint` part with no
+  brackets, a `rest` near the whole paint, or a Lua error. Result:
+- **NS-PERF-20. The badges read an item's vendors alone.** `/reload`, open the window over creature
+  7444 (Winterspring, 577 drops), let the Drops tab's rows in view settle and hover a few rows' items;
+  do the same over 7448 → every badge agrees with its item's tooltip (a sold item still reads its
+  vendor's verdict), and the `badges in view` line's `facts` part is much lower than before NS-FIX-14
+  (offline a cold badge's facts fell from some 0.5 ms to some 0.03 ms). Failure: a badge that
+  disagrees with its tooltip, a `facts` part as large as before, or a Lua error. Result:
+
+## NPC Search world drops
+
+NS-WD-1..7 came with ItemSearch#13: a creature's world drops (no chance, or under 0.1%, and no quest
+wanting them) are hidden by default in the window's Drops tab and on the creature tooltip. Each needs
+ForeverDB and ForeverDB_Full enabled and Show world drops at its default (off) unless the row says
+otherwise. The offline counts (docs/performance.md, *ItemSearch#13*) are over build 2026-12-14; a newer
+build may move them a little.
+
+- **NS-WD-1. Chillwind Chimaera opens on its own drops.** Open the window over creature 7448 (Chillwind
+  Chimaera, Winterspring; `/is npc 7448`) → the Drops tab reads about a dozen (`Drops 11` offline), its
+  section header `· 11 items` and its note `sorted: Chance · 494 world drops hidden`; the rows are its
+  own (the horns and scales, Chillwind Meat, Forked Tongue, Chillwind E'ko, the scroll, and the quest
+  drops such as Star Ruby even under 0.1%), with no world epic (Destiny, Lifestone), no set green and no
+  recipe at <0.1%. The funnel is filled. Failure: `Drops 505`, a world drop listed, a quest drop
+  missing, no note, or a Lua error. Result:
+- **NS-WD-2. The filter shows the world drops and hides them again.** Over 7448, click the Drops tab's
+  funnel → the menu has World drops, unchecked; hover the funnel → its tooltip names the 0.1% floor and
+  that a quest drop always shows. Check World drops → the tab reads `Drops 505`, the note says only the
+  sort, and the world drops are listed (their chance `?` or `<0.1%`) and sort and scroll as any row;
+  uncheck it → back to `Drops 11` and the note; check it and press Reset → hidden again. Open another
+  creature with it checked → its world drops show too (the filter is the session's, as the others).
+  Failure: the count or note not following, a hitch much longer than a normal open when it turns on, a
+  Lua error. Result:
+- **NS-WD-3. Show world drops sets the default.** Settings → Creatures → Contents → Drops: Show world
+  drops, hover it → its tooltip names the 0.1% floor and the quest exception. Turn it on with the window
+  open over 7448 → the Drops tab reads `Drops 505` at once and the funnel's World drops is checked;
+  `/reload` and open 7448 again → still 505 (the setting is saved); turn it off → `Drops 11` again. The
+  row stays usable with Add Item Search to creature tooltips off. Failure: the window not following, the
+  setting lost on `/reload`, or a Lua error. Result:
+- **NS-WD-4. The creature tooltip lists its own drops.** Hover a Chillwind Chimaera (or any Winterspring
+  creature) → Top drops lists its own drops only (Still need keeps the world recipes you lack since
+  IS13-7: NS-WD-8); turn Show world drops on and hover again → the world drops are back; turn it off. With `/is debug` on, the warm `creature hover` lines' `lines` part is well under the 5-12 ms
+  of the owner's 2026-12-19 log (offline it fell from some 3-5 ms to some 1-2 ms), with fewer
+  `collect(Judge)` reads. Failure: a world drop in Top drops with the setting off, nothing back with it
+  on, or a Lua error. Result:
+- **NS-WD-5. The badges cover the shown rows only.** `/reload`, open 7448, let the rows settle → the
+  `badges in view` line reads a handful of badges; pick Sort > Badge → the note reads `Reading badges: n
+  left · 494 world drops hidden`, n counting down from about a dozen, not some 500, and the tab sorts
+  within a second or so; check World drops → the world rows come in with their badges pending (`...`)
+  and the fill goes on over them. Failure: a fill over every drop while they are hidden, the world-drop
+  count missing from the note during the fill, or a Lua error. Result:
+- **NS-WD-6. The window show line falls.** With `/is debug` on, open 7451 and 7458 twice each → the
+  reopens' `window show npc` lines read a smaller `paint` than the owner's 2026-12-19 log (7451 146.9
+  ms, `facts` 31.2, `rows` 85.9, `table` 14.3; 7458 132.4 ms), `facts` and `table` most of all.
+  `rows` stays the largest part: the Related tab's rows, which ItemSearch#13 leaves alone. Failure: the
+  same figures as the log, or a Lua error. Result:
+- **NS-WD-7. Test mode has both kinds.** Test mode on (`/is test`), open Sample Gnoll Scout → `Drops 2`
+  with `· 2 world drops hidden`; check World drops → `Drops 4`, Small Glimmering Shard at `<0.1%` and
+  Greater Shadow Protection Potion at `?`; its sample tooltip's Top drops lists the two own drops only.
+  Failure: no world drop in test mode, or a Lua error. Result:
+- **NS-WD-8. Still need lists world recipes (IS13-7).** On a character with a crafting profession, Show
+  world drops off, hover a creature of a level band whose world drops carry a recipe or pattern of that
+  profession you do not know (Winterspring's 7448 or 7458 for a tailor or alchemist near 300) → Top drops
+  lists its own drops only, and Still need lists the world recipes and patterns you lack with their
+  `<0.1%` or `?` chance; turn Show world drops on and hover again → Still need lists the same. Hover
+  again with `/is debug` on → the warm `creature hover` line's `collect(Judge)` part is absent or small.
+  Failure: no world recipe under Still need with the setting off, a world drop in Top drops, or a Lua
+  error. Result:
+- **NS-WD-9. The Related tab fills in when selected (IS13-8).** With `/is debug` on, open 7458 (`/is npc
+  7458`) on its Drops tab, close it and open it again → the tab strip reads `Related 2209` (about that on a
+  newer build) before Related is ever selected, and the reopen's `window show npc` line reads a much
+  smaller `rows` part than before (offline under 1 ms against some 11 ms; the first open of a session
+  still reads the related groups, some 11-18 ms offline). Click Related → it lists that many creatures
+  (its section header `· 2209 creatures`), sorts and scrolls as before; click Drops and Related again →
+  no new hitch. Open 7448 with Related the tab picked last → it opens on Related, filled. Failure: a
+  label count that differs from the rows once selected, an empty Related tab, a reopen as slow as before,
+  or a Lua error. Result:
+- **NS-WD-10. A profile switch resets the World drops filter (IS13-R).** Show world drops on in profile A,
+  open 7448 (`Drops 505`, World drops checked in the funnel's menu); with the window open, switch to a
+  profile B where Show world drops is off → the Drops tab reads `Drops 11` at once and World drops is
+  unchecked; copy profile A into B → `Drops 505` again; reset B → `Drops 11`. Failure: the filter keeping
+  the old profile's value, or a Lua error. Result:
+- **NS-WD-11. The funnel is plain with nothing hidden (IS13-R).** Show world drops off, open a creature
+  with no world drop (the note reads only `sorted: Chance`, no "world drops hidden"; a quest giver or a
+  vendor usually) → the Drops tab's funnel is plain; open 7448 → the funnel is filled (its 494 world drops
+  hidden); on its Drops tab check Hide gray → still filled; open the Quests tab of a creature with another
+  faction's quests → filled while Other faction's quests is unchecked, as before. Failure: a filled funnel
+  with nothing hidden, a plain one over 7448, or a Lua error. Result:
+- **NS-WD-12. Still need off gives a cheap cold hover (IS13-R2).** Settings → Creatures → Contents →
+  Sections shown: untick Recipes and collectibles you still need. With `/is debug` on, `/reload`, then
+  hover a creature with a long world-drop tail (Winterspring's 7448 or 7458) → the block has no Still
+  need, and the cold `creature hover` line has no `collect(Judge)` part (before the fix it asked up to 12,
+  some 5-7 ms). Switch Still need back on and hover another such creature → Still need is back and the
+  cold line's `collect(Judge)` part shows again. Failure: a `collect(Judge)` part with the section off,
+  no Still need with it on, or a Lua error. Result:
+- **NS-WD-13. A profile switch takes the new Drops sort (IS13-R2).** In profile A set Settings → Creatures
+  → Item Search window → Drops table starts sorted by to Per kill, and Show world drops on; in profile B set it
+  to Quality, and Show world drops off. In A, open 7448 (sorted by Per kill, `Drops 505`). With the window
+  open, switch to B → the Drops tab is sorted by Quality, reads `Drops 11`, World drops is unchecked, and
+  the header shows no Reset mark. Switch back to A → Per kill, `Drops 505`, no Reset. Failure: the old
+  profile's sort kept, a Reset mark showing right after the switch, or a Lua error. Result:
+- **NS-WD-14. The filter tooltip on a creature with nothing hidden (IS13-R2).** Show world drops off, open
+  a creature with no world drop (as NS-WD-11: its funnel is plain) and hover the Drops tab's funnel → the
+  tooltip's Showing line reads `everything`, not "no world drops". Open 7448 and hover the funnel → it
+  reads `no world drops`. Failure: "no world drops" beside a plain funnel, or a Lua error. Result:
+
+## Wowhead link
+
+WH-1..8 came with the owner's request of 2026-12-19: the Wowhead key (Ctrl-Alt-W), the window's
+Wowhead button and `/is wowhead` show an item's, creature's or quest's address on WoW Forever's
+Wowhead pages (`https://www.wowhead.com/forever/item=<id>`, `npc=`, `quest=`) in a small copy window
+titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran nothing before.
+
+- **WH-1. The key over a bag item.** Log in → Settings → AddOns → Ka0s Item Search → General →
+  Keybindings lists Show Wowhead link on Ctrl-Alt-W. Hover an item in your bags and press Ctrl-Alt-W →
+  the Wowhead Link window opens with the line "Press Ctrl+C to copy, then paste the link into your
+  browser.", the address `https://www.wowhead.com/forever/item=<the item's id>` selected in the box and
+  a Close button under it; the Item Search window does not open. Press it over another item → the same
+  window, the new address. Over nothing (the open world, no tooltip) → nothing happens and nothing is
+  printed. Failure: no window, a wrong id, the Item Search window opening, a chat line over nothing, or
+  a Lua error. Result:
+- **WH-2. The key over a creature.** Hover a creature in the world (its unit tooltip up) and press
+  Ctrl-Alt-W → `.../forever/npc=<its id>`. In the Item Search window, hover a creature row (a Drops from
+  row, or a creature in the left pane's Creatures group) and press it → that creature's address.
+  Failure: no window, a player's or a pet's GUID read as a creature, or a Lua error. Result:
+- **WH-3. The key over a quest.** Press Ctrl-Alt-W over a quest row in the Item Search window (a
+  creature's Quests tab, an item's Quests tab, or the left pane's Quests group) →
+  `.../forever/quest=<its id>`; a click on an item's Quests row still opens nothing. Then try a
+  quest in the game's quest log, and a quest's tooltip if one shows, and note which of the two give a
+  link (modules/Wowhead.lua reads a `questID` on the log entry, the 1.12-style QuestLogTitle button, and
+  GameTooltip's own Quest data; none is measured on WoW Forever yet). Failure: no link over the
+  window's quest rows, or a Lua error; record the quest log and tooltip outcome either way. Result:
+- **WH-4. The header button.** Open an item in the Item Search window → a Wowhead button (a link
+  mark) at the header's top right, the "Shift-click the name or icon to link it" hint to its left; its
+  tooltip names the address; a click opens the Wowhead Link window on the item. Open a creature with
+  a known spawn → the button sits left of Nearest spawn, the creature's name clear of both; on a
+  creature with no Nearest spawn and on a quest it sits at the top right. Open an item with a long
+  name → the name stops before the hint, cut short on one line, never under it. Fold the window with the
+  minimize mark → the button hides with the body and comes back on expand. Failure: the button over
+  another control or the name, a wrong address, or a Lua error. Result:
+- **WH-5. The slash forms.** `/is wowhead npc 7448` → `.../forever/npc=7448`; `/is wowhead quest 2`
+  → `quest=2`; `/is wowhead item 2589` and `/is wowhead 2589` → `item=2589`. With the Item Search window
+  open on a creature, `/is wowhead` → that creature's address; with the window closed, `/is wowhead`,
+  `/is wowhead spell 5` and `/is wowhead npc abc` each print one line, `Usage: /is wowhead
+  [item|npc|quest] <id>`, and open nothing. `/is help` lists `wowhead`. Failure: a link for bad input, a
+  silent refusal, or a Lua error. Result:
+- **WH-6. Copy and paste.** With the window open, press Ctrl+C (the address is already selected), then
+  paste it into a web browser's address bar → the item's, creature's or quest's page on Wowhead's WoW
+  Forever section opens. Type a key into the box → the address stays as it was. Failure: an empty
+  clipboard, a partial address, a page that is not the subject's, or a box the address can be typed
+  away in. Result:
+- **WH-7. Escape and Close.** With the box focused, press Escape → the window fades out and closes.
+  Open it again and press Escape with the box not focused (click the window's title first) → it
+  closes. Open it again and click Close, then the title bar's close mark → each closes it. Enter
+  combat and press Ctrl-Alt-W over an item → the window still opens (it is a plain frame). Failure: a
+  window Escape leaves open, an error in combat, or a Lua error. Result:
+- **WH-8. A rebind in Key Bindings.** In the game's Key Bindings (Options → Keybindings → AddOns → Ka0s
+  Item Search) or on General → Keybindings, put another key in Show Wowhead link's first slot, in place
+  of Ctrl-Alt-W → that key opens the link and Ctrl-Alt-W no longer does (a key put in the second slot
+  instead leaves both working); `/reload` → the new key stays and Ctrl-Alt-W is not put back. On
+  a new character whose Ctrl-Alt-W already runs something else, Item Search leaves it alone. Failure:
+  a default that comes back or takes a bound key, or a Lua error. Result:
 
 ## Panel
 
@@ -555,9 +1115,30 @@ free number in its theme, and a retired number is never reused.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |
+| NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
+| NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
+| NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
+| NS-TM-1 .. NS-TM-5 | NS-IS-06, test mode's canned creatures (ItemSearch#10, 2026-12-18) | the canned groups, the creature sample tooltip, every state and the quest view in test mode are not yet run in the client |
+| NS-DIAG-1, NS-DIAG-2 | NS-IS-06, the diagnostics' creatures section and the creature perf scenarios (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the creature index builds' real cost and a creature hover's cost are not yet measured in the client |
+| NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
+| NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
+| NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-WD-12 .. NS-WD-14 | IS13-R2, the review's fixes (Still need off asks nothing, a profile switch restarts the Drops view, the filter tooltip) (2026-12-19) | the cheap cold hover with Still need off, the new profile's Drops sort with Reset hidden, and the filter tooltip with nothing hidden are not yet run in the client |
+| NS-WD-9 .. NS-WD-11 | IS13-8, a tab's rows built when it is shown, and IS13-R, the review's fixes (the World drops filter on a profile switch, the funnel) (2026-12-19) | the Related count before selection and its rows on selection, the faster reopen, the filter following a profile switch, copy and reset, and the plain funnel are not yet run in the client |
+| NS-WD-8 | IS13-7, Still need keeps the world recipes whatever Show world drops says (the owner's ruling of 2026-12-19) | the world recipes under Still need with the setting off and on are not yet read in the client |
+| NS-WD-1 .. NS-WD-7 | IS13, a creature's world drops hidden by default (ItemSearch#13, 2026-12-19) | 7448's own drops and the note, the World drops filter both ways, Show world drops as the default, the creature tooltip's own drops, the badges and the Badge sort over the shown rows, the window show line and test mode's two world drops are not yet run in the client |
+| NS-PERF-20 | NS-FIX-14, the badges read an item's vendors from ItemVendors alone, not ItemSources (LibKa0s#151) | the badges over 7444 and 7448 and the `badges in view` facts part are not yet read in the client |
+| NS-PERF-19 | NS-DBG-2, the window show's paint parts in its `[TIMING]` line (the owner's question of 2026-12-19: where a reopen's some 65 ms of paint go) | the parts over 7458 are not yet read in the client |
+| NS-PERF-18 | NS-FIX-13, the Badge sort's fill on the real time, not the frame rate (the owner's ruling of 2026-12-19) | the fill over 7444 at the owner's frame rate is not yet run in the client |
+| NS-PERF-17 | NS-FIX-12, a creature's drop badge kept across the quest log updates that cannot change it (the owner's ruling of 2026-12-19) | the reopen after a quest change is not yet run in the client |
+| NS-PERF-14 .. NS-PERF-16 | NS-FIX-10, a creature's drop badge never answers from an item the client has not loaded: pending, asked for once a window show, worked out again when it comes in (ItemSearch#10, the owner's report of 2026-12-19 over creature 7431) | the fresh `/reload` opens over 7431 and 7444 without a hover, and the closed window, are not yet run in the client |
+| NS-TIP-10, NS-TIP-11 | NS-REV, the review's two NPC Search fixes: no index rebuild on a hover after a ForeverDB_Full load, and a quest under a collapsed log header still in your log (ItemSearch#10, 2026-12-18) | the hover after Full loads and the collapsed header are not yet run in the client |
+| NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
+| IS-49 | NS-FIX-6, a quest's source item names its quest (ForeverDB `qx` position 18, LibKa0s QuestsSourcingItem; the owner's smoke of 2026-12-18) | the carried quest item's Used in quest line, its Keep and the Quests tab's row and click are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |
 | WINDOW-3, WINDOW-15 .. WINDOW-17 | TS-1 to TS-3, the canned set's twelfth item, Wanted Notice, and Tigerseye's quests and six sections (docs/test-sim/2026-12-14) | WINDOW-3's count moved from eleven to twelve, so its 2026-12-10 sign-off is cleared; the quest item tied to no quest, the completed quest and the six heading icons on one item are not yet run in the client |
 | WINDOW-10 .. WINDOW-14 | MIN-IS, the window's fold to its title bar (the M6 minimize rollout, 2026-12-14; WINDOW-14 from its review, IS-M6REV) | the mark, the stored fold, the kept size and spot, what expands it and the folded test-mode word are not yet run in the client |

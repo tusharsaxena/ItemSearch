@@ -64,6 +64,8 @@ core\LifecycleSetup.lua
 core\PerfSetup.lua
 # LOAD-BEARING: after Constants (FONT_MONO), State (the flag) and CoreSetup (the printer); before any NS.Debug call.
 core\DebugLogSetup.lua
+# NS.Timing (NS-DBG-1): after DebugLogSetup (NS.Debug at call time); the files below time with it.
+core\DebugTiming.lua
 # LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
 core\ItemSearch.lua
 core\Database.lua
@@ -113,6 +115,15 @@ modules\ItemSearch.lua
 modules\ItemSearchLearn.lua
 # LOAD-BEARING: takes NS.ItemSearch (above) and NS.Constants at load; the vendor prices, recorded.
 modules\ItemSearchPrices.lua
+# Conventional: publishes NS.NPCSearch, NPC Search's pure creature model (ItemSearch#10); takes NS.L at load.
+modules\NPCSearchModel.lua
+# LOAD-BEARING: extends NS.NPCSearch (the line above) with the per-creature cache and the quest-log set;
+# appends a NS.FEATURE_EVENTS row (QUEST_LOG_UPDATE) at load. NS.ItemSearch's Invalidate empties it.
+modules\NPCSearch.lua
+# LOAD-BEARING: appends NS.STAND_DOWN / NS.STAND_UP steps and a NS.FEATURE_EVENTS row (PLAYER_REGEN_ENABLED) at
+# load; publishes NS.NPCSearchBadges (a creature's drop badges: the memo and the window's badge stepper),
+# which modules\NPCSearch.lua (above) and modules\NPCSearchPane.lua (below) read at call time.
+modules\NPCSearchBadges.lua
 # LOAD-BEARING: takes NS.Constants and NS.L at load; a Sell verdict's Auction or Vendor answer, which
 # modules\ItemSearchVerdict.lua (below) takes at load.
 modules\ItemSearchAuction.lua
@@ -139,6 +150,13 @@ modules\ItemSearchTip.lua
 # LOAD-BEARING: takes NS.ItemSearchTip (the line above), NS.ItemSearch, NS.Constants and NS.Compat at
 # load; the tooltip block's lines cache, which IST.OnTooltip reads at call time (ItemSearch#4).
 modules\ItemSearchTipCache.lua
+# LOAD-BEARING: takes NS.ItemSearchTip (IST.Parts, IST.Block; the lines above), NS.NPCSearch
+# (modules\NPCSearchModel.lua, its DROP_ORDERS), NS.ItemSearch, NS.Constants, NS.L and NS.Compat at load;
+# appends NS.STAND_DOWN / NS.STAND_UP steps. The creature tooltip block (ItemSearch#10).
+modules\NPCSearchTip.lua
+# LOAD-BEARING: takes NS.NPCSearch (above) at load; the creature block's lines cache, which
+# NS.NPCSearchTip reads at call time.
+modules\NPCSearchTipCache.lua
 # LOAD-BEARING: takes NS.L at load; the window's pure search and header, which the two files below take.
 modules\ItemSearchView.lua
 # LOAD-BEARING: takes NS.ItemSearch, NS.ItemSearchView (above) and NS.L at load; each tab's rows.
@@ -159,14 +177,42 @@ modules\ItemSearchVerdictPanel.lua
 # LOAD-BEARING: takes NS.L, NS.Compat and NS.Skin at load and publishes NS.ItemSearchWaypoint, which
 # settings\ItemSearchRows.lua and settings\ItemSearchArrowRows.lua (below) take at load.
 modules\ItemSearchWaypoint.lua
-# LOAD-BEARING: takes the window's pure halves and its grid (above) at load; publishes
+# Conventional: publishes NS.ItemSearchHistory, the window's back and forward history (pure).
+modules\ItemSearchHistory.lua
+# LOAD-BEARING: takes NS.ItemSearchView (above) and NS.L at load; the search over creatures and quests
+# (pure), which the two files below take at load.
+modules\ItemSearchBrowse.lua
+# LOAD-BEARING: takes NS.ItemSearchTabs (above) and NS.L at load and registers the creature's and the
+# quest's tabs in its DEF; modules\NPCSearchPane.lua (below) takes it at load.
+modules\NPCSearchTabs.lua
+# LOAD-BEARING: takes NS.ItemSearchCells and NS.ItemSearchView (above) and NS.L at load; the creature's
+# and the quest's rows (pure), which modules\NPCSearchPane.lua (below) takes at load.
+modules\NPCSearchCells.lua
+# LOAD-BEARING: takes NS.NPCSearchTabs, NS.NPCSearchCells, NS.ItemSearchTabs and NS.ItemSearchGrid
+# (above) at load; the creature's tabs and the quest view, which modules\ItemSearchSubject.lua (below)
+# takes at load. NS.ItemSearchWindow and NS.NPCSearchTip are read at call time.
+modules\NPCSearchPane.lua
+# LOAD-BEARING: takes NS.ItemSearchBrowse, NS.ItemSearchGrid and NS.ItemSearchView (above) at load; the
+# left pane's groups (Items, Creatures, Quests).
+modules\ItemSearchGroups.lua
+# LOAD-BEARING: takes NS.ItemSearchBrowse, NS.NPCSearchPane, NS.NPCSearchCells (above), NS.Constants and
+# NS.L at load; the back and forward marks and the creature and quest pane. NS.NPCSearch is read at call time.
+modules\ItemSearchSubject.lua
+# LOAD-BEARING: takes the window's pure halves and its grid and the four files (above) at load; publishes
 # NS.ItemSearchWindow and appends a NS.STAND_DOWN step.
 modules\ItemSearchWindow.lua
 # Conventional: NS.ItemSearchKey, the Item Search key's press and its one-time default; the key's
 # button (modules\Window.lua) and modules\ItemSearch.lua's handlers call it at run time.
 modules\ItemSearchKey.lua
+# LOAD-BEARING: appends a NS.STAND_DOWN step at load; publishes NS.Wowhead (the Wowhead link: its
+# address, copy window, key press, header button and slash verb), read by modules\Window.lua's key
+# button, modules\ItemSearchSubject.lua and settings\Slash.lua at call time.
+modules\Wowhead.lua
 # Conventional: NS.TestMode, test mode's canned reader; registers its TestModeChanged receiver at load.
 modules\TestMode.lua
+# LOAD-BEARING: extends NS.TestMode.Reader (the line above) with the canned creature lookups at load and
+# publishes NS.TestMode.OnSubject (the creature sample tooltip), which modules\ItemSearchWindow.lua calls at run time.
+modules\TestModeCreatures.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key bindings' buttons and labels, made at FILE SCOPE),
 # read by settings\General.lua and settings\ItemSearchPage.lua at FILE SCOPE.
 modules\Window.lua
@@ -193,6 +239,9 @@ settings\ItemSearchPage.lua
 # LOAD-BEARING: calls NS.ItemSearchWaypoint.SettingsRows with NS.Helpers at FILE SCOPE and publishes
 # NS.Settings.ITEM_SEARCH_ARROW_HOOKS, which settings\Pages.lua takes at load.
 settings\ItemSearchArrowRows.lua
-# LOAD-BEARING: registers the Item Search and Keep or Sell pages after General and before Profiles.
+# LOAD-BEARING: appends the Creatures page's rows (NPC Search) and publishes NS.Settings.CREATURES_PAGE,
+# which settings\Pages.lua (below) takes at load.
+settings\CreatureRows.lua
+# LOAD-BEARING: registers the Item Search, Creatures and Keep or Sell pages after General and before Profiles.
 settings\Pages.lua
 settings\Profiles.lua

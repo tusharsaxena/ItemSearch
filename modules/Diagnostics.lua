@@ -84,10 +84,14 @@ local function storeLines(out)
     out:add(TAG, "learned: recipes=%s", learned)
 end
 
+-- The Item Search key's and the Wowhead key's bindings, and whether each one-time default was tried.
 local function keyLine(out)
     local c = NS.db and NS.db.char
-    out:add(TAG, "key: bound=%s defaulted=%s", read(NS.Compat.BindingKeyText, NS.Constants.ITEM_SEARCH.BINDING),
-        type(c) == "table" and c.keyDefaulted == true)
+    local IS = NS.Constants.ITEM_SEARCH
+    c = type(c) == "table" and c or {}
+    out:add(TAG, "key: bound=%s defaulted=%s wowhead=%s wowheadDefaulted=%s",
+        read(NS.Compat.BindingKeyText, IS.BINDING), c.keyDefaulted == true,
+        read(NS.Compat.BindingKeyText, IS.WOWHEAD.BINDING), c.wowheadKeyDefaulted == true)
 end
 
 -- Item Search's data, one reader per report line: ForeverDB and Full, the recipe table's build, the
@@ -97,6 +101,44 @@ local function search(out)
     recipesLine(out)
     storeLines(out)
     keyLine(out)
+end
+
+-- NPC Search's creature lookups (ItemSearch#10): whether this session built their indexes, what is
+-- kept, the stepper (NS-FIX-3: armed, waiting for combat's end, its steps and runs, and whether the
+-- library has work pending), then one line per reverse index the library builds (LibKa0s-ForeverDB-1.0's
+-- IndexStatus: built, its last build's cost in ms and KB (for a stepped build the sum of its steps),
+-- its rows, whether it read ForeverDB_Full, and its steps). Never a
+-- build or a load: IndexStatus only reports. ForeverDB's own reader is asked, test mode or not (the
+-- canned reader builds no index); a payload without the member says so on one line.
+local function round(v, step)
+    if type(v) ~= "number" then return nil end
+    return math.floor(v / step + 0.5) * step
+end
+
+local function creatures(out)
+    local NPC = NS.NPCSearch
+    local kept, related, quests = NPC.Counts()
+    out:add(TAG, "creatures: prepared=%s kept=%s related=%s quests=%s", NPC.Prepared(), kept, related, quests)
+    local status, overall = "unavailable", nil
+    if type(NS.ForeverDB.IndexStatus) == "function" then
+        local ok, a, b = pcall(NS.ForeverDB.IndexStatus)
+        status, overall = ok and a or "unreadable", ok and b or nil
+    end
+    local stepper = NPC.StepState()
+    out:add(TAG, "creature stepper: armed=%s waitingForCombat=%s steps=%s runs=%s pending=%s", stepper.armed,
+        stepper.waitingForCombat, stepper.steps, stepper.runs, type(overall) == "table" and overall.pending == true)
+    if type(status) ~= "table" then
+        out:add(TAG, "creature indexes: %s", status)
+        return
+    end
+    local names = {}
+    for name in pairs(status) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local st = type(status[name]) == "table" and status[name] or {}
+        out:add(TAG, "creature index %s: built=%s ms=%s kb=%s rows=%s origin=%s steps=%s", name, st.built == true,
+            round(st.ms, 0.1), round(st.kb, 1), st.rows, st.origin, st.steps)
+    end
 end
 
 -- The verdict engine and the optional addons it and the window read, each by presence alone.
@@ -116,6 +158,7 @@ function NS.Diagnostics.Sections()
         { "settings", settings },
         { "state", state },
         { "search", search },
+        { "creatures", creatures },
         { "integrations", integrations },
         { "skin", skin },
         { "rejected", rejected },

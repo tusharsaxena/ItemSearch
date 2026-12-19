@@ -111,10 +111,458 @@ live copy away alone brings WARM to 8059.3, and ranking the objectives alone, as
 back to 7259.3, so the whole rise is the one extra line and none of it is waste. IS-7 (the section
 heading icons) adds nothing: its escapes are memoized per pick.
 
+NPC Search (ItemSearch#10, NS-IS-06, 2026-12-18) raised COLD to 26068 (26044.2 plus 24). Bisected
+with `git archive` and `tests/perf.lua`: the re-vendor of LibKa0s v1.136.0 (NS-IS-00, 13cfcc8) moved
+COLD from 25587.9 to 25852.1, the ForeverDB shell's minor 7 (the library's, as at IS-SD-6), and the
+creature model's cache (NS-IS-01, 396282d) to 26044.1: the scenario empties the item cache on every
+iteration (`IS.Invalidate`), which now empties NPC Search's three caches too (three fresh tables,
+192 bytes). WARM did not move (8523.5). Both are the scenario's shape or the library's, so the ceiling
+follows.
+
+The same run added the creature scenarios. `npcIndexBuild` forgets the library's six creature
+indexes (its test seam) and builds them again through `PrepareIndexes`: what a session pays once,
+out of combat, never in a hover. On the kit fake it is about 0.09 ms and 12.8 KB; the fake's tables
+are tiny, so the in-game `/is diagnostics` lines (`creature index <name>: built ms kb rows origin`)
+are where its real size shows. `npcTipCold` (the creature cache emptied, the indexes still built),
+`npcTipWarm` (the lines cache's hit) and `npcTipFillOnly` (the creature block off) are a unit hover on
+the fake's rare elite, as the item scenarios are an item hover. Measured at the change: COLD 12325.2,
+WARM 6848.7, FILL ONLY 544.6 bytes an iteration; the ceilings are COLD 12350 and WARM 6873.
+
+### The stepped creature index build (NS-FIX-3, 2026-12-18)
+
+The owner's smoke of 2026-12-18 found two hitches: the Item Search key (Ctrl-Alt-S) over a creature
+froze the game for 5-7 s while the window opened, and the first tooltip after a `/reload` stuttered for
+about a second. Measured offline over the real ForeverDB v2026.12.14.248 and ForeverDB_Full (Lua 5.1,
+`os.clock`, a scratch harness outside the repo that drives Item Search's own code over the installed
+data, one pass of the mock's timer queue per frame):
+
+| Cost | Before | After |
+|---|---|---|
+| ForeverDB's load (the client's `LoadAddOn`: parse and run) | some 500-530 ms, +110-130 MB | the same: the client's, not Item Search's |
+| ForeverDB_Full's load | some 780-840 ms, +210 MB | the same |
+| The creature indexes over the base | some 200 ms, +23 MB in one frame (`NPC.Prepare`, the frame after a creature hover) | 27-28 steps, one a frame, some 160 ms in all; a step frame's median 5.0 ms |
+| The creature indexes over Full (after Full's load) | some 926 ms, +115 MB in ONE frame (the drops index alone 1,670,797 pairs as small tables), or synchronously inside the window's paint (a lookup rebuilt it) | 159-166 steps, one a frame, some 0.9-1.0 s in all; a step frame's median 5.0 ms; +85 MB of heap during the build (garbage included), the packed drops index keeping some 38 MB |
+| The window's repaint as Full's build ends (its creature's drops read afresh over Full, the item cache emptied by Full's load) | inside the one frozen frame | one frame of some 100-140 ms (a creature with 77 drops) |
+
+So the Ctrl-Alt-S open over a creature right after a `/reload` costs the base's load in its frame,
+Full's load in the next, and from then on frames of about 5 ms until the build ends with one repaint of
+about 0.1 s; the 5-7 s freeze was the two loads, the one-frame Full rebuild and the collector working
+through some 330 MB at once. The first creature hover costs the base's load the next frame and then
+about 28 frames of 5 ms. The two loads stay (Known Limitations in [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+Two offline scenarios hold the build's shape on the kit fake: `npcIndexBuild` (the one-go build,
+12400.5 bytes an iteration over the packed drops and skins, ceiling 12425) and `npcIndexStep` (the same
+build stepped at `C.ITEM_SEARCH.INDEX_STEP.BUDGET` ms on a real clock until done, 31296.5 bytes with
+each index's coroutine, ceiling 31321; the run fails if any single step takes more than twice the
+budget). `npcTipCold` was measuring a hover that drew no block since NS-REV (18af11f: the cache clear
+forgot the prepare, so the cold hover found no index, 737.5 bytes); the scenario now checks that its
+hover draws, and measures 9116.3-9122.9 bytes, so its ceiling moves from 12350 to 9147.
+
+### A quest's source item (NS-FIX-6, 2026-12-18)
+
+Item Search now asks ForeverDB for the quests whose source item an item is (`QuestsSourcingItem`, the
+library's NS-FIX-5) beside its objectives' quests, on every cold item hover. Measured with
+`tests/perf.lua`, one change at a time: the re-vendor of the moved v1.136.0 tag alone left COLD at
+26044.1 and moved `npcTipCold` from 9103.9-9122.9 to 9215.8-9230.3 over six runs (the library's
+prequest reader now reads each prequest field by number, a few more small tables per quest row); the
+model's new read moved COLD to 26172.2, which is the library's empty answer (two fresh tables, 128
+bytes) on the fake's items, none of which is a source item. Item Search's own part allocates nothing
+more: the repeat check is a scan over the item's few quest rows, not a set (a set cost 64 bytes a
+hover). So COLD's ceiling moves to 26196 and `npcTipCold`'s to 9254 (the largest run plus 24). WARM
+did not move (8523.5). The library's index build gains about 1 ms and 171 KB once a session over the
+real data (its own release record, LibKa0s bundle 20261218-232151).
+
+### The window's creature badges (NS-FIX-8, 2026-12-19)
+
+The owner's `[TIMING]` log of 2026-12-19 (WoW Forever, ForeverDB already loaded): Ctrl-Alt-S over
+creature 7045 (540 drops) read `window show npc 7045: 11701.5 ms (... paint 11689.5, badge 540x
+11206.9 ...) heap +401.7 MB`, the same creature again 336.8 ms (`badge 540x 201.2`); 7041 (657 drops)
+paint 6671.6 ms; a later hover of 7041 76.2 ms with `collect(Judge) 59x 65.3`; and after every show a
+second or more of 130-200 ms frames from the verdict engine's score retry. Three causes: the window
+worked out every drop's badge in its frame, each badge read the item's full facts (every source of
+every drop described), and each judge went through the engine's item-facts cache (512) and its score
+retry.
+
+Measured offline over the installed ForeverDB and ForeverDB_Full (Lua 5.1, `os.clock`; a scratch
+harness outside the repo drives Item Search's own code over the data, one pass of the mock's timer
+queue a frame, every drop given a client link so the verdict engine judges it; the same harness over
+the code before the change for the left column):
+
+| Creature (drops) | Show's frame before | Show's frame after | Badge steps after | Reopen before / after |
+|---|---|---|---|---|
+| 7045 (540) | 2789 ms, `badge 540x 2383`, heap +444 MB | 277 ms, `badge 20x 21`, heap +106 MB | 520 badges in 76 steps, 648 ms in all, largest step 9.4 ms | 77 ms (`badge 540x`) / 44 ms (no badge, no item facts read) |
+| 7041 (657) | 1054 ms, `badge 657x 877` | 188 ms, `badge 20x 9` | 637 in 39 steps, 332 ms, largest 11.6 ms | 98 / 52 ms |
+| 9695 (487) | 121 ms (items already read) | 64 ms | 466 in 13 steps, 66 ms, largest 8.1 ms | 64 / 46 ms |
+
+A cold badge fell from some 4 ms to some 1.2 ms offline (`IS.BadgeFacts` reads no source rows; the
+library's `ItemSources`, read for the vendors, is most of what is left). The largest frame of a run is
+its last (some 30-40 ms offline): the last step and the view-only repaint of the Drops table. The rest
+of the first show is the creature's own first read and the table's first paint (offline the Drops
+table's 540 row frames are some 160 ms of the 277 ms; pooled after). A creature hover's Still need asks
+at most 12 collection judges, kept until the verdict's generation moves (7041: 59 judges on every
+rebuild before, 9-12 after and none on a rebuild with nothing moved), and no window paint arms the
+engine's score retry any more. In game expect each figure some four to five times the offline one (the
+owner's 11.7 s against 2.8 s offline).
+
+`tests/perf.lua` holds the shape on the kit fake with an invented creature of 620 drops:
+`npcWindowShowMany` (one show with every cache emptied; the run fails if its frame works out more than
+`C.ITEM_SEARCH.BADGE_STEP.FIRST` badges) and the stepper on a real clock (`npcBadgeSteps:` printed; the
+run fails past twice `BADGE_STEP.BUDGET` for any step). `npcTipCold`'s ceiling comes down from 9254 to
+4857: the cold creature hover reads its three badges from the memo, kept across the creature cache's
+emptying, instead of IS.Get's live facts and `IVD.For` each time.
+
+### Virtual rows and the badges in view (NS-FIX-9, 2026-12-19)
+
+The owner's second `[TIMING]` log (2026-12-19 02:06, WoW Forever, after NS-FIX-7 and NS-FIX-8; creature
+7444 in Winterspring, 577 drops). These are the owner's in-game figures, quoted as logged:
+
+- The index build: 331 steps, 1669 ms of steps, the largest 6.3 ms.
+- The first creature hover: 20.2 ms (`facts(cold)` 12.9, `lines` 6.7, `badge 3x` 1.1), heap +2.6 MB,
+  then a 241 ms long frame.
+- The first Ctrl-Alt-S: `window show npc 7444: 474.1 ms (frame 12.0, paint 462.1, badge 20x 39.1) heap
+  +36.9 MB`, then long frames of 509 and 174 ms.
+- Reopens: 151.9 ms (paint 150.1, heap +11.8 MB), 139.0 ms (paint 137.3) and 212.5 ms (paint 210.5, heap
+  -157.4 MB, a collection), each followed by a long frame of 157-168 ms that began 2-3 ms after Item
+  Search's work ended.
+- The badge stepper: `245 badges in 243 steps, 4672.9 ms in all, largest step 26.6 ms`, some 19 ms a
+  badge in game against an offline 1.2-4 ms, so each step judged one badge and passed the 8 ms budget,
+  every frame for seconds. The owner saw 300 fps fall to 40 for a few seconds after each open: 3.3 ms a
+  frame plus 19 ms of badge is about 40 fps.
+- `long frame: 228 ms (last Item Search work: index step 335 (0.0 ms))` some 45 s after the build ended
+  at step 331.
+
+Four changes answer it:
+
+1. **The virtual rows.** A table paints only the rows in view and 4 each side (THE VIRTUAL ROWS in
+   `modules/ItemSearchGrid.lua`), and a scroll paints only the rows that came in.
+2. **Badges for the rows in view only,** under a hard average cap a frame on the real clock: 6 ms for
+   the rows in view, and 2 ms for the fill that the Badge sort asks for. The show's own frame stops at
+   8 ms of badges.
+3. **No stray index step.** Every window show, and every invalidation, asked the stepper, which took one
+   empty step: the log's "index step 335". It now arms only when ForeverDB_Full's state differs from
+   the one the last build read.
+4. **Long frames name the heap's move,** and a drop of 1 MB or more is named the collector's.
+
+Measured offline over the installed ForeverDB and ForeverDB_Full (Lua 5.1, `os.clock`, the scratch
+harness outside the repo that drives Item Search's own code over the data, one pass of the mock's timer
+queue a frame, every drop given a client link; the scroll frame unmeasured offline, so the table paints
+`ISG.FALLBACK_ROWS` and the buffer, 44 rows). Creature 7444 first, then 7045 in the same session, so
+7045's badges partly come from the memo:
+
+| Creature (drops) | | Before (NS-FIX-8) | After (NS-FIX-9) |
+|---|---|---|---|
+| 7444 (577) | the first show's frame | 273.7 ms, heap +113.4 MB (`ISG.PaintTable` 206.4 ms, +93.4 MB) | 66.9 ms, heap +25.7 MB (`ISG.PaintTable` 12.4 ms, +7.1 MB; 44 rows painted) |
+| | after the show | 557 badges in 75 frames, 630.9 ms, the largest step 9.1 ms | 32 badges in view in 6 frames, 32.4 ms, the largest frame 7.0 ms; then nothing |
+| | the Badge sort | (every badge already stepped) | the fill: 533 badges in 286 frames, 561.3 ms in all, 1.96 ms a frame, the largest frame 3.0 ms |
+| | a reopen | 51.2 ms (`ISG.PaintTable` 27.2 ms) | 17.1 ms (`ISG.PaintTable` 1.8 ms) |
+| 7045 (540) | the first show's frame | 79.3 ms, heap +12.1 MB | 37.0 ms, heap +9.7 MB |
+| | a reopen | 38.6 ms | 17.7 ms |
+
+Where a cold badge's time goes, offline. The new `badges in view` line splits it: for 7444's 32 badges
+in view it read `facts 28.8, read 1.5, judge 0.2, rest 1.6` ms. Of the facts, LibKa0s-ForeverDB-1.0's
+`ItemSources` is almost all. Over 7444's 577 drops a cold `IS.BadgeFacts` took 308.1 ms, and
+`ItemSources` alone took 302.9 ms. It builds and sorts a row for every creature that drops each item
+(365,655 rows in all) only for the item's vendors, and two of the 577 drops have a vendor. The rest of
+the facts read is small: `QuestsForItem` and `QuestsSourcingItem` 3.3 ms, `StartsQuest` 0.5, `Item` 1.2,
+the crafting rows 8.6, the live half 18.2. The library has no vendors-only read for an item, and
+`VendorPrice` cannot tell "no vendor" from "vendors with no price". The verdict counts the second kind
+too, so the cut waits on a library member (an open question of this round), and nothing the verdict
+reads was dropped. Offline, `read` (the verdict engine's `ReadFacts`) is small. The mock has no Pawn and
+a cheap tooltip scan, so the in-game 19 ms is the next owner log's to place: its `badges in view` and
+`badge fill` lines carry the same parts.
+
+`tests/perf.lua` holds the shape on the kit fake (620 invented drops, the scroll frame laid out 400
+pixels tall). `npcWindowShowMany` paints 28 of 620 rows, and the run fails past the rows in view and the
+buffer (32). It measured 41.06 ms and 4,500,176 bytes an iteration before and 13.4-13.8 ms and 543,585
+bytes after, so its ceiling comes down from 4,600,000 to 555,000. `npcBadgesInView` and `npcBadgeFill`
+run the pass on a real clock (the fill's 592 badges in 296 frames, some 0.09 ms a frame, the largest
+frame 1.4-2.3 ms), and the run fails if the fill averages more than twice its rate or a badge is left
+out. `npcTipCold` comes down from 4857 to 4597 bytes: its `NPC.Invalidate` no longer arms the index
+stepper's next-frame handle once the indexes are built for the tables read now.
+
 `itemSearchTipAsk` (IS-F1.11, audit IS-01) is a hover before ForeverDB has loaded, with the first
 hover's ask pending: it writes no block and schedules nothing more. It measured 449 bytes an
 iteration on 2026-11-28, 768.6 from the v1.129.0 re-vendor and 0.6 from IS-SD-6 (2026-12-10). The
 load it asks for is the data addon's own cost and is not measured offline.
+
+### The uncached badges (NS-FIX-10, 2026-12-19)
+
+A drop the client has not loaded gets no badge until it has (docs/ARCHITECTURE.md, *The uncached*),
+so its badge costs one `GetItemInfo` read (`Compat.ItemCached`, no table built) and, from the window,
+one `RequestLoadItemDataByID` a window show, against a full badge before (the facts, the engine's
+read and judge) that answered a wrong Hold. A visit counts toward the pass's `MOST`, so a screen of
+uncached drops asks for at most 10 items a frame, and waiting items are left out of the pass's lists
+until they come in. Only the rows on screen ask: the Badge sort's fill leaves out the items the client
+has not loaded, so it asks for nothing off screen, and an arrival lands in place with no re-sort or
+window repaint (NS-FIX-10 review). The arrival events (`GET_ITEM_INFO_RECEIVED`, `ITEM_DATA_LOAD_RESULT`) fire for
+every item the client loads; the handler costs two table reads for an item the window did not ask
+for, and a frame's arrivals cost one next-frame handle, one scan of the rows on screen and one pass
+over them. The badges then land in place as any other (`ISG.RepaintRows`), with no repaint of the
+window.
+
+Two ceilings move (`tests/perf.lua`):
+
+- `npcTipCold` 4597 to 8960 bytes. Its creature's two fixture drops are not in the client's cache, so
+  a cold hover asks for their badges afresh each time instead of reading a kept (wrong) one. With the
+  collector stopped a hover allocates less than before, 34,867 bytes against 38,779; the table's
+  figure is the net growth while the collector runs, which follows the collector's steps and reads
+  8,935.7 over four runs.
+- `npcWindowShowMany` 555,000 to 1,085,000 bytes. The scenario now puts its 620 items in the client's
+  cache (an uncached drop costs nothing now, so the old scenario would have measured nothing). With
+  the cached rule switched off it measures the same 1,062,543, so the rise is the scenario's real
+  badges, not the rule. `npcBadgesInView` works out 4 badges (24 rows on screen less the show's 20,
+  since NS-FIX-9's review the buffer's rows wait), and `npcBadgeFill` 596 badges at some 0.25 ms a
+  frame, the largest frame 3.8-4.2 ms.
+
+### The badge memo across quest log updates (NS-FIX-12, 2026-12-19)
+
+The owner's ruling of 2026-12-19: badges should survive the quest log updates that cannot change
+them. Each verdict event moved one generation, and `QUEST_LOG_UPDATE` fires constantly, so a
+creature's badge memo emptied all the time and a reopen worked a screen of badges out again (the
+log's `badges in view: creature 7458: 13 badges in 28 frames, 165.5 ms`). The quest log and a turn-in
+are now quest-only bumps: the memo empties only on the other bumps, and a quest-linked entry (a drop
+with a quest row or a quest it starts, docs/ARCHITECTURE.md, *The memo*) is worked out again after
+one.
+
+Measured offline over the installed ForeverDB and ForeverDB_Full (build 2026-12-14; Lua 5.1, `os.clock`;
+a scratch harness outside the repo drives Item Search's own code over the data, every drop in the
+client's cache, the Drops table 400 pixels tall). Few drops are quest-linked: 5 of 7444's 577, 6 of
+7443's 581, 9 of 7458's 649 and 4 of 7455's 482. A reopen after a `QUEST_LOG_UPDATE` worked out 24
+badges before (the show's 20 and 4 in view) over each of the four, and works out 3 to 5 now (the
+quest-linked ones among the rows in view). Offline a badge costs some 0.2-1 ms, so the reopen's own
+time moves little there; in game, at some 4 ms a badge (the owner's log), that is some 80 ms less a
+reopen after a quest change.
+
+### The Badge sort's fill on the real time (NS-FIX-13, 2026-12-19)
+
+The owner's ruling of 2026-12-19: Sort > Badge took about 1.5 minutes over 577 drops at 60 fps. The
+fill earned a fixed 2 ms of credit a frame, so its pace followed the frame rate, and a badge dearer
+than 2 ms went every other frame or less. It now earns half the real time since its last frame (at
+most 8 ms banked), and starts no badge, after a frame's first, that would carry the frame past 8 ms
+(docs/ARCHITECTURE.md, *The pass*). The rows in view keep their 6 ms a frame.
+
+Measured offline over the installed ForeverDB and ForeverDB_Full (the scratch harness of NS-FIX-12),
+creature 7444, the 553 drops left after the show and the rows in view, each badge made to cost 4 ms on
+a simulated clock (the owner's in-game average). CPU-bound: each frame is the client's 1000/fps ms plus
+Item Search's. Vsync: the frame is the longer of the 16.7 ms refresh and the client's 6 ms plus Item
+Search's.
+
+| Client | Before (2 ms a frame) | After (half the real time, 8 ms slice) |
+|---|---|---|
+| 300 fps, CPU-bound | 1105 frames, 5.9 s | 660 frames, 4.4 s, 3.4 ms a frame on average (some 150 fps) |
+| 60 fps, vsync | (one badge every other frame, some 18 s) | 277 frames, 4.6 s, two badges a frame |
+| 60 fps, CPU-bound | 1105 frames, 20.6 s | 277 frames, 6.8 s, two badges a frame (the slice binds) |
+
+Over 577 drops that is some 4.6 s at 300 fps. A badge cannot be split, so a badge dearer than 8 ms runs
+alone in its frame and the next frames idle while the credit is repaid: at the owner's 19 ms a badge the
+fill takes some 22 s over 577 drops, half the time either way. `tests/test_npc_search_view.lua` pins
+the three clients on the kit fake (602 badges at 4 ms: at most 5 s, 5 s and 7.5 s over 577, no frame
+past 8 ms), and `npcBadgeFill` in `tests/perf.lua` fails if the fill's average frame passes the slice
+or any frame passes twice it.
+
+The pace is independent of the frame rate from about 60 fps up. Below that, the 8 ms bank binds every
+frame, so the fill takes 8 ms a frame and slows with the frame rate: some 10 s at 30 fps over 577 drops
+at 4 ms a badge. That is the price of keeping each frame's share bounded (the NS-FIX-13 review). Without
+a clock (no `debugprofilestop`) no cost is measured, and the fill works out at most `FILL.BLIND` (2)
+badges a frame.
+
+### The window show's paint parts (NS-DBG-2, 2026-12-19)
+
+The owner asked where a reopen's some 65 ms of `paint` go (`window show npc 7458: 72.1 ms (... paint
+71.6) heap +12.4 MB`, no badge work). The line's `paint` part now carries its parts (docs/debug.md).
+Offline over the installed ForeverDB and ForeverDB_Full (the scratch harness of NS-FIX-12), three
+reopens each: 7458 (649 drops) 16.7-17.8 ms, of it `rows` 9.8-10.1 (the tabs' rows built,
+`NC.Creature` over every drop), `facts` 3.0-5.5 (`NP.CreatureFacts`), `table` 0.8-1.5 (the rows in
+view painted), the rest under 1 ms each; 7443 (581 drops) 15.7-16.2 ms, `rows` 8.0-8.4 and `facts`
+3.1-6.0. So offline some 60% of a reopen's paint is building every drop's row and some 25% the
+creature's facts; the in-game line will say whether the client keeps those shares.
+
+`npcTipCold`'s ceiling moves from 8960 to 9008 bytes (8962.8 to 8983.5 over five runs, against 8925.6
+before). Nothing new runs on a creature hover: with the collector stopped the cold hover allocates
+34,209.2 bytes before and after. The figure is the net growth while the collector runs, and the larger
+`core/DebugTiming.lua` moves the collector's steps.
+
+### An item's vendors alone (NS-FIX-14, 2026-12-19)
+
+A badge's facts (`IS.BadgeStatic`) read only an item's vendors from ForeverDB, but asked
+`ItemSources`, which builds and sorts every drop, object, item and world row of the item first. They
+now ask LibKa0s-ForeverDB-1.0's `ItemVendors` (minor 7, LibKa0s#151), the same vendors from the same
+reader with no drop table read; a no-vendor item answers nil, read as no vendor. The full item view
+(`IS.Static`) keeps its one `ItemSources` call, since it draws the drops too. Measured offline over the
+installed ForeverDB and ForeverDB_Full (the scratch harness of NS-FIX-12), a cold `IS.BadgeFacts` over
+every drop, two runs each: 7444 (577 drops) 306-310 ms before, 296 ms of it `ItemSources`, and 16-18 ms
+after, 2 ms of it `ItemVendors`; 7448 (505 drops) 268-278 ms before and 14 ms after. The same items
+read as sold (2 of 7444's, none of 7448's) either way, and `tests/test_npc_search_badges.lua` holds the
+vendors, prices and verdict to the full facts' with no `ItemSources` call.
+
+### A creature's world drops hidden (ItemSearch#13, 2026-12-19)
+
+The owner's log of 2026-12-19 (ItemSearch d690cba) put most of each creature window open in the paint's
+`rows` and `facts` parts: `window show npc 7451: 146.9 ms (... facts 31.2, rows 85.9, table 14.3 ...)`,
+7458 `facts 30.1, rows 96.3`, 7443 `rows 56.9`, 7455 `rows 51.4`. Those creatures list 482 to 649 drops,
+and nearly all are world drops (docs/ARCHITECTURE.md, *World drops*). With the World drops filter off
+by default, the hidden ones build no row, get no badge and are not in the table; the live half no
+longer copies and sorts them.
+
+The split over the installed ForeverDB and ForeverDB_Full (build 2026-12-14; the scratch harness of
+NS-FIX-12, which drives Item Search's own code over the data):
+
+| Creature | Drops | Its own (quest drops under the floor among them) | World drops hidden (no chance / under 0.1%) |
+|---|---|---|---|
+| 7443 | 581 | 16 (3) | 565 (498 / 67) |
+| 7448 Chillwind Chimaera | 505 | 11 (2) | 494 (443 / 51) |
+| 7451 | 616 | 22 (1) | 594 (538 / 56) |
+| 7455 | 482 | 11 (1) | 471 (448 / 23) |
+| 7458 | 649 | 28 (6) | 621 (540 / 81) |
+
+The window show's paint parts, offline (Lua 5.1, `os.clock`), the tree before (IS13-1's parent, d690cba)
+and after, run in turn on the same machine. Each creature's first show of the run (its static facts and
+related groups cold, the first badges worked out), then the mean of three reopens. Milliseconds:
+
+| Creature | | Before: paint (facts, rows, table) | After: paint (facts, rows, table) |
+|---|---|---|---|
+| 7443 | first show | 17.3 (3.0, 12.0, 1.3) | 8.8 (0.4, 7.4, 0.5) |
+| | reopen | 17.8 (4.6, 10.1, 1.2) | 13.1 (1.8, 8.5, 0.7) |
+| 7448 | first show | 27.9 (7.5, 17.2, 2.1) | 23.0 (6.5, 15.5, 0.5) |
+| | reopen | 17.3 (4.6, 9.4, 1.2) | 12.6 (2.9, 7.4, 0.6) |
+| 7451 | first show | 38.2 (13.7, 22.1, 1.4) | 35.4 (11.0, 20.2, 3.4) |
+| | reopen | 19.6 (7.2, 8.9, 1.3) | 11.9 (2.6, 6.6, 1.0) |
+| 7455 | first show | 25.8 (7.5, 16.5, 1.0) | 21.4 (5.4, 15.1, 0.4) |
+| | reopen | 18.9 (6.4, 8.9, 1.5) | 14.0 (3.0, 8.5, 0.7) |
+| 7458 | first show | 44.5 (12.3, 29.9, 1.1) | 37.8 (8.6, 25.8, 2.7) |
+| | reopen | 23.7 (6.5, 13.3, 1.2) | 16.4 (4.4, 9.7, 1.1) |
+
+A reopen's paint fell by a quarter to two fifths, `facts` by half or more, and the `sort` part (a view
+sort over 500 rows) from some 0.4 ms to nothing. `rows` fell less than the drop count would say, because
+the drop rows were not most of it: a sample of `NS.NPCSearchCells.Creature` puts most of its time in the
+Related tab's rows. Its "Drops your quest items" lists every creature that drops a quest item the
+creature drops, and a gem a quest asks for brings hundreds: Star Ruby (7910, under 0.1% but a quest
+drop, so the creature's own by the rule) is the best chance of 1,537 creatures for 7448, and 7458's
+Star Ruby, Major Healing Potion, Kingsblood and Liferoot bring 2,206. The Related tab builds 1,540 to
+2,209 rows for these five creatures on every show; it is outside ItemSearch#13 (Related is unchanged)
+and is the next cut to make. The first show's `facts` is mostly the static facts, kept per creature for
+the session: their per-drop item and price reads are 2.5-4 ms of the 5.3-7.6 ms (best of five, cold),
+once. They are not cut: Worth per kill reads every drop with a chance, Related reads the quest drops,
+and showing the world drops would need a second read.
+
+The creature tooltip's lines (NS.NPCSearchTipCache's build, a fresh tooltip each time so nothing is
+kept; the verdict badge off offline, the mean of five builds): before, 3.2-4.9 ms over the five
+creatures; after, 0.9-1.8 ms with Show world drops off and 2.8-4.0 ms with it on. The owner's log
+measured warm hovers rebuilding their lines at 5.7-12.2 ms in game, with `collect(Judge)` 5x 2.5-4.1 ms
+among them: Still need's collection reads, which asked mostly about world-drop recipes and now ask
+none for them.
+
+`tests/perf.lua` gains `npcWindowShowWorld`: an invented creature with 12 drops of its own and 600
+world drops, the tail hidden, against `npcWindowShowWorldAll`, the same with it shown. Over five runs
+the hidden show allocated 220,726 to 220,938 bytes against 1,350,909 to 1,351,444 shown (some 9 ms
+against 16 ms offline), and builds 12 Drops rows against 612. The run fails if the hidden show builds a
+row past the creature's own or passes a quarter of the shown show's bytes; its ceiling is 225,000, the
+largest plus some 2%. `npcWindowShowMany` (620 drops, every one above the floor) moved from 1,062,546
+to 1,049,457 bytes; its ceiling stands.
+
+### Still need keeps the world recipes (IS13-7, 2026-12-19)
+
+The owner's ruling after ItemSearch#13: the creature tooltip's Still need keeps the world recipes, the
+recipes and patterns you lack that ForeverDB gives every creature of a level band under 0.1%, whatever
+Show world drops says; the drop lines keep following the cut. The cut world drops' collectibles are kept
+aside (no copy: the static rows, sorted in the drops' order; 18 to 74 for these creatures, nearly all
+recipes) and Still need scans them after the creature's own drops, inside the same cap of
+`STILL_NEED_SCAN` (12) collection reads.
+
+The hover's lines offline (the scratch harness, Show world drops off; Lua 5.1, `os.clock`, the mean of
+five builds; the collection reads are offline judge calls, cheaper than the client's):
+
+| Creature | Warm lines, before | Warm lines, after | Cold lines, before (judge reads) | Cold lines, after (judge reads) |
+|---|---|---|---|---|
+| 7443 | 1.46-1.60 ms | 1.98-2.09 ms | 2.19 ms (2) | 2.81 ms (12) |
+| 7448 | 0.75-0.83 ms | 0.85-0.87 ms | 0.83 ms (1) | 1.51 ms (12) |
+| 7451 | 0.81-0.94 ms | 0.93-1.02 ms | 1.03 ms (3) | 1.64 ms (12) |
+| 7455 | 0.68 ms | 0.74-0.82 ms | 0.88 ms (3) | 1.63 ms (12) |
+| 7458 | 0.87-0.97 ms | 1.07-1.10 ms | 0.96 ms (0) | 1.79 ms (12) |
+
+A warm build (the collection answers kept per item under the verdict's generation) moves by 0.1 ms or
+less outside 7443's noise. A cold one, after a generation change, asks the full 12 reads again, as it
+did with Show world drops on (12 reads, 3.2-4.2 ms offline over every drop's lines); before the ruling it
+asked 0 to 3. In game the owner's log put a read at some 0.5-0.8 ms, so a cold hover can pay some 5-7
+ms more than under ItemSearch#13, once a generation, and never more than the 12 reads NS-FIX-8 bounded
+it to. The offline player knows no profession, so Still need lists no row here; the smoke row NS-WD-8
+reads it in game.
+
+### A tab's rows built when it is shown (IS13-8, 2026-12-19)
+
+ItemSearch#13's measurement left most of a creature show's `rows` part in the Related tab: its "Drops
+your quest items" built 1,540 to 2,209 rows for these five creatures on every show, though the show draws
+one tab. A show now builds the shown tab's rows alone and labels every tab from the raw lists' sizes
+(docs/ARCHITECTURE.md, *A tab's rows built when it is shown*); another tab's rows are built on its first
+selection and kept with that build.
+
+The window show's paint parts, offline over the installed ForeverDB and ForeverDB_Full (build
+2026-12-14; the scratch harness of NS-FIX-12, modes `paint` and `selrelated`; Lua 5.1, `os.clock`), the tree
+before (IS13-7, 7ec269c) and after, each the mean of two runs: a creature's first show of the run, then
+the mean of its three reopens. The Drops tab shows. 7443 is the harness's own first creature, shown once
+to lay the table out, so its "first show" is already warm. Milliseconds:
+
+| Creature | | Before: paint (facts, rows, table) | After: paint (facts, rows, table) |
+|---|---|---|---|
+| 7443 | first show (warm) | 6.6 (0.4, 5.2, 0.5) | 1.6 (0.4, 0.3, 0.4) |
+| | reopen | 13.0 (2.7, 7.9, 0.8) | 4.0 (1.1, 0.7, 0.9) |
+| 7448 | first show | 25.7 (6.4, 18.0, 0.7) | 18.6 (6.3, 11.4, 0.5) |
+| | reopen | 12.4 (2.9, 7.2, 0.5) | 2.8 (0.9, 0.4, 0.6) |
+| 7451 | first show | 33.6 (10.2, 20.2, 2.6) | 27.4 (10.1, 14.0, 2.7) |
+| | reopen | 14.6 (3.2, 8.3, 1.0) | 3.5 (1.1, 0.3, 1.0) |
+| 7455 | first show | 24.3 (5.5, 17.5, 0.6) | 17.8 (5.5, 11.3, 0.5) |
+| | reopen | 12.8 (2.8, 7.6, 0.6) | 3.1 (1.0, 0.7, 0.6) |
+| 7458 | first show | 38.5 (8.6, 26.5, 2.8) | 29.4 (8.4, 17.5, 2.8) |
+| | reopen | 17.4 (3.9, 10.8, 1.3) | 4.1 (1.2, 0.4, 1.4) |
+
+A reopen's paint fell to a quarter to a third, its `rows` from 7-11 ms to under 1 ms; its `facts` fell
+too (some 3 ms to some 1 ms), the collector having less of the rows' garbage to work through. A first
+show's `rows` fell by some 6-9 ms and is now mostly the related groups' read (`NPC.RelatedOf`, 11.5-18.0
+ms cold, best of three), once per creature a session: the Related tab's count needs them, since a
+creature that drops two quest items counts once.
+
+The Related tab's cost moves to its selection. Selecting it after a show (`NP.SelectTab`, its rows built
+and the table painted), milliseconds:
+
+| Creature | Related | Before: first show, reopen | After: first show, reopen | Again (kept) |
+|---|---|---|---|---|
+| 7443 | 1590 | 13.2, 3.4-3.7 | 16.5-16.7, 9.6-10.4 | 2.7-3.4 |
+| 7448 | 1540 | 6.7, 2.6-3.5 | 11.0-11.7, 9.3-10.2 | 2.8 |
+| 7451 | 1669 | 6.0, 2.8-3.3 | 10.4-11.6, 10.2-11.7 | 2.7-2.8 |
+| 7455 | 1554 | 7.3, 2.9-3.3 | 12.5-12.8, 9.5-10.3 | 2.6-3.8 |
+| 7458 | 2209 | 6.7, 3.4-4.3 | 15.8-17.6, 12.6-14.1 | 3.3-4.2 |
+
+So a show that stays on Drops saves the 7-11 ms the Related rows cost, and one that goes to Related pays
+them there, once, a few ms over the view-only repaint it paid before; a reselect is the same as before.
+
+`tests/perf.lua` gains `npcWindowShowRelated`: an invented creature whose quest item 1,500 others drop,
+against `npcWindowShowRelatedFew`, the same with 15. A reopen on the Drops tab allocates 73,142 bytes
+gross (the collector stopped) against 73,113, and 70,727 net against 70,752; before IS13-8 the same
+reopen allocated 2,918,114 bytes gross against 105,422. The run fails if a show builds a Related row,
+the label does not read `Related 1500`, or the long list's reopen allocates more than a quarter over the
+short one's, gross; its ceiling is 72,200 (the figure plus some 2%). Selecting Related there takes some
+11 ms and 7.1 MB offline. Two existing figures moved with the collector's pace, not the code (the table's
+bytes are the net growth over the iterations, which follows the live heap's size): `npcWindowShowMany`'s
+net growth rose from 1,029,691 to 1,125,665 bytes while its gross allocation fell from 4,366,235 to
+4,325,291 a show, so its ceiling rises from 1,085,000 to 1,150,000; and `npcWindowShowWorldAll`'s net
+fell from 1,355,730 to 435,474 bytes, which broke IS13-5's check that the hidden show cost under a
+quarter of the shown one. That check now compares a reopen's gross bytes with the collector stopped
+(124,496 hidden against 2,485,987 shown), which the collector's pace cannot move.
+
+### The hidden show's fresh-show guard and Still need off (IS13-R2, 2026-12-19)
+
+IS13-8's reopen check left a fresh hidden show (the caches emptied, every drop's static facts read
+again) guarded only by `npcWindowShowWorld`'s absolute ceiling, 225,000 against some 210,000-220,000
+net: about 6% headroom, and a net figure the collector's pace moves. `tests/perf.lua` now also measures a
+fresh show each way gross, with the collector stopped (`grossOf`): 1,823,592 bytes with the world drops
+hidden against 4,272,955 shown (0.43, the same over three runs), and the run fails if the hidden one
+passes half of the shown one. The bound is half, not the reopen's quarter, because a fresh show reads
+every drop's static facts whether its rows are built or not. No ceiling moved.
+
+The creature tooltip's Still need switched off (`creatures.sections.stillNeed`) now asks none of its
+collect reads. Since IS13-7 kept the world recipes in Still need, a cold hover with the section off still
+asked up to 12 of them (some 5-7 ms in game) for a section it never drew; the lines cache already keyed
+on the section switches, so the fix is the live context's `stillNeed` set from the switch.
 
 ## Capture
 
@@ -124,12 +572,19 @@ during a performance capture." until it ends.
 
 ## Budget
 
-Nothing polls per frame. The tooltip block runs on an item hover only, and a warm hover is served by
-the per-item cache, the badge's memo and the lines cache; the window draws only while it is open; ForeverDB (some
-12 MB on disk) loads once, on first use and never at login (clients-§11): the first item hover asks
-and the load runs the next frame, or the window's first open loads it at once, out of combat either
-way; the memory it adds is unmeasured until an in-game capture records it. ForeverDB_Full (some 80 MB)
-loads only on the window's first open of a session; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
+Nothing polls per frame, apart from the creature indexes' stepper while a build is in progress: one
+5 ms step a frame, and none once the build ends (some 28 frames over the base, some 165 over Full; see
+*The stepped creature index build*), and nothing at all after that until ForeverDB_Full comes in. The
+window's badge pass is the other: after a creature with drops not yet badged is shown, it works out the
+badges of the rows in view at an average of at most 6 ms a frame, and only while the Drops tab is sorted
+by Badge the rest at about half the real time, at most 8 ms a frame unless one badge alone costs more
+(see *The Badge sort's fill on the real time*). It stops when they are in, the window hides or
+shows another subject, or another tab shows (see *Virtual rows and the badges in view*). The tooltip block runs on an item hover only, and a warm hover is
+served by the per-item cache, the badge's memo and the lines cache; the window draws only while it is
+open; ForeverDB (some 12 MB on disk, some 110-130 MB of Lua heap measured offline) loads once, on first
+use and never at login (clients-§11): the first item hover asks and the load runs the next frame, or the
+window's first open loads it at once, out of combat either way. ForeverDB_Full (some 80 MB on disk, some
+210 MB of heap) loads only on the window's first open of a session; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
 [perf-analysis/README.md](perf-analysis/README.md). The first, `20261210-122253` (WoW Forever), fired
 no bucket: no item was hovered and the window was not opened, so the hover and window costs are still
 unmeasured in game.

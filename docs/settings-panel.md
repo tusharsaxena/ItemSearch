@@ -8,11 +8,12 @@ login; each page body builds on its first show.
 | Ka0s Item Search (landing) | The logo, the tagline and the slash command list |
 | General | Master controls, the window fade, the skin, both key bindings |
 | Item Search | The item tooltip's block, its sections, filters and their order, the badge, the Item Search window, the waypoints and the arrow |
+| Creatures | NPC Search (ItemSearch#10): the creature tooltip's block, when it shows, its sections and quests, what the window's search finds and how a creature's drops start sorted |
 | Keep or Sell | Every input that decides the badge's word: auction prices, then the verdict's six settings (scoring, every spec's stat weights, unwanted item types) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows; the global reset
-is General's. The Item Search and Keep or Sell pages are registered by `settings/Pages.lua`. The
+is General's. The Item Search, Creatures and Keep or Sell pages are registered by `settings/Pages.lua`. The
 layout is the settings reorg of 2026-11-29 (`docs/superpowers/plans/2026-11-29-settings-reorg.md`),
 relabeled by the settings rework of 2026-12-09 (`docs/settings-rework/2026-12-09/`) so no heading
 restates its tab's name or a stem of it (options-ui-§7): a tab is a row's `group` and a heading inside
@@ -133,6 +134,45 @@ are dimmed while TomTom is loaded, since TomTom then draws the way. Waypoints' t
 (LibKa0s#133, Options 40), read on each hover: after its fixed sentence it names who draws now,
 "Now: TomTom." or "Now: Item Search's arrow." (`WP.Method`, `WP.MethodLabel`), then its
 dependent-row tail.
+
+## Creatures
+
+NPC Search's page (ItemSearch#10, schema v3), rows from `settings/CreatureRows.lua` on three schema
+tabs: General, Contents, Item Search window. Rows per section is the item block's (`tooltip.rows`,
+Item Search > Item tooltip > Display), so it is not drawn twice; the tooltips of Show it and the
+sections say so. The in-log highlight is the skin's owner token `is.inLog` beside the quest marks, a
+skin color rather than a row.
+
+### General
+
+*Add Item Search to creature tooltips* (`creatures.enabled`, solo, on) leads the tab with no heading.
+It dims while Add Item Search to item tooltips (`tooltip.enabled`) is off, and its tooltip ends with
+that row's name and location (options-ui-§21). Every other General and Contents row dims while either
+switch is off.
+
+| Subsection | Rows (schema paths) |
+|---|---|
+| Display | Show it (`creatures.modifier`: Always (the default), While holding Shift, While holding Ctrl, While holding Alt), Top drops order (`creatures.order`: Chance (the default), Quality, Value, Quests first; a drop a quest in your log needs always leads) |
+
+### Contents
+
+| Subsection | Rows |
+|---|---|
+| Sections shown | one switch per section of the creature block, in the block's order: Quests (`creatures.sections.quests`), Top drops (`.drops`), Recipes and collectibles you still need (`.stillNeed`), Worth per kill (`.worth`), Vendor stock (`.vendor`), Trainer spells (`.trainer`), Skinned into (`.skins`), Rare and spawn count (`.rare`, the label line's facts), all on; then Hide gray drops (`creatures.hideGray`, off) |
+| Drops | Show world drops (`creatures.worldDrops`, off, ItemSearch#13): a creature's drops with no chance or one under 0.1% that no quest wants, left out of the block's Top drops and Still need and, to start with, out of the window's Drops tab, whose World drops filter shows them while you look; never dimmed, since it is the window's default too |
+| Quests | Leave out other factions', races' and classes' quests (`creatures.hideOther`, on; also the ones ForeverDB marks unobtainable or gone, which the window's Quests tab lists behind its filter), Group repeatable turn-ins into one row (`creatures.groupRepeat`, on) |
+
+### Item Search window
+
+Every row dims while Enable the Item Search window (`window.enabled`) is off, and its tooltip names
+that row and its location.
+
+| Subsection | Rows |
+|---|---|
+| Search finds | Items (`window.searchItems`), Creatures (`window.searchNPCs`), Quests (`window.searchQuests`), all on: what the window's search box lists; a change searches again at once |
+| Drops table | Drops table starts sorted by (`window.dropsSort`: Chance (the default), Quality, Per kill, Quests first; the start of each session's Drops tab and what its Reset goes back to), Show the Auction column with Auctionator (`window.auctionColumn`, on; no column while Auctionator is not loaded) |
+
+The page's Defaults resets these rows alone.
 
 ## Keep or Sell
 

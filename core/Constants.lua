@@ -65,12 +65,14 @@ C.WINDOW = {
 -- (NS.RefillPalette), so a table a file took at load stays the one repainted.
 -- `good` a Keep and an upgrade; `yellow` a Hold and a sidegrade; `red` a downgrade; `bad` the not
 -- wanted gray; `cyan` information; `redMuted` a Can't use; `mutedGold` a tooltip row's label and
--- bullet; `plain` the tables' text; `muted` a dim line; `auction` a Sell's Auction answer.
+-- bullet; `plain` the tables' text; `muted` a dim line; `auction` a Sell's Auction answer; `inLog` a
+-- quest in your log on the creature block (ItemSearch#10).
 -- ---------------------------------------------------------------------------------------------
 C.TONE_TOKEN = {
     good = "is.upgrade", bad = "is.notWanted", warn = "is.urgent", yellow = "is.sidegrade",
     red = "is.downgrade", cyan = "is.offer", redMuted = "is.cantUse", greenMuted = "is.statGain",
     mutedGold = "is.tipLabel", plain = "is.plain", muted = "text.muted", auction = "is.auction",
+    inLog = "is.inLog",
 }
 
 C.TONE = {}
@@ -227,9 +229,42 @@ C.ITEM_SEARCH = {
     -- client's canonical modifier order, ALT-CTRL-SHIFT-META: a press of Ctrl+Alt+S arrives as
     -- ALT-CTRL-S.
     DEFAULT_KEY = "ALT-CTRL-S",
+    -- The Wowhead link (modules/Wowhead.lua, the owner's request of 2026-12-19): the address base of
+    -- WoW Forever's pages on Wowhead (BASE .. "item=" .. id, "npc=", "quest="), the Wowhead key's
+    -- binding (Bindings.xml's third row, modules/Window.lua's button) and its one-time default, set as
+    -- the Item Search key's is (modules/ItemSearchKey.lua), in the client's modifier order.
+    WOWHEAD = {
+        BASE        = "https://www.wowhead.com/forever/",
+        BINDING     = "CLICK ItemSearchWowheadKey:LeftButton",
+        DEFAULT_KEY = "ALT-CTRL-W",
+    },
     -- The window (modules/ItemSearchWindow.lua): its global name (the UISpecialFrames entry), its
     -- default size and its least one, the left pane's width, the matches a name search lists, the
     -- item header's icon, a row pin's size and the retry delay for an item still loading.
+    -- The creature lookups' stepped index build (modules/NPCSearch.lua, NS-FIX-3): BUDGET ms of the
+    -- library's PrepareIndexesStep a frame. At 5 ms the base's six indexes take some 25 frames and
+    -- ForeverDB_Full's rebuild some 140, each frame's step near the budget (docs/performance.md).
+    INDEX_STEP = { BUDGET = 5 },
+    -- The window's creature badges (modules/NPCSearchBadges.lua, NS-FIX-8, NS-FIX-9): at most FIRST
+    -- badges are worked out in the show's own frame, and none past SHOW_BUDGET ms of them (the owner's
+    -- 2026-12-19 log: 20 badges 39 ms in the show's frame, some 19 ms a badge after it). After the show,
+    -- only the rows in view, under a hard average cap on the real clock: VIEW's RATE ms of credit a
+    -- frame for the rows in view (at 19 ms a badge, one every third frame). FILL, the rest while the
+    -- Drops tab is sorted by Badge (NS-FIX-13): SHARE of the real time since the last frame (at least
+    -- FLOOR ms a frame), at most BANK ms banked, and no badge past the first that would carry a frame's
+    -- work past SLICE ms (at 4 ms a badge some 4.6 s over 577 drops at 300 fps, two a frame at 60 fps).
+    -- MOST badges a frame at most. MEMO_CAP answers kept before the memo empties. The creature
+    -- tooltip's Still need scans at most STILL_NEED_SCAN collectible drops, most likely first (the
+    -- collection judge is a client read).
+    BADGE_STEP = { FIRST = 20, SHOW_BUDGET = 8, VIEW = { RATE = 6, MOST = 10 },
+        FILL = { SHARE = 0.5, FLOOR = 0.25, BANK = 8, SLICE = 8, MOST = 16, BLIND = 2 },
+        MEMO_CAP = 4096 },
+    STILL_NEED_SCAN = 12,
+    -- A creature's own drops (ItemSearch#13): a known chance of DROP_FLOOR (0.1%) or more, or a quest drop
+    -- at any chance. Every other drop (an unknown chance, or one under the floor) is a world drop, which
+    -- ForeverDB lists for every creature of a level band; the window and the creature tooltip hide them
+    -- unless creatures.worldDrops or the Drops tab's filter shows them (NS.NPCSearch.IsWorldDrop).
+    DROP_FLOOR = 0.001,
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 980, HEIGHT = 600, MIN_W = 760, MIN_H = 440,
         LEFT_W = 250, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,

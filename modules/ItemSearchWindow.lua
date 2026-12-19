@@ -70,6 +70,14 @@ local addonName, NS = ...
 --
 -- READS NEVER LOAD (spec §2). Every ForeverDB read goes through NS.ItemSearch.Get or the reader only
 -- while NS.ItemSearch.State() is "loaded".
+--
+-- ONE BROWSER (NPC Search, ItemSearch#10, NS-IS-03; the run's spec §5). The right pane's subject is an
+-- item, a creature or a quest (`subject`, `{ kind, id }`; `shownItem` is the item while it is one). Every
+-- show is pushed on a session history of 50 (NS.ItemSearchHistory) that the title bar's back and
+-- forward marks walk (modules/ItemSearchSubject.lua, which also draws the creature and quest pane).
+-- The search box finds items as before, and creatures and quests too (window.searchNPCs,
+-- window.searchQuests; modules/ItemSearchBrowse.lua), laid out in groups by modules/ItemSearchGroups.lua.
+-- A creature source row (Drops from, Sold by, Skinned from) opens that creature.
 
 NS.ItemSearchWindow = NS.ItemSearchWindow or {}
 local ISW  = NS.ItemSearchWindow
@@ -78,6 +86,10 @@ local ISV  = NS.ItemSearchView
 local ISC  = NS.ItemSearchCells
 local TABS = NS.ItemSearchTabs
 local ISG  = NS.ItemSearchGrid
+local HIST = NS.ItemSearchHistory
+local BR   = NS.ItemSearchBrowse
+local GR   = NS.ItemSearchGroups
+local SP   = NS.ItemSearchSubject
 local C    = NS.Constants
 local L    = NS.L
 
@@ -88,6 +100,8 @@ local K   = C.WINDOW
 
 local frame                 -- built on the first open
 local shownItem             -- the item the detail pane shows
+local subject               -- what the right pane shows, `{ kind, id }` (ONE BROWSER), or nil
+local history = HIST.New()  -- the subjects shown this session, for back and forward
 local query = ""            -- the search box's text as last typed
 local searchTimer           -- the debounce
 local retryTimer            -- an uncached item's next read (retryUncached)
@@ -189,6 +203,7 @@ local function barColor(o)
     local r, g, b, a = NS.FollowColor(stored, o.barClassColor, "player", o.barFromSkin, NS.SkinColor, "text.accent")
     return r, g, b, a
 end
+ISW.BarColor = barColor   -- the creature and quest tabs' bars too (modules/NPCSearchPane.lua)
 
 local function toneRGB(tone)
     local t = C.TONE[tone] or C.TONE.plain
@@ -342,7 +357,7 @@ local function width()
 end
 
 -- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
-local TITLE_PLACE = { left = 8, right = 8 }
+local TITLE_PLACE = { left = SP.NavWidth(), right = 8 }
 
 --- The header's lock mark: the same seam `/is lock`, `/is unlock` and the launcher's Locked write.
 local function toggleLock()
@@ -397,6 +412,8 @@ local function buildTitle(f)
     f.title:SetText(C.BRAND_SHORT)
     NS.Skin.TitleBar(bar, { text = f.title, place = TITLE_PLACE })
     buildMarks(f, bar)
+    SP.BuildNav(f, bar, { back = function() ISW.Back() end, forward = function() ISW.Forward() end,
+        peek = function(step) return history.list[history.at + step] end })
     -- Where the body starts: directly under the title bar, or under the test strip while it shows
     -- (the strip's BodyOffset, told through onOffset). Every body anchor hangs from it.
     f.top = CreateFrame("Frame", nil, f)
@@ -598,6 +615,7 @@ end
 
 local function buildRight(f)
     buildHeader(f)
+    SP.Build(f, rightX(), WIN.ICON)
     f.tabStrip = CreateFrame("Frame", nil, f)
     f.tabStrip:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", rightX(), -(WIN.ICON + 18))
     f.tabStrip:SetPoint("RIGHT", f, "RIGHT", -K.INSET, 0)
@@ -640,6 +658,7 @@ local function sizeStep(f, w)
         f.grid._w = tw
         ISG.Relayout(f.grid, tw, m.height)
     end
+    SP.Relayout(f, m.height)
 end
 
 local function makeResizable(f)
@@ -707,7 +726,7 @@ end
 -- What hangs under the title bar. The fold hides the ones shown and gives back exactly those.
 local FOLD_BODY = { "strip", "searchBox", "clearButton", "matchHead", "matchScroll", "matchNote", "verdict",
     "icon", "name", "nameButton", "line", "linkHint", "notice", "noFacts", "empty", "tabStrip", "section",
-    "foot" }
+    "subjectPane", "wowheadButton", "foot" }
 
 -- The fold's `body`: one object whose SetShown hides the shown parts and shows them again.
 local function foldBody(f)
@@ -875,27 +894,32 @@ end
 
 -- ── painting: the left pane ─────────────────────────────────────────────────────────────────
 
+local function newMatchRow()
+    return ISG.MatchRow(frame.matchContent, function(id) ISW.ShowItem(id) end)
+end
+
+-- A group's Sort: the items' is the "Matches" header's, the others' are kept by the groups.
+local function sortOf(group) return group == "items" and matchSort or GR.SortOf(group) end
+
+-- Show the subject a match or a link names (ONE BROWSER).
+local function openSubject(kind, id)
+    if kind == "npc" then return ISW.ShowCreature(id) end
+    if kind == "quest" then return ISW.ShowQuest(id) end
+    return ISW.ShowItem(id)
+end
+
 local function paintLeft(m)
     local f = frame
-    local rows = ISV.SortMatches(matches.rows or {}, matchSort)
-    local w = WIN.LEFT_W - K.SCROLL_W
-    NS.Pool.ReleaseAll(f.matchPool)
-    for i, r in ipairs(rows) do
-        local row = NS.Pool.Acquire(f.matchPool, function()
-            return ISG.MatchRow(f.matchContent, function(id) ISW.ShowItem(id) end)
-        end)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", f.matchContent, "TOPLEFT", 0, -(i - 1) * m.height)
-        row:SetSize(w, m.height)
-        ISG.PaintMatch(row, r, i, w, m.height, r.id == shownItem, m)
-    end
-    f.matchContent:SetSize(w, math.max(1, #rows * m.height))
-    local note = ISV.NoteText(matches.note)
+    local total, grouped = GR.Paint(f, ISW.Groups(), { metrics = m, width = WIN.LEFT_W - K.SCROLL_W,
+        subject = subject, newItemRow = newMatchRow, open = openSubject, sortOf = sortOf,
+        onSort = function(group, mode) ISW.SortMatches(mode, group) end, onChange = function() ISW.Refresh() end })
+    -- "No item by that name." says nothing while a creature or quest group lists rows
+    local note = not (grouped and matches.note == "none") and ISV.NoteText(matches.note) or nil
     f.matchNote:SetText(note or "")
     f.matchNote:SetShown(note ~= nil)
-    ISG.PaintHeader(f.matchHead, { title = L["Matches"], count = #rows > 0 and tostring(#rows) or nil,
-        note = #rows > 1 and ISV.MATCH_SORT_LABEL[matchSort] or nil,
-        marks = { sort = { shown = #rows > 1 } } })
+    ISG.PaintHeader(f.matchHead, { title = L["Matches"], count = total > 0 and tostring(total) or nil,
+        note = total > 1 and ISV.MATCH_SORT_LABEL[matchSort] or nil,
+        marks = { sort = { shown = total > 1 } } })
 end
 
 --- The match rows the list draws now, in order (for the tests).
@@ -986,7 +1010,8 @@ local function tableOpts(tab, st, m, o)
         barColor = function() return barColor(o) end,
         canPin = function(spot) return o.pins and type(spot.map) == "number" and WP().Method() or nil end,
         questMark = questMark, onPin = function(spot, title) ISW.SetPin(spot, title) end,
-        onOpen = function(id) ISW.ShowItem(id) end, empty = L["No rows match these filters."],
+        onOpen = function(id) ISW.ShowItem(id) end, onOpenNPC = function(id) ISW.ShowCreature(id) end,
+        empty = L["No rows match these filters."],
     }
 end
 
@@ -1017,8 +1042,9 @@ end
 local function paintDetail(m, reuse)
     local f = frame
     local has = shownItem ~= nil
+    local other = SP.Paint(f, subject, m, reuse) ~= nil   -- a creature or a quest, with its tabs (ONE BROWSER)
     for _, w in ipairs({ f.icon, f.name, f.nameButton, f.line, f.linkHint }) do w:SetShown(has) end
-    f.empty:SetShown(not has)
+    f.empty:SetShown(not (has or other))
     local notice = ISV.Notice(fdbState())
     f.notice:SetText(notice or "")
     f.notice:SetShown(notice ~= nil)
@@ -1033,8 +1059,10 @@ local function paintDetail(m, reuse)
         lastBuild.item, lastBuild.facts = shownItem, facts
         lastBuild.rows = ISC.Build(facts, IS.Me(facts and facts.ranks), cellsContext())
     end
+    NS.Timing.Sub("rows")
     itemHeader(lastBuild.facts)
     paintTab(lastBuild.rows, m)
+    NS.Timing.Sub("table")
 end
 
 local function paintFooter()
@@ -1059,9 +1087,13 @@ local function paint(reuse)
     paintTitle()
     local m = NS.Rows.Metrics()
     VP().Paint(frame, shownItem, m)
+    SP.PaintNav(frame, HIST.CanBack(history), HIST.CanForward(history))
+    NS.Timing.Sub("panel")   -- a window show's paint parts (NS-DBG-2; nothing outside a show)
     paintLeft(m)
+    NS.Timing.Sub("matches")
     paintDetail(m, reuse)
     paintFooter()
+    NS.Timing.Sub("footer")
 end
 
 --- Repaint the whole window from the current state (a no-op while it is closed).
@@ -1098,9 +1130,15 @@ end
 local function runSearch()
     searchTimer = nil
     local db = loadedDB()
-    local rows, note = ISV.Matches(query, { state = fdbState(), db = db, clientItem = Compat.ItemInfoByID,
-        limit = WIN.MATCHES })
-    matches = { rows = rows, note = note }
+    local rows, note = {}, nil   -- window.searchItems off: the box lists no item (the Creatures page)
+    if setting("searchItems", true) ~= false then
+        rows, note = ISV.Matches(query, { state = fdbState(), db = db, clientItem = Compat.ItemInfoByID,
+            limit = WIN.MATCHES })
+    end
+    local ctx = { state = fdbState(), db = db, limit = WIN.MATCHES, on = setting("searchNPCs", true) ~= false }
+    local creatures = BR.Creatures(query, ctx)
+    ctx.on = setting("searchQuests", true) ~= false
+    matches = { rows = rows, note = note, creatures = creatures, quests = BR.Quests(query, ctx) }
     local q = ISV.Classify(query)
     if q.kind == "id" and not (rows[1] and rows[1].name) then Compat.RequestItem(q.id) end
     ISW.Refresh()
@@ -1120,11 +1158,25 @@ function ISW.SearchNow()
     runSearch()
 end
 
---- Enter: run the search now and show its first match (in the Sort in force).
+--- The creature indexes' first build ended (modules/NPCSearch.lua): the last search runs again, so its
+--- creature and quest groups are read from them; nothing while the box is empty, a search is pending
+--- or the window is folded (its expand runs the search). Answers whether it ran (and so repainted).
+--- @return boolean
+function ISW.SearchAgain()
+    if searchTimer or query == "" or (frame and frame._folded) then return false end
+    runSearch()
+    return true
+end
+
+--- Enter: run the search now and show its first match (in the Sort in force): the first item, else
+--- the first creature, else the first quest.
 function ISW.ShowFirst()
     ISW.SearchNow()
-    local first = ISV.SortMatches(matches.rows or {}, matchSort)[1]
-    if first then ISW.ShowItem(first.id) end
+    local groups = ISW.Groups()
+    for _, group in ipairs(BR.GROUPS) do
+        local first = groups[group][1]
+        if first then return openSubject(BR.KIND[group], first.id) end
+    end
 end
 
 --- Test mode's set (modules/TestMode.lua): search `text` now (the canned reader's matches) and
@@ -1142,12 +1194,15 @@ function ISW.ShowTestSet(text, itemID)
             matches.rows[#matches.rows + 1] = { id = r.id, name = r.name, quality = r.quality }
         end
     end
+    matches.creatures, matches.quests = BR.Everything(IS.Reader(), WIN.MATCHES)   -- the canned creatures and quests
     ISW.ShowItem(itemID)
 end
 
 --- Test mode ended: nothing canned stays on screen (the item, the matches, the box).
 function ISW.ClearForTest()
-    shownItem = nil
+    shownItem, subject = nil, nil
+    HIST.Clear(history)
+    GR.Reset()
     lastBuild.item, lastBuild.facts, lastBuild.rows = nil, nil, nil
     ISW.Clear()
 end
@@ -1161,16 +1216,34 @@ function ISW.Clear()
     ISW.Refresh()
 end
 
---- The matches the list shows now: `{ rows, note }` (a copy of the rows, in the Sort in force).
+--- The item matches the list shows now: `{ rows, note }` (a copy of the rows, in the Sort in force).
 --- @return table
 function ISW.Matches()
     return { rows = ISV.SortMatches(matches.rows or {}, matchSort), note = matches.note }
 end
 
---- Sort the matches (spec §5.2): "best", "name" or "id"; for the session.
+--- Every group the list shows now, `{ items, creatures, quests }`, each a copy in its Sort (ONE BROWSER).
+--- @return table
+function ISW.Groups()
+    local out = {}
+    for _, group in ipairs(BR.GROUPS) do
+        out[group] = ISV.SortMatches(matches[group == "items" and "rows" or group] or {}, sortOf(group))
+    end
+    return out
+end
+
+--- Sort the matches (spec §5.2): "best", "name" or "id"; for the session. `group` ("items", "creatures"
+--- or "quests") sorts that group alone; nil (the "Matches" header's mark) sorts them all.
 --- @param mode string
-function ISW.SortMatches(mode)
-    matchSort = ISV.MATCH_SORT_LABEL[mode] and mode or "best"
+--- @param group string|nil
+function ISW.SortMatches(mode, group)
+    mode = ISV.MATCH_SORT_LABEL[mode] and mode or "best"
+    if group == nil or group == "items" then matchSort = mode end
+    if group ~= "items" then
+        for _, g in ipairs({ "creatures", "quests" }) do
+            if group == nil or group == g then GR.SetSort(g, mode) end
+        end
+    end
     ISW.Refresh()
 end
 
@@ -1195,23 +1268,86 @@ retryUncached = function(id)
     end)
 end
 
+-- Show subject `s` (opening and expanding the window), pushed on the history unless a back or forward
+-- step shows it (ONE BROWSER).
+local function show(s, push)
+    local t = NS.Timing.Start(("window show %s %s"):format(tostring(s.kind), tostring(s.id)))
+    if not ISW.IsShown() then NS.FadeShow(ensureFrame()) end
+    expand()
+    if push then HIST.Push(history, s) end
+    subject = s
+    if NS.TestMode and NS.TestMode.OnSubject then NS.TestMode.OnSubject(s) end   -- the canned creature's sample tooltip
+    shownItem, retries = s.kind == "item" and s.id or nil, 0
+    -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
+    -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
+    -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad); the
+    -- creature indexes step from the frame after that (NS.NPCSearch.PrepareSoon, NS-FIX-3).
+    NS.Timing.Mark(t, "frame")
+    IS.WantFull()
+    NS.Timing.Mark(t, "ForeverDB_Full")
+    IS.Ask()
+    NS.Timing.Mark(t, "ForeverDB")
+    NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
+    NS.NPCSearch.PrepareSoon()
+    ISW.Refresh()
+    NS.Timing.Mark(t, "paint")
+    if shownItem then retryUncached(shownItem) end
+    NS.Timing.Done(t)
+    return true
+end
+
 --- Show `itemID` in the detail pane (opening the window).
 --- @param itemID number
 --- @return boolean shown
 function ISW.ShowItem(itemID)
     itemID = tonumber(itemID)
     if not (itemID and itemID > 0) or not ISW.Available() then return false end
-    if not ISW.IsShown() then NS.FadeShow(ensureFrame()) end
-    expand()
-    shownItem, retries = itemID, 0
-    -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
-    -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
-    -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad).
-    IS.WantFull()
-    IS.Ask()
-    ISW.Refresh()
-    retryUncached(itemID)
-    return true
+    return show({ kind = "item", id = itemID }, true)
+end
+
+--- Show creature `npcID` in the right pane (opening the window): the creature pane (ONE BROWSER).
+--- @param npcID number
+--- @return boolean shown
+function ISW.ShowCreature(npcID)
+    local s = HIST.Subject("npc", npcID)
+    if not s or not ISW.Available() then return false end
+    return show(s, true)
+end
+
+--- Show quest `questID` in the right pane (opening the window): the quest pane (ONE BROWSER).
+--- @param questID number
+--- @return boolean shown
+function ISW.ShowQuest(questID)
+    local s = HIST.Subject("quest", questID)
+    if not s or not ISW.Available() then return false end
+    return show(s, true)
+end
+
+--- The back mark: show the subject before this one in the history. Answers whether it moved.
+--- @return boolean
+function ISW.Back()
+    if not (ISW.Available() and HIST.CanBack(history)) then return false end
+    return show(HIST.Back(history), false)
+end
+
+--- The forward mark: show the subject after this one in the history. Answers whether it moved.
+--- @return boolean
+function ISW.Forward()
+    if not (ISW.Available() and HIST.CanForward(history)) then return false end
+    return show(HIST.Forward(history), false)
+end
+
+--- What the right pane shows: a copy of the subject `{ kind, id }`, or nil.
+--- @return table|nil
+function ISW.Subject()
+    return subject and { kind = subject.kind, id = subject.id } or nil
+end
+
+--- The history now, for the tests: `{ count, at, canBack, canForward }`.
+--- @return table
+function ISW.History()
+    return { count = HIST.Count(history), at = history.at, canBack = HIST.CanBack(history),
+        canForward = HIST.CanForward(history) }
 end
 
 --- The item the detail pane shows, or nil.
@@ -1260,10 +1396,17 @@ function ISW.Open(opts)
     local f = ensureFrame()
     local id = opts and tonumber(opts.itemID)
     if id then return ISW.ShowItem(id) end
+    local t = NS.Timing.Start("window open")
     NS.FadeShow(f)
     IS.WantFull()
+    NS.Timing.Mark(t, "ForeverDB_Full")
     IS.Ask()
+    NS.Timing.Mark(t, "ForeverDB")
+    NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
+    NS.NPCSearch.PrepareSoon()
     ISW.Refresh()
+    NS.Timing.Mark(t, "paint")
+    NS.Timing.Done(t)
     if f.searchBox and f.searchBox.SetFocus and not f._folded then f.searchBox:SetFocus() end
     return true
 end

@@ -82,12 +82,16 @@ test("diagnostics: the search section's lines, word for word, with every store p
     local FDB, Compat, g, savedChar = NS.ForeverDB, NS.Compat, NS.db.global, NS.db.char
     local c = savedChar or {}
     NS.db.char = c
-    local saved = { FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted }
+    local saved = { FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted, c.wowheadKeyDefaulted }
     local cap = NS.Constants.ITEM_SEARCH.PRICE_CAP
     -- every store present: a measured Full load (2560 KB, 12.6 ms), a bound key, two prices, two recipes
     FDB.FullCost = function() return { kb = 2560, ms = 12.6 } end
-    Compat.BindingKeyText = function() return "CTRL-F" end
+    -- each command its own key, so a line that reads the wrong command's key is caught
+    local IS = NS.Constants.ITEM_SEARCH
+    local keys = { [IS.BINDING] = "CTRL-F", [IS.WOWHEAD.BINDING] = "ALT-CTRL-W" }
+    Compat.BindingKeyText = function(command) return keys[command] end
     g.prices, g.learnedRecipes, c.keyDefaulted = nil, { [1] = {}, [2] = {} }, true
+    c.wowheadKeyDefaulted = true
     local got = search()
     -- red under: a split that reorders, drops or reformats a line, or rounds the cost differently
     assertEqual(#got, 6, table.concat(got, "\n"))
@@ -96,18 +100,42 @@ test("diagnostics: the search section's lines, word for word, with every store p
     assertTrue(got[3]:find("^recipes: build=%S+ count=%d+$") ~= nil, got[3])
     assertEqual(got[4], ("prices: entries=0 cap=%d"):format(cap))
     assertEqual(got[5], "learned: recipes=2")
-    assertEqual(got[6], "key: bound=CTRL-F defaulted=true")
+    -- the Wowhead key's binding and its default's flag (the owner's request of 2026-12-19)
+    assertEqual(got[6], "key: bound=CTRL-F defaulted=true wowhead=ALT-CTRL-W wowheadDefaulted=true")
     -- none: FullCost raises, no cost table, no key reader, no stores at all
     FDB.FullCost = function() error("boom") end
     Compat.BindingKeyText = nil
-    g.prices, g.learnedRecipes, c.keyDefaulted = nil, nil, nil
+    g.prices, g.learnedRecipes, c.keyDefaulted, c.wowheadKeyDefaulted = nil, nil, nil, nil
     got = search()
     assertEqual(#got, 6, table.concat(got, "\n"))
     assertTrue(got[2]:find(" fullMB=nil fullMs=nil$") ~= nil, got[2])
     assertEqual(got[4], ("prices: entries=0 cap=%d"):format(cap))
     assertEqual(got[5], "learned: recipes=0")
-    assertEqual(got[6], "key: bound=unavailable defaulted=false")
-    FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted =
-        saved[1], saved[2], saved[3], saved[4], saved[5]
+    assertEqual(got[6], "key: bound=unavailable defaulted=false wowhead=unavailable wowheadDefaulted=false")
+    FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted, c.wowheadKeyDefaulted =
+        saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     NS.db.char = savedChar
+end)
+
+test("diagnostics: the creatures section names the index builds and their costs, and builds nothing (NPC Search)", function()
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local NS2, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS2.ItemSearch.Ask()
+    local before = flat(NS2.DebugLog:BuildDiagnostics())
+    -- red under: a report with no creatures section, or one that builds the indexes to report them
+    assertTrue(before:find("creatures: prepared=false kept=0 related=0 quests=0", 1, true) ~= nil, before)
+    assertTrue(before:find("creature index drops: built=false ms=nil kb=nil rows=nil origin=nil", 1, true) ~= nil, before)
+    -- the stepper (NS-FIX-3): nothing armed, nothing stepped, the library opted in at the stand-up
+    assertTrue(before:find("creature stepper: armed=false waitingForCombat=false steps=0 runs=0 pending=true", 1, true) ~= nil, before)
+    assertTrue(not NS2.NPCSearch.Prepared(), "the report built nothing")
+    assertTrue(NS2.NPCSearch.Prepare(), "the indexes build")
+    NS2.NPCSearch.Get(FDB.IDS.gnoll)
+    local after = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(after:find("creatures: prepared=true kept=1", 1, true) ~= nil, after)
+    for _, name in ipairs({ "drops", "npcNames", "questTitles", "quests", "skins", "vendors" }) do
+        assertTrue(after:find("creature index " .. name .. ": built=true ms=%S+ kb=%d+ rows=%d+ origin=base") ~= nil,
+            name .. " in:\n" .. after)
+    end
+    assertTrue(not after:find("raised", 1, true), "a section raised:\n" .. after)
 end)

@@ -7,7 +7,8 @@ local _, NS = ...
 --
 -- A ROW is
 --   { best, cells = { [column key] = cell }, sort = { [column key] = value }, tip, spot, itemID,
---     flags... }
+--     questID (a Quests row's quest: the Wowhead key links it; the item window opens no quest from a
+--     row, since it passes the grid no onOpenQuest), flags... }
 -- `best` is the row's place in the section's ranking (IS.Rank.<section>, spec §3: "Best for you",
 -- the tables' default sort). A cell is `{ text, tone }` (a C.TONE key), `{ text, quality }` (an
 -- item's name in its quality color), `{ parts = { { text, tone } } }` (the skill breakpoints),
@@ -263,7 +264,7 @@ local function dropRow(s, i, top, me, ctx)
     local hasLevel = num(s.minLevel) ~= nil
     return {
         best = i, kind = s.kind, id = s.id, spot = where and where.spot or nil,
-        itemID = s.kind == "item" and s.id or nil,
+        itemID = s.kind == "item" and s.id or nil, npcID = s.kind == "npc" and s.id or nil,
         here = where ~= nil and me.mapID ~= nil and where.map == me.mapID,
         band = (s.kind == "npc" and hasLevel) and IS.InBand(s.minLevel, s.maxLevel, me.level) or nil,
         cells = { source = { text = s.name, tone = s.named and "plain" or "muted" },
@@ -440,7 +441,7 @@ local function vendorRow(v, i, me, ctx)
     local level = ISV.LevelText(v.minLevel, v.maxLevel)
     local other = IS.OtherSide(v, me)
     return {
-        best = i, id = v.id, spot = where and where.spot or nil, other = other,
+        best = i, id = v.id, npcID = v.id, spot = where and where.spot or nil, other = other,
         cells = { vendor = textCell(v.name), level = textCell(level), zone = ISC.ZoneCell(where), faction = faction,
             price = textCell(priceText) },
         sort = { vendor = lower(v.name), level = num(v.minLevel), zone = lower(where and where.zone),
@@ -568,7 +569,7 @@ local function questRow(q, i, me, ctx, info)
     local title = q.title or L["Quest %d"]:format(q.id)
     local giver, where = giverOf(info, me, ctx)
     return {
-        best = i, id = q.id, state = q.state, role = q.role, spot = where and where.spot or nil,
+        best = i, id = q.id, questID = q.id, state = q.state, role = q.role, spot = where and where.spot or nil,
         cells = questCells(q, status, title, giver, where, me),
         sort = { mark = STATUS_ORDER[status], quest = lower(title), role = IS.RelationOrder(q.role), level = q.level,
             min = q.minLevel, status = STATUS_ORDER[status], giver = lower(giver) },
@@ -855,7 +856,8 @@ local function skinRow(c, i, top, me, ctx)
     local ranks = type(me.ranks) == "table" and me.ranks or {}
     local rank = num(ranks[ISC.SKINNING])
     return {
-        best = i, id = c.id, spot = where and where.spot or nil, here = where ~= nil and me.mapID ~= nil and where.map == me.mapID,
+        best = i, id = c.id, npcID = c.id, spot = where and where.spot or nil,
+        here = where ~= nil and me.mapID ~= nil and where.map == me.mapID,
         cells = { creature = { text = c.name, tone = "plain" }, level = levelCell(c.minLevel, c.maxLevel, me.level),
             skill = skinSkillCell(need, rank), zone = ISC.ZoneCell(where), chance = chanceCell(c.chance, top) },
         sort = { creature = lower(c.name), level = num(c.minLevel), skill = need, zone = lower(where and where.zone),

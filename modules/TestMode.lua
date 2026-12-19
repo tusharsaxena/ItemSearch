@@ -4,8 +4,8 @@ local _, NS = ...
 -- (and skinned) on a character with no ForeverDB, no recipe learned and no vendor visited.
 --
 -- THE CANNED READER (NS.TestMode.Reader) answers the members of LibKa0s-ForeverDB-1.0's reader that
--- Item Search reads (Item, ItemSources, NPC, Object, Quest, QuestsForItem, RewardFrom, StartsQuest,
--- SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
+-- Item Search reads (Item, ItemSources, ItemVendors, NPC, Object, Quest, QuestsForItem, QuestsSourcingItem,
+-- RewardFrom, StartsQuest, SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
 -- table below. Its items are real item ids (so the client draws their icons and links). Every
 -- source's id, level, drop chance and spot, and every quest and price, is INVENTED here, never a
 -- ForeverDB row (ForeverDB's data is GPL-3.0); every creature's name is invented too, marked "Sample"
@@ -26,6 +26,10 @@ local _, NS = ...
 -- so it shows), TMODE.QuestState (each canned quest's state, read by NS.ItemSearch's quest-state
 -- reader) and TMODE.ClientFacts (the sell price, bind type and auction price the verdict reads,
 -- NS.ItemSearchVerdict's IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
+--
+-- NPC SEARCH (ItemSearch#10). The reader's creature lookups (DropsOf, QuestsOf, VendorItems, Trains,
+-- SearchNPCs, QuestInfo, ...) and the creature sample tooltip are modules/TestModeCreatures.lua's, over
+-- the creatures and quests below (two creatures and five quests of its own among them).
 --
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
@@ -115,6 +119,11 @@ local CREATURES = {
     [990021] = { name = "Sample Plains Stalker", minLevel = 11, maxLevel = 12, faction = nil, rank = 0 },
     [990022] = { name = "Sample Ridge Bear", minLevel = 37, maxLevel = 38, faction = nil, rank = 0 },
     [990023] = { name = "Sample Crag Basilisk", minLevel = 30, maxLevel = 31, faction = nil, rank = 0 },
+    -- NPC Search's canned creatures (modules/TestModeCreatures.lua): a trainer, and one with nothing to
+    -- say (no block, no tabs: not even a spot).
+    [990031] = { name = "Sample Leatherworking Trainer", minLevel = 30, maxLevel = 30, faction = "AH",
+        subname = "Leatherworking Trainer" },
+    [990041] = { name = "Sample Wandering Moth", minLevel = 3, maxLevel = 3, faction = nil, rank = 0, noSpots = true },
 }
 
 -- Gathering nodes keep the game's node names (IS.GatherKind files them by name): a herb, a vein at
@@ -150,6 +159,18 @@ local QUESTS = {
         givers = { { kind = "npc", id = 990012 } } },
     [990208] = { id = 990208, title = "The Quarry Ledger", level = 16, minLevel = 10,
         givers = { { kind = "npc", id = 990013 } } },
+    -- NPC Search's canned quests (modules/TestModeCreatures.lua): the Sample Gnoll Scout's kill and drop
+    -- quests, in your log and not, and a repeatable turn-in offered in two places.
+    [990209] = { id = 990209, title = "Pelts for the Furrier", level = 9, minLevel = 5,
+        givers = { { kind = "npc", id = 990012 } } },
+    [990210] = { id = 990210, title = "Gnoll Scouting Report", level = 8, minLevel = 4,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990211] = { id = 990211, title = "Scraps of Linen", level = 7, minLevel = 3,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990212] = { id = 990212, title = "A Donation of Sample Cloth", level = 10, minLevel = 8,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990213] = { id = 990213, title = "A Donation of Sample Cloth", level = 10, minLevel = 8,
+        givers = { { kind = "npc", id = 990012 } } },
 }
 
 -- Every canned quest's state while test mode is on (TS-2): the live quest log never holds an
@@ -160,6 +181,7 @@ local QUESTS = {
 local QUEST_STATE = {
     [990201] = "todo", [990202] = "log", [990203] = "todo", [990204] = "todo", [990205] = "todo",
     [990206] = "todo", [990207] = "todo", [990208] = "done",
+    [990209] = "todo", [990210] = "log", [990211] = "log", [990212] = "todo", [990213] = "todo",
 }
 
 -- [itemID] = the reader's ItemSources shape.
@@ -175,10 +197,14 @@ local SOURCES = {
     -- crafting rows, and a skinned beast below.
     [818] = { creatures = { { id = 990004, chance = 0.05 }, { id = 990005, chance = 0.08 } },
         objects = { { id = 990103, chance = 0.03 } }, items = {}, vendors = { 990011 } },
-    [10978] = { creatures = {}, objects = { { id = 990104, chance = 0.1 }, { id = 990105, chance = 0.15 } },
+    -- The shard and the potion are Sample Gnoll Scout's two world drops (ItemSearch#13: one under the 0.1%
+    -- floor, one with no chance), so its Drops tab hides them by default and its World drops filter shows them.
+    [10978] = { creatures = { { id = 990001, chance = 0.0005 } },
+        objects = { { id = 990104, chance = 0.1 }, { id = 990105, chance = 0.15 } },
         items = { { id = 4632, chance = 0.25 } }, vendors = {} },
     [117] = { creatures = { { id = 990002, chance = 0.12 } }, objects = {}, items = {}, vendors = {} },
-    [13459] = { creatures = { { id = 990006, chance = 0.04 } }, objects = {}, items = {}, vendors = {} },
+    [13459] = { creatures = { { id = 990006, chance = 0.04 }, { id = 990001 } }, objects = {}, items = {},
+        vendors = {} },
     [4865] = { creatures = { { id = 990001, chance = 0.45 }, { id = 990021, chance = 0.3 } }, objects = {},
         items = {}, vendors = {} },
     [7073] = { creatures = { { id = 990006, chance = 0.7 }, { id = 990022, chance = 0.5 } }, objects = {},
@@ -195,6 +221,10 @@ local QUESTS_FOR = {
     [117] = { { id = 990206, title = "Rations for the Watch", level = 6, minLevel = 1 } },
     [818] = { { id = 990207, title = "Stones for the Mason", level = 18, minLevel = 12 } },
 }
+
+-- The quests whose source item an item is (QuestsSourcingItem, NS-FIX-6): none canned, so Wanted
+-- Notice keeps reading "Quest item (quest unknown)".
+local SOURCING_FOR = {}
 
 -- The quests that reward an item, and the quest an item starts (TS-4).
 local REWARD_FROM = {
@@ -219,6 +249,13 @@ local PRICES = { ["990011:2678"] = 10, ["990012:2678"] = 10, ["990013:2678"] = 1
 -- One spot per source, on Elwynn Forest (map 1429), so a row carries a waypoint pin.
 local SPOT_MAP = 1429
 
+-- Every canned creature's and quest's id, ascending (modules/TestModeCreatures.lua lists and searches them).
+TMODE.NPC_IDS, TMODE.QUEST_IDS = {}, {}
+for id in pairs(CREATURES) do TMODE.NPC_IDS[#TMODE.NPC_IDS + 1] = id end
+for id in pairs(QUESTS) do TMODE.QUEST_IDS[#TMODE.QUEST_IDS + 1] = id end
+table.sort(TMODE.NPC_IDS)
+table.sort(TMODE.QUEST_IDS)
+
 local BY_ID = {}
 for _, it in ipairs(TMODE.ITEMS) do BY_ID[it.id] = it end
 for id, it in pairs(CONTAINERS) do BY_ID[id] = it end
@@ -236,10 +273,17 @@ TMODE.Reader = R
 
 function R.Item(id) return copy(BY_ID[id]) end
 function R.ItemSources(id) return copy(SOURCES[id]) end
+-- ItemVendors' shape (NS-FIX-14): the canned sources' vendors alone, nil when it names none.
+function R.ItemVendors(id)
+    local src = SOURCES[id]
+    if not (src and src.vendors and #src.vendors > 0) then return nil end
+    return { vendors = copy(src.vendors), vendorInfo = copy(src.vendorInfo or {}), origin = "base" }
+end
 function R.NPC(id) return copy(CREATURES[id]) end
 function R.Object(id) return copy(OBJECTS[id]) end
 function R.Quest(id) return copy(QUESTS[id]) end
 function R.QuestsForItem(id) return copy(QUESTS_FOR[id]) or {} end
+function R.QuestsSourcingItem(id) return copy(SOURCING_FOR[id]) or {} end
 function R.RewardFrom(id) return copy(REWARD_FROM[id]) or {} end
 function R.StartsQuest(id) return copy(STARTS[id]) end
 function R.SkinnedFrom(id) return copy(SKINNED[id]) or {} end
@@ -296,7 +340,7 @@ function R.SearchItems(text, limit)
 end
 
 function R.Spots(kind, id)
-    if (kind == "npc" and CREATURES[id]) or (kind == "object" and OBJECTS[id]) then
+    if (kind == "npc" and CREATURES[id] and not CREATURES[id].noSpots) or (kind == "object" and OBJECTS[id]) then
         return { [SPOT_MAP] = { { x = 0.42, y = 0.65 } } }
     end
     return nil

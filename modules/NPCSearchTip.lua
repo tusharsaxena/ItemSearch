@@ -1,0 +1,466 @@
+local _, NS = ...
+-- modules/NPCSearchTip.lua — NPC Search's block on creature tooltips (ItemSearch#10, NS-IS-02; the run's
+-- spec, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH/03_SPEC.md §4, mockup board NPCTooltip).
+--
+-- THE HOOK. A second LibKa0s-TooltipBlock-1.0 HookType, for the Unit data type, beside the item
+-- block's Item hook (modules/ItemSearchTip.lua), installed at OnEnable, unhooked by a stand-down and
+-- hooked again by a stand-up. It writes through the item block's own block (IST.Block): one
+-- separator, one set of line fonts, one re-entry guard and one ReleaseAll for both, and IST.Paint
+-- draws its lines, so both blocks look alike. Its never-twice mark is the creature id NEGATED
+-- (`-npcID`), so it never reads as an item id's mark.
+--
+-- THE GATES, cheapest first (the item block's, plus the modifier): the addon up, the tooltip block's
+-- switch (tooltip.enabled) and the creature block's own (creatures.enabled) on, ForeverDB LOADED, the
+-- tooltip writable, the unit a creature (its GUID's id: NS.Compat.TooltipUnitGUID read through
+-- NS.Compat.CreatureIDFromGUID, which checks IsSecret before any string work, so a secret GUID, a
+-- player and a pet get no block), the modifier the "show it" setting names held (creatures.modifier:
+-- always, shift, ctrl or alt), and the block not already on this tooltip for this creature.
+--
+-- NEVER A LOAD, NEVER A BUILD IN THE POST CALL. The first creature hover while ForeverDB's load is
+-- unanswered asks for it the next frame (IS.Ask(true)), as the item hover does, and arms the creature
+-- indexes' stepper (NS.NPCSearch.PrepareSoon), whose first step runs the frame after the load. A hover
+-- before any index build ended draws nothing and arms the stepper; once a build ended the block
+-- shows, from the indexes built so far while a rebuild (ForeverDB_Full's) still steps. A reader with
+-- no indexes to build (test mode's canned one) needs none.
+--
+-- WHAT IT WRITES (NT.Lines, pure over NS.NPCSearch.Live's facts; spec §4's order, each section
+-- switched by creatures.sections and capped at tooltip.rows with "and N more"):
+--   * the separator and the label line "Item Search", whose right side carries the facts: "Level a-b
+--     · <rank> · N spawns" (the spawns with the Rare and spawn count switch);
+--   * Quests: in your log first, the `!` and the line in the owner token is.inLog (orange) with
+--     "<why> · in your log" on the right; then the rest with the gray `?` (a check when turned in)
+--     and "<why> · level N"; grouped repeatables last ("repeatable (N)");
+--   * Top drops, in creatures.order (chance by default; the order word on the heading's right), the
+--     creature's own drops unless creatures.worldDrops is on (ItemSearch#13: a drop with no chance or one
+--     under 0.1% that no quest wants is a world drop, left out of Top drops): the
+--     verdict badge's glyph, a quest mark on a quest drop (orange `!` when its quest is in your log,
+--     the row orange too and "for <quest> (in your log)" under it), the name in its quality color;
+--   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), a green check; the
+--     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
+--     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
+--   * Worth per kill: drops (chance x sell price) plus money's average, with the two parts under it;
+--   * Sells N: the vendor's stock, best for you first, its price, limited stock marked;
+--   * Trains N: how many you can learn now and the next one;
+--   * Skinned into: what it skins into, with the skill it needs on the heading's right (red above
+--     your rank);
+--   * the item block's key hint.
+-- A creature with no row in any switched-on section gets no block at all.
+--
+-- THE LINES ARE KEPT per tooltip (NS.NPCSearchTipCache, modules/NPCSearchTipCache.lua), so a refill
+-- of a held creature paints the kept lines without NPC.Live or NT.Lines.
+
+NS.NPCSearchTip = NS.NPCSearchTip or {}
+local NT  = NS.NPCSearchTip
+local IST = NS.ItemSearchTip
+local IS  = NS.ItemSearch
+local NPC = NS.NPCSearch
+local C   = NS.Constants
+local L   = NS.L
+
+local Compat = NS.Compat
+local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
+local P = IST.Parts
+
+local TipBlock = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
+local block = IST.Block
+
+--- The sections in the order they are written (spec §4), and which are on by default; `rare` is the
+--- label line's rank and spawn count.
+NT.ORDER = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" }
+NT.SECTIONS = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true, trainer = true,
+    skins = true, rare = true }
+--- The "show it" setting's values (creatures.modifier).
+NT.MODIFIERS = { "always", "shift", "ctrl", "alt" }
+
+-- Each section's heading icon: the item block's section whose icon it shares (NS.ItemSearchHeadIcons);
+-- none for a section with no item twin.
+local HEAD_ICON = { quests = "quests", drops = "drops", vendor = "vendors", trainer = "crafting", skins = "skinned" }
+
+local RELATION = { kill = L["kill"], drop = L["its drop"], gives = L["gives"], ends = L["ends"] }
+local ORDER_WORD = { chance = L["by chance"], quality = L["by quality"], value = L["by value"],
+    quests = L["quests first"] }
+local SUB = "      "   -- a row's second line, under its text
+
+-- ── small parts ─────────────────────────────────────────────────────────────────────────────
+
+local function qualityName(name, quality)
+    local r, g, b = NS.QualityColor(quality)
+    if r then return NS.Colored(name, r, g, b) end
+    return name
+end
+
+local function itemName(row)
+    return row.name or L["Item %d"]:format(row.id)
+end
+
+-- The verdict badge's glyph on a drop row: the verdict's icon in its tone at the glyph size (the badge's
+-- first letter without the media library), then a space; "" for no badge. Kept per look until the
+-- skin's looks change (IST.LooksGeneration).
+local glyphMemo, glyphLooks = {}, nil
+
+function NT.BadgeGlyph(v)
+    if type(v) ~= "table" then return "" end
+    local looks = IST.LooksGeneration()
+    if glyphLooks ~= looks then glyphMemo, glyphLooks = {}, looks end
+    local key = NS.ItemSearchAuction.Look(v)
+    local look = P.verdictLook[key] or P.verdictLook.hold
+    local out = glyphMemo[key]
+    if out then return out end
+    local path = NS.Icon(look.icon)
+    if path then
+        local r, g, b = P.rgb(look.tone)
+        out = NS.TipMarks.Escape(path, r, g, b, C.ITEM_SEARCH.GLYPH_SIZE) .. " "
+    else
+        out = P.colored(tostring(key):sub(1, 1):upper(), look.tone) .. " "
+    end
+    glyphMemo[key] = out
+    return out
+end
+
+-- ── the sections ────────────────────────────────────────────────────────────────────────────
+
+local function heading(out, text, key, o, right, rightTone)
+    P.heading(out, text, HEAD_ICON[key] or key, o)
+    local line = out[#out]
+    line.right, line.rightTone = right, rightTone
+end
+
+local function questMarkOf(q)
+    if q.inLog then return IST.QuestMark(q.status == "ready" and "ready" or "inLog") end
+    if q.status == "done" then return IST.QuestMark("done") end
+    return IST.QuestMark("log")
+end
+
+local function questRight(q)
+    local why = RELATION[q.relation] or ""
+    if q.inLog then return L["%s · in your log"]:format(why), "inLog" end
+    if q.grouped and (q.count or 0) > 1 then return L["repeatable (%d)"]:format(q.count), "muted" end
+    if q.level then return L["%s · level %d"]:format(why, q.level), "muted" end
+    return why, "muted"
+end
+
+local function questLines(f, o, _, out, me)
+    local rows = {}
+    for _, q in ipairs(f.quests or {}) do
+        if not (o.hideCompleted and q.status == "done") then rows[#rows + 1] = q end
+    end
+    if #rows == 0 then return end
+    heading(out, L["Quests"], "quests", o)
+    local shown, rest = P.capped(rows, o.rows)
+    for i = 1, shown do
+        local q = rows[i]
+        local text = P.bullet() .. questMarkOf(q) .. " " .. (q.title or L["Quest %d"]:format(q.id))
+        local tone = q.inLog and "inLog" or NS.ItemSearchCells.LevelTone(q.level, me and me.level)
+        local right, rightTone = questRight(q)
+        P.add(out, text, tone, right, rightTone)
+    end
+    P.more(out, rest)
+end
+
+local function dropLine(out, d)
+    local mark = ""
+    if d.forQuest then mark = IST.QuestMark("inLog") .. " " elseif d.questDrop then mark = IST.QuestMark("log") .. " " end
+    local name = itemName(d)
+    if not d.forQuest then name = qualityName(name, d.quality) end
+    local tone = d.forQuest and "inLog" or "plain"
+    P.add(out, P.bullet() .. NT.BadgeGlyph(d.badge) .. mark .. name, tone,
+        IS.Percent(d.chance) or P.unknownRate, d.chance and tone or "muted")
+    if d.forQuest then
+        P.add(out, SUB .. L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog")
+    end
+end
+
+local function dropsLines(f, o, co, out)
+    local rows = f.drops or {}
+    if #rows == 0 then return end
+    heading(out, L["Top drops"], "drops", o, ORDER_WORD[co.order] or ORDER_WORD.chance, "muted")
+    local shown, rest = P.capped(rows, o.rows)
+    for i = 1, shown do dropLine(out, rows[i]) end
+    P.more(out, rest)
+end
+
+local function stillNeedLines(f, o, _, out)
+    local rows = f.stillNeed or {}
+    if #rows == 0 then return end
+    heading(out, L["Still need"], "stillNeed", o)
+    local shown, rest = P.capped(rows, o.rows)
+    for i = 1, shown do
+        local d = rows[i]
+        P.add(out, P.bullet() .. IST.QuestMark("done") .. " " .. qualityName(itemName(d), d.quality), "plain",
+            IS.Percent(d.chance) or P.unknownRate, d.chance and "plain" or "muted")
+    end
+    P.more(out, rest)
+end
+
+local function worthLines(f, _, _, out)
+    local w = f.worth
+    if type(w) ~= "table" or (w.total or 0) <= 0 then return end
+    P.add(out, L["Worth per kill"], "mutedGold", Compat.CoinText(w.total), "plain")
+    out[#out].heading = true
+    if (w.drops or 0) > 0 and (w.money or 0) > 0 then
+        P.add(out, P.bullet() .. L["in drops"], "muted", Compat.CoinText(w.drops), "muted")
+        P.add(out, P.bullet() .. L["money (average)"], "muted", Compat.CoinText(w.money), "muted")
+    end
+end
+
+local function vendorRight(v)
+    local right = type(v.price) == "number" and Compat.CoinText(v.price) or nil
+    if v.limited then right = right and (right .. " " .. L["(limited)"]) or L["(limited)"] end
+    return right
+end
+
+local function vendorLines(f, o, _, out)
+    local v = f.vendorLive
+    if type(v) ~= "table" or (v.count or 0) == 0 then return end
+    heading(out, L["Sells %d"]:format(v.count), "vendor", o)
+    local shown, rest = P.capped(v.rows, o.rows)
+    for i = 1, shown do
+        local row = v.rows[i]
+        P.add(out, P.bullet() .. qualityName(itemName(row), row.quality), "plain", vendorRight(row), "plain")
+    end
+    P.more(out, rest)
+end
+
+local function trainerLines(f, o, _, out)
+    local t = f.trainer
+    if type(t) ~= "table" then return end
+    heading(out, L["Trains %d"]:format(t.total), "trainer", o)
+    P.add(out, P.bullet() .. L["%d you can learn now"]:format(t.now), t.now > 0 and "good" or "muted")
+    local n = t.next
+    if type(n) == "table" then
+        local need = n.level and L["level %d"]:format(n.level) or n.skill and L["skill %d"]:format(n.skill) or nil
+        P.add(out, P.bullet() .. L["Next: %s"]:format(n.name or L["Spell %d"]:format(n.id or 0)), "muted", need, "muted")
+    end
+end
+
+local function skinsLines(f, o, _, out)
+    local rows = f.skins or {}
+    if #rows == 0 then return end
+    local sk, right, tone = f.skinning, nil, nil
+    if type(sk) == "table" and sk.need then
+        right = L["Skinning %d"]:format(sk.need)
+        if sk.yours then right = right .. L[" (you %d)"]:format(sk.yours) end
+        tone = (sk.yours or 0) >= sk.need and "plain" or "red"
+    end
+    heading(out, L["Skinned into"], "skins", o, right, tone)
+    local shown, rest = P.capped(rows, o.rows)
+    for i = 1, shown do
+        local s = rows[i]
+        P.add(out, P.bullet() .. itemName(s), "plain", IS.Percent(s.chance) or P.unknownRate, s.chance and "plain" or "muted")
+    end
+    P.more(out, rest)
+end
+
+local SECTION = { quests = questLines, drops = dropsLines, stillNeed = stillNeedLines, worth = worthLines,
+    vendor = vendorLines, trainer = trainerLines, skins = skinsLines }
+
+-- ── the lines ───────────────────────────────────────────────────────────────────────────────
+
+--- The label line's facts: "Level a-b · <rank> · N spawns", the spawns only with `co.sections.rare`.
+--- @param f table NS.NPCSearch.Live's facts
+--- @param co table NT.Options' answer
+--- @return string
+function NT.Facts(f, co)
+    local n = f.npc or {}
+    local parts = {}
+    if n.minLevel and n.maxLevel and n.maxLevel ~= n.minLevel then
+        parts[1] = L["Level %d-%d"]:format(n.minLevel, n.maxLevel)
+    elseif n.minLevel then
+        parts[1] = L["Level %d"]:format(n.minLevel)
+    end
+    parts[#parts + 1] = f.rankWord or L["Normal"]
+    if co.sections.rare and (f.spawns or 0) > 0 then parts[#parts + 1] = L["%d spawns"]:format(f.spawns) end
+    return table.concat(parts, " · ")
+end
+
+local function head(f, o, co)
+    local out = {}
+    if o.header then out[1] = { text = " ", rule = true } end
+    P.add(out, L["Item Search"], "mutedGold", NT.Facts(f, co), "muted")
+    out[#out].label = true
+    if o.test then P.add(out, L["Test data: these sources are made up"], "warn") end
+    return out
+end
+
+--- The creature block's lines for `facts` (NS.NPCSearch.Live's) under the item block's options `o`
+--- (IST.Options': header, hint, rows, hideCompleted, icons, test) and the creature options `co`
+--- (NT.Options'), the bound key's text (nil: unbound) and the live context `me` (NS.NPCSearch.Me's).
+--- `{}` when no switched-on section has a row: no block at all. Lines in IST.Lines' shape.
+--- @param facts table
+--- @param o table
+--- @param co table
+--- @param keyText string|nil
+--- @param me table|nil
+--- @return table
+function NT.Lines(facts, o, co, keyText, me)
+    local body = {}
+    for _, key in ipairs(NT.ORDER) do
+        if co.sections[key] then SECTION[key](facts, o, co, body, me) end
+    end
+    if #body == 0 then return body end
+    local out = head(facts, o, co)
+    for _, line in ipairs(body) do out[#out + 1] = line end
+    if o.hint and keyText then P.add(out, L["%s: open in Item Search"]:format(keyText), "muted") end
+    return out
+end
+
+-- ── the options ─────────────────────────────────────────────────────────────────────────────
+
+local function setting(key, default)
+    local v = NS.GetSetting("creatures." .. key)
+    if v == nil then return default end
+    return v
+end
+
+local VALID_ORDER, VALID_MODIFIER = {}, {}
+for _, k in ipairs(NPC.DROP_ORDERS) do VALID_ORDER[k] = true end
+for _, k in ipairs(NT.MODIFIERS) do VALID_MODIFIER[k] = true end
+
+-- The one table NT.Options answers, refilled per call (its sections table too).
+local co = { sections = {} }
+
+--- The creature block's settings, read now (every key under creatures): `{ enabled, modifier, order,
+--- hideGray, otherFaction, groupRepeat, worldDrops, sections }`. `otherFaction` is creatures.hideOther's
+--- opposite (NS.NPCSearch.Me's word). ONE TABLE, REFILLED, as IST.Options: read it within the call.
+--- @return table
+function NT.Options()
+    co.enabled = setting("enabled", true) == true
+    local modifier, order = setting("modifier", "always"), setting("order", "chance")
+    co.modifier = VALID_MODIFIER[modifier] and modifier or "always"
+    co.order = VALID_ORDER[order] and order or "chance"
+    co.hideGray, co.otherFaction = setting("hideGray", false) == true, setting("hideOther", true) ~= true
+    co.groupRepeat = setting("groupRepeat", true) ~= false
+    co.worldDrops = setting("worldDrops", false) == true
+    local stored = setting("sections")
+    for key, on in pairs(NT.SECTIONS) do
+        local v
+        if type(stored) == "table" then v = stored[key] end
+        if v == nil then co.sections[key] = on else co.sections[key] = v == true end
+    end
+    return co
+end
+
+-- ── the hook ────────────────────────────────────────────────────────────────────────────────
+
+--- The creature a unit tooltip shows, or nil (a player, a pet, a secret or no GUID).
+--- @param tip table
+--- @param data table|nil
+--- @return number|nil
+function NT.CreatureOf(tip, data)
+    return Compat.CreatureIDFromGUID(Compat.TooltipUnitGUID(tip, data))
+end
+
+-- Whether the creature lookups have indexes to answer from: an index build ended this session (the
+-- stepper's, NS.NPCSearch; current or not: while ForeverDB_Full's rebuild steps, the lookups answer
+-- from the base's, and no lookup ever builds), or the reader has no indexes to build (test mode's
+-- canned one). Never a build here.
+local function indexesReady()
+    if NPC.Prepared() then return true end
+    local db = IS.Reader()
+    return type(db) == "table" and type(db.PrepareIndexes) ~= "function"
+end
+
+local function stoodDown() return NS.IsStoodDown ~= nil and NS.IsStoodDown() end
+
+-- The first creature hover's ask for ForeverDB (clients-§11), as the item hover's: deferred a frame.
+local function askOnHover(tip, data, o)
+    if not o.enabled or IS.PeekState() ~= "loading" or NS.GetSetting("tooltip.enabled") ~= true then return false end
+    if stoodDown() or not TipBlock.Writable(tip) then return false end
+    if not NT.CreatureOf(tip, data) or not Compat.ModifierDown(o.modifier) then return false end
+    IS.Ask(true)
+    NPC.PrepareSoon()
+    return false
+end
+
+local function onUnit(tip, data)
+    local o = NT.Options()
+    if not (o.enabled and IST.Active()) then return askOnHover(tip, data, o) end
+    if not TipBlock.Writable(tip) then return false end
+    local npcID = NT.CreatureOf(tip, data)
+    if not npcID or block:Marked(tip, -npcID) then return false end
+    if not Compat.ModifierDown(o.modifier) then return false end
+    local t = NS.Timing.Start(("creature hover %d"):format(npcID))
+    if not indexesReady() then
+        NPC.PrepareSoon()
+        NS.Timing.Done(t, "(indexes not built yet: no block, stepper asked)")
+        return false
+    end
+    local cached = NPC.Kept(npcID) ~= nil
+    local static = NPC.Static(npcID)
+    NS.Timing.Mark(t, cached and "facts(cached)" or "facts(cold)")
+    if not static then NS.Timing.Done(t, "(no facts)"); return false end
+    local lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)
+    NS.Timing.Mark(t, "lines")
+    if #lines == 0 then NS.Timing.Done(t, "(no rows: no block)"); return false end
+    block:Mark(tip, -npcID)
+    IST.Paint(tip, lines, true, -npcID)
+    NS.Timing.Mark(t, "paint")
+    NS.Timing.Done(t, ("drops=%d"):format(#(static.drops or {})))
+    return true
+end
+
+--- The unit tooltip post call (see the header). Answers whether it wrote a block, for the tests.
+--- Under the item block's re-entry guard (block:Guard), its perf bucket and the observed parent.
+--- @param tip table
+--- @param data table|nil the post call's tooltip data
+--- @return boolean
+function NT.OnTooltip(tip, data)
+    if not block then return false end
+    local prev = PerfParent.key
+    if Perf.on then PerfParent.key = "tooltipBlock" end
+    local ok, wrote = pcall(block.Guard, block, onUnit, tip, data)
+    PerfParent.key = prev
+    if not ok then error(wrote, 0) end
+    return wrote
+end
+
+-- The sample's body: the unit hover's gates less the unit, the modifier and the index build (test mode's
+-- canned reader has none to build).
+local function sample(tip, npcID)
+    local o = NT.Options()
+    if not (o.enabled and IST.Active()) or not TipBlock.Writable(tip) or block:Marked(tip, -npcID) then return false end
+    local static = NPC.Static(npcID)
+    if not static then return false end
+    local lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)
+    if #lines == 0 then return false end
+    block:Mark(tip, -npcID)
+    IST.Paint(tip, lines, false, -npcID)
+    return true
+end
+
+--- Write creature `npcID`'s block straight onto `tip`, with no unit behind it: test mode's sample
+--- tooltip (modules/TestModeCreatures.lua), whose canned creatures have no unit to hover. The same
+--- lines, cache, guard and perf bucket as a hover; the switches still decide. Answers whether it wrote.
+--- @param tip table
+--- @param npcID number
+--- @return boolean
+function NT.Sample(tip, npcID)
+    if not block or type(npcID) ~= "number" then return false end
+    local prev = PerfParent.key
+    if Perf.on then PerfParent.key = "tooltipBlock" end
+    local ok, wrote = pcall(block.Guard, block, sample, tip, npcID)
+    PerfParent.key = prev
+    if not ok then error(wrote, 0) end
+    return wrote
+end
+
+local function postCall(tip, data) NT.OnTooltip(tip, data) end
+local installed = false
+
+--- Register the Unit post call (core/ItemSearch.lua's OnEnable, beside IST.Install): hooked while the
+--- addon stands up, unhooked by a stand-down. Answers whether the hook is in.
+--- @return boolean
+function NT.Install()
+    if installed or not (TipBlock and block) then return installed end
+    installed = TipBlock.HookType("Unit", postCall)
+    if installed and stoodDown() then TipBlock.UnhookType("Unit", postCall) end
+    return installed
+end
+
+-- The stand-down: the Unit hook comes out (the item block's stand-down releases the shared block).
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if TipBlock then TipBlock.UnhookType("Unit", postCall) end
+end
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    if installed then TipBlock.HookType("Unit", postCall) end
+end

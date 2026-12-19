@@ -221,6 +221,8 @@ local function rowTip(row)
     local out = { tip.title or "" }
     for _, r in ipairs(tip.rows or {}) do out[#out + 1] = TM().Row(r[1], r[2]) end
     for _, h in ipairs(tip.hints or {}) do out[#out + 1] = TM().Hint(h) end
+    if row._npc and row._openNPC then out[#out + 1] = TM().Hint(L["Click: show this creature"]) end
+    if row._quest and row._openQuest then out[#out + 1] = TM().Hint(L["Click: show this quest"]) end
     return unpack(out)
 end
 
@@ -231,7 +233,14 @@ end
 
 local function onRowClick(row)
     local id = row._item
-    if not id then return end
+    -- a source row that is a creature (Drops from, Sold by, Skinned from) opens it, a quest row its
+    -- quest (NPC Search)
+    if not id then
+        if Compat.ShiftDown() then return end
+        if row._npc and row._openNPC then return row._openNPC(row._npc) end
+        if row._quest and row._openQuest then row._openQuest(row._quest) end
+        return
+    end
     if Compat.ShiftDown() then ISG.LinkItem(id) elseif row._open then row._open(id) end
 end
 
@@ -405,12 +414,15 @@ end
 
 --- Paint one table row: `r` (an ISC row) across `cols` laid out as `layout`, `i` its place (the
 --- stripe on every other one). `opts`: { barColor() -> r, g, b, canPin(spot), questMark(status),
---- onPin(spot, title), onOpen(itemID) }.
+--- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID) }: a row with an
+--- `npcID` (a creature source) opens that creature on a click, one with a `questID` that quest.
 function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     blank(row)
     row.stripe:SetShown(i % 2 == 0)
     row._tip, row._item, row._row = r.tip, r.itemID, r
     row._pin, row._open = opts.onPin, opts.onOpen
+    row._npc, row._openNPC = r.npcID, opts.onOpenNPC
+    row._quest, row._openQuest = r.questID, opts.onOpenQuest
     local n = 0
     for _, c in ipairs(cols) do
         local at = layout[c.key]
@@ -491,11 +503,12 @@ local function newColumnLabel(t)
 end
 
 --- A table: its column labels (`t.head`, `t.labels[i]`), its scroll frame and pooled rows. Anchor
---- `t.frame` and paint it with ISG.PaintTable.
+--- `t.frame` and paint it with ISG.PaintTable. A scroll (the wheel, the bar, a drag) or a new height
+--- paints the rows that came into view (ISG.Scrolled, THE VIRTUAL ROWS).
 --- @param parent table
 --- @return table
 function ISG.Table(parent)
-    local t = { frame = CreateFrame("Frame", nil, parent), labels = {}, pool = NS.Pool.New() }
+    local t = { frame = CreateFrame("Frame", nil, parent), labels = {}, pool = NS.Pool.New(), shown = {}, spare = {} }
     t.head = CreateFrame("Frame", nil, t.frame)
     t.head:SetPoint("TOPLEFT", t.frame, "TOPLEFT", 0, 0)
     t.head:SetPoint("TOPRIGHT", t.frame, "TOPRIGHT", -K.SCROLL_W, 0)
@@ -505,6 +518,8 @@ function ISG.Table(parent)
     t.scroll, t.content = scrollArea(t.frame)
     t.scroll:SetPoint("TOPLEFT", t.head, "BOTTOMLEFT", 0, -2)
     t.scroll:SetPoint("BOTTOMRIGHT", t.frame, "BOTTOMRIGHT", -K.SCROLL_W, 0)
+    t.scroll:HookScript("OnVerticalScroll", function() ISG.Scrolled(t) end)
+    t.scroll:HookScript("OnSizeChanged", function() ISG.Scrolled(t) end)
     t.empty = cellText(t.frame)
     t.empty:SetPoint("TOP", t.head, "BOTTOM", 0, -16)
     NS.Skin.Text(t.empty, "text.muted")
@@ -531,28 +546,123 @@ local function paintLabels(t, cols, layout)
     end
 end
 
---- Paint table `t` with tab `tab`'s `rows` (already filtered and sorted) at `width`. `opts` is
---- ISG.PaintRow's, plus { metrics (NS.Rows.Metrics'), sort, onSort(key), empty (text) }.
+-- THE VIRTUAL ROWS (NS-FIX-9, the owner's [TIMING] log of 2026-12-19: the first Ctrl-Alt-S over a
+-- creature with 577 drops spent 462 ms painting every row, and each reopen some 140-210 ms). A table
+-- paints only the rows in view plus ISG.BUFFER each side; the content keeps the height of every row,
+-- so the scroll bar is true. A scroll or a new height paints the rows that came into view and parks
+-- the ones that left (t.spare: hidden, still the pool's, so the next full paint's ReleaseAll takes
+-- them back); a row still in view is not touched. While the scroll frame has no height yet (not laid
+-- out), ISG.FALLBACK_ROWS rows are painted from the top.
+ISG.BUFFER = 4
+ISG.FALLBACK_ROWS = 40
+
+--- The rows of table `t` to paint now: `first, last` (data indexes; last < first when there are none),
+--- from the scroll offset and the scroll frame's height at row height `h`, ISG.BUFFER each side; then
+--- the rows on screen alone, `seenFirst, seenLast`, without the buffer (the window's badge pass works
+--- out only those, NS-FIX-9 review).
+--- @param t table
+--- @param n number the row count
+--- @param h number the row height
+--- @return number first, number last, number seenFirst, number seenLast
+function ISG.ViewRange(t, n, h)
+    if n <= 0 then return 1, 0, 1, n end   -- no rows: last < first in both ranges
+    local scroll = t.scroll
+    local top = scroll and scroll.GetVerticalScroll and scroll:GetVerticalScroll()
+    local seen = scroll and scroll.GetHeight and scroll:GetHeight()
+    top = type(top) == "number" and top > 0 and top or 0
+    local count = ISG.FALLBACK_ROWS
+    if h > 0 and type(seen) == "number" and seen > 0 then count = math.ceil(seen / h) + 1 end
+    local first = h > 0 and math.floor(top / h) + 1 or 1
+    if first > n then first = math.max(1, n - count + 1) end
+    return math.max(1, first - ISG.BUFFER), math.min(n, first + count - 1 + ISG.BUFFER),
+        first, math.min(n, first + count - 1)
+end
+
+-- Paint data row `i` into a pooled row frame (a parked one first) at its place in the content.
+local function paintAt(t, i)
+    local row = table.remove(t.spare)
+    if row then
+        row:Show()
+    else
+        row = NS.Pool.Acquire(t.pool, function() return ISG.NewRow(t.content) end)
+    end
+    local h, m = t.h, t.opts.metrics
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", t.content, "TOPLEFT", 0, -(i - 1) * h)
+    row:SetSize(t.width, h)
+    NS.Rows.ApplyRowFont(row, m.fontSize, m.font)
+    ISG.PaintRow(row, t.cols, t.layout, t.rows[i], i, h, t.opts)
+    t.shown[i] = row
+end
+
+-- The rows in view now: park the ones that left, paint the ones that came. Answers how many it painted.
+local function fill(t)
+    local first, last, seenFirst, seenLast = ISG.ViewRange(t, #t.rows, t.h)
+    for i, row in pairs(t.shown) do
+        if i < first or i > last then
+            row:Hide()
+            row._row = nil
+            t.spare[#t.spare + 1] = row
+            t.shown[i] = nil
+        end
+    end
+    local painted = 0
+    for i = first, last do
+        if not t.shown[i] then
+            paintAt(t, i)
+            painted = painted + 1
+        end
+    end
+    t.first, t.last, t.seenFirst, t.seenLast = first, last, seenFirst, seenLast
+    t.painted = (t.painted or 0) + painted
+    if t.opts.onView then t.opts.onView(t, seenFirst, seenLast) end
+    return painted
+end
+
+--- Paint table `t` with tab `tab`'s `rows` (already filtered and sorted) at `width`: the rows in view
+--- only (THE VIRTUAL ROWS), the content as tall as every row. `opts` is ISG.PaintRow's, plus
+--- { metrics (NS.Rows.Metrics'), sort, onSort(key), empty (text), onView(t, first, last) (called after
+--- each paint of the rows in view, a scroll's included, with the rows on screen: the buffer's left out) }.
 function ISG.PaintTable(t, tab, rows, width, opts)
-    local cols = TABS.DEF[tab].columns
+    local cols = TABS.Columns(tab)
     local layout = TABS.Layout(cols, width)
     t.tab, t.sort, t.onSort = tab, opts.sort, opts.onSort
     paintLabels(t, cols, layout)
     NS.Pool.ReleaseAll(t.pool)
-    local m = opts.metrics
-    local h = m.height
-    for i, r in ipairs(rows) do
-        local row = NS.Pool.Acquire(t.pool, function() return ISG.NewRow(t.content) end)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", t.content, "TOPLEFT", 0, -(i - 1) * h)
-        row:SetSize(width, h)
-        NS.Rows.ApplyRowFont(row, m.fontSize, m.font)
-        ISG.PaintRow(row, cols, layout, r, i, h, opts)
-    end
-    t.content:SetSize(width, math.max(1, #rows * h))
+    t.shown, t.spare, t.painted = {}, {}, 0
+    t.cols, t.layout, t.rows, t.width, t.opts, t.h = cols, layout, rows, width, opts, opts.metrics.height
+    t.content:SetSize(width, math.max(1, #rows * t.h))
     t.empty:SetText(opts.empty or "")
     t.empty:SetShown(#rows == 0 and opts.empty ~= nil)
-    t.layout = layout
+    fill(t)
+end
+
+--- The table was scrolled or sized: paint the rows that came into view (the rows still in view keep
+--- what they drew). Nothing before the first ISG.PaintTable. Answers how many rows it painted.
+--- @param t table
+--- @return number
+function ISG.Scrolled(t)
+    if not (t and t.rows and t.opts) then return 0 end
+    return fill(t)
+end
+
+--- Paint again, in place, the rows in view whose data row is in `which` (a set of ISG rows' data
+--- tables; nil: every row in view): their data changed (a badge came in). Nothing is sorted or moved.
+--- Answers how many it painted.
+--- @param t table
+--- @param which table|nil
+--- @return number
+function ISG.RepaintRows(t, which)
+    if not (t and t.rows and t.opts) then return 0 end
+    local n = 0
+    for i, row in pairs(t.shown) do
+        local r = t.rows[i]
+        if r and (which == nil or which[r]) then
+            ISG.PaintRow(row, t.cols, t.layout, r, i, t.h, t.opts)
+            n = n + 1
+        end
+    end
+    return n
 end
 
 -- Move one painted row's cells to `layout` (no text, color or font is set: the row keeps what
@@ -578,7 +688,7 @@ local function placeRow(row, cols, layout, h)
 end
 
 --- While the window is being sized (R7-DW-01): lay table `t`'s columns across `width` again, moving
---- the cells of the rows in view only. Nothing is sorted, painted or refonted; the rows out of view
+--- the cells of the rows in view only. Nothing is sorted, painted or refonted; the buffer's rows
 --- keep the old layout until the full paint that ends the drag. Answers how many rows it moved.
 --- @param t table
 --- @param width number
@@ -586,35 +696,39 @@ end
 --- @return number
 function ISG.Relayout(t, width, rowH)
     if not (t and t.tab and TABS.DEF[t.tab]) then return 0 end
-    local cols = TABS.DEF[t.tab].columns
+    local cols = TABS.Columns(t.tab)
     local layout = TABS.Layout(cols, width)
     paintLabels(t, cols, layout)
-    t.layout = layout
-    local active = t.pool.active
-    local first, last = 1, #active
+    t.layout, t.width = layout, width
+    local first, last = t.first or 1, t.last or 0
     local scroll = t.scroll
     local top = scroll and scroll.GetVerticalScroll and scroll:GetVerticalScroll()
     local seen = scroll and scroll.GetHeight and scroll:GetHeight()
     if rowH > 0 and type(top) == "number" and type(seen) == "number" and seen > 0 then
-        first = math.max(1, math.floor(top / rowH) + 1)
-        last = math.min(#active, first + math.ceil(seen / rowH))
+        first = math.max(first, math.floor(top / rowH) + 1)
+        last = math.min(last, first + math.ceil(seen / rowH))
     end
     local moved = 0
     for i = first, last do
-        local row = active[i]
-        row:SetWidth(width)
-        placeRow(row, cols, layout, rowH)
-        moved = moved + 1
+        local row = t.shown[i]
+        if row then
+            row:SetWidth(width)
+            placeRow(row, cols, layout, rowH)
+            moved = moved + 1
+        end
     end
     t.content:SetWidth(width)
     return moved
 end
 
---- The rows table `t` draws now, in order (for the tests and the tooltip checks).
+--- The rows table `t` draws now, in order (for the tests and the tooltip checks): the rows in view
+--- and the buffer (THE VIRTUAL ROWS).
 --- @return table
 function ISG.Rows(t)
     local out = {}
-    for i, row in ipairs(t.pool.active) do out[i] = row end
+    for i = t.first or 1, t.last or 0 do
+        if t.shown[i] then out[#out + 1] = t.shown[i] end
+    end
     return out
 end
 

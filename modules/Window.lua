@@ -11,7 +11,10 @@ local _, NS = ...
 --     item under the pointer opened in the window, or the window toggled (NS.ItemSearchKey.Press).
 --     Ctrl-Alt-S is set for it once per character, only while that key runs nothing
 --     (modules/ItemSearchKey.lua); Bindings.xml carries no `default` attribute (launcher-§6).
--- Both buttons are plain (no secure template), hidden, and named for good: the client stores the
+--   * Show Wowhead link, `CLICK ItemSearchWowheadKey:LeftButton` (C.ITEM_SEARCH.WOWHEAD.BINDING, the
+--     owner's request of 2026-12-19): the item, creature or quest under the pointer in the Wowhead
+--     link window (NS.Wowhead.Press). Ctrl-Alt-W is set for it once per character by the same rules.
+-- All three buttons are plain (no secure template), hidden, and named for good: the client stores the
 -- player's key against the name, so a rename unbinds every player's key. A press while stood down
 -- refuses on the one refusal line, as `/is toggle` does.
 --
@@ -73,6 +76,7 @@ function W.StandDown() W.Hide() end
 -- ---------------------------------------------------------------------------------------------
 W.TOGGLE_BUTTON = "ItemSearchToggleWindow"
 W.KEY_BUTTON = "ItemSearchKey"
+W.WOWHEAD_BUTTON = "ItemSearchWowheadKey"
 do
     local toggle = CreateFrame("Button", W.TOGGLE_BUTTON, UIParent)
     toggle:RegisterForClicks("AnyDown")
@@ -86,13 +90,22 @@ do
     key:Hide()
     W.__keyButton = key
 
+    local wowhead = CreateFrame("Button", W.WOWHEAD_BUTTON, UIParent)
+    wowhead:RegisterForClicks("AnyDown")
+    wowhead:SetScript("OnClick", function() NS.Wowhead.Press() end)
+    wowhead:Hide()
+    W.__wowheadButton = wowhead
+
     BINDING_HEADER_ITEMSEARCH = C.BRAND
     local toggleCommand = ("CLICK %s:LeftButton"):format(W.TOGGLE_BUTTON)
     rawset(_G, "BINDING_NAME_" .. toggleCommand, L["Toggle Item Search window"])
     rawset(_G, "BINDING_NAME_" .. C.ITEM_SEARCH.BINDING, L["Item Search"])
+    rawset(_G, "BINDING_NAME_" .. C.ITEM_SEARCH.WOWHEAD.BINDING, L["Show Wowhead link"])
     NS.BINDINGS = {
         { command = toggleCommand, tooltip = L["Shows or hides the Item Search window."] },
         { command = C.ITEM_SEARCH.BINDING,
           tooltip = L["Opens Item Search on the item under the pointer; with no item under it, shows or hides the window."] },
+        { command = C.ITEM_SEARCH.WOWHEAD.BINDING,
+          tooltip = L["Shows the Wowhead link of the item, creature or quest under the pointer, to copy."] },
     }
 end

@@ -151,3 +151,22 @@ test("perf: tooltipBlock names the bracket the hover ran in, false at top level 
     assertEqual(table.concat(seen, ","), "false,windowRender")
     assertTrue(after == "windowRender", "the hover put back the window's key: " .. tostring(after))
 end)
+
+-- The creature block (NPC Search, ItemSearch#10) shares the item block's guard and bucket: a unit hover
+-- and test mode's creature sample each note tooltipBlock while a capture is on, and name their parent.
+test("perf: the creature block's hover and its sample each reach tooltipBlock", function()
+    -- red under: a creature post call or sample that runs outside the block's Guard (no note)
+    local P, PP = NS.Perf, NS.PerfParent
+    local realNote, seen = P.Note, {}
+    P.Note = function(key, _, parent)
+        if key == "tooltipBlock" then seen[#seen + 1] = parent == nil and "unstated" or tostring(parent) end
+    end
+    P.on = true
+    PP.key = false
+    NS.NPCSearchTip.OnTooltip(T.mocks.GameTooltip, { guid = "Creature-0-1-0-1-990001-0000000000" })
+    NS.NPCSearchTip.Sample(T.mocks.GameTooltip, 990001)
+    P.on = false
+    P.Note = realNote
+    assertEqual(table.concat(seen, ","), "false,false")
+    assertTrue(PP.key == false, "the key put back")
+end)

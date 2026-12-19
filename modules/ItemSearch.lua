@@ -47,9 +47,14 @@ NS.ItemSearch = NS.ItemSearch or {}
 local IS = NS.ItemSearch
 
 local cache = {}
+-- IS.BadgeFacts' lighter facts per item (NS-FIX-8), emptied with `cache`.
+local light = { rows = {}, n = 0 }
 local load = { deferred = false, waitCombat = false, done = false, ok = false, reason = nil }
 local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
 local lastState
+-- The clock reading (GetTime, one value a frame on the client) of the last ForeverDB or ForeverDB_Full
+-- load, until IS.JustLoaded reads it: the creature indexes' stepper never steps in a load's frame.
+local loadMark
 -- Whether the client knows ForeverDB, read once: its addon list is fixed for the session, and the
 -- adapter's Status() builds a new table on every call (IS-SD-6: a pre-load hover paid for it each time).
 local present
@@ -89,11 +94,15 @@ function IS.Wanted()
     return NS.GetSetting("tooltip.enabled") == true or NS.GetSetting("window.enabled") == true
 end
 
---- Empty the per-item cache (a recipe learned, ForeverDB's state moved, ForeverDB_Full loaded, a
---- vendor's price recorded), and with it the tooltip badge's verdicts (round 3 spec §4.5), which read
---- those facts.
+--- Empty the per-item cache and the badges' lighter facts, IS.BadgeFacts' (a recipe learned,
+--- ForeverDB's state moved, ForeverDB_Full loaded, a vendor's price recorded), and with them the
+--- tooltip badge's verdicts (round 3 spec §4.5), which read those facts, and NPC Search's kept
+--- creatures (modules/NPCSearch.lua, ItemSearch#10).
 function IS.Invalidate()
     cache = {}
+    if light.n > 0 then light.rows, light.n = {}, 0 end
+    local npcs = NS.NPCSearch
+    if npcs and npcs.Invalidate then npcs.Invalidate() end
     local verdicts = NS.ItemSearchVerdict
     if verdicts and verdicts.Bump then verdicts.Bump() end
 end
@@ -152,6 +161,34 @@ end
 
 -- ── the load ────────────────────────────────────────────────────────────────────────────────
 
+local function now()
+    return type(GetTime) == "function" and GetTime() or 0
+end
+
+--- Whether ForeverDB or ForeverDB_Full loaded in this frame (the clock has not moved since): read
+--- once, the mark forgotten by the read. The creature indexes' stepper (modules/NPCSearch.lua) waits a
+--- frame on a true answer, so its step never shares a frame with a load.
+--- @return boolean
+function IS.JustLoaded()
+    local mark = loadMark
+    loadMark = nil
+    return mark ~= nil and mark == now()
+end
+
+--- Whether ForeverDB or ForeverDB_Full loaded in this frame, read without forgetting the mark (the
+--- window's badge pass, modules/NPCSearchBadges.lua, waits a frame on a true answer and leaves the
+--- mark to IS.JustLoaded's reader).
+--- @return boolean
+function IS.LoadedThisFrame()
+    return loadMark ~= nil and loadMark == now()
+end
+
+--- Whether ForeverDB_Full's load waits for the next frame (the window opened before the base loaded).
+--- @return boolean
+function IS.FullPending()
+    return timers.full ~= nil
+end
+
 -- The adapter's session indexes, built now rather than on a hover: one per frame.
 local function warmIndexes()
     local FDB = NS.ForeverDB
@@ -171,7 +208,18 @@ function IS.TryLoad()
         return false
     end
     load.waitCombat = false
+    -- the creature lookups never build an index once opted in (NPC.OptIn, at the stand-up; asked
+    -- again here, before the load); their indexes are stepped a frame at a time (modules/NPCSearch.lua)
+    if NS.NPCSearch and NS.NPCSearch.OptIn then NS.NPCSearch.OptIn() end
+    local t0 = NS.Timing.Clock()
+    local kb0 = t0 and collectgarbage("count")
     local ok, reason = NS.ForeverDB.Available()
+    if t0 then
+        NS.Debug("TIMING", "ForeverDB load: %.0f ms, heap %+.1f MB", (NS.Timing.Clock() or t0) - t0,
+            (collectgarbage("count") - kb0) / 1024)
+        NS.Timing.Note("ForeverDB load")
+    end
+    loadMark = now()
     load.done, load.ok, load.reason = true, ok == true, reason
     NS.Debug("SEARCH", "ForeverDB load: %s (%s)", tostring(ok == true), tostring(reason))
     IS.State()
@@ -197,6 +245,7 @@ end
 -- ForeverDB_Full is in: what was read without it is read again, and an open window repaints.
 local function onFull(measured)
     full.done, full.ok = true, true
+    loadMark = now()
     IS.Invalidate()
     if IS.ForgetSpots then IS.ForgetSpots() end
     local cost = measured and NS.ForeverDB.FullCost() or nil
@@ -237,8 +286,20 @@ function IS.TryFull()
         return false
     end
     full.waitCombat = false
+    local t0 = NS.Timing.Clock()
+    local kb0 = t0 and collectgarbage("count")
     local ok, reason = FDB.LoadFull()
-    if ok then onFull(true); return true end
+    if t0 then
+        NS.Debug("TIMING", "ForeverDB_Full load: %.0f ms, heap %+.1f MB (%s)", (NS.Timing.Clock() or t0) - t0,
+            (collectgarbage("count") - kb0) / 1024, tostring(ok and "loaded" or reason))
+        NS.Timing.Note("ForeverDB_Full load")
+    end
+    if ok then
+        local t1 = NS.Timing.Clock()
+        onFull(true)
+        if t1 then NS.Debug("TIMING", "after Full: caches emptied + repaint %.0f ms", (NS.Timing.Clock() or t1) - t1) end
+        return true
+    end
     full.done, full.reason = reason ~= "combat", reason
     NS.Debug("SEARCH", "ForeverDB_Full load refused: %s", tostring(reason))
     return false
@@ -263,6 +324,13 @@ end
 function IS.FullState()
     return { asked = full.asked, waitingForCombat = full.waitCombat, done = full.done, ok = full.ok,
         reason = full.reason }
+end
+
+--- Whether ForeverDB_Full is in for Item Search (its load, or another addon's, noticed): a plain
+--- boolean, no table (the creature indexes' stepper asks it on every window show, NS-FIX-9).
+--- @return boolean
+function IS.FullIn()
+    return full.done == true and full.ok == true
 end
 
 -- A load that did not happen inside the asking call (the next frame's, or combat's end) is in:
@@ -443,6 +511,28 @@ function IS.Get(itemID)
         if static.item.name then
             cache[itemID] = static
             logStatic(itemID, static)
+        end
+    end
+    return IS.Live(static, liveContext())
+end
+
+--- The facts a verdict badge reads for `itemID` (NS-FIX-8): IS.Get's when its cache keeps the item,
+--- else IS.BadgeStatic's lighter facts (no drop, reward or skinning rows), kept apart from IS.Get's
+--- cache (at most C.ITEM_SEARCH.BADGE_STEP.MEMO_CAP of them, then emptied) and emptied with it, so a
+--- creature's hundreds of drops never fill IS.Get's cache with facts nothing else reads. With the live
+--- reads added, as IS.Get's. Nil for no item id. Never loads ForeverDB.
+--- @param itemID number
+--- @return table|nil
+function IS.BadgeFacts(itemID)
+    if type(itemID) ~= "number" then return nil end
+    if cache[itemID] then return IS.Get(itemID) end
+    local static = light.rows[itemID]
+    if not static then
+        static = IS.BadgeStatic(itemID, staticContext(IS.State()))
+        if not static then return nil end
+        if static.item.name then
+            if light.n >= NS.Constants.ITEM_SEARCH.BADGE_STEP.MEMO_CAP then light.rows, light.n = {}, 0 end
+            light.rows[itemID], light.n = static, light.n + 1
         end
     end
     return IS.Live(static, liveContext())

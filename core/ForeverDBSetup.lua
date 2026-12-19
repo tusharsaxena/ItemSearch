@@ -11,7 +11,7 @@ local _, NS = ...
 -- window switched on.
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*
--- section (docs/api/ForeverDB/version-4-docs.md), member for member (minor 2's list members answer
+-- section (docs/api/ForeverDB/version-7.1-docs.md), member for member (minor 2's list members answer
 -- `{}`, as the live ones do when ForeverDB is unavailable), so the card simply shows no
 -- sources: tests/test_surface_parity.lua holds it to the live surface.
 
@@ -47,4 +47,26 @@ NS.ForeverDB = FDB or {
     FullStatus    = function() return "missing" end,
     LoadFull      = function() return false, "missing" end,
     FullCost      = none,
+    -- minor 7 (ForeverDBCreatures 1, LibKa0s v1.136.0, NPC Search, ItemSearch#10): the creature
+    -- lookups' all-absent answers, as the library's Degradation section (version-7.1-docs.md) gives them.
+    DropsOf        = function() return {}, nil end,
+    SkinsInto      = function() return {}, nil end,
+    VendorItems    = function() return {}, nil end,
+    QuestsOf       = function() return {} end,
+    SearchNPCs     = function() return {} end,
+    SearchQuests   = function() return {} end,
+    PrepareIndexes = function() return false, "missing" end,
+    IndexStatus    = function() return {}, { pending = false, stepping = false } end,
+    -- the stepped build (7.1, NS-FIX-2): the library-absent answer is Available()'s reason.
+    PrepareIndexesStep = function() return false, "missing" end,
+    -- a quest's source item (7.1, NS-FIX-5): the quests an item is carried for, `{}` when unavailable.
+    QuestsSourcingItem = function() return {} end,
+    -- an item's vendors alone (7.1, NS-FIX-14, LibKa0s#151): nil when unavailable, as the library's.
+    ItemVendors    = none,
+    Services       = none,
+    Rare           = none,
+    Money          = none,
+    ItemPrice      = none,
+    Trains         = none,
+    QuestInfo      = none,
 }

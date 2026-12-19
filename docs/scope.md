@@ -16,7 +16,12 @@ I keep it?
   Drop Watcher judges loot with, configured on the addon's own Keep or Sell page;
 - the profession window's recipes the shipped table lacks, learned as you open it, and the vendor
   prices you see, recorded;
-- test mode, which shows a canned item set without ForeverDB.
+- NPC Search (ItemSearch#10): the same question for a creature. A block on creature tooltips (its
+  quests, yours first; its top drops with their badges; what you still need from it; worth per kill;
+  what it sells, trains and skins into; its rank and spawns), and the window as one browser over
+  items, creatures and quests, with back and forward and the creature's Drops, Quests, Where,
+  Related, Sells, Trains and Skinned into tabs, configured on the Creatures page;
+- test mode, which shows a canned item set, and canned creatures and quests, without ForeverDB.
 
 Everything Drop Watcher's Item Search did at the split (DropWatcher#19) is here; Drop Watcher keeps
 none of it.
@@ -31,6 +36,7 @@ none of it.
 - **Ship ForeverDB.** The item, NPC and quest data come from the separate ForeverDB addon, an
   optional dependency read through `LibKa0s-ForeverDB-1.0`; without it the addon says so and stays
   quiet.
+- **Pickpocket loot.** ForeverDB has no pickpocket table, so NPC Search lists kill loot alone.
 - **A simulator.** Test mode is the preview; there is no Sim mode (design ruling R7).
 - **Move or delete items.** The badge is advice: Item Search never moves, sells or deletes an item,
   and when it is not sure it never says Toss.

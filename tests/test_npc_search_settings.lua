@@ -1,0 +1,226 @@
+-- tests/test_npc_search_settings.lua — NPC Search's settings and slash verb (ItemSearch#10, NS-IS-05; the
+-- run's spec §6, mockup board NPCSettings): the Creatures page's rows (settings/CreatureRows.lua), their
+-- defaults (defaults/Profile.lua) and dimming, the page's registration and its Defaults, the window rows'
+-- reactions (what the search finds, the Drops tab's start order, the Auction column), the in-log owner
+-- token, and `/is npc`. Every ForeverDB value is the kit fake's invented data.
+
+local T = _G.IS_TEST
+local test, assertEqual, assertTrue, assertFalse, assertNil =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
+
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local IDS = FDB.IDS
+
+local function enabled(opts)
+    opts = opts or {}
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = opts.preset or "present" })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
+    end }
+    NS.db.char = NS.db.char or {}
+    if opts.load ~= false then
+        m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+        NS.ItemSearch.Ask()
+        -- the creature indexes built, as the stepper builds them a frame at a time (NS-FIX-3)
+        NS.NPCSearch.Prepare()
+    end
+    return NS, m
+end
+
+-- The page's rows in declaration order: path, tab, subsection ("" for the unheaded master switch).
+local ROWS = {
+    { "creatures.enabled",            "General", "" },
+    { "creatures.modifier",           "General", "Display" },
+    { "creatures.order",              "General", "Display" },
+    { "creatures.sections.quests",    "Contents", "Sections shown" },
+    { "creatures.sections.drops",     "Contents", "Sections shown" },
+    { "creatures.sections.stillNeed", "Contents", "Sections shown" },
+    { "creatures.sections.worth",     "Contents", "Sections shown" },
+    { "creatures.sections.vendor",    "Contents", "Sections shown" },
+    { "creatures.sections.trainer",   "Contents", "Sections shown" },
+    { "creatures.sections.skins",     "Contents", "Sections shown" },
+    { "creatures.sections.rare",      "Contents", "Sections shown" },
+    { "creatures.hideGray",           "Contents", "Sections shown" },
+    { "creatures.worldDrops",         "Contents", "Drops" },
+    { "creatures.hideOther",          "Contents", "Quests" },
+    { "creatures.groupRepeat",        "Contents", "Quests" },
+    { "window.searchItems",           "Item Search window", "Search finds" },
+    { "window.searchNPCs",            "Item Search window", "Search finds" },
+    { "window.searchQuests",          "Item Search window", "Search finds" },
+    { "window.dropsSort",             "Item Search window", "Drops table" },
+    { "window.auctionColumn",         "Item Search window", "Drops table" },
+}
+
+local function rowOf(NS, path) return NS.FindSchemaRow(path) end
+
+-- ── the page ────────────────────────────────────────────────────────────────────────────────
+
+test("npc settings: every spec §6 row is on the Creatures page, in order, on its tab, with its default", function()
+    local NS = enabled({ load = false })
+    local rows = NS.SchemaForPage("creatures")
+    -- red under: a row missing, moved to another tab or page, or a default that is not defaults/Profile.lua's
+    assertEqual(#rows, #ROWS, "the page's row count")
+    for i, want in ipairs(ROWS) do
+        local row = rows[i]
+        assertEqual(row.path, want[1], "row " .. i)
+        assertEqual(row.group, want[2], want[1] .. "'s tab")
+        assertEqual(row.subgroup or "", want[3], want[1] .. "'s subsection")
+        assertTrue(row.clients == nil, want[1] .. " declares no clients (Forever only)")
+        local stored = NS.GetSetting(want[1])
+        assertTrue(stored ~= nil, want[1] .. " reads a default")
+        assertEqual(row.default, stored, want[1] .. "'s default is the defaults tree's")
+    end
+    assertTrue(rowOf(NS, "creatures.enabled").solo, "the master switch leads unheaded")
+    assertEqual(NS.ValidateSchema(), 0, "the schema validates, the page known")
+    assertTrue(NS.Helpers.__panelFor("creatures") ~= nil, "the page is registered")
+end)
+
+test("npc settings: the spec's defaults: on, always, chance, every section, gray kept, others left out, grouped", function()
+    local NS = enabled({ load = false })
+    local G = NS.GetSetting
+    assertTrue(G("creatures.enabled")); assertEqual(G("creatures.modifier"), "always"); assertEqual(G("creatures.order"), "chance")
+    for _, key in ipairs({ "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins", "rare" }) do
+        assertTrue(G("creatures.sections." .. key), key .. " on")
+    end
+    assertFalse(G("creatures.hideGray")); assertTrue(G("creatures.hideOther")); assertTrue(G("creatures.groupRepeat"))
+    assertTrue(G("window.searchItems")); assertTrue(G("window.searchNPCs")); assertTrue(G("window.searchQuests"))
+    assertEqual(G("window.dropsSort"), "chance"); assertTrue(G("window.auctionColumn"))
+end)
+
+test("npc settings: the choices check their values; a bad one is refused through the seam", function()
+    local NS = enabled({ load = false })
+    -- red under: a dropdown with no oneOf check (the CLI could store anything)
+    assertFalse((NS.SetByPath("creatures.modifier", "meta")))
+    assertFalse((NS.SetByPath("creatures.order", "price")))
+    assertFalse((NS.SetByPath("window.dropsSort", "best")))
+    assertTrue((NS.SetByPath("creatures.modifier", "alt")))
+    assertTrue((NS.SetByPath("window.dropsSort", "value")))
+    assertEqual(NS.NPCSearchTip.Options().modifier, "alt", "the block reads the row")
+end)
+
+test("npc settings: the block's rows dim with either switch off; the window rows with the window off", function()
+    local NS = enabled({ load = false })
+    local R = function(p) return rowOf(NS, p) end
+    assertFalse(R("creatures.enabled").disabledIf(), "on by default")
+    assertFalse(R("creatures.order").disabledIf())
+    NS.SetByPath("tooltip.enabled", false)
+    -- red under: a creature row that stays lit while the item block it hangs under is off
+    assertTrue(R("creatures.enabled").disabledIf(), "the item block's switch")
+    assertTrue(R("creatures.sections.drops").disabledIf())
+    NS.SetByPath("tooltip.enabled", true)
+    NS.SetByPath("creatures.enabled", false)
+    assertFalse(R("creatures.enabled").disabledIf(), "its own switch never dims itself")
+    assertTrue(R("creatures.modifier").disabledIf()); assertTrue(R("creatures.groupRepeat").disabledIf())
+    assertFalse(R("window.searchNPCs").disabledIf(), "the window rows do not follow the block")
+    NS.SetByPath("window.enabled", false)
+    assertTrue(R("window.searchItems").disabledIf()); assertTrue(R("window.dropsSort").disabledIf())
+    -- a dependent row names its parent and where it is (options-ui-§21)
+    assertTrue(R("creatures.sections.quests").tooltip:find("(Creatures > General)", 1, true) ~= nil)
+    assertTrue(R("window.dropsSort").tooltip:find("(Item Search > Item Search window)", 1, true) ~= nil)
+end)
+
+test("npc settings: the page's Defaults puts every row back and touches no other page", function()
+    local NS = enabled({ load = false })
+    NS.SetByPath("creatures.order", "quality")
+    NS.SetByPath("creatures.sections.vendor", false)
+    NS.SetByPath("window.searchQuests", false)
+    NS.SetByPath("tooltip.rows", 7)
+    local ctx = NS.Helpers.__panelFor("creatures")
+    NS.Helpers.RestoreDefaults("creatures", ctx)
+    -- red under: a page Defaults that misses a row, or resets the Item Search page's
+    assertEqual(NS.GetSetting("creatures.order"), "chance")
+    assertTrue(NS.GetSetting("creatures.sections.vendor"))
+    assertTrue(NS.GetSetting("window.searchQuests"))
+    assertEqual(NS.GetSetting("tooltip.rows"), 7, "Rows per section is the Item Search page's")
+end)
+
+test("npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default", function()
+    local NS = enabled({ load = false })
+    local tok = NS.SKIN_TOKENS["is.inLog"]
+    assertTrue(tok ~= nil, "the owner token is registered")
+    assertEqual(tok.follow, "sem.warn", "other skins draw it in their warning tone")
+    assertEqual(NS.Constants.TONE_TOKEN.inLog, "is.inLog", "the tone the quest marks and rows read")
+end)
+
+-- ── the window rows ─────────────────────────────────────────────────────────────────────────
+
+test("npc settings: Search finds Items off lists no item; Creatures and Quests still list theirs", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    W.Open()
+    W.SetQuery("Fixture"); W.SearchNow()
+    local before = W.Groups()
+    assertTrue(#before.items > 0 and #before.creatures > 0, "precondition: the fake's items and creatures match")
+    NS.SetByPath("window.searchItems", false)
+    -- red under: a window that ignores window.searchItems
+    local g = W.Groups()
+    assertEqual(#g.items, 0, "no item listed")
+    assertTrue(#g.creatures > 0, "the creatures still listed")
+    NS.SetByPath("window.searchNPCs", false)
+    assertEqual(#W.Groups().creatures, 0, "the creatures' switch, searched again at once")
+    W.Close()
+end)
+
+test("npc settings: the Drops tab starts in window.dropsSort's order, and Reset puts that order back", function()
+    local NS = enabled()
+    local NP = NS.NPCSearchPane
+    assertEqual(NP.StartState("npcDrops").sort.col, "best", "Chance is the tab's best")
+    NS.SetByPath("window.dropsSort", "value")
+    -- red under: a start state that ignores the setting
+    local st = NP.StartState("npcDrops")
+    assertEqual(st.sort.col, "perKill"); assertTrue(st.sort.desc, "Per kill starts high to low")
+    assertEqual(NP.ViewState("npcDrops").sort.col, "perKill", "the setting's change restarted the tab")
+    NP.SortBy("npcDrops", "quality")
+    assertEqual(NP.ViewState("npcDrops").sort.col, "quality")
+    NP.ResetView("npcDrops")
+    assertEqual(NP.ViewState("npcDrops").sort.col, "perKill", "Reset goes back to the start order")
+    assertEqual(NP.StartState("npcQuests").sort.col, "best", "another tab keeps its best")
+    NS.SetByPath("window.dropsSort", "chance")
+end)
+
+test("npc settings: Show the Auction column off keeps it off even with Auctionator", function()
+    local NS = enabled()
+    NS.Compat.AuctionatorLoaded = function() return true end
+    local W = NS.ItemSearchWindow
+    W.ShowCreature(IDS.gnoll)
+    assertTrue(NS.NPCSearchTabs.auction, "on: the column with Auctionator")
+    NS.SetByPath("window.auctionColumn", false)
+    W.Refresh()
+    -- red under: a column drawn while its setting is off
+    assertFalse(NS.NPCSearchTabs.auction, "off: no Auction column")
+    W.Close()
+end)
+
+-- ── /is npc ─────────────────────────────────────────────────────────────────────────────────
+
+test("npc settings: /is npc is in the slash table, after search", function()
+    local NS = enabled({ load = false })
+    local at = {}
+    for i, e in ipairs(NS.COMMANDS) do at[e[1]] = i end
+    assertTrue(at.npc ~= nil, "the verb")
+    assertEqual(at.npc, at.search + 1)
+end)
+
+test("npc settings: /is npc <id> shows that creature, /is npc <name> its first match, with the search listed", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    NS.Slash:OnSlash("npc " .. IDS.gnoll)
+    assertTrue(W.IsShown(), "the window opened")
+    assertEqual(W.Subject().kind, "npc"); assertEqual(W.Subject().id, IDS.gnoll)
+    NS.Slash:OnSlash("npc fixture stalker")
+    -- red under: a name verb that runs the item search alone
+    assertEqual(W.Subject().kind, "npc")
+    assertEqual(W.Subject().id, IDS.stalker)
+    assertTrue(#W.Groups().creatures >= 1, "the creature group listed")
+    W.Close()
+end)
+
+test("npc settings: /is npc with the window switched off says so and opens nothing", function()
+    local NS, m = enabled()
+    NS.SetByPath("window.enabled", false)
+    m.__resetPrinted()
+    NS.Slash:OnSlash("npc " .. IDS.gnoll)
+    assertFalse(NS.ItemSearchWindow.IsShown())
+    assertTrue(table.concat(m.__printed(), "\n"):find("switched off", 1, true) ~= nil)
+    assertNil(NS.ItemSearchWindow.Subject())
+end)

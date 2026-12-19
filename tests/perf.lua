@@ -52,6 +52,19 @@ local function measure(name, iters, fn)
     return { name = name, iters = iters, ms = ms, api = apiCalls / iters, bytes = bytes }
 end
 
+-- The bytes one call of `fn` allocates, gross, with the collector stopped (IS13-8): a comparison
+-- between two scenarios that the collector's pace cannot move. `measure`'s bytes are the net growth
+-- over its iterations, which follows the collector's steps and the heap's size as much as the code.
+local function grossOf(fn)
+    collectgarbage("collect")
+    collectgarbage("stop")
+    local kb0 = collectgarbage("count")
+    fn()
+    local bytes = (collectgarbage("count") - kb0) * 1024
+    collectgarbage("restart")
+    return bytes
+end
+
 local rows = {
     -- The window's repaint with capture off: the gated bracket must cost one boolean test.
     measure("windowRenderOff", 1000, function() NS.Perf.on = false; NS.Window.Render() end),
@@ -308,8 +321,10 @@ end
 -- 0.5% to 90%) and TAIL world drops (no chance), every item in the client's cache, the indexes built, the
 -- table SEEN pixels tall. WORLD HIDDEN is one ShowCreature with the caches emptied first (as SHOW MANY),
 -- the World drops filter at its default (off); WORLD SHOWN the same with it on. The run fails if the
--- hidden show builds a Drops row past the creature's own, or allocates more than a quarter of the shown
--- show's bytes in the same run: the show's cost follows the rows shown, not the drops ForeverDB lists.
+-- hidden show builds a Drops row past the creature's own, or if a reopen (the facts kept) with them
+-- hidden allocates more than a quarter of one with them shown, both gross with the collector stopped
+-- (grossOf; IS13-8: the net growth the table measures moved with the collector's pace, not the code,
+-- once the show built one tab): the show's cost follows the rows shown, not the drops ForeverDB lists.
 -- ---------------------------------------------------------------------------------------------
 do
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
@@ -357,18 +372,126 @@ do
         W.Close()
         m7.__fireTimers()
     end
+    local function reopen()
+        W.ShowCreature(TAILER)
+        W.Close()
+        m7.__fireTimers()
+    end
     local hidden = measure("npcWindowShowWorld", 50, show)
     rows[#rows + 1] = hidden
     local hiddenBuilt = built
+    reopen()
+    local hiddenGross = grossOf(reopen)
     NP.SetFilter("npcDrops", "world", true)
     built = 0
     local shown = measure("npcWindowShowWorldAll", 50, show)
     rows[#rows + 1] = shown
+    reopen()
+    local shownGross = grossOf(reopen)
     NP.ResetView("npcDrops")
-    print(("npcWindowShowWorld: %d of %d drops built (%d with the world drops shown); %.0f against %.0f bytes a show"):format(
-        hiddenBuilt, OWN + TAIL, built, hidden.bytes, shown.bytes))
-    if hiddenBuilt > OWN or built ~= OWN + TAIL or hidden.bytes > shown.bytes / 4 then
+    print(("npcWindowShowWorld: %d of %d drops built (%d with the world drops shown); %.0f against %.0f bytes a show; a reopen %.0f against %.0f bytes gross"):format(
+        hiddenBuilt, OWN + TAIL, built, hidden.bytes, shown.bytes, hiddenGross, shownGross))
+    if hiddenBuilt > OWN or built ~= OWN + TAIL or hiddenGross > shownGross / 4 then
         io.stderr:write("perf: a world-drop tail built hidden rows, or the hidden show cost more than a quarter of the shown one\n")
+        os.exit(1)
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- A creature with a long Related list (IS13-8: Winterspring's creatures list 1,540 to 2,209 Related rows
+-- through a quest-item gem such as Star Ruby, which the window built on every show): a fresh instance
+-- over the kit fake plus two invented creatures with the same three drops, one a quest item; MANY's
+-- quest item drops from MANY_OTHERS other creatures, FEW's from FEW_OTHERS. RELATED MANY and RELATED FEW
+-- are one reopen each on the Drops tab (the related groups kept, as a reopen keeps them). The run fails
+-- if a show builds a Related row, if the Related tab's label does not count every one of them, or if
+-- MANY's reopen allocates more than a quarter over FEW's, gross with the collector stopped (grossOf):
+-- the show's cost does not follow the Related list. Selecting Related after a show is printed.
+-- ---------------------------------------------------------------------------------------------
+do
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+    local MANY, FEW, QUEST_MANY, QUEST_FEW, FIRST_ITEM, FIRST_OTHER = 990990, 990991, 990992, 990993, 9830001, 991000
+    local MANY_OTHERS, FEW_OTHERS, SEEN = 1500, 15, 400
+    local D = FDB.fixture()
+    D.npc[MANY] = { "Fixture Gem Hoarder", nil, 55, 56, 0 }
+    D.npc[FEW] = { "Fixture Gem Keeper", nil, 55, 56, 0 }
+    -- each creature: two drops of its own and its quest item (FIRST_ITEM + 2 for MANY, + 3 for FEW)
+    for i = 0, 3 do D.item[FIRST_ITEM + i] = { ("Invented Gem Bit %d"):format(i), 2, 0, 55, 15, 0, 0, 9990001 } end
+    D.drop[FIRST_ITEM] = { MANY, 5000, FEW, 5000 }
+    D.drop[FIRST_ITEM + 1] = { MANY, 3000, FEW, 3000 }
+    D.quest[QUEST_MANY] = { "Invented Gem Errand", 55, 50 }
+    D.quest[QUEST_FEW] = { "Invented Gem Chore", 55, 50 }
+    D.qx[QUEST_MANY] = { nil, nil, nil, nil, nil, nil, nil, nil, nil, { FIRST_ITEM + 2 } }
+    D.qx[QUEST_FEW] = { nil, nil, nil, nil, nil, nil, nil, nil, nil, { FIRST_ITEM + 3 } }
+    local many, few = { MANY, 5 }, { FEW, 5 }
+    for i = 1, MANY_OTHERS do
+        local id = FIRST_OTHER + i - 1
+        D.npc[id] = { ("Fixture Gem Carrier %d"):format(i), nil, 50, 58, 0 }
+        many[#many + 1], many[#many + 2] = id, 1 + i % 50
+        if i <= FEW_OTHERS then few[#few + 1], few[#few + 2] = id, 1 + i % 50 end
+    end
+    D.drop[FIRST_ITEM + 2], D.drop[FIRST_ITEM + 3] = many, few
+    local NS8, _, m8 = loadAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present", data = D })
+        mm.GetCoinTextureString = function(copper) return tostring(copper) end
+        for i = 0, 3 do
+            mm.addItem("item:" .. (FIRST_ITEM + i), { name = ("Invented Gem Bit %d"):format(i), quality = 2,
+                ilvl = 55, classID = 15, subClassID = 0 })
+        end
+        local info = mm.C_Item.GetItemInfo
+        mm.C_Item.GetItemInfo = function(x)
+            if type(x) == "number" then x = "item:" .. x end
+            return info(x)
+        end
+    end }
+    NS8.addon:OnInitialize()
+    NS8.db.profile.skin.pickerSeen = true
+    NS8.addon:OnEnable()
+    m8.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS8.ItemSearch.Ask()
+    if NS8.ItemSearch.State() ~= "loaded" or not NS8.NPCSearch.Prepare() then
+        io.stderr:write("perf: ForeverDB's fake did not load: no Related window scenario\n")
+        os.exit(1)
+    end
+    m8.__fireTimers()
+    local W, NP, NC = NS8.ItemSearchWindow, NS8.NPCSearchPane, NS8.NPCSearchCells
+    local relatedBuilt, tab = 0, NC.CreatureTab
+    if tab then
+        NC.CreatureTab = function(key, ...)
+            local out = tab(key, ...)
+            if key == "npcRelated" then relatedBuilt = relatedBuilt + #out end
+            return out
+        end
+    end
+    for _, id in ipairs({ MANY, FEW }) do W.ShowCreature(id); W.Close(); m8.__fireTimers() end
+    W.ShowCreature(MANY)
+    rawset(NP.frame.grid.scroll, "GetHeight", function() return SEEN end)
+    local label = NP.frame.tabs.npcRelated.label:GetText()
+    W.Close(); m8.__fireTimers()
+    local function reopen(id)
+        return function()
+            W.ShowCreature(id)
+            W.Close()
+            m8.__fireTimers()
+        end
+    end
+    relatedBuilt = 0
+    local big = measure("npcWindowShowRelated", 50, reopen(MANY))
+    local small = measure("npcWindowShowRelatedFew", 50, reopen(FEW))
+    rows[#rows + 1], rows[#rows + 2] = big, small
+    local bigGross, smallGross = grossOf(reopen(MANY)), grossOf(reopen(FEW))
+    local builtOnShow = relatedBuilt
+    W.ShowCreature(MANY)
+    collectgarbage("collect")
+    local t0, kb0 = os.clock(), collectgarbage("count")
+    NP.SelectTab("npcRelated")
+    local selMs, selBytes = (os.clock() - t0) * 1000, (collectgarbage("count") - kb0) * 1024
+    NP.SelectTab("npcDrops")
+    W.Close(); m8.__fireTimers()
+    print(("npcWindowShowRelated: %s; %d Related rows built by %d shows; %.0f against %.0f bytes a show, %.0f against %.0f gross; selecting Related %.1f ms, %.0f bytes"):format(
+        tostring(label), builtOnShow, 102, big.bytes, small.bytes, bigGross, smallGross, selMs, selBytes))
+    if builtOnShow > 0 or label ~= ("Related %d"):format(MANY_OTHERS) or bigGross > smallGross * 1.25 then
+        io.stderr:write("perf: a show built Related rows, the Related label miscounted, or a long Related list made the show dearer\n")
         os.exit(1)
     end
 end
@@ -471,10 +594,18 @@ end
 -- runs against 1,350,908.6 to 1,351,443.7 with the tail shown (npcWindowShowWorldAll, no ceiling: the
 -- run's own check holds the hidden show under a quarter of it); its ceiling the largest plus some 2%:
 --   npcWindowShowWorld 225000
+-- Moved by IS13-8 (2026-12-19; reason in docs/performance.md): a show builds the shown tab's rows alone.
+-- The many-drops show allocates less gross (4,325,291 bytes a show with the collector stopped, against
+-- 4,366,235 before), but its net growth, which follows the collector's pace over a smaller live heap,
+-- rose from 1,029,691.4 to 1,125,665.4 (the same over four runs); its ceiling the figure plus some 2%.
+-- The long Related list's reopen gains one, 70,727.2 over four runs plus some 2% (before IS13-8 the same
+-- reopen built 1,500 Related rows: 927,611.4 net, 2,918,114 gross against 105,422 for 15):
+--   npcWindowShowMany  1150000
+--   npcWindowShowRelated 72200
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
     npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
-    npcWindowShowMany = 1085000, npcWindowShowWorld = 225000 }
+    npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 72200 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

@@ -20,6 +20,11 @@ local _, NS = ...
 -- NEAREST SPAWN (NC.Nearest): the spot nearest the player by `yards` where it answers; else, in your
 -- zone, its first spot; else the map with the most spawn points, `far` when that map is on another
 -- continent than yours (named with no distance, spec §5).
+--
+-- ONE TAB AT A TIME (IS13-8): NC.CreatureTab and NC.QuestTab build one tab's rows, and NC.CreatureCounts
+-- and NC.QuestCounts say how many rows each tab would have from the raw lists' sizes, with no row built,
+-- so the window builds the shown tab alone and labels every tab with its count. NC.Creature and NC.Quest
+-- build every tab at once (the tests and the offline harnesses).
 
 NS.NPCSearchCells = NS.NPCSearchCells or {}
 local NC  = NS.NPCSearchCells
@@ -450,32 +455,89 @@ local function skinRows(facts)
     return out
 end
 
---- Every creature tab's rows for `facts` (NS.NPCSearch.Get's, built with every quest kept and marked
---- `other`): `{ npcDrops, npcQuests, npcWhere, npcRelated, npcSells, npcTrains, npcSkins }`, each in
---- its "best" order.
+local function dropRows(facts, me, ctx)
+    local byId, out = {}, {}
+    for _, q in ipairs(list(facts.quests)) do
+        for _, id in ipairs(q.ids or { q.id }) do byId[id] = q end
+    end
+    local nearest = NC.Nearest(call(ctx.spots, "npc", facts.id), me, ctx)
+    local top = topChance(facts.drops)
+    for i, d in ipairs(list(facts.drops)) do out[i] = dropRow(d, i, top, byId, nearest, ctx) end
+    return out
+end
+
+local function questRows(facts, me, ctx)
+    local byItem, out = {}, {}
+    for _, d in ipairs(list(facts.drops)) do byItem[d.id] = d.name end
+    for i, q in ipairs(list(facts.quests)) do out[i] = questRow(q, i, me, ctx, byItem) end
+    return out
+end
+
+-- Each creature tab's builder: (facts, me, ctx) -> rows in the tab's "best" order.
+local CREATURE_TAB = {
+    npcDrops = dropRows, npcQuests = questRows, npcWhere = whereRows,
+    npcRelated = function(_, me, ctx) return relatedRows(ctx.related, me) end,
+    npcSells = function(facts, _, ctx) return sellRows(facts.vendorLive, ctx) end,
+    npcTrains = function(facts, me, ctx) return trainRows(facts.trains, me, ctx) end,
+    npcSkins = function(facts) return skinRows(facts) end,
+}
+
+-- The rows a Where build makes: the zone entries that are a map id and a count.
+local function whereCount(zones)
+    local n = 0
+    for map, c in pairs(list(zones)) do
+        if num(map) and num(c) then n = n + 1 end
+    end
+    return n
+end
+
+local function relatedCount(related)
+    local n = 0
+    for _, group in ipairs(RELATED) do n = n + #list(type(related) == "table" and related[group[1]] or nil) end
+    return n
+end
+
+--- How many rows each creature tab's build would make (IS13-8), from the raw lists' sizes with no row
+--- built: `{ [tab key] = n }`, every tab of NS.NPCSearchTabs.ORDER.npc, each the length NC.CreatureTab's
+--- answer would have (the tests hold them equal).
+--- @param facts table|nil
+--- @param ctx table|nil (`related`)
+--- @return table
+function NC.CreatureCounts(facts, ctx)
+    ctx = ctx or {}
+    local f = type(facts) == "table" and facts or {}
+    local live = type(f.vendorLive) == "table" and f.vendorLive or {}
+    local trains = type(f.trains) == "table" and f.trains or {}
+    return {
+        npcDrops = #list(f.drops), npcQuests = #list(f.quests), npcWhere = whereCount(f.zones),
+        npcRelated = type(facts) == "table" and relatedCount(ctx.related) or 0, npcSells = #list(live.rows),
+        npcTrains = #list(trains.spells), npcSkins = #list(f.skins),
+    }
+end
+
+--- One creature tab's rows for `facts` (NS.NPCSearch.Get's, built with every quest kept and marked
+--- `other`), in its "best" order; `{}` for no facts or a key that is not a creature tab (IS13-8: the
+--- window builds a tab's rows when it is first shown).
+--- @param key string a tab of NS.NPCSearchTabs.ORDER.npc
+--- @param facts table|nil
+--- @param me table|nil
+--- @param ctx table|nil
+--- @return table
+function NC.CreatureTab(key, facts, me, ctx)
+    local build = CREATURE_TAB[key]
+    if not (build and type(facts) == "table") then return {} end
+    return build(facts, me or {}, ctx or {})
+end
+
+--- Every creature tab's rows for `facts` at once: `{ npcDrops, npcQuests, npcWhere, npcRelated,
+--- npcSells, npcTrains, npcSkins }`, each NC.CreatureTab's.
 --- @param facts table|nil
 --- @param me table|nil
 --- @param ctx table|nil
 --- @return table
 function NC.Creature(facts, me, ctx)
-    me, ctx = me or {}, ctx or {}
-    local out = { npcDrops = {}, npcQuests = {}, npcWhere = {}, npcRelated = {}, npcSells = {}, npcTrains = {},
-        npcSkins = {} }
-    if type(facts) ~= "table" then return out end
-    local byId, byItem = {}, {}
-    for _, q in ipairs(list(facts.quests)) do
-        for _, id in ipairs(q.ids or { q.id }) do byId[id] = q end
-    end
-    for _, d in ipairs(list(facts.drops)) do byItem[d.id] = d.name end
-    local nearest = NC.Nearest(call(ctx.spots, "npc", facts.id), me, ctx)
-    local top = topChance(facts.drops)
-    for i, d in ipairs(list(facts.drops)) do out.npcDrops[i] = dropRow(d, i, top, byId, nearest, ctx) end
-    for i, q in ipairs(list(facts.quests)) do out.npcQuests[i] = questRow(q, i, me, ctx, byItem) end
-    out.npcWhere = whereRows(facts, me, ctx)
-    out.npcRelated = relatedRows(ctx.related, me)
-    out.npcSells = sellRows(facts.vendorLive, ctx)
-    out.npcTrains = trainRows(facts.trains, me, ctx)
-    out.npcSkins = skinRows(facts)
+    local out = {}
+    for key in pairs(CREATURE_TAB) do out[key] = NC.CreatureTab(key, facts, me, ctx) end
     return out
 end
 
@@ -553,23 +615,56 @@ local function rewardRows(rw, ctx)
     return out
 end
 
---- The quest view's tabs' rows for `q` (NS.NPCSearch.Quest's facts): `{ questPeople, questObjectives,
---- questRewards }`.
+local function peopleRows(q, me, ctx)
+    local out = {}
+    for _, p in ipairs(list(q.givers)) do out[#out + 1] = personRow(p, L["Gives it"], #out + 1, me, ctx) end
+    for _, p in ipairs(list(q.enders)) do out[#out + 1] = personRow(p, L["Takes it in"], #out + 1, me, ctx) end
+    return out
+end
+
+-- Each quest tab's builder: (q, me, ctx) -> rows.
+local QUEST_TAB = {
+    questPeople = peopleRows,
+    questObjectives = function(q) return objectiveRows(type(q.objectives) == "table" and q.objectives or {}) end,
+    questRewards = function(q, _, ctx) return rewardRows(q.rewards, ctx) end,
+}
+
+--- How many rows each quest tab's build would make (IS13-8), with no row built: `{ [tab key] = n }`.
+--- Money counts once it is above 0 and experience once above 0, as rewardRows draws them.
+--- @param q table|nil
+--- @return table
+function NC.QuestCounts(q)
+    local f = type(q) == "table" and q or {}
+    local obj = type(f.objectives) == "table" and f.objectives or {}
+    local rw = type(f.rewards) == "table" and f.rewards or {}
+    local extra = ((num(rw.money) or 0) > 0 and 1 or 0) + ((num(rw.xp) or 0) > 0 and 1 or 0)
+    return {
+        questPeople = #list(f.givers) + #list(f.enders),
+        questObjectives = #list(obj.creatures) + #list(obj.items) + #list(obj.objects),
+        questRewards = extra + #list(rw.choice) + #list(rw.fixed),
+    }
+end
+
+--- One quest tab's rows for `q` (NS.NPCSearch.Quest's facts); `{}` for no quest or another key.
+--- @param key string a tab of NS.NPCSearchTabs.ORDER.quest
+--- @param q table|nil
+--- @param me table|nil
+--- @param ctx table|nil
+--- @return table
+function NC.QuestTab(key, q, me, ctx)
+    local build = QUEST_TAB[key]
+    if not (build and type(q) == "table") then return {} end
+    return build(q, me or {}, ctx or {})
+end
+
+--- The quest view's tabs' rows for `q` (NS.NPCSearch.Quest's facts) at once: `{ questPeople,
+--- questObjectives, questRewards }`, each NC.QuestTab's.
 --- @param q table|nil
 --- @param me table|nil
 --- @param ctx table|nil
 --- @return table
 function NC.Quest(q, me, ctx)
-    me, ctx = me or {}, ctx or {}
-    local out = { questPeople = {}, questObjectives = {}, questRewards = {} }
-    if type(q) ~= "table" then return out end
-    for _, p in ipairs(list(q.givers)) do
-        out.questPeople[#out.questPeople + 1] = personRow(p, L["Gives it"], #out.questPeople + 1, me, ctx)
-    end
-    for _, p in ipairs(list(q.enders)) do
-        out.questPeople[#out.questPeople + 1] = personRow(p, L["Takes it in"], #out.questPeople + 1, me, ctx)
-    end
-    out.questObjectives = objectiveRows(type(q.objectives) == "table" and q.objectives or {})
-    out.questRewards = rewardRows(q.rewards, ctx)
+    local out = {}
+    for key in pairs(QUEST_TAB) do out[key] = NC.QuestTab(key, q, me, ctx) end
     return out
 end

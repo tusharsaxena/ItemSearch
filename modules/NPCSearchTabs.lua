@@ -178,17 +178,19 @@ for key, def in pairs(NT.DEF) do TABS.DEF[key] = def end
 
 --- The tabs a subject has: `{ { key, title, count, total } }` in NT.ORDER[kind], a tab with no rows
 --- left out unless `hidden` counts rows its build left out (the Drops tab's world drops, ItemSearch#13:
---- the tab stays, so its filter can show them). `count` is the rows built.
---- @param built table `{ [tab key] = rows }` (NS.NPCSearchCells' answer)
+--- the tab stays, so its filter can show them). `count` is the tab's rows: `built[key]`'s length when
+--- it is the rows, or the number itself (NS.NPCSearchCells.CreatureCounts', IS13-8: a tab not built yet).
+--- @param built table `{ [tab key] = rows | n }`
 --- @param kind string "npc" or "quest"
 --- @param hidden table|nil `{ [tab key] = n }`
 --- @return table
 function NT.Tabs(built, kind, hidden)
     local out = {}
     for _, key in ipairs(NT.ORDER[kind] or {}) do
-        local rows = built[key] or {}
-        if #rows > 0 or (hidden and (hidden[key] or 0) > 0) then
-            out[#out + 1] = { key = key, title = NT.DEF[key].title, count = #rows, total = #rows }
+        local v = built[key]
+        local n = type(v) == "table" and #v or tonumber(v) or 0
+        if n > 0 or (hidden and (hidden[key] or 0) > 0) then
+            out[#out + 1] = { key = key, title = NT.DEF[key].title, count = n, total = n }
         end
     end
     return out

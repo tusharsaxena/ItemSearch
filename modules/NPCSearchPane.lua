@@ -14,6 +14,13 @@ local _, NS = ...
 -- for the session. A sort, filter, Reset or tab click repaints from the rows already built (VIEW
 -- ONLY); any other repaint builds them afresh.
 --
+-- ONE TAB'S ROWS AT A TIME (IS13-8). A build (a show, or a repaint that is not view only) builds the
+-- shown tab's rows alone; another tab's are built the first time it is selected and kept with that
+-- build (`built.rows`), so a reselect, a sort or a filter reuses them. Every tab's label counts from
+-- the raw lists (NS.NPCSearchCells.CreatureCounts, QuestCounts: the drops, the quests, the related
+-- groups' sizes and so on), the same numbers the rows would have, with no row built. The Related tab's
+-- "Drops your quest items" (some 1,500 to 2,200 rows on Winterspring's creatures) is the reason.
+--
 -- WORLD DROPS (ItemSearch#13). The Drops tab's "World drops" filter, off by default (creatures.worldDrops
 -- is its default), decides what is BUILT, not only what is shown: while it is off, NP.CreatureFacts asks
 -- the model to leave the world drops out (NS.NPCSearch.IsWorldDrop), so they get no row, no badge (the
@@ -49,7 +56,8 @@ NP.NEAREST_W = 120   -- the Nearest spawn button's width
 
 local views = {}        -- [tab] = TABS' view state, for the session
 local picked = {}       -- [kind] = the tab picked last, for the session
-local built = {}        -- { key, kind, facts, rows, nearest }: the last build, for a view-only repaint
+local built = {}        -- { key, kind, facts, src, me, ctx, counts, rows, nearest }: the last build, for a
+                        -- view-only repaint; `rows` holds the tabs built so far (IS13-8)
 local reuseNext = false -- the next paint may reuse `built` (a sort, filter, Reset or tab click)
 local shownTab          -- the tab on screen now
 local badgesLeft        -- the badges the Badge sort's fill still has to read (NS-FIX-9), or nil
@@ -373,18 +381,45 @@ function NP.Context(me, related)
     }
 end
 
+-- A new build for `subject`: the player and the rows' context read now and kept for the tabs built
+-- later, every tab's count (no row built yet: rowsOf builds a tab's when it is shown, IS13-8).
 local function buildFor(subject, facts)
     NT.auction = Compat.AuctionatorLoaded() == true and NS.GetSetting("window.auctionColumn") ~= false
     local me = NP.Me()
-    local out = { key = subject.kind .. ":" .. subject.id, kind = subject.kind, id = subject.id, facts = facts }
+    local out = { key = subject.kind .. ":" .. subject.id, kind = subject.kind, id = subject.id, facts = facts,
+        me = me, rows = {} }
     if subject.kind == "npc" then
         local loaded = NS.ItemSearch.State() == "loaded"
-        local ctx = NP.Context(me, loaded and NS.NPCSearch.RelatedOf(subject.id) or nil)
-        out.rows = NC.Creature(facts.npc and facts or nil, me, ctx)
-        out.nearest = loaded and NC.Nearest(ctx.spots and ctx.spots("npc", subject.id), me, ctx) or nil
+        -- the related groups (kept per creature for the session) are read now: the Related count needs them
+        out.ctx = NP.Context(me, loaded and NS.NPCSearch.RelatedOf(subject.id) or nil)
+        out.src = facts.npc and facts or nil
+        out.counts = NC.CreatureCounts(out.src, out.ctx)
+        out.nearest = loaded and NC.Nearest(out.ctx.spots and out.ctx.spots("npc", subject.id), me, out.ctx) or nil
     else
-        out.rows = NC.Quest(facts.title and facts or nil, me, NP.Context(me, nil))
+        out.ctx = NP.Context(me, nil)
+        out.src = facts.title and facts or nil
+        out.counts = NC.QuestCounts(out.src)
     end
+    return out
+end
+
+-- Tab `key`'s rows in the last build, built now on its first ask (IS13-8) and kept with the build.
+local function rowsOf(key)
+    local rows = built.rows[key]
+    if rows then return rows end
+    if built.kind == "npc" then
+        rows = NC.CreatureTab(key, built.src, built.me, built.ctx)
+    else
+        rows = NC.QuestTab(key, built.src, built.me, built.ctx)
+    end
+    built.rows[key] = rows
+    return rows
+end
+
+-- Each tab's count for its label: its rows' when built, else the build's count from the raw lists.
+local function tabCounts()
+    local out = {}
+    for key, n in pairs(built.counts or {}) do out[key] = built.rows[key] and #built.rows[key] or n end
     return out
 end
 
@@ -451,11 +486,14 @@ function NP.Arrived(npcID, items)
     return #ids
 end
 
--- The built Drops rows by item id (made once per build, for the badges' landing).
+-- The built Drops rows by item id (made once per build, for the badges' landing; nothing while the Drops
+-- tab's rows are not built, IS13-8).
 local function dropRowsByItem()
     if built.byItem then return built.byItem end
+    local drops = built.rows and built.rows.npcDrops
+    if not drops then return {} end
     local out = {}
-    for _, row in ipairs(built.rows and built.rows.npcDrops or {}) do
+    for _, row in ipairs(drops) do
         local list = out[row.itemID]
         if not list then list = {}; out[row.itemID] = list end
         list[#list + 1] = row
@@ -601,18 +639,19 @@ function NP.Paint(p, subject, facts, m, reuse)
     -- a creature's facts built afresh (the World drops filter flipped: NP.Kept answered nil) build afresh
     local same = subject.kind ~= "npc" or built.facts == facts
     if not (reuse and built.key == key and built.rows and same) then built = buildFor(subject, facts) end
+    local hidden = built.facts and built.facts.worldHidden or 0
+    local tabs = NT.Tabs(tabCounts(), subject.kind, { npcDrops = subject.kind == "npc" and hidden or 0 })
+    local tab = TABS.Pick(tabs, picked[subject.kind])
+    local rows = tab and rowsOf(tab)   -- the shown tab's rows alone (IS13-8)
     NS.Timing.Sub("rows")   -- the window show's paint parts (NS-DBG-2)
     paintHeader(p, built)
     NS.Timing.Sub("header")
-    local hidden = built.facts and built.facts.worldHidden or 0
-    local tabs = NT.Tabs(built.rows, subject.kind, { npcDrops = subject.kind == "npc" and hidden or 0 })
-    local tab = TABS.Pick(tabs, picked[subject.kind])
     shownTab = tab
     NP.ShowTabs(p, tab ~= nil)
     if not tab then return end
     paintTabs(p, tabs, tab)
     NS.Timing.Sub("tabs")
-    paintTable(p, tab, built.rows[tab], m)
+    paintTable(p, tab, rows, m)
 end
 
 --- The facts the last paint drew from (the window's header reuses them on a view-only repaint), when

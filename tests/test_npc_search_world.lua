@@ -78,14 +78,15 @@ local function enabled(opts)
     m.__fireTimers()
     local spy = { items = {}, rows = 0 }
     local IVD, NC = NS.ItemSearchVerdict, NS.NPCSearchCells
-    local vFor, creature = IVD.For, NC.Creature
+    local vFor, tab = IVD.For, NC.CreatureTab
     IVD.For = function(id, ...)
         spy.items[#spy.items + 1] = id
         return vFor(id, ...)
     end
-    NC.Creature = function(...)
-        local out = creature(...)
-        spy.rows = spy.rows + #out.npcDrops
+    -- the window builds one tab's rows at a time (IS13-8): the Drops tab's are counted
+    NC.CreatureTab = function(key, ...)
+        local out = tab(key, ...)
+        if key == "npcDrops" then spy.rows = spy.rows + #out end
         return out
     end
     function spy.zero() spy.items, spy.rows = {}, 0 end

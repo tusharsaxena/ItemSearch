@@ -26,7 +26,8 @@
 -- which database answers (`sources`). Minor 7 (NPC Search, ItemSearch#10) publishes `lib.__fdbKit`,
 -- the private readers ForeverDBCreatures.lua, the creature lookups' secondary file on this major,
 -- reads, so the row positions stay known in one place (see the end of this file), and adds
--- QuestsSourcingItem, the quests whose `qx` source item (position 18) is the item.
+-- QuestsSourcingItem, the quests whose `qx` source item (position 18) is the item, and ItemVendors,
+-- an item's vendors alone, which reads none of the drop tables (NS-FIX-11, LibKa0s#151).
 --
 -- ForeverDB is an OPTIONAL runtime dependency. A host lists it in `## OptionalDeps` (and MAY list it
 -- under `.pkgmeta`'s `optional-dependencies`), never in `## Dependencies`: no player needs it
@@ -535,6 +536,25 @@ function lib.ItemSources(itemID)
     return nil
   end
   return out
+end
+
+--- An item's vendors alone: a new table `{ vendors, vendorInfo, origin }`, or nil when the id is
+--- bad, ForeverDB is unavailable or it names no vendor (minor 7, NS-FIX-11, LibKa0s#151).
+---
+--- `vendors` and `vendorInfo` are ItemSources' fields of those names, built by the same reader, so
+--- same shape and order, Full's `vend` row first while it is loaded and has one. `origin` is
+--- `"full"` when the `vend` row was Full's, else `"base"`. Reads `vend`, `vendx` and `vp` only,
+--- never `drop`, `odrop`, `idrop` or `world`, so a host that wants only vendors skips ItemSources'
+--- source rows and their sort.
+---
+--- @param itemID number
+--- @return table|nil
+function lib.ItemVendors(itemID)
+  itemID = id(itemID)
+  if not itemID or not lib.Available() then return nil end
+  local vendors, info, fromFull = vendorsFor(itemID, fullLoaded())
+  if #vendors == 0 then return nil end
+  return { vendors = vendors, vendorInfo = info, origin = fromFull and "full" or "base" }
 end
 
 --- The lowest price any vendor was seen asking for an item: `price, npcID` (copper; exactly two

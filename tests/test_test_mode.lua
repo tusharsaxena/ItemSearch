@@ -99,6 +99,9 @@ test("test mode: the canned reader answers the ForeverDB reader's shapes", funct
     assertEqual(#R.SearchItems("cop"), 1, "a name search, case-insensitive")
     assertEqual(#R.SearchItems("", 2), 2, "the limit")
     assertTrue(R.Item(1) == nil and R.ItemSources(1) == nil, "an item it does not hold: nil")
+    -- ItemVendors (NS-FIX-14): the canned sources' vendors alone, nil for an item no vendor sells
+    assertEqual(table.concat(R.ItemVendors(2678).vendors, ","), table.concat(R.ItemSources(2678).vendors, ","))
+    assertTrue(R.ItemVendors(2589) == nil and R.ItemVendors(1) == nil, "no vendor: nil")
     assertEqual(#R.QuestsForItem(1), 0); assertEqual(#R.RewardFrom(1), 0); assertEqual(#R.SkinnedFrom(1), 0)
     local p, origin = R.VendorPriceAt(990011, 2678)
     assertEqual(p, 10); assertEqual(origin, "vendx")

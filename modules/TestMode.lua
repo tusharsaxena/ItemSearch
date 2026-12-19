@@ -4,7 +4,7 @@ local _, NS = ...
 -- (and skinned) on a character with no ForeverDB, no recipe learned and no vendor visited.
 --
 -- THE CANNED READER (NS.TestMode.Reader) answers the members of LibKa0s-ForeverDB-1.0's reader that
--- Item Search reads (Item, ItemSources, NPC, Object, Quest, QuestsForItem, QuestsSourcingItem,
+-- Item Search reads (Item, ItemSources, ItemVendors, NPC, Object, Quest, QuestsForItem, QuestsSourcingItem,
 -- RewardFrom, StartsQuest, SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
 -- table below. Its items are real item ids (so the client draws their icons and links). Every
 -- source's id, level, drop chance and spot, and every quest and price, is INVENTED here, never a
@@ -269,6 +269,12 @@ TMODE.Reader = R
 
 function R.Item(id) return copy(BY_ID[id]) end
 function R.ItemSources(id) return copy(SOURCES[id]) end
+-- ItemVendors' shape (NS-FIX-14): the canned sources' vendors alone, nil when it names none.
+function R.ItemVendors(id)
+    local src = SOURCES[id]
+    if not (src and src.vendors and #src.vendors > 0) then return nil end
+    return { vendors = copy(src.vendors), vendorInfo = copy(src.vendorInfo or {}), origin = "base" }
+end
 function R.NPC(id) return copy(CREATURES[id]) end
 function R.Object(id) return copy(OBJECTS[id]) end
 function R.Quest(id) return copy(QUESTS[id]) end

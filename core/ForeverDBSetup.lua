@@ -61,6 +61,8 @@ NS.ForeverDB = FDB or {
     PrepareIndexesStep = function() return false, "missing" end,
     -- a quest's source item (7.1, NS-FIX-5): the quests an item is carried for, `{}` when unavailable.
     QuestsSourcingItem = function() return {} end,
+    -- an item's vendors alone (7.1, NS-FIX-14, LibKa0s#151): nil when unavailable, as the library's.
+    ItemVendors    = none,
     Services       = none,
     Rare           = none,
     Money          = none,

@@ -41,6 +41,7 @@ local ROWS = {
     { "creatures.sections.skins",     "Contents", "Sections shown" },
     { "creatures.sections.rare",      "Contents", "Sections shown" },
     { "creatures.hideGray",           "Contents", "Sections shown" },
+    { "creatures.worldDrops",         "Contents", "Drops" },
     { "creatures.hideOther",          "Contents", "Quests" },
     { "creatures.groupRepeat",        "Contents", "Quests" },
     { "window.searchItems",           "Item Search window", "Search finds" },

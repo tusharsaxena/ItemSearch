@@ -33,6 +33,9 @@ local function enabled(opts)
         mm.debugprofilestop = function() clock = clock + 1; return clock end
     end }
     NS.db.profile.tooltip.badge = false
+    -- the kobold's Fixture Blade has no chance in the base (a world drop, ItemSearch#13): the cases here
+    -- read which rows the indexes give, so every drop is shown
+    NS.db.profile.creatures.worldDrops = true
     NS.db.char = NS.db.char or {}
     local lib = NS.ForeverDB
     local spy = { steps = 0, frame = 0, oneGo = 0 }

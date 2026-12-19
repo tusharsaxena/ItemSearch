@@ -10,7 +10,9 @@ local _, NS = ...
 -- THE CREATURE'S TABS, each present only with rows, in this order: Drops (pin, Item, Chance, Quest,
 -- Badge, Vendor, Auction, Per kill; "best" is NPC.LiveDrops' order, the quest drops for your log first
 -- and then by chance, so the Sort mark calls it Chance; Quality, Value (the Per kill column) and Quests
--- first are the other orders; filters Quest drops only and Hide gray), Quests (mark, Quest, Level, Why
+-- first are the other orders; filters Quest drops only, Hide gray and World drops, ItemSearch#13: off
+-- by default, creatures.worldDrops its default, and the rows it hides are never built, so the tab is
+-- kept with no row while it hides some), Quests (mark, Quest, Level, Why
 -- this creature, Given by, For you; the other faction's quests behind a filter), Where (Zone, Spawns,
 -- Nearest, pin), Related (Why, Creature, Level, Detail), Sells, Trains and Skinned into.
 --
@@ -69,6 +71,10 @@ NT.DEF = {
               keep = function(r) return r.questDrop == true end },
             { key = "gray", label = L["Hide gray"], default = false, narrows = true,
               keep = function(r) return r.quality ~= 0 end },
+            -- on shows the world drops (ItemSearch#13); off, NS.NPCSearchPane builds no row for one, and
+            -- `keep` only guards a row built with them shown
+            { key = "world", label = L["World drops"], default = "worldDrops", narrows = false,
+              keep = function(r) return r.worldDrop ~= true end },
         },
     },
     npcQuests = {
@@ -170,15 +176,17 @@ NT.DEF = {
 for key, def in pairs(NT.DEF) do TABS.DEF[key] = def end
 
 --- The tabs a subject has: `{ { key, title, count, total } }` in NT.ORDER[kind], a tab with no rows
---- left out.
+--- left out unless `hidden` counts rows its build left out (the Drops tab's world drops, ItemSearch#13:
+--- the tab stays, so its filter can show them). `count` is the rows built.
 --- @param built table `{ [tab key] = rows }` (NS.NPCSearchCells' answer)
 --- @param kind string "npc" or "quest"
+--- @param hidden table|nil `{ [tab key] = n }`
 --- @return table
-function NT.Tabs(built, kind)
+function NT.Tabs(built, kind, hidden)
     local out = {}
     for _, key in ipairs(NT.ORDER[kind] or {}) do
         local rows = built[key] or {}
-        if #rows > 0 then
+        if #rows > 0 or (hidden and (hidden[key] or 0) > 0) then
             out[#out + 1] = { key = key, title = NT.DEF[key].title, count = #rows, total = #rows }
         end
     end

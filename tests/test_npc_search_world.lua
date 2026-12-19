@@ -8,7 +8,107 @@
 -- id here is invented over the kit fake (tests/_kit/mock_foreverdb.lua); no ForeverDB row is copied.
 
 local T = _G.IS_TEST
-local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse, assertNil =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
+
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local TDP = dofile("tests/mock_tooltip_data.lua")
+
+-- The tailer: three drops of its own (50%, exactly the 0.1% floor, and a quest drop at 0.03%) and a
+-- tail of WORLD world drops (half with no chance, half under the floor).
+local TAILER, QUEST, FIRST = 990960, 990961, 9810001
+local OWN = { FIRST, FIRST + 1, FIRST + 2 }
+local WORLD = 40
+
+local function tailData()
+    local D = FDB.fixture()
+    D.npc[TAILER] = { "Fixture Tailer", nil, 30, 31, 0 }
+    local function item(id, name)
+        D.item[id] = { name, 2, 0, 30, 15, 0, 0, 9990001 }
+    end
+    item(OWN[1], "Invented Tail Hide"); D.drop[OWN[1]] = { TAILER, 5000 }
+    item(OWN[2], "Invented Tail Bead"); D.drop[OWN[2]] = { TAILER, 10 }
+    item(OWN[3], "Invented Tail Charm"); D.drop[OWN[3]] = { TAILER, 3 }
+    D.quest[QUEST] = { "Invented Charm Hunt", 30, 25 }
+    D.qx[QUEST] = { nil, nil, nil, nil, nil, nil, nil, nil, nil, { OWN[3] } }
+    for i = 1, WORLD do
+        local id = FIRST + 2 + i
+        item(id, ("Invented Wide Trinket %d"):format(i))
+        -- the first half no chance at all (0: unknown), the rest 0.01% to 0.09%
+        D.drop[id] = { TAILER, i <= WORLD / 2 and 0 or 1 + (i % 9) }
+    end
+    return D
+end
+
+local function allIDs()
+    local out = {}
+    for i = 1, 3 + WORLD do out[i] = FIRST + i - 1 end
+    return out
+end
+
+local function isOwn(id) return id == OWN[1] or id == OWN[2] or id == OWN[3] end
+
+-- The addon enabled over the tail, ForeverDB loaded and the creature indexes built, every invented drop
+-- cached in the client. `spy.items` lists the items a verdict was worked out for (IVD.For);
+-- `opts.setup(NS)` runs before the load (a setting a case starts from).
+local function enabled(opts)
+    opts = opts or {}
+    local tdp
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present", data = tailData() })
+        tdp = TDP.install(mm, { fonts = true })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
+        for _, id in ipairs(allIDs()) do
+            mm.addItem("item:" .. id, { name = ("Invented %d"):format(id), quality = 2, ilvl = 30, classID = 15,
+                subClassID = 0 })
+        end
+        local info = mm.C_Item.GetItemInfo
+        mm.C_Item.GetItemInfo = function(x)
+            if type(x) == "number" then x = "item:" .. x end
+            return info(x)
+        end
+    end }
+    NS.db.char = NS.db.char or {}
+    NS.db.profile.tooltip.badge = opts.badge == true
+    if opts.setup then opts.setup(NS) end
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ItemSearch.Ask()
+    assertTrue(NS.NPCSearch.Prepare(), "the indexes build")
+    m.__now = (m.__now or 0) + 1   -- a later frame: the load's frame is over
+    m.__fireTimers()
+    local spy = { items = {}, rows = 0 }
+    local IVD, NC = NS.ItemSearchVerdict, NS.NPCSearchCells
+    local vFor, creature = IVD.For, NC.Creature
+    IVD.For = function(id, ...)
+        spy.items[#spy.items + 1] = id
+        return vFor(id, ...)
+    end
+    NC.Creature = function(...)
+        local out = creature(...)
+        spy.rows = spy.rows + #out.npcDrops
+        return out
+    end
+    function spy.zero() spy.items, spy.rows = {}, 0 end
+    function spy.anyWorld()
+        for _, id in ipairs(spy.items) do if not isOwn(id) then return id end end
+        return nil
+    end
+    return NS, m, spy, tdp
+end
+
+local function drain(m)
+    for _ = 1, 400 do
+        m.__now = (m.__now or 0) + 0.016
+        m.__fireTimers()
+    end
+end
+
+local function tabLabel(NS, key)
+    local tab = NS.NPCSearchPane.frame.tabs[key]
+    return tab:IsShown() and tab.label:GetText() or nil
+end
+
+local function note(NS) return NS.NPCSearchPane.frame.section.note:GetText() end
 
 -- ── the rule ────────────────────────────────────────────────────────────────────────────────
 
@@ -65,4 +165,129 @@ test("npc world: Live counts the hidden ones; Worth per kill stays over every dr
     me.worldDrops = true
     f = NPC.Live(static, me)
     assertEqual(#f.drops, 3); assertEqual(f.worldHidden, 0); assertTrue(f.worldShown); assertEqual(#f.stillNeed, 3)
+end)
+
+-- ── the window ──────────────────────────────────────────────────────────────────────────────
+
+test("npc world: the Drops tab opens on the creature's own drops; the tab, header and note count them", function()
+    local NS, m, spy = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    spy.zero()
+    assertTrue(W.ShowCreature(TAILER))
+    -- red under: "Drops 43", every world drop given a row
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 3")
+    assertEqual(spy.rows, 3, "a hidden world drop builds no row")
+    assertEqual(#NP.TableRows(), 3)
+    assertEqual(NP.frame.section.count:GetText(), "· 3 items")
+    assertTrue(note(NS):find("40 world drops hidden", 1, true) ~= nil, note(NS))
+    assertTrue(note(NS):find("sorted: ", 1, true) == 1, "the sort note keeps its place")
+    drain(m)
+    assertNil(spy.anyWorld(), "no badge for a hidden drop")
+    assertTrue(#spy.items > 0, "the shown drops get their badges")
+    W.Close()
+end)
+
+test("npc world: the filter shows them, built then and once, and hides them again; the counts follow", function()
+    local NS, m, spy = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    assertTrue(W.ShowCreature(TAILER))
+    drain(m)
+    assertFalse(NP.ViewState("npcDrops").filters.world == true, "off by default")
+    spy.zero()
+    NP.SetFilter("npcDrops", "world", true)
+    -- red under: the toggle a view-only repaint over rows never built
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 43")
+    assertEqual(spy.rows, 43, "the world rows are built when the toggle turns on")
+    assertEqual(NP.frame.section.count:GetText(), "· 43 items")
+    assertNil(note(NS):find("world drop", 1, true), "nothing hidden: the note says nothing extra")
+    spy.zero()
+    NP.SortBy("npcDrops", "chance")
+    assertEqual(spy.rows, 0, "a view-only repaint builds nothing again")
+    NP.SetFilter("npcDrops", "world", false)
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 3")
+    assertTrue(note(NS):find("40 world drops hidden", 1, true) ~= nil)
+    NP.ResetView("npcDrops")
+    assertFalse(NP.ViewState("npcDrops").filters.world == true, "Reset hides them again")
+    W.Close()
+end)
+
+test("npc world: the filter menu names the floor; the funnel and Reset read the toggle", function()
+    local NS = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    assertTrue(W.ShowCreature(TAILER))
+    local labels = {}
+    for _, f in ipairs(NS.ItemSearchTabs.DEF.npcDrops.filters) do labels[#labels + 1] = f.label end
+    assertTrue(table.concat(labels, ","):find("World drops", 1, true) ~= nil, "the menu has the toggle")
+    local tip = table.concat({ NP.FilterTip("npcDrops") }, "\n")
+    assertTrue(tip:find("0.1%", 1, true) ~= nil, "the filter tooltip names the floor: " .. tip)
+    assertTrue(tip:find("quest", 1, true) ~= nil, "and the quest exception")
+    assertTrue(NS.ItemSearchTabs.Narrowed("npcDrops", NP.ViewState("npcDrops")), "hidden world drops narrow the view")
+    W.Close()
+end)
+
+test("npc world: the Badge sort's fill covers the shown rows only", function()
+    local NS, m, spy = enabled()
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    NS.ItemSearch.Invalidate()
+    assertTrue(W.ShowCreature(TAILER))
+    spy.zero()
+    NP.SortBy("npcDrops", "badge")
+    drain(m)
+    -- red under: the fill working out the 40 hidden drops' badges
+    assertNil(spy.anyWorld(), "the fill worked out a hidden drop's badge")
+    assertEqual(NS.NPCSearchBadges.State().left or 0, 0, "every shown badge is in")
+    W.Close()
+end)
+
+test("npc world: a creature with world drops alone still has its Drops tab, empty, with the note", function()
+    local NS = enabled({ setup = function(NS0)
+        NS0.db.profile.creatures.worldDrops = false
+    end })
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    local D = NS.ForeverDB
+    -- the tailer's own three taken away: a reader over the same creature with the world tail alone
+    local dropsOf = D.DropsOf
+    D.DropsOf = function(id)
+        local rows, origin = dropsOf(id)
+        if id ~= TAILER then return rows, origin end
+        local out = {}
+        for _, r in ipairs(rows) do if not isOwn(r.id) then out[#out + 1] = r end end
+        return out, origin
+    end
+    NS.ItemSearch.Invalidate()
+    assertTrue(W.ShowCreature(TAILER))
+    -- red under: no Drops tab, so the world drops are out of reach
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 0")
+    assertTrue(note(NS):find("40 world drops hidden", 1, true) ~= nil)
+    NP.SetFilter("npcDrops", "world", true)
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 40")
+    W.Close()
+end)
+
+-- ── the setting ─────────────────────────────────────────────────────────────────────────────
+
+test("npc world: Show world drops is off by default, on the Creatures page, and stored in the profile", function()
+    local NS = enabled()
+    assertEqual(NS.GetSetting("creatures.worldDrops"), false)
+    local row = NS.FindSchemaRow("creatures.worldDrops")
+    assertTrue(row ~= nil, "the row is in the schema")
+    assertEqual(row.page, "creatures"); assertEqual(row.default, false)
+    assertTrue(row.tooltip:find("0.1%", 1, true) ~= nil, "its tooltip names the floor")
+    assertTrue(row.tooltip:find("quest", 1, true) ~= nil, "and the quest exception")
+    NS.SetByPath("creatures.worldDrops", true)
+    assertEqual(NS.db.profile.creatures.worldDrops, true, "persisted in the profile")
+    NS.SetByPath("creatures.worldDrops", false)
+end)
+
+test("npc world: the setting is the filter's default, and its change applies to the open window", function()
+    local NS = enabled({ setup = function(NS0) NS0.db.profile.creatures.worldDrops = true end })
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    assertTrue(W.ShowCreature(TAILER))
+    -- red under: a filter that starts off whatever the setting says
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 43")
+    assertTrue(NP.ViewState("npcDrops").filters.world)
+    NS.SetByPath("creatures.worldDrops", false)
+    assertFalse(NP.ViewState("npcDrops").filters.world == true, "the setting's change moved the filter")
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 3")
+    W.Close()
 end)

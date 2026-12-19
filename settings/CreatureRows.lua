@@ -8,8 +8,9 @@ local _, NS = ...
 --     item block's own, Item Search > Item tooltip's first row); Display (Show it: always, or only while
 --     Shift, Ctrl or Alt is held; Top drops order: chance, quality, value or quests first).
 --   * Contents: Sections shown (one switch per section of the creature block, the Rare and spawn count
---     on the label line's right among them, then Hide gray drops); Quests (Leave out other factions',
---     races' and classes' quests, Group repeatable turn-ins).
+--     on the label line's right among them, then Hide gray drops); Drops (Show world drops, ItemSearch#13:
+--     the block's and the window's Drops tab's default, so it never dims with the block's switch); Quests
+--     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins).
 --   * Item Search window: Search finds (Items, Creatures, Quests: what the Item Search window's search box lists);
 --     Drops table (the order a creature's Drops tab starts in, the Auction column while Auctionator is
 --     loaded).
@@ -67,6 +68,13 @@ local function searchAgain()
     if W and W.IsShown and W.IsShown() and W.SearchNow then W.SearchNow() else repaintSearchWindow() end
 end
 
+-- Show world drops moved: the Drops tab's World drops filter takes it and an open window repaints
+-- (the block's lines key on it, modules/NPCSearchTipCache.lua).
+local function worldDefault()
+    local NP = NS.NPCSearchPane
+    if NP and NP.WorldDefault then NP.WorldDefault() else repaintSearchWindow() end
+end
+
 -- The Drops tab's start order moved: the creature tabs' kept view state is dropped, so the next paint
 -- starts in the new order.
 local function restartDrops()
@@ -109,6 +117,10 @@ local function contents()
     end
     M.bool("creatures.hideGray", C.hideGray, L["Hide gray drops"],
         L["Leave the gray (poor) drops no quest wants out of the Top drops section."] .. NEEDS_BLOCK, shown)
+    local floor = NS.ItemSearch.Percent(NS.Constants.ITEM_SEARCH.DROP_FLOOR)
+    M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
+        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Worth per kill counts every drop either way."]:format(floor, floor),
+        { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
     local quests = M.with(shown, { subgroup = L["Quests"] })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],
         L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."]

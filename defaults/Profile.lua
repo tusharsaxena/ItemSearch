@@ -89,10 +89,12 @@ NS.defaults = {
         -- "alt" held), the top drops' order ("chance", "quality", "value" or "quests"), gray drops no
         -- quest wants left out, the other faction's, race's and class's quests left out, repeatable
         -- turn-ins grouped to one row, and each section's switch. Rows per section are the item
-        -- block's (tooltip.rows).
+        -- block's (tooltip.rows). Show world drops (ItemSearch#13), off: a creature's drops with no
+        -- chance or one under 0.1% that no quest wants are left out of the block and, to start with, out
+        -- of the window's Drops tab.
         creatures = {
             enabled = true, modifier = "always", order = "chance", hideGray = false, hideOther = true,
-            groupRepeat = true,
+            groupRepeat = true, worldDrops = false,
             sections = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true,
                 trainer = true, skins = true, rare = true },
         },

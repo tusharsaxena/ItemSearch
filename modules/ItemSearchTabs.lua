@@ -237,14 +237,16 @@ end
 local function defaultOf(f, opts)
     if f.default == "mine" then return opts.mine == true end
     if f.default == "faction" then return opts.faction == true end
+    if f.default == "worldDrops" then return opts.worldDrops == true end
     return f.default
 end
 
 --- A tab's default view state: Best for you, every filter at its default (Crafting's "Only my
 --- professions" is `opts.mine`, the setting, spec §4; Sold by's "Only my faction" is
---- `opts.faction`, Hide the other faction's vendors, R4-DW-08).
+--- `opts.faction`, Hide the other faction's vendors, R4-DW-08; a creature's Drops tab's "World drops" is
+--- `opts.worldDrops`, creatures.worldDrops, ItemSearch#13).
 --- @param tab string
---- @param opts table|nil { mine, faction } (NS.ItemSearch.ViewDefaults' shape)
+--- @param opts table|nil { mine, faction, worldDrops } (NS.ItemSearch.ViewDefaults' shape)
 --- @return table
 function TABS.DefaultState(tab, opts)
     opts = opts or {}

@@ -14,6 +14,14 @@ local _, NS = ...
 -- for the session. A sort, filter, Reset or tab click repaints from the rows already built (VIEW
 -- ONLY); any other repaint builds them afresh.
 --
+-- WORLD DROPS (ItemSearch#13). The Drops tab's "World drops" filter, off by default (creatures.worldDrops
+-- is its default), decides what is BUILT, not only what is shown: while it is off, NP.CreatureFacts asks
+-- the model to leave the world drops out (NS.NPCSearch.IsWorldDrop), so they get no row, no badge (the
+-- show's first ones, the pass in view and the Badge sort's fill all read the built rows) and no place in
+-- the table; only their count reaches the tab's section note. Flipping the filter is a view click, but
+-- its repaint finds the kept facts built the other way (NP.Kept answers nil) and builds afresh, once;
+-- every view-only repaint after it reuses that build. The tab label counts the rows built.
+--
 -- ROW CLICKS go through the window's history (NS.ItemSearchWindow.ShowItem, ShowCreature, ShowQuest):
 -- a drop, stock, skin, trained recipe, objective or reward item opens that item; a related creature,
 -- a quest giver or a creature objective opens that creature; a quest row opens the quest view. A
@@ -69,11 +77,12 @@ end
 NP.DROPS_SORT = { chance = "best", quality = "quality", value = "perKill", quests = "quests" }
 
 --- A tab's start state: TABS' default, the Drops tab in window.dropsSort's order (a column or extra
---- sort in its first direction). Reset puts this state back.
+--- sort in its first direction) and its World drops filter at creatures.worldDrops. Reset puts this
+--- state back.
 --- @param tab string
 --- @return table
 function NP.StartState(tab)
-    local st = TABS.DefaultState(tab, {})
+    local st = TABS.DefaultState(tab, { worldDrops = NS.GetSetting("creatures.worldDrops") == true })
     if tab ~= "npcDrops" then return st end
     local key = NP.DROPS_SORT[NS.GetSetting("window.dropsSort")]
     if key and key ~= "best" then st.sort = TABS.NextSort(tab, st.sort, key) end
@@ -128,6 +137,18 @@ end
 function NP.ResetView(tab)
     views[tab] = nil
     repaintView()
+end
+
+--- Whether the Drops tab shows the world drops now (its World drops filter, ItemSearch#13).
+--- @return boolean
+function NP.WorldShown() return stateOf("npcDrops").filters.world == true end
+
+--- creatures.worldDrops moved: the Drops tab's World drops filter takes the new value and an open window
+--- repaints, building the rows the other way.
+function NP.WorldDefault()
+    if views.npcDrops then views.npcDrops.filters.world = NS.GetSetting("creatures.worldDrops") == true end
+    local W = ISW()
+    if W and W.IsShown and W.IsShown() then W.Refresh() end
 end
 
 --- Show tab `key` and remember it as the one picked last for its subject kind.
@@ -215,7 +236,13 @@ function NP.FilterTip(tab)
         end
     end
     local now = #on > 0 and table.concat(on, ", ") or L["everything"]
-    return L["Filter"], TM().Row(L["Showing"], now), TM().Hint(L["Click: choose what to show; not saved"])
+    if tab ~= "npcDrops" then
+        return L["Filter"], TM().Row(L["Showing"], now), TM().Hint(L["Click: choose what to show; not saved"])
+    end
+    local floor = NS.ItemSearch.Percent(C.ITEM_SEARCH.DROP_FLOOR)
+    return L["Filter"], TM().Row(L["Showing"], now),
+        TM().Row(L["World drops"], L["chance unknown or under %s; a quest drop always shows"]:format(floor)),
+        TM().Hint(L["Click: choose what to show; not saved"])
 end
 
 local function sortTip(tab)
@@ -362,7 +389,8 @@ local function buildFor(subject, facts)
 end
 
 --- The creature's facts for the window: every quest kept (the other faction's marked `other`, the
---- Quests tab's filter hides them), the repeatables grouped, every drop with its badge or marked
+--- Quests tab's filter hides them), the repeatables grouped, the world drops left out unless the Drops
+--- tab's filter shows them (NP.WorldShown, ItemSearch#13), every drop kept with its badge or marked
 --- `badgePending` (at most C.ITEM_SEARCH.BADGE_STEP.FIRST badges worked out now, within SHOW_BUDGET
 --- ms, the kept ones read; NS.NPCSearchBadges' pass works out the rest as their rows come into view,
 --- NS-FIX-9). No Still need: the window draws none.
@@ -372,7 +400,7 @@ function NP.CreatureFacts(npcID)
     if NS.ItemSearch.State() ~= "loaded" then NS.NPCSearchBadges.Cancel(); return nil end
     local B = C.ITEM_SEARCH.BADGE_STEP
     return NS.NPCSearch.Get(npcID, { otherFaction = true, order = "chance", stillNeed = false,
-        badgeNow = B.FIRST, badgeBudget = B.SHOW_BUDGET })
+        worldDrops = NP.WorldShown(), badgeNow = B.FIRST, badgeBudget = B.SHOW_BUDGET })
 end
 
 -- The pending drops of the Drops tab's rows `rows` from `first` to `last`, their item ids in order.
@@ -465,18 +493,26 @@ function NP.BadgesIn(npcID)
     if built.key == "npc:" .. tostring(npcID) then repaintView() end
 end
 
+-- The section header's note for tab `key`: the fill's progress on the Drops tab while it runs, else the
+-- sort note; on the Drops tab " · N world drops hidden" after either while the build left any out
+-- (ItemSearch#13).
+local function noteText(key)
+    local text = (key == "npcDrops" and badgesLeft) and L["Reading badges: %d left"]:format(badgesLeft)
+        or L["sorted: %s"]:format(TABS.SortLabel(key, stateOf(key).sort))
+    local hidden = key == "npcDrops" and built.facts and built.facts.worldHidden or 0
+    if hidden == 1 then return text .. " · " .. L["1 world drop hidden"] end
+    if hidden > 1 then return text .. " · " .. L["%d world drops hidden"]:format(hidden) end
+    return text
+end
+
 --- The fill's progress on the Drops tab's section header: "Reading badges: n left" in place of the
---- sort note, muted, while `n` is a number; the sort note again for nil.
+--- sort note, muted, while `n` is a number; the sort note again for nil. The world drops' count stays.
 --- @param n number|nil
 function NP.BadgeNote(n)
     badgesLeft = n
     local p = NP.frame
     if not (p and p.section and shownTab == "npcDrops") then return end
-    if n then
-        p.section.note:SetText(L["Reading badges: %d left"]:format(n))
-    else
-        p.section.note:SetText(L["sorted: %s"]:format(TABS.SortLabel(shownTab, stateOf(shownTab).sort)))
-    end
+    p.section.note:SetText(noteText(shownTab))
 end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
@@ -519,9 +555,7 @@ local function paintTable(p, key, rows, m)
     NS.Timing.Sub("sort")
     local def = TABS.DEF[key]
     ISG.PaintHeader(p.section, {
-        title = def.title, count = TABS.CountText(key, #view, #rows),
-        note = (key == "npcDrops" and badgesLeft) and L["Reading badges: %d left"]:format(badgesLeft)
-            or L["sorted: %s"]:format(TABS.SortLabel(key, st.sort)),
+        title = def.title, count = TABS.CountText(key, #view, #rows), note = noteText(key),
         marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(key, st) }, sort = { shown = true },
             reset = { shown = not atStart(key, st) } },
     })
@@ -559,11 +593,14 @@ function NP.Paint(p, subject, facts, m, reuse)
     reuse = reuse or reuseNext
     reuseNext = false
     local key = subject.kind .. ":" .. subject.id
-    if not (reuse and built.key == key and built.rows) then built = buildFor(subject, facts) end
+    -- a creature's facts built afresh (the World drops filter flipped: NP.Kept answered nil) build afresh
+    local same = subject.kind ~= "npc" or built.facts == facts
+    if not (reuse and built.key == key and built.rows and same) then built = buildFor(subject, facts) end
     NS.Timing.Sub("rows")   -- the window show's paint parts (NS-DBG-2)
     paintHeader(p, built)
     NS.Timing.Sub("header")
-    local tabs = NT.Tabs(built.rows, subject.kind)
+    local hidden = built.facts and built.facts.worldHidden or 0
+    local tabs = NT.Tabs(built.rows, subject.kind, { npcDrops = subject.kind == "npc" and hidden or 0 })
     local tab = TABS.Pick(tabs, picked[subject.kind])
     shownTab = tab
     NP.ShowTabs(p, tab ~= nil)
@@ -574,12 +611,17 @@ function NP.Paint(p, subject, facts, m, reuse)
 end
 
 --- The facts the last paint drew from (the window's header reuses them on a view-only repaint), when
---- they are `subject`'s.
+--- they are `subject`'s and, for a creature, were built with the world drops as the Drops tab's filter
+--- now asks (ItemSearch#13: else nil, and the repaint builds afresh).
 --- @param subject table
 --- @return table|nil
 function NP.Kept(subject)
-    if built.key == subject.kind .. ":" .. subject.id then return built.facts end
-    return nil
+    if built.key ~= subject.kind .. ":" .. subject.id then return nil end
+    local f = built.facts
+    if subject.kind == "npc" and type(f) == "table" and f.worldShown ~= nil and f.worldShown ~= NP.WorldShown() then
+        return nil
+    end
+    return f
 end
 
 --- Whether the next paint reuses the last build (a sort, filter, Reset or tab click).

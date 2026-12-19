@@ -30,7 +30,9 @@ local _, NS = ...
 --   * Quests: in your log first, the `!` and the line in the owner token is.inLog (orange) with
 --     "<why> · in your log" on the right; then the rest with the gray `?` (a check when turned in)
 --     and "<why> · level N"; grouped repeatables last ("repeatable (N)");
---   * Top drops, in creatures.order (chance by default; the order word on the heading's right): the
+--   * Top drops, in creatures.order (chance by default; the order word on the heading's right), the
+--     creature's own drops unless creatures.worldDrops is on (ItemSearch#13: a drop with no chance or one
+--     under 0.1% that no quest wants is a world drop, left out of Top drops and Still need alike): the
 --     verdict badge's glyph, a quest mark on a quest drop (orange `!` when its quest is in your log,
 --     the row orange too and "for <quest> (in your log)" under it), the name in its quality color;
 --   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), a green check;
@@ -316,7 +318,7 @@ for _, k in ipairs(NT.MODIFIERS) do VALID_MODIFIER[k] = true end
 local co = { sections = {} }
 
 --- The creature block's settings, read now (every key under creatures): `{ enabled, modifier, order,
---- hideGray, otherFaction, groupRepeat, sections }`. `otherFaction` is creatures.hideOther's
+--- hideGray, otherFaction, groupRepeat, worldDrops, sections }`. `otherFaction` is creatures.hideOther's
 --- opposite (NS.NPCSearch.Me's word). ONE TABLE, REFILLED, as IST.Options: read it within the call.
 --- @return table
 function NT.Options()
@@ -326,6 +328,7 @@ function NT.Options()
     co.order = VALID_ORDER[order] and order or "chance"
     co.hideGray, co.otherFaction = setting("hideGray", false) == true, setting("hideOther", true) ~= true
     co.groupRepeat = setting("groupRepeat", true) ~= false
+    co.worldDrops = setting("worldDrops", false) == true
     local stored = setting("sections")
     for key, on in pairs(NT.SECTIONS) do
         local v

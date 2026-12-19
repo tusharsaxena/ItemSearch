@@ -17,8 +17,8 @@ local _, NS = ...
 --     half reads: the quest states, the ranks, the known spells, the collection), the skin's looks
 --     (IST.LooksGeneration), the key hint's text and the player's level;
 --   * every option the lines read: the item block's (header, hint, hideCompleted, badge, rows, icons,
---     iconColors, test) and the creature block's (order, hideGray, otherFaction, groupRepeat and each
---     section's switch).
+--     iconColors, test) and the creature block's (order, hideGray, otherFaction, groupRepeat, worldDrops
+--     and each section's switch).
 
 NS.NPCSearchTipCache = NS.NPCSearchTipCache or {}
 local NTC = NS.NPCSearchTipCache
@@ -30,7 +30,7 @@ local Compat = NS.Compat
 local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> its last block's lines and their key
 
 local OPTIONS = { "header", "hint", "hideCompleted", "badge", "rows", "icons", "iconColors", "test" }
-local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat" }
+local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops" }
 
 local function same(seen, t, keys)
     for i = 1, #keys do
@@ -57,6 +57,7 @@ local meOpts = {}
 local function build(npcID, static, o, co, keyText)
     meOpts.order, meOpts.rows, meOpts.otherFaction = co.order, o.rows, co.otherFaction
     meOpts.groupRepeat, meOpts.hideGray, meOpts.badge = co.groupRepeat, co.hideGray, o.badge
+    meOpts.worldDrops = co.worldDrops
     local me = NPC.Me(meOpts)
     local facts = NPC.Live(static, me)
     facts.id = npcID

@@ -291,3 +291,26 @@ test("npc world: the setting is the filter's default, and its change applies to 
     assertEqual(tabLabel(NS, "npcDrops"), "Drops 3")
     W.Close()
 end)
+
+-- ── the creature tooltip ────────────────────────────────────────────────────────────────────
+
+local function hoverLines(tdp)
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.hide(tip)
+    tdp.showUnit(tip, ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(TAILER))
+    return table.concat(tdp.texts(tip), "\n")
+end
+
+test("npc world: the creature tooltip's drop lines follow the same rule and setting", function()
+    local NS, _, _, tdp = enabled()
+    NS.db.profile.tooltip.rows = 50
+    local text = hoverLines(tdp)
+    assertTrue(text:find("Invented Tail Hide", 1, true) ~= nil, text)
+    assertTrue(text:find("Invented Tail Charm", 1, true) ~= nil, "a quest drop under the floor shows")
+    -- red under: the world tail on the tooltip
+    assertNil(text:find("Invented Wide Trinket", 1, true), "no world drop on the tooltip")
+    NS.SetByPath("creatures.worldDrops", true)
+    text = hoverLines(tdp)
+    assertTrue(text:find("Invented Wide Trinket", 1, true) ~= nil, "the setting shows them, its lines rebuilt")
+    NS.SetByPath("creatures.worldDrops", false)
+end)

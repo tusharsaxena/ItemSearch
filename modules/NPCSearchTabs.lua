@@ -72,8 +72,9 @@ NT.DEF = {
             { key = "gray", label = L["Hide gray"], default = false, narrows = true,
               keep = function(r) return r.quality ~= 0 end },
             -- on shows the world drops (ItemSearch#13); off, NS.NPCSearchPane builds no row for one, and
-            -- `keep` only guards a row built with them shown
-            { key = "world", label = L["World drops"], default = "worldDrops", narrows = false,
+            -- `keep` only guards a row built with them shown; `builtOut`: the funnel fills only while
+            -- the build left some out (TABS.Narrowed, IS13-R)
+            { key = "world", label = L["World drops"], default = "worldDrops", narrows = false, builtOut = true,
               keep = function(r) return r.worldDrop ~= true end },
         },
     },

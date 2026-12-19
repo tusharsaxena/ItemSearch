@@ -266,11 +266,19 @@ function TABS.IsDefault(tab, state, opts)
     return true
 end
 
---- Whether any filter narrows the rows now: the funnel is filled (spec §5.5).
+--- Whether any filter narrows the rows now: the funnel is filled (spec §5.5). A filter marked
+--- `builtOut` (a creature's Drops tab's World drops, ItemSearch#13) decides what is built rather than
+--- what is shown, so it narrows only while its build left rows out: `left`, their count (IS13-R: the
+--- funnel stays plain on a creature with no world drop to hide).
+--- @param tab string
+--- @param state table
+--- @param left number|nil the rows a `builtOut` filter's build left out
 --- @return boolean
-function TABS.Narrowed(tab, state)
+function TABS.Narrowed(tab, state, left)
     for _, f in ipairs(TABS.DEF[tab] and TABS.DEF[tab].filters or {}) do
-        if (state.filters[f.key] == true) == f.narrows then return true end
+        if (state.filters[f.key] == true) == f.narrows and not (f.builtOut and (left or 0) <= 0) then
+            return true
+        end
     end
     return false
 end

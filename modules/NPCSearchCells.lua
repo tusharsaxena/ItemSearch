@@ -237,6 +237,7 @@ local function dropRow(d, i, top, byId, nearest, ctx)
     local badgeCell, badgeKey = NC.DropBadge(d, ctx)
     return {
         best = i, id = d.id, itemID = d.id, spot = nearest, questDrop = d.questDrop == true, quality = d.quality,
+        worldDrop = d.worldDrop == true,   -- the Drops tab's World drops filter reads it (ItemSearch#13)
         cells = { item = itemCell(d.name, d.quality, d.id), chance = chanceCell(d.chance, top),
             quest = textCell(quest and quest.title, inLog and "inLog" or "plain"), badge = badgeCell,
             vendor = textCell(coinText(d.sell, ctx)), auction = textCell(coinText(auction, ctx)),

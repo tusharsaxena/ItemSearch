@@ -221,7 +221,89 @@ test("npc world: the filter menu names the floor; the funnel and Reset read the 
     local tip = table.concat({ NP.FilterTip("npcDrops") }, "\n")
     assertTrue(tip:find("0.1%", 1, true) ~= nil, "the filter tooltip names the floor: " .. tip)
     assertTrue(tip:find("quest", 1, true) ~= nil, "and the quest exception")
-    assertTrue(NS.ItemSearchTabs.Narrowed("npcDrops", NP.ViewState("npcDrops")), "hidden world drops narrow the view")
+    assertTrue(NP.frame.section.marks.filter:GetBadge() ~= nil, "hidden world drops narrow the view: the funnel is filled")
+    W.Close()
+end)
+
+-- A reader over the tailer with its world tail taken away: only its own three drops.
+local function ownOnly(NS)
+    local D = NS.ForeverDB
+    local dropsOf = D.DropsOf
+    D.DropsOf = function(id)
+        local rows, origin = dropsOf(id)
+        if id ~= TAILER then return rows, origin end
+        local out = {}
+        for _, r in ipairs(rows) do if isOwn(r.id) then out[#out + 1] = r end end
+        return out, origin
+    end
+    NS.ItemSearch.Invalidate()
+end
+
+test("npc world: the funnel is plain on a creature with no world drop hidden, filled once one is (IS13-R)", function()
+    local NS = enabled()
+    local W, NP, TABS = NS.ItemSearchWindow, NS.NPCSearchPane, NS.ItemSearchTabs
+    ownOnly(NS)
+    assertTrue(W.ShowCreature(TAILER))
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 3")
+    assertFalse(NP.ViewState("npcDrops").filters.world == true, "the filter is at its default, off")
+    -- red under: the funnel filled while nothing is hidden
+    assertNil(NP.frame.section.marks.filter:GetBadge(), "nothing hidden: the funnel is plain")
+    assertFalse(TABS.Narrowed("npcDrops", NP.ViewState("npcDrops"), 0), "no world drop hidden: not narrowed")
+    assertTrue(TABS.Narrowed("npcDrops", NP.ViewState("npcDrops"), 40), "world drops hidden: narrowed")
+    NP.SetFilter("npcDrops", "gray", true)
+    assertTrue(NP.frame.section.marks.filter:GetBadge() ~= nil, "another filter still fills it")
+    W.Close()
+    -- the Quests tab's Other faction's quests keeps its precedent: off by default, it narrows
+    local st = TABS.DefaultState("npcQuests")
+    assertTrue(TABS.Narrowed("npcQuests", st), "the other faction's quests hidden fill the funnel")
+end)
+
+test("npc world: a row built with the world drops shown carries the mark, and the filter off hides it from a reused build (IS13-R)", function()
+    local NS = enabled()
+    local W, NP, NC, TABS = NS.ItemSearchWindow, NS.NPCSearchPane, NS.NPCSearchCells, NS.ItemSearchTabs
+    local rows = NC.Creature({ id = 1, drops = { { id = 1, chance = 0.5 }, { id = 2, worldDrop = true } } }, {}, {})
+    -- red under: dropRow never copied the drop's mark, so `keep` kept every row
+    assertNil(rows.npcDrops[1].worldDrop == true or nil); assertTrue(rows.npcDrops[2].worldDrop)
+    local off = TABS.DefaultState("npcDrops", { worldDrops = false })
+    assertEqual(#TABS.View("npcDrops", rows.npcDrops, off), 1, "the filter off leaves the world row out")
+    assertTrue(W.ShowCreature(TAILER))
+    NP.SetFilter("npcDrops", "world", true)
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 43")
+    local subject = { kind = "npc", id = TAILER }
+    local kept = NP.Kept(subject)
+    -- the filter turned off under a build that is reused anyway (its facts handed back as they were)
+    NP.ViewState("npcDrops").filters.world = false
+    NP.Paint(NP.frame, subject, kept, NS.Rows.Metrics(), true)
+    assertEqual(NP.frame.section.count:GetText(), "· 3 of 43 items", "the reused build's world rows are filtered out")
+    W.Close()
+end)
+
+test("npc world: a profile switch, copy or reset puts the World drops filter at the new profile's setting (IS13-R)", function()
+    local NS = enabled({ setup = function(NS0) NS0.db.profile.creatures.worldDrops = true end })
+    local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
+    local home = NS.db:GetCurrentProfile()
+    -- the other profile made once with the first-run skin picker seen, so no picker preview takes the
+    -- window over on the switch
+    NS.db:SetProfile("IS13R Other")
+    NS.db.profile.skin.pickerSeen = true
+    NS.HideSkinPicker()
+    NS.db:SetProfile(home)
+    NS.HideSkinPicker()
+    assertTrue(W.ShowCreature(TAILER))
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 43")
+    -- red under: the old profile's value kept
+    NS.db:SetProfile("IS13R Other")
+    assertFalse(NP.ViewState("npcDrops").filters.world == true, "a switch: the new profile's default, off")
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 3", "the open window follows")
+    NS.db:CopyProfile(home)
+    assertTrue(NP.ViewState("npcDrops").filters.world == true, "a copy: the copied profile's setting, on")
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 43")
+    NS.db:ResetProfile()
+    assertFalse(NP.ViewState("npcDrops").filters.world == true, "a reset: the default, off")
+    NS.db.profile.skin.pickerSeen = true
+    NS.HideSkinPicker()
+    assertTrue(W.ShowCreature(TAILER))
+    assertEqual(tabLabel(NS, "npcDrops"), "Drops 3")
     W.Close()
 end)
 

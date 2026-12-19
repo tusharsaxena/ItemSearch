@@ -366,15 +366,22 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   (`NS.NPCSearchCells.Creature`), no badge (the show's first ones, the pass in view and the Badge sort's
   fill all read the built rows) and no place in the table. A flip is a view click, but `NP.Kept`
   answers nil for facts built the other way, so its repaint builds afresh, once, and every view-only
-  repaint after it reuses that build. The tab label counts the rows built (`Drops 12`; every drop with
+  repaint after it reuses that build. Each Drops row carries its drop's `worldDrop` mark, so a build
+  made with them shown and then reused with the filter off still leaves them out of the view (IS13-R).
+  A profile switch, copy or reset moves the filter to the new profile's setting, as a change of the
+  setting does (`reloadProfile`, core/ItemSearch.lua). The funnel fills for this filter only while the
+  build left a world drop out (the filter's `builtOut`, `TABS.Narrowed`' third argument): a creature
+  with none to hide shows a plain funnel. The tab label counts the rows built (`Drops 12`; every drop with
   the filter on), the section header's note adds "· N world drops hidden" after the sort note or the
   fill's "Reading badges" while any are hidden, and the filter tooltip names the floor and the quest
   exception. A creature with world drops alone keeps its Drops tab, empty, so the filter stays in reach
   (`NT.Tabs`' `hidden`).
 - *The creature tooltip* reads the same setting (`NT.Options`' `worldDrops`, in the lines cache's key):
   Top drops and Still need list the creature's own drops while it is off.
-- Item views, Related, Quests and the other tabs are unchanged. Test mode's Sample Gnoll Scout has two
-  world drops (one under the floor, one with no chance) for the smoke tests.
+- Related, Quests and the creature's other tabs are unchanged. An item view lists every source as
+  before, world drops included: a world drop is a creature's to hide, never an item's. Test mode's Sample
+  Gnoll Scout has two world drops for the smoke tests, Small Glimmering Shard (10978, under the floor) and
+  Greater Shadow Protection Potion (13459, no chance), so those items' Drops from tabs list the Scout too.
 
 ## Known Limitations
 

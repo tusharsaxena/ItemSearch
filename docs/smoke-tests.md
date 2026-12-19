@@ -95,6 +95,10 @@ free number in its theme, and a retired number is never reused.
   Mithril Deposit at 175, red for a low miner. Small Glimmering Shard → Drops from shows the Ornate
   Bronze Lockbox (Container) and a Sample Supply Crate (Object), and Gathered from shows Floating
   Wreckage under Fishing. Broken Fang → Drops from shows a Boss. Result: pass (owner-marked 2026-12-10)
+  *Note 2026-12-19 (IS13-R):* since ItemSearch#13 test mode's Sample Gnoll Scout drops Small Glimmering
+  Shard (at `<0.1%`) and Greater Shadow Protection Potion (no chance), its two world drops, so the shard's
+  Drops from tab now lists Sample Gnoll Scout too, beside the lockbox and the crate, and the potion's
+  lists it with a `?` chance. The result above was recorded before that change.
 - **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
   its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
   player row). Result: pass (owner-marked 2026-12-16)

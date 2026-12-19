@@ -177,6 +177,9 @@ local function reloadProfile()
     -- The tooltip's kept looks (the verdict badge's size, flags and colors among them) are the old
     -- profile's: built again from this one on the next paint.
     if NS.ItemSearchTip and NS.ItemSearchTip.ForgetLooks then NS.ItemSearchTip.ForgetLooks() end
+    -- The Drops tab's World drops filter follows this profile's creatures.worldDrops (IS13-R), as a
+    -- change of the setting moves it; an open window repaints.
+    if NS.NPCSearchPane and NS.NPCSearchPane.WorldDefault then NS.NPCSearchPane.WorldDefault() end
     NS.Window.ApplySettings()
     if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end
     NS.MaybeShowSkinPicker()

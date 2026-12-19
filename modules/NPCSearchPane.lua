@@ -493,13 +493,18 @@ function NP.BadgesIn(npcID)
     if built.key == "npc:" .. tostring(npcID) then repaintView() end
 end
 
+-- The world drops the last build left out, on the Drops tab (ItemSearch#13), else 0.
+local function worldLeft(key)
+    return key == "npcDrops" and built.facts and built.facts.worldHidden or 0
+end
+
 -- The section header's note for tab `key`: the fill's progress on the Drops tab while it runs, else the
 -- sort note; on the Drops tab " · N world drops hidden" after either while the build left any out
 -- (ItemSearch#13).
 local function noteText(key)
     local text = (key == "npcDrops" and badgesLeft) and L["Reading badges: %d left"]:format(badgesLeft)
         or L["sorted: %s"]:format(TABS.SortLabel(key, stateOf(key).sort))
-    local hidden = key == "npcDrops" and built.facts and built.facts.worldHidden or 0
+    local hidden = worldLeft(key)
     if hidden == 1 then return text .. " · " .. L["1 world drop hidden"] end
     if hidden > 1 then return text .. " · " .. L["%d world drops hidden"]:format(hidden) end
     return text
@@ -556,7 +561,7 @@ local function paintTable(p, key, rows, m)
     local def = TABS.DEF[key]
     ISG.PaintHeader(p.section, {
         title = def.title, count = TABS.CountText(key, #view, #rows), note = noteText(key),
-        marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(key, st) }, sort = { shown = true },
+        marks = { filter = { shown = #def.filters > 0, badge = TABS.Narrowed(key, st, worldLeft(key)) }, sort = { shown = true },
             reset = { shown = not atStart(key, st) } },
     })
     NS.Timing.Sub("section")

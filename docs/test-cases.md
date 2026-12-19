@@ -545,7 +545,7 @@ Total.
 - npc step: once the indexes are built for the tables read now, a window show arms no step
 - npc step: once a build has finished, a later run's first step writes an "after the build" [TIMING] line
 
-### test_npc_search_badges.lua (10)
+### test_npc_search_badges.lua (13)
 
 - npc badges: the window's show works out a fixed few badges in its own frame, the rest marked pending
 - npc badges: after the show, the pass works out the rows in view only, a few a frame, lands them in place and stops
@@ -557,6 +557,9 @@ Total.
 - npc badges: the window show's [TIMING] line counts its own frame's badges; the pass's end writes its line with the parts
 - npc badges: the badge's lighter facts give the verdict the full facts give, for every fixture item
 - npc badges: a verdict memo hit answers the entry's retry time and gear signature too
+- npc badges: a quest-free drop's badge is not worked out again after a quest log update; a reopen reads it
+- npc badges: a quest-linked badge is worked out again after a quest log update; a quest-free one is kept
+- npc badges: a bump past the quest log (a skill change) empties quest-free and quest-linked badges alike
 
 ### test_npc_search_view.lua (9)
 
@@ -968,7 +971,7 @@ Total.
 | test_npc_search_pane.lua | 13 |
 | test_debug_timing.lua | 4 |
 | test_npc_search_step.lua | 9 |
-| test_npc_search_badges.lua | 10 |
+| test_npc_search_badges.lua | 13 |
 | test_npc_search_view.lua | 9 |
 | test_npc_search_uncached.lua | 6 |
 | test_item_search_tabs.lua | 20 |
@@ -1002,4 +1005,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **736** |
+| **Total** | **739** |

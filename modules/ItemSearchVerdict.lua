@@ -74,7 +74,9 @@ local _, NS = ...
 -- learned, and Item Search's own cache emptied (ForeverDB or ForeverDB_Full loading, a recipe
 -- learned, a vendor's price recorded). A gear verdict is worked out again when your gear's snapshot
 -- moved, and a verdict whose item info or gear verdict was still loading is worked out again
--- C.ITEM_SEARCH.VERDICT.RETRY seconds on. A warm hover reads the memo and builds no table. The
+-- C.ITEM_SEARCH.VERDICT.RETRY seconds on. The quest log and a turn-in are quest-only bumps (NS-FIX-12):
+-- IVD.Generation moves, IVD.SteadyGeneration does not, so a caller that knows its answer read no
+-- quest state keeps it (NS.NPCSearchBadges' memo). A warm hover reads the memo and builds no table. The
 -- client's facts come from NS.Compat.ItemInfoByID (the sell price and the bind type) and, for
 -- Auctionator's price and the gear and collection verdicts, from the hovered link (else the base
 -- item's link), the engine's item facts and the verdict engine's judge of you (NS.VerdictEngine:Judge, core/VerdictSetup.lua).
@@ -775,12 +777,18 @@ end
 
 -- Per item id: `{ gen, answer, retryAt, gearSig }`. An entry under an older generation is stale;
 -- it is filled again in place (a cold hover builds no new entry for an item seen before).
-local memo, generation = {}, 0
+-- `steady` (NS-FIX-12) moves on every bump but a quest-only one (the quest log, a turn-in), so a
+-- caller that knows its answer read no quest state (a creature's drop badge, NS.NPCSearchBadges)
+-- keeps it across the many QUEST_LOG_UPDATE bumps.
+local memo, generation, steady = {}, 0, 0
 
 --- Make every kept verdict stale: what a verdict read can have moved (see the header). Also the
---- suites' handle.
-function IVD.Bump()
+--- suites' handle. `questOnly` true (the quest log or a turn-in, NS-FIX-12): only the quest state
+--- moved, so IVD.SteadyGeneration stays.
+--- @param questOnly boolean|nil
+function IVD.Bump(questOnly)
     generation = generation + 1
+    if questOnly ~= true then steady = steady + 1 end
 end
 
 --- The memo's generation: it moves on every IVD.Bump, so a caller that keeps what it drew from a
@@ -788,6 +796,13 @@ end
 --- @return number
 function IVD.Generation()
     return generation
+end
+
+--- The generation past the quest state (NS-FIX-12): it moves on every IVD.Bump but a quest-only one,
+--- so an answer that read no quest state is kept while it stands (NS.NPCSearchBadges' memo).
+--- @return number
+function IVD.SteadyGeneration()
+    return steady
 end
 
 local function now()
@@ -1046,7 +1061,9 @@ function IVD.Now() return now() end
 -- ── events ──────────────────────────────────────────────────────────────────────────────────
 
 -- Each event is shared with its other rows through core/ItemSearch.lua's
--- dispatcher.
+-- dispatcher. The quest log and a turn-in move the quest state alone (NS-FIX-12: a quest-only bump).
+local QUEST_ONLY = { QUEST_LOG_UPDATE = true, QUEST_TURNED_IN = true }
+
 for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "SKILL_LINES_CHANGED", "TRADE_SKILL_SHOW",
     "PLAYER_LEVEL_UP", "NEW_RECIPE_LEARNED", "NEW_MOUNT_ADDED", "NEW_PET_ADDED", "NEW_TOY_ADDED",
     -- Auctionator's prices move while the auction house is open (its scans): read again once it shuts
@@ -1057,6 +1074,6 @@ for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "SKILL_LINES_CHA
     NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnItemSearchVerdictEvent" }
 end
 
-function NS.addon.OnItemSearchVerdictEvent()
-    IVD.Bump()
+function NS.addon.OnItemSearchVerdictEvent(_, event)
+    IVD.Bump(QUEST_ONLY[event] == true)
 end

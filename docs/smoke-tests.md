@@ -828,6 +828,17 @@ loaded them). Use a fresh `/reload` each time so the client has not loaded the d
   it again over 7431 shows the settled badges (or `...` for a moment) with no Hold the tooltip
   contradicts. Failure: a `badge items in:` line while the window is closed, or a Lua error. Result:
 
+NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` log over creatures 7443,
+7455 and 7458 (NS-FIX-12, NS-FIX-13, NS-DBG-2). Turn `/is debug on` first.
+
+- **NS-PERF-17. A quest log change keeps the badges it cannot move.** Open the window over creature 7444
+  (Winterspring, 577 drops) and let the Drops tab's rows in view settle, then close it. Accept or
+  abandon a quest, or turn one in, and open the window over 7444 again → the `window show npc 7444:`
+  line has no `badge` part or only a few (at most the few drops tied to a quest), and the `badges in
+  view` line, if any, reads a handful of badges, not a screen's worth. Then learn a skill rank or a
+  recipe and reopen → the badges are worked out again as before. Failure: a reopen after a quest
+  change that works out 20 or more badges, or a badge that disagrees with its item's tooltip. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Settings → AddOns → Ka0s Item Search: the landing page shows the logo and the
@@ -934,6 +945,7 @@ loaded them). Use a fresh `/reload` each time so the client has not loaded the d
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-PERF-17 | NS-FIX-12, a creature's drop badge kept across the quest log updates that cannot change it (the owner's ruling of 2026-12-19) | the reopen after a quest change is not yet run in the client |
 | NS-PERF-14 .. NS-PERF-16 | NS-FIX-10, a creature's drop badge never answers from an item the client has not loaded: pending, asked for once a window show, worked out again when it comes in (ItemSearch#10, the owner's report of 2026-12-19 over creature 7431) | the fresh `/reload` opens over 7431 and 7444 without a hover, and the closed window, are not yet run in the client |
 | NS-TIP-10, NS-TIP-11 | NS-REV, the review's two NPC Search fixes: no index rebuild on a hover after a ForeverDB_Full load, and a quest under a collapsed log header still in your log (ItemSearch#10, 2026-12-18) | the hover after Full loads and the collapsed header are not yet run in the client |
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |

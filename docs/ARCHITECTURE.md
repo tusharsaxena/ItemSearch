@@ -166,7 +166,7 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
-| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`) |
+| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`); `QUEST_LOG_UPDATE` and `QUEST_TURNED_IN` are quest-only bumps, so a creature's drop badge that reads no quest state is kept (NS-FIX-12) |
 | `QUEST_LOG_UPDATE` | `modules/NPCSearch.lua` | `OnNPCSearchQuestLog` | NPC Search's set of quest ids in your log goes stale; it is read again once, on its next ask (`NS.Compat.QuestLogIDs`), so a burst of updates costs one read |
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
@@ -260,11 +260,21 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   cache, and no score retry. A badge's time is kept in parts (`NB.TakeParts`: `facts`, `read` for the
   engine's `ReadFacts`, `judge` for its `JudgeFacts`, timed through `IVD.SetPartsSink`, and `rest`) for
   the `[TIMING]` lines.
-- *The memo* keeps each item's badge answer under the verdict's generation (`IVD.Generation`, moved
-  by every `IVD.Bump` and so by every `IS.Invalidate`), until its retry time while the client had not
-  cached the item or Pawn had not scored it, and for gear while your gear's signature stands: a
-  reopen or a repaint of the same creature works nothing out. The creature tooltip's few badges read
-  and fill the same memo.
+- *The memo* keeps each item's badge answer until its retry time while the client had not cached the
+  item or Pawn had not scored it, and for gear while your gear's signature stands: a reopen or a
+  repaint of the same creature works nothing out. The creature tooltip's few badges read and fill the
+  same memo. Its generations (NS-FIX-12, the owner's ruling of 2026-12-19: badges survive the quest log
+  updates that cannot change them): `IVD.Bump(questOnly)` moves `IVD.Generation` on every bump, and
+  `IVD.SteadyGeneration` on every bump but a quest-only one (`QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`).
+  The memo empties when the steady generation moves (a skill, a level, a recipe, a collectible, the
+  auction house shut, a spell, and every `IS.Invalidate`). An entry is *quest-linked* when the facts
+  it was worked out from carry a quest row (`facts.quests`: `QuestsForItem` and `QuestsSourcingItem`)
+  or a quest the item starts (`facts.startsQuest`), or when there are no facts to tell; it records
+  `IVD.Generation` and is stale once that moves. The verdict reads the quest state only through those
+  two (`questPart`, `trivial` and the confidence's `questsAnswered` in `modules/ItemSearchVerdict.lua`):
+  the quest item's floor reads the quest part's sum, 0 without them, and the client's facts and the
+  gear and collection judges read no quest. Every other caller of `IVD.Generation` (the tip caches,
+  the verdict panel, Still need) is unchanged.
 - *The uncached (NS-FIX-10).* The owner's report of 2026-12-19 (WoW Forever, creature 7431): Tiger
   Meat and three other drops read Hold in the window while the item tooltip said Auction 75, and
   corrected only after a hover loaded them. A badge is never worked out from an item the client has

@@ -175,8 +175,9 @@ test("npc badges: a reopen of the same creature works no badge out and reads no 
     -- a repaint of the same creature (another sort) works nothing out either
     NS.NPCSearchPane.SortBy("npcDrops", "vendor")
     assertEqual(spy.verdicts, 0)
-    -- the verdict's generation moving (a quest log update) makes them stale: worked out again
-    m.fireEvent("QUEST_LOG_UPDATE")
+    -- the verdict's generation moving past the quest log (a skill change) makes them stale: worked
+    -- out again (NS-FIX-12: a quest log update alone leaves these quest-free drops kept)
+    m.fireEvent("SKILL_LINES_CHANGED")
     W.ShowCreature(FDB.IDS.kobold)
     spy.zero()
     W.ShowCreature(HOARDER)
@@ -321,4 +322,73 @@ test("npc badges: a verdict memo hit answers the entry's retry time and gear sig
         if r1 ~= nil or g1 ~= nil then found = found + 1 end
     end
     assertTrue(found > 0, "at least one fixture item carries a stale rule, or the case proves nothing")
+end)
+
+-- NS-FIX-12 (the owner, 2026-12-19: badges should survive quest log updates that cannot change them).
+-- QUEST_LOG_UPDATE fires constantly, and every one emptied the badge memo, so a reopen worked every
+-- badge in view out again. A badge whose verdict reads no quest state (no quest row, no quest it
+-- starts) is kept across a quest-only bump; one that reads it is worked out again; any other bump
+-- empties both. red under: the memo emptied on every IVD.Generation move.
+local function seedFixture(m, ids)
+    for _, id in ipairs(ids) do
+        m.addItem("item:" .. id, { name = ("Fixture item %d"):format(id), quality = 1, ilvl = 10, classID = 7,
+            subClassID = 0 })
+    end
+end
+
+test("npc badges: a quest-free drop's badge is not worked out again after a quest log update; a reopen reads it", function()
+    local NS, m, spy = enabled()
+    local W = NS.ItemSearchWindow
+    W.ShowCreature(HOARDER)
+    runOut(NS, m, spy)
+    W.Close(); m.__fireTimers()
+    m.fireEvent("QUEST_LOG_UPDATE")
+    m.fireEvent("QUEST_TURNED_IN", 1)
+    W.ShowCreature(FDB.IDS.kobold)
+    spy.zero()
+    W.ShowCreature(HOARDER)
+    assertEqual(spy.verdicts, 0, "no badge worked out again")
+    assertFalse(stepper(NS).armed, "nothing in view to work out")
+end)
+
+test("npc badges: a quest-linked badge is worked out again after a quest log update; a quest-free one is kept", function()
+    local NS, m, spy = enabled()
+    local NB, IS, I = NS.NPCSearchBadges, NS.ItemSearch, FDB.IDS
+    seedFixture(m, { I.leather, I.letter })
+    assertTrue(#IS.BadgeFacts(I.leather).quests > 0, "the leather is a quest objective")
+    assertTrue(IS.BadgeFacts(I.letter).startsQuest ~= nil, "the letter starts a quest")
+    assertEqual(#IS.BadgeFacts(FIRST_ITEM).quests, 0, "the trinket reads no quest")
+    local me = {}
+    for _, id in ipairs({ I.leather, I.letter, FIRST_ITEM }) do NB.Badge(id, me) end
+    assertEqual(spy.verdicts, 3)
+    m.fireEvent("QUEST_LOG_UPDATE")
+    local _, keptTrinket = NB.Peek(FIRST_ITEM)
+    local _, keptLeather = NB.Peek(I.leather)
+    local _, keptLetter = NB.Peek(I.letter)
+    assertTrue(keptTrinket, "the quest-free badge kept")
+    assertFalse(keptLeather, "an objective's badge stale")
+    assertFalse(keptLetter, "a quest starter's badge stale")
+    spy.zero()
+    for _, id in ipairs({ I.leather, I.letter, FIRST_ITEM }) do NB.Badge(id, me) end
+    assertEqual(spy.verdicts, 2, "the two quest-linked worked out again, the trinket read")
+end)
+
+test("npc badges: a bump past the quest log (a skill change) empties quest-free and quest-linked badges alike", function()
+    local NS, m, spy = enabled()
+    local NB, I = NS.NPCSearchBadges, FDB.IDS
+    seedFixture(m, { I.leather })
+    local me = {}
+    NB.Badge(I.leather, me); NB.Badge(FIRST_ITEM, me)
+    m.fireEvent("SKILL_LINES_CHANGED")
+    local _, keptTrinket = NB.Peek(FIRST_ITEM)
+    local _, keptLeather = NB.Peek(I.leather)
+    assertFalse(keptTrinket, "the quest-free badge stale")
+    assertFalse(keptLeather, "the quest-linked badge stale")
+    -- and IS.Invalidate (a recipe learned, ForeverDB's state) too
+    spy.zero()
+    NB.Badge(FIRST_ITEM, me)
+    assertEqual(spy.verdicts, 1)
+    NS.ItemSearch.Invalidate()
+    local _, kept = NB.Peek(FIRST_ITEM)
+    assertFalse(kept, "an invalidation empties it")
 end)

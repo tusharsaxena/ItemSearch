@@ -314,6 +314,25 @@ Two ceilings move (`tests/perf.lua`):
   since NS-FIX-9's review the buffer's rows wait), and `npcBadgeFill` 596 badges at some 0.25 ms a
   frame, the largest frame 3.8-4.2 ms.
 
+### The badge memo across quest log updates (NS-FIX-12, 2026-12-19)
+
+The owner's ruling of 2026-12-19: badges should survive the quest log updates that cannot change
+them. Each verdict event moved one generation, and `QUEST_LOG_UPDATE` fires constantly, so a
+creature's badge memo emptied all the time and a reopen worked a screen of badges out again (the
+log's `badges in view: creature 7458: 13 badges in 28 frames, 165.5 ms`). The quest log and a turn-in
+are now quest-only bumps: the memo empties only on the other bumps, and a quest-linked entry (a drop
+with a quest row or a quest it starts, docs/ARCHITECTURE.md, *The memo*) is worked out again after
+one.
+
+Measured offline over the installed ForeverDB and ForeverDB_Full (build 2026-12-14; Lua 5.1, `os.clock`;
+a scratch harness outside the repo drives Item Search's own code over the data, every drop in the
+client's cache, the Drops table 400 pixels tall). Few drops are quest-linked: 5 of 7444's 577, 6 of
+7443's 581, 9 of 7458's 649 and 4 of 7455's 482. A reopen after a `QUEST_LOG_UPDATE` worked out 24
+badges before (the show's 20 and 4 in view) over each of the four, and works out 3 to 5 now (the
+quest-linked ones among the rows in view). Offline a badge costs some 0.2-1 ms, so the reopen's own
+time moves little there; in game, at some 4 ms a badge (the owner's log), that is some 80 ms less a
+reopen after a quest change.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

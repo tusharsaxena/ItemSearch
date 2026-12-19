@@ -12,12 +12,22 @@ local _, NS = ...
 -- score included), the engine's judge (JudgeFacts) and the rest (the client's item info and the
 -- verdict itself), for the [TIMING] lines.
 --
--- THE MEMO keeps each item's badge answer, with the verdict memo's own stale rule: kept under the
--- verdict's generation (IVD.Generation: it moves on a quest log update, a skill change, a recipe
--- learned, and every NS.ItemSearch.Invalidate), until its retry time while the client had not cached
--- the item or Pawn had not scored it, and for gear while your gear's signature stands. A reopen or a
--- repaint of the same creature reads it and works nothing out. At most C.ITEM_SEARCH.BADGE_STEP.MEMO_CAP
--- answers; past that it empties. The creature tooltip's few badges read and fill the same memo.
+-- THE MEMO keeps each item's badge answer, with the verdict memo's own stale rule: until its retry
+-- time while the client had not cached the item or Pawn had not scored it, and for gear while your
+-- gear's signature stands. Its generations (NS-FIX-12, the owner's ruling of 2026-12-19: badges
+-- survive the quest log updates that cannot change them): the memo empties when the verdict's steady
+-- generation moves (IVD.SteadyGeneration: a skill change, a level, a recipe, mount, pet or toy
+-- learned, the auction house shut, a spell learned, and every NS.ItemSearch.Invalidate), and an entry
+-- whose answer can read the quest state (QUEST-LINKED, below) is stale once the full generation
+-- moves too (IVD.Generation: also the quest log updates and turn-ins). QUEST-LINKED is decided from
+-- what the verdict reads (modules/ItemSearchVerdict.lua): the quest state is read only through the
+-- item's quest rows (`facts.quests`, QuestsForItem and QuestsSourcingItem: questPart, trivial and the
+-- confidence's questsAnswered) and the quest it starts (`facts.startsQuest`: questPart, trivial); the
+-- quest item's floor reads the quest part's sum, 0 without either, and the client's facts, the gear
+-- and collection judges read no quest. So an entry is quest-linked when its facts carry a quest row or
+-- a quest it starts, or when there are no facts to tell (conservative). A reopen or a repaint of the
+-- same creature reads the memo and works nothing out. At most C.ITEM_SEARCH.BADGE_STEP.MEMO_CAP answers;
+-- past that it empties. The creature tooltip's few badges read and fill the same memo.
 --
 -- THE PASS (NS-FIX-9). The window's show works out at most BADGE_STEP.FIRST badges in its own frame,
 -- within SHOW_BUDGET ms (modules/NPCSearch.lua's NPC.Me); every other drop's badge is pending. Each
@@ -82,13 +92,20 @@ local function clock()
     return type(debugprofilestop) == "function" and debugprofilestop() or nil
 end
 
--- The memo under the verdict's generation now: a move empties it.
+-- The memo under the verdict's steady generation now: a move empties it (THE MEMO).
 local function sync()
-    local g = IVD().Generation()
+    local g = IVD().SteadyGeneration()
     if g ~= generation then memo, count, generation = {}, 0, g end
 end
 
+-- Whether a badge worked out from `facts` can move with the quest state (THE MEMO's QUEST-LINKED).
+local function questLinked(facts)
+    if type(facts) ~= "table" or type(facts.quests) ~= "table" then return true end
+    return #facts.quests > 0 or facts.startsQuest ~= nil
+end
+
 local function fresh(e)
+    if e.questGen and e.questGen ~= IVD().Generation() then return false end
     if e.retryAt and IVD().Now() >= e.retryAt then return false end
     return e.gearSig == nil or IVD().GearSignature() == e.gearSig
 end
@@ -142,9 +159,12 @@ function NB.Badge(itemID, me)
         IVD().SetPartsSink(nil)
     end
     if notLoaded then return uncached(itemID, me) end
-    if count >= K.MEMO_CAP then memo, count = {}, 0 end
-    memo[itemID] = { answer = answer, retryAt = retryAt, gearSig = gearSig }
-    count = count + 1
+    if not memo[itemID] then
+        if count >= K.MEMO_CAP then memo, count = {}, 0 end
+        count = count + 1
+    end
+    memo[itemID] = { answer = answer, retryAt = retryAt, gearSig = gearSig,
+        questGen = questLinked(facts) and IVD().Generation() or nil }
     stats.computed = stats.computed + 1
     if t0 then
         parts.n, parts.facts, parts.total = parts.n + 1, parts.facts + (t1 - t0), parts.total + (clock() - t0)

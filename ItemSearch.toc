@@ -204,6 +204,10 @@ modules\ItemSearchWindow.lua
 # Conventional: NS.ItemSearchKey, the Item Search key's press and its one-time default; the key's
 # button (modules\Window.lua) and modules\ItemSearch.lua's handlers call it at run time.
 modules\ItemSearchKey.lua
+# LOAD-BEARING: appends a NS.STAND_DOWN step at load; publishes NS.Wowhead (the Wowhead link: its
+# address, copy window, key press, header button and slash verb), read by modules\Window.lua's key
+# button, modules\ItemSearchSubject.lua and settings\Slash.lua at call time.
+modules\Wowhead.lua
 # Conventional: NS.TestMode, test mode's canned reader; registers its TestModeChanged receiver at load.
 modules\TestMode.lua
 # LOAD-BEARING: extends NS.TestMode.Reader (the line above) with the canned creature lookups at load and

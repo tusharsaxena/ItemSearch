@@ -229,6 +229,15 @@ C.ITEM_SEARCH = {
     -- client's canonical modifier order, ALT-CTRL-SHIFT-META: a press of Ctrl+Alt+S arrives as
     -- ALT-CTRL-S.
     DEFAULT_KEY = "ALT-CTRL-S",
+    -- The Wowhead link (modules/Wowhead.lua, the owner's request of 2026-12-19): the address base of
+    -- WoW Forever's pages on Wowhead (BASE .. "item=" .. id, "npc=", "quest="), the Wowhead key's
+    -- binding (Bindings.xml's third row, modules/Window.lua's button) and its one-time default, set as
+    -- the Item Search key's is (modules/ItemSearchKey.lua), in the client's modifier order.
+    WOWHEAD = {
+        BASE        = "https://www.wowhead.com/forever/",
+        BINDING     = "CLICK ItemSearchWowheadKey:LeftButton",
+        DEFAULT_KEY = "ALT-CTRL-W",
+    },
     -- The window (modules/ItemSearchWindow.lua): its global name (the UISpecialFrames entry), its
     -- default size and its least one, the left pane's width, the matches a name search lists, the
     -- item header's icon, a row pin's size and the retry delay for an item still loading.

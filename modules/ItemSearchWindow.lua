@@ -726,7 +726,7 @@ end
 -- What hangs under the title bar. The fold hides the ones shown and gives back exactly those.
 local FOLD_BODY = { "strip", "searchBox", "clearButton", "matchHead", "matchScroll", "matchNote", "verdict",
     "icon", "name", "nameButton", "line", "linkHint", "notice", "noFacts", "empty", "tabStrip", "section",
-    "subjectPane", "foot" }
+    "subjectPane", "wowheadButton", "foot" }
 
 -- The fold's `body`: one object whose SetShown hides the shown parts and shows them again.
 local function foldBody(f)

@@ -40,6 +40,8 @@ NS.COMMANDS = {
                                                                   function(rest) NS.ItemSearchWindow.SlashSearch(rest) end},
     {"npc",         L["Search a creature by name or id \226\128\148 `/is npc <name or id>`"],
                                                                   function(rest) NS.ItemSearchSubject.SlashNPC(rest) end},
+    {"wowhead",     L["Show the Wowhead link to copy \226\128\148 `/is wowhead [item|npc|quest] <id>`"],
+                                                                  function(rest) NS.Wowhead.Slash(rest) end},
     {"lock",        L["Lock the window in place"],                function() setAndEcho("locked", true) end},
     {"unlock",      L["Unlock the window so it can be dragged"],  function() setAndEcho("locked", false) end},
     {"test",        L["Turn test mode on or off"],                function() NS.ToggleTestMode() end},

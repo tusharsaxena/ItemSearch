@@ -978,6 +978,8 @@ local function chromeOf(f)
     for key, tab in pairs(p.tabs) do chrome[tab] = "the " .. key .. " tab" end
     for key, b in pairs(p.section.marks) do chrome[b] = "the creature section's " .. key .. " mark" end
     chrome[p.nearest], chrome[p.section.chip] = "Nearest spawn", "the creature section's chip"
+    -- the subject header's Wowhead button, beside Nearest spawn (the owner's request of 2026-12-19)
+    chrome[f.wowheadButton] = "the Wowhead button"
     return chrome
 end
 

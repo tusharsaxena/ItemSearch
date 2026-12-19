@@ -244,6 +244,69 @@ function Compat.QuestLogIDs()
     return nil
 end
 
+-- ── what is under the pointer (the Wowhead key, modules/Wowhead.lua) ────────────────────────
+
+--- The frame under the mouse: GetMouseFoci's first (the topmost; both clients' API sets list it, and
+--- not the retired GetMouseFocus), or nil when it answers no plain table. The call in pcall.
+--- @return table|nil
+function Compat.MouseFocus()
+    local foci = GetMouseFoci
+    if type(foci) ~= "function" then return nil end
+    local ok, list = pcall(foci)
+    list = ok and plainTable(list) or nil
+    return list and plainTable(list[1]) or nil
+end
+
+--- The quest a shown tooltip's own data names (GetTooltipData, its type Enum.TooltipDataType.Quest,
+--- resolved by name), or nil: a hidden or forbidden tooltip, another data type, no API, a secret.
+--- @param tip table|nil
+--- @return number|nil
+function Compat.TooltipQuestID(tip)
+    tip = plainTable(tip)
+    if not (tip and type(tip.IsShown) == "function" and type(tip.GetTooltipData) == "function") then return nil end
+    if type(tip.IsForbidden) == "function" and tip:IsForbidden() == true then return nil end
+    if tip:IsShown() ~= true then return nil end
+    local types = plainTable(Enum) and plainTable(Enum.TooltipDataType)
+    local questType = types and plainNumber(types.Quest)
+    if not questType then return nil end
+    local ok, data = pcall(tip.GetTooltipData, tip)
+    data = ok and plainTable(data) or nil
+    if not (data and plainNumber(data.type) == questType) then return nil end
+    return plainId(data.id)
+end
+
+-- The 1.12-style quest log's title button `f` (QuestLogTitle<n>, its id the log index): the quest
+-- GetQuestLogTitle's eighth answer names, or nil.
+local function logTitleQuest(f)
+    local name = type(f.GetName) == "function" and plainString(f:GetName()) or nil
+    local titleOf = GetQuestLogTitle
+    if not (name and name:match("^QuestLogTitle%d+$") and type(f.GetID) == "function"
+        and type(titleOf) == "function") then
+        return nil
+    end
+    local index = plainId(f:GetID())
+    if not index then return nil end
+    local ok, _, _, _, header, _, _, _, questID = pcall(titleOf, index)
+    if not ok or header == true or header == 1 then return nil end
+    return plainId(questID)
+end
+
+--- The quest a quest-log entry under the mouse stands for (`f`, Compat.MouseFocus's): a `questID`
+--- the entry or its parent carries (Retail's quest log buttons), else the 1.12-style title button's
+--- quest; nil for anything else.
+--- @param f table|nil
+--- @return number|nil
+function Compat.QuestOfFrame(f)
+    f = plainTable(f)
+    if not f then return nil end
+    local id = plainId(rawget(f, "questID"))
+    if id then return id end
+    local ok, parent = false, nil
+    if type(f.GetParent) == "function" then ok, parent = pcall(f.GetParent, f) end
+    id = ok and plainTable(parent) and plainId(rawget(parent, "questID")) or nil
+    return id or logTitleQuest(f)
+end
+
 -- ── spells and professions ──────────────────────────────────────────────────────────────────
 
 -- Keep the higher of `rank` and what `ranks` already has for `line` (nil: no line).

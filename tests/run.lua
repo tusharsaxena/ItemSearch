@@ -254,6 +254,11 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.Window.Hide()
         end },
+        -- the Wowhead link window (modules/Wowhead.lua): LibKa0s's copy window, skinned by its owner
+        { name = "the Wowhead link window", build = function()
+            NS.Wowhead.Show("item", 990101)
+            return NS.Wowhead.Frame()
+        end, reset = function() NS.Wowhead.Hide() end },
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
@@ -287,6 +292,7 @@ Kit.run{
         "test_item_search_verdict",
         "test_item_search_badge",
         "test_item_search_key",
+        "test_wowhead",
         "test_tip_marks",
         "test_row_tooltip",
         "test_tooltip_placement",

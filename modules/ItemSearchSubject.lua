@@ -15,6 +15,8 @@ local _, NS = ...
 -- token, is.inLog), the line (level, rank, Hostile or Friendly, its main zone, spawns, id; a quest's
 -- level, minimum level, one faction, your status, id), and under it the creature's tabs or the quest
 -- view (modules/NPCSearchPane.lua, NS-IS-04: Worth per kill and Nearest spawn at the header's right).
+-- The Wowhead button (modules/Wowhead.lua) is built and placed from here for every subject, an item
+-- too: beside Nearest spawn on a creature, at the header's top right otherwise.
 -- The facts come from NS.NPCSearch (NPC.Get, NPC.Quest), read only once ForeverDB is loaded: before
 -- it, the pane names the subject by its id, shows no tabs, and the window's ForeverDB notice says why.
 
@@ -122,6 +124,11 @@ local function text(p, template, token)
     return fs
 end
 
+--- What the name and the line keep clear of at the header's right: Nearest spawn and the Wowhead
+--- button beside it.
+--- @return number
+function SP.RightW() return NP.NEAREST_W + 4 + NS.Wowhead.BUTTON_W + 8 end
+
 --- Build the pane under `top` at `x` from the window's left down to the footer (`f.subjectPane`),
 --- with its tabs (NS.NPCSearchPane), hidden.
 --- @param f table the window
@@ -137,13 +144,14 @@ function SP.Build(f, x, iconSize)
     NS.SkinPaint(p.icon, function(t) t:SetVertexColor(NS.SkinColor("icon.tint")) end)
     p.name = text(p, "GameFontNormal")
     p.name:SetPoint("TOPLEFT", p.icon, "TOPRIGHT", 8, -1)
-    p.name:SetPoint("RIGHT", p, "RIGHT", -(NP.NEAREST_W + 8), 0)
+    p.name:SetPoint("RIGHT", p, "RIGHT", -SP.RightW(), 0)
     p.name:SetWordWrap(false)
     p.line = text(p, "GameFontHighlightSmall", "text.muted")
     p.line:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -3)
-    p.line:SetPoint("RIGHT", p, "RIGHT", -(NP.NEAREST_W + 8), 0)
+    p.line:SetPoint("RIGHT", p, "RIGHT", -SP.RightW(), 0)
     p.line:SetWordWrap(false)
     NP.Build(f, p)
+    NS.Wowhead.BuildButton(f, p)
     p:Hide()
     f.subjectPane = p
 end
@@ -195,6 +203,7 @@ function SP.Paint(f, subject, m, reuse)
     if kind ~= "npc" then NS.NPCSearchBadges.Cancel() end
     if kind ~= "npc" and kind ~= "quest" then
         p:Hide()
+        NS.Wowhead.PaintButton(f, subject)
         return nil
     end
     reuse = reuse or NP.ReusePending()
@@ -203,6 +212,7 @@ function SP.Paint(f, subject, m, reuse)
     p:Show()
     NS.Timing.Sub("subject")
     NP.Paint(p, subject, facts, m or NS.Rows.Metrics(), reuse)
+    NS.Wowhead.PaintButton(f, subject)
     return facts
 end
 

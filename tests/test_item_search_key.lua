@@ -157,7 +157,9 @@ test("item search key: Ctrl-Alt-S (ALT-CTRL-S) is bound at the first PLAYER_ENTE
     -- red under: no default, or a default written into Bindings.xml instead (launcher-§6)
     assertEqual(m.GetBindingKey(COMMAND), KEY)
     assertEqual(m.GetBindingAction(KEY), COMMAND)
-    assertEqual(table.concat(m.__savedBindingSets, ","), tostring(m.GetCurrentBindingSet()))
+    -- every save (this key's, then the Wowhead key's) went to the set in force
+    assertTrue(#m.__savedBindingSets >= 1, "saved")
+    for _, set in ipairs(m.__savedBindingSets) do assertEqual(set, m.GetCurrentBindingSet()) end
     assertTrue(NS.db.char.keyDefaulted == true, "tried here")
 end)
 

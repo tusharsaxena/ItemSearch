@@ -3,4 +3,6 @@
 	<Binding name="CLICK ItemSearchToggleWindow:LeftButton" category="BINDING_HEADER_ITEMSEARCH"/>
 	<!-- The Item Search key (owner ruling R11): clicks the plain, hidden ItemSearchKey button modules/Window.lua creates at load, whose click runs NS.ItemSearchKey.Press: the item under the pointer opened in the Item Search window, or the window toggled. No default attribute (launcher-§6): Ctrl-Alt-S is set once per character by modules/ItemSearchKey.lua, only while that key runs nothing. The button name is permanent once shipped. -->
 	<Binding name="CLICK ItemSearchKey:LeftButton" category="BINDING_HEADER_ITEMSEARCH"/>
+	<!-- The Wowhead key (the owner's request of 2026-12-19): clicks the plain, hidden ItemSearchWowheadKey button modules/Window.lua creates at load, whose click runs NS.Wowhead.Press: the Wowhead link of the item, creature or quest under the pointer, in a copy window. No default attribute (launcher-§6): Ctrl-Alt-W is set once per character by modules/ItemSearchKey.lua, only while that key runs nothing. The button name is permanent once shipped. -->
+	<Binding name="CLICK ItemSearchWowheadKey:LeftButton" category="BINDING_HEADER_ITEMSEARCH"/>
 </Bindings>

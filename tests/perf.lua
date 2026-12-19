@@ -303,6 +303,77 @@ do
 end
 
 -- ---------------------------------------------------------------------------------------------
+-- A creature with a long world-drop tail (ItemSearch#13: Chillwind Chimaera's 505 drops, about a dozen
+-- its own): a fresh instance over the kit fake plus an invented creature with OWN drops of its own (at
+-- 0.5% to 90%) and TAIL world drops (no chance), every item in the client's cache, the indexes built, the
+-- table SEEN pixels tall. WORLD HIDDEN is one ShowCreature with the caches emptied first (as SHOW MANY),
+-- the World drops filter at its default (off); WORLD SHOWN the same with it on. The run fails if the
+-- hidden show builds a Drops row past the creature's own, or allocates more than a quarter of the shown
+-- show's bytes in the same run: the show's cost follows the rows shown, not the drops ForeverDB lists.
+-- ---------------------------------------------------------------------------------------------
+do
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+    local TAILER, FIRST_ITEM, OWN, TAIL, SEEN = 990960, 9810001, 12, 600, 400
+    local D = FDB.fixture()
+    D.npc[TAILER] = { "Fixture Tailer", nil, 55, 56, 0 }
+    for i = 1, OWN + TAIL do
+        local id = FIRST_ITEM + i - 1
+        D.item[id] = { ("Invented Tail Trinket %d"):format(i), 2, 0, 55, 15, 0, 0, 9990001 }
+        D.drop[id] = { TAILER, i <= OWN and 9000 - 700 * i or 0 }
+    end
+    local NS7, _, m7 = loadAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present", data = D })
+        mm.GetCoinTextureString = function(copper) return tostring(copper) end
+        for i = 1, OWN + TAIL do
+            mm.addItem("item:" .. (FIRST_ITEM + i - 1), { name = ("Invented Tail Trinket %d"):format(i), quality = 2,
+                ilvl = 55, classID = 15, subClassID = 0 })
+        end
+        local info = mm.C_Item.GetItemInfo
+        mm.C_Item.GetItemInfo = function(x)
+            if type(x) == "number" then x = "item:" .. x end
+            return info(x)
+        end
+    end }
+    NS7.addon:OnInitialize()
+    NS7.db.profile.skin.pickerSeen = true
+    NS7.addon:OnEnable()
+    m7.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS7.ItemSearch.Ask()
+    if NS7.ItemSearch.State() ~= "loaded" or not NS7.NPCSearch.Prepare() then
+        io.stderr:write("perf: ForeverDB's fake did not load: no world-drop window scenario\n")
+        os.exit(1)
+    end
+    m7.__fireTimers()
+    local W, NP = NS7.ItemSearchWindow, NS7.NPCSearchPane
+    W.ShowCreature(TAILER)
+    rawset(NP.frame.grid.scroll, "GetHeight", function() return SEEN end)
+    W.Close(); m7.__fireTimers()
+    local built = 0
+    local function show()
+        NS7.ItemSearch.Invalidate()
+        W.ShowCreature(TAILER)
+        built = math.max(built, NP.frame.tabs.npcDrops._count or 0)
+        W.Close()
+        m7.__fireTimers()
+    end
+    local hidden = measure("npcWindowShowWorld", 50, show)
+    rows[#rows + 1] = hidden
+    local hiddenBuilt = built
+    NP.SetFilter("npcDrops", "world", true)
+    built = 0
+    local shown = measure("npcWindowShowWorldAll", 50, show)
+    rows[#rows + 1] = shown
+    NP.ResetView("npcDrops")
+    print(("npcWindowShowWorld: %d of %d drops built (%d with the world drops shown); %.0f against %.0f bytes a show"):format(
+        hiddenBuilt, OWN + TAIL, built, hidden.bytes, shown.bytes))
+    if hiddenBuilt > OWN or built ~= OWN + TAIL or hidden.bytes > shown.bytes / 4 then
+        io.stderr:write("perf: a world-drop tail built hidden rows, or the hidden show cost more than a quarter of the shown one\n")
+        os.exit(1)
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- The first hover's ask (clients-§11, audit IS-01): an item hover before ForeverDB has loaded, on a
 -- fresh instance. The first post call asks for the load, deferred to the next frame (IS.Ask); the
 -- clock never moves here, so every measured hover finds the ask pending and writes no block: the
@@ -395,10 +466,15 @@ end
 -- run nothing on a hover (debug logging off), and with the collector stopped COLD allocates 34,209.2
 -- bytes a hover before and after; the larger module moves the collector's steps, and so the net growth:
 --   npcTipCold          9008 =  8983.5 + 24 (the largest of five runs; 8962.8 to 8983.5)
+-- Added by ItemSearch#13 (2026-12-19; reason in docs/performance.md): a creature with 12 drops of its own
+-- and a tail of 600 world drops, the tail hidden, measured 220,726.3 to 220,923.5 bytes a show over four
+-- runs against 1,350,908.6 to 1,351,443.7 with the tail shown (npcWindowShowWorldAll, no ceiling: the
+-- run's own check holds the hidden show under a quarter of it); its ceiling the largest plus some 2%:
+--   npcWindowShowWorld 225000
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
     npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
-    npcWindowShowMany = 1085000 }
+    npcWindowShowMany = 1085000, npcWindowShowWorld = 225000 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

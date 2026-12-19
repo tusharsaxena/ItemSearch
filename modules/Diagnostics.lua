@@ -84,10 +84,14 @@ local function storeLines(out)
     out:add(TAG, "learned: recipes=%s", learned)
 end
 
+-- The Item Search key's and the Wowhead key's bindings, and whether each one-time default was tried.
 local function keyLine(out)
     local c = NS.db and NS.db.char
-    out:add(TAG, "key: bound=%s defaulted=%s", read(NS.Compat.BindingKeyText, NS.Constants.ITEM_SEARCH.BINDING),
-        type(c) == "table" and c.keyDefaulted == true)
+    local IS = NS.Constants.ITEM_SEARCH
+    c = type(c) == "table" and c or {}
+    out:add(TAG, "key: bound=%s defaulted=%s wowhead=%s wowheadDefaulted=%s",
+        read(NS.Compat.BindingKeyText, IS.BINDING), c.keyDefaulted == true,
+        read(NS.Compat.BindingKeyText, IS.WOWHEAD.BINDING), c.wowheadKeyDefaulted == true)
 end
 
 -- Item Search's data, one reader per report line: ForeverDB and Full, the recipe table's build, the

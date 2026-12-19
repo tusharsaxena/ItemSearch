@@ -82,12 +82,13 @@ test("diagnostics: the search section's lines, word for word, with every store p
     local FDB, Compat, g, savedChar = NS.ForeverDB, NS.Compat, NS.db.global, NS.db.char
     local c = savedChar or {}
     NS.db.char = c
-    local saved = { FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted }
+    local saved = { FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted, c.wowheadKeyDefaulted }
     local cap = NS.Constants.ITEM_SEARCH.PRICE_CAP
     -- every store present: a measured Full load (2560 KB, 12.6 ms), a bound key, two prices, two recipes
     FDB.FullCost = function() return { kb = 2560, ms = 12.6 } end
     Compat.BindingKeyText = function() return "CTRL-F" end
     g.prices, g.learnedRecipes, c.keyDefaulted = nil, { [1] = {}, [2] = {} }, true
+    c.wowheadKeyDefaulted = true
     local got = search()
     -- red under: a split that reorders, drops or reformats a line, or rounds the cost differently
     assertEqual(#got, 6, table.concat(got, "\n"))
@@ -96,19 +97,20 @@ test("diagnostics: the search section's lines, word for word, with every store p
     assertTrue(got[3]:find("^recipes: build=%S+ count=%d+$") ~= nil, got[3])
     assertEqual(got[4], ("prices: entries=0 cap=%d"):format(cap))
     assertEqual(got[5], "learned: recipes=2")
-    assertEqual(got[6], "key: bound=CTRL-F defaulted=true")
+    -- the Wowhead key's binding and its default's flag (the owner's request of 2026-12-19)
+    assertEqual(got[6], "key: bound=CTRL-F defaulted=true wowhead=CTRL-F wowheadDefaulted=true")
     -- none: FullCost raises, no cost table, no key reader, no stores at all
     FDB.FullCost = function() error("boom") end
     Compat.BindingKeyText = nil
-    g.prices, g.learnedRecipes, c.keyDefaulted = nil, nil, nil
+    g.prices, g.learnedRecipes, c.keyDefaulted, c.wowheadKeyDefaulted = nil, nil, nil, nil
     got = search()
     assertEqual(#got, 6, table.concat(got, "\n"))
     assertTrue(got[2]:find(" fullMB=nil fullMs=nil$") ~= nil, got[2])
     assertEqual(got[4], ("prices: entries=0 cap=%d"):format(cap))
     assertEqual(got[5], "learned: recipes=0")
-    assertEqual(got[6], "key: bound=unavailable defaulted=false")
-    FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted =
-        saved[1], saved[2], saved[3], saved[4], saved[5]
+    assertEqual(got[6], "key: bound=unavailable defaulted=false wowhead=unavailable wowheadDefaulted=false")
+    FDB.FullCost, Compat.BindingKeyText, g.prices, g.learnedRecipes, c.keyDefaulted, c.wowheadKeyDefaulted =
+        saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
     NS.db.char = savedChar
 end)
 

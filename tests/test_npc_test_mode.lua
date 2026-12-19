@@ -97,6 +97,26 @@ test("npc test mode: the window lists the canned creatures and quests and draws 
     assertEqual(fake.loads, 0, "ForeverDB was never asked for")
 end)
 
+test("npc test mode: Sample Gnoll Scout drops two world drops besides its own, so the World drops filter has work (ItemSearch#13)", function()
+    local NS = testMode()
+    local W, NP, TM, NPC = NS.ItemSearchWindow, NS.NPCSearchPane, NS.TestMode, NS.NPCSearch
+    local world = {}
+    for _, d in ipairs(NPC.Static(TM.FIRST_NPC).drops) do
+        if NPC.IsWorldDrop(d) then world[#world + 1] = d.chance == nil and "unknown" or "under" end
+    end
+    table.sort(world)
+    -- red under: a canned creature with no world drop, so the toggle cannot be smoke-tested in test mode
+    assertEqual(table.concat(world, ","), "under,unknown", "one under the floor, one with no chance")
+    W.ShowCreature(TM.FIRST_NPC)
+    NP.SelectTab("npcDrops")
+    local p = W.Frame().subjectPane
+    assertEqual(p.tabs.npcDrops.label:GetText(), "Drops 2")
+    assertTrue(has(p.section.note:GetText(), "2 world drops hidden"), p.section.note:GetText())
+    NP.SetFilter("npcDrops", "world", true)
+    assertEqual(p.tabs.npcDrops.label:GetText(), "Drops 4")
+    NP.ResetView("npcDrops")
+end)
+
 -- ── the sample creature tooltip ─────────────────────────────────────────────────────────────
 
 test("npc test mode: a canned creature shown puts up its sample tooltip with the creature block", function()

@@ -197,10 +197,14 @@ local SOURCES = {
     -- crafting rows, and a skinned beast below.
     [818] = { creatures = { { id = 990004, chance = 0.05 }, { id = 990005, chance = 0.08 } },
         objects = { { id = 990103, chance = 0.03 } }, items = {}, vendors = { 990011 } },
-    [10978] = { creatures = {}, objects = { { id = 990104, chance = 0.1 }, { id = 990105, chance = 0.15 } },
+    -- The shard and the potion are Sample Gnoll Scout's two world drops (ItemSearch#13: one under the 0.1%
+    -- floor, one with no chance), so its Drops tab hides them by default and its World drops filter shows them.
+    [10978] = { creatures = { { id = 990001, chance = 0.0005 } },
+        objects = { { id = 990104, chance = 0.1 }, { id = 990105, chance = 0.15 } },
         items = { { id = 4632, chance = 0.25 } }, vendors = {} },
     [117] = { creatures = { { id = 990002, chance = 0.12 } }, objects = {}, items = {}, vendors = {} },
-    [13459] = { creatures = { { id = 990006, chance = 0.04 } }, objects = {}, items = {}, vendors = {} },
+    [13459] = { creatures = { { id = 990006, chance = 0.04 }, { id = 990001 } }, objects = {}, items = {},
+        vendors = {} },
     [4865] = { creatures = { { id = 990001, chance = 0.45 }, { id = 990021, chance = 0.3 } }, objects = {},
         items = {}, vendors = {} },
     [7073] = { creatures = { { id = 990006, chance = 0.7 }, { id = 990022, chance = 0.5 } }, objects = {},

@@ -14,7 +14,9 @@ local _, NS = ...
 --
 -- WHAT IT COVERS (spec §7's states): Sample Gnoll Scout (990001) has a kill quest and a drop quest in
 -- your log (the orange rows), a drop quest not in your log, a repeatable turn-in offered in two places
--- (grouped to one row), money per kill and two drops; Sample Grocer (990011) is a vendor and quest
+-- (grouped to one row), money per kill, two drops of its own and two world drops (ItemSearch#13: Small
+-- Glimmering Shard under the 0.1% floor, Greater Shadow Protection Potion with no chance, hidden until the
+-- Drops tab's World drops filter or Show world drops shows them); Sample Grocer (990011) is a vendor and quest
 -- giver, one item in limited stock; Sample Leatherworking Trainer (990031) trains three spells; Sample
 -- Ridge Prowler (990004) is a rare with its spawns and Sample Quarry Overseer (990005) a rare elite;
 -- Sample Plains Stalker (990021), Sample Ridge Bear (990022) and Sample Crag Basilisk (990023) skin into

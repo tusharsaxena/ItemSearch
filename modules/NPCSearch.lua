@@ -293,7 +293,7 @@ local function badgeKept(itemID) return NS.NPCSearchBadges.Peek(itemID) end
 
 --- The live context for the player now (NPC.Live's `me`): level, race, class, faction, ranks, the
 --- known-spell and quest-state reads, the collection and badge reads, and `opts`' order, rows,
---- otherFaction, groupRepeat and hideGray. `opts.badge` false leaves the badges out; `opts.badgeNow`
+--- otherFaction, groupRepeat, hideGray and worldDrops (false leaves the world drops out, ItemSearch#13). `opts.badge` false leaves the badges out; `opts.badgeNow`
 --- (the window's, NS-FIX-8) works out that many badges now, within `opts.badgeBudget` ms (NS-FIX-9),
 --- and only reads the kept ones past them (`badgeKept`). `opts.stillNeed` false leaves Still need out (the window draws none); the tooltip's
 --- scans at most C.ITEM_SEARCH.STILL_NEED_SCAN collectible drops (`stillNeedScan`).
@@ -307,7 +307,8 @@ function NPC.Me(opts)
         level = Compat.UnitLevel("player"), race = race, class = class, faction = Compat.PlayerFactionLetter(),
         ranks = Compat.SkillLineRanks(), knows = Compat.SpellKnown, questState = NPC.QuestState, collect = collect,
         order = opts.order, rows = opts.rows, otherFaction = opts.otherFaction, groupRepeat = opts.groupRepeat,
-        hideGray = opts.hideGray, stillNeed = opts.stillNeed, stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,
+        hideGray = opts.hideGray, worldDrops = opts.worldDrops, stillNeed = opts.stillNeed,
+        stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,
     }
     if opts.badge ~= false then
         -- the window's badges ask the client for an item it has not loaded (NS-FIX-10); a hover's never

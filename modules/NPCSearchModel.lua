@@ -35,6 +35,8 @@ local _, NS = ...
 --   otherFaction      true keeps the quests another faction, race or class takes (marked `other`)
 --   groupRepeat       false lists each repeatable on its own row (default: grouped by title)
 --   hideGray          true leaves out the gray (poor) drops that no quest wants
+--   worldDrops        false leaves out the world drops (NPC.IsWorldDrop, ItemSearch#13): no row, no badge,
+--                     no Still need; only counted. Nil or true keeps every drop
 --
 -- SAME FAMILY, OTHER LEVELS AND QUEST-ITEM DROPPERS (NPC.Related) and THE QUEST VIEW
 -- (NPC.QuestStatic, NPC.QuestStatus) read the reader too and are pure the same way; the window asks
@@ -43,6 +45,7 @@ local _, NS = ...
 NS.NPCSearch = NS.NPCSearch or {}
 local NPC = NS.NPCSearch
 local L = NS.L
+local C = NS.Constants
 
 local floor = math.floor
 
@@ -413,6 +416,19 @@ end
 
 local function chanceKey(c) return num(c) or -1 end
 
+--- Whether a static drop row is a world drop (ItemSearch#13): not a quest drop (no quest rows) and its
+--- chance unknown or under C.ITEM_SEARCH.DROP_FLOOR (0.1%). ForeverDB gives every creature of a level
+--- band its world drops (the band's recipes, ores and gems under 0.1%, the world epics and set greens
+--- with no chance), so the rule reads the chance alone, never ForeverDB's `world` table: a creature's
+--- own drop is never hidden, and a drop at exactly the floor shows.
+--- @param d table a static drop row (`chance`, `quests`)
+--- @return boolean
+function NPC.IsWorldDrop(d)
+    if type(d) ~= "table" or #list(d.quests) > 0 then return false end
+    local chance = num(d.chance)
+    return not (chance and chance >= C.ITEM_SEARCH.DROP_FLOOR)
+end
+
 local ORDER_KEY = {
     chance  = function(d) return chanceKey(d.chance), 0 end,
     quality = function(d) return num(d.quality) or -1, chanceKey(d.chance) end,
@@ -455,29 +471,36 @@ end
 --- With me.badgeNow (the window's, NS-FIX-8) only the first me.badgeNow badges are worked out
 --- (me.badge; one that answers a second value true put it off: its time budget is spent); past them,
 --- or put off, a row takes the kept one (me.badgeKept answers it and whether it is kept) or is marked
---- `badgePending`, for the window's badge pass to fill (NS-FIX-9).
+--- `badgePending`, for the window's badge pass to fill (NS-FIX-9). With me.worldDrops false the world
+--- drops (NPC.IsWorldDrop) are left out before anything else, and only counted (ItemSearch#13: no row
+--- copied, sorted or badged for them); a world drop kept is marked `worldDrop`.
 --- @param drops table the static rows
 --- @param quests table NPC.LiveQuests' rows
 --- @param me table
---- @return table
+--- @return table rows, number hidden the world drops left out
 function NPC.LiveDrops(drops, quests, me)
     local shown = {}
     for _, q in ipairs(quests) do
         for _, id in ipairs(q.ids or { q.id }) do shown[id] = q end
     end
-    local out = {}
+    local out, hidden, cut = {}, 0, me.worldDrops == false
     for _, d in ipairs(list(drops)) do
-        local ids, logged = dropQuests(d, shown)
-        if not (me.hideGray and d.quality == 0 and #ids == 0) then
-            local row = copy(d)
-            row.questIDs, row.questDrop = ids, #ids > 0
-            row.forQuest = logged and { id = logged.id, title = logged.title } or nil
-            out[#out + 1] = row
+        local world = NPC.IsWorldDrop(d)
+        if world and cut then
+            hidden = hidden + 1
+        else
+            local ids, logged = dropQuests(d, shown)
+            if not (me.hideGray and d.quality == 0 and #ids == 0) then
+                local row = copy(d)
+                row.questIDs, row.questDrop, row.worldDrop = ids, #ids > 0, world
+                row.forQuest = logged and { id = logged.id, title = logged.title } or nil
+                out[#out + 1] = row
+            end
         end
     end
     table.sort(out, dropBefore(ORDER_KEY[me.order] or ORDER_KEY.chance))
     local cap = math.min(num(me.rows) or #out, #out)
-    if type(me.badge) ~= "function" then return out end
+    if type(me.badge) ~= "function" then return out, hidden end
     local now = math.min(num(me.badgeNow) or cap, cap)
     for i = 1, now do
         local badge, later = me.badge(out[i].id)
@@ -487,7 +510,7 @@ function NPC.LiveDrops(drops, quests, me)
         local badge, kept = me.badgeKept(out[i].id)
         if kept then out[i].badge = badge else out[i].badgePending = true end
     end
-    return out
+    return out, hidden
 end
 
 -- An item the verdict's collection part can call new: a recipe, a miscellaneous item (pets,
@@ -617,7 +640,8 @@ function NPC.Skinning(static, me)
 end
 
 --- A new facts table: `static`'s fields with the player's added (see the header for `me`):
---- `quests` (NPC.LiveQuests), `hiddenQuests`, `drops` (NPC.LiveDrops), `stillNeed`,
+--- `quests` (NPC.LiveQuests), `hiddenQuests`, `drops` (NPC.LiveDrops), `worldHidden` (the world drops it
+--- left out, ItemSearch#13) and `worldShown` (whether they were asked for: me.worldDrops not false), `stillNeed`,
 --- `vendorLive` (NPC.LiveVendor, with services' vendor or any stock), `trainer` (NPC.TrainerCounts)
 --- and `skinning`. `static` itself is never changed, so a cached one can be read again.
 --- @param static table NPC.StaticFacts' answer
@@ -627,7 +651,8 @@ function NPC.Live(static, me)
     me = me or {}
     local out = copy(static)
     out.quests, out.hiddenQuests = NPC.LiveQuests(static.quests, me)
-    out.drops = NPC.LiveDrops(static.drops, out.quests, me)
+    out.drops, out.worldHidden = NPC.LiveDrops(static.drops, out.quests, me)
+    out.worldShown = me.worldDrops ~= false
     out.stillNeed = NPC.StillNeed(out.drops, me)
     out.vendorLive = #list(static.vendor) > 0 and NPC.LiveVendor(static.vendor, me) or nil
     out.trainer = NPC.TrainerCounts(static.trains, me)

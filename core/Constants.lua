@@ -251,6 +251,11 @@ C.ITEM_SEARCH = {
         FILL = { SHARE = 0.5, FLOOR = 0.25, BANK = 8, SLICE = 8, MOST = 16, BLIND = 2 },
         MEMO_CAP = 4096 },
     STILL_NEED_SCAN = 12,
+    -- A creature's own drops (ItemSearch#13): a known chance of DROP_FLOOR (0.1%) or more, or a quest drop
+    -- at any chance. Every other drop (an unknown chance, or one under the floor) is a world drop, which
+    -- ForeverDB lists for every creature of a level band; the window and the creature tooltip hide them
+    -- unless creatures.worldDrops or the Drops tab's filter shows them (NS.NPCSearch.IsWorldDrop).
+    DROP_FLOOR = 0.001,
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 980, HEIGHT = 600, MIN_W = 760, MIN_H = 440,
         LEFT_W = 250, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,

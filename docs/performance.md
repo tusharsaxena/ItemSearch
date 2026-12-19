@@ -488,6 +488,67 @@ ms more than under ItemSearch#13, once a generation, and never more than the 12 
 it to. The offline player knows no profession, so Still need lists no row here; the smoke row NS-WD-8
 reads it in game.
 
+### A tab's rows built when it is shown (IS13-8, 2026-12-19)
+
+ItemSearch#13's measurement left most of a creature show's `rows` part in the Related tab: its "Drops
+your quest items" built 1,540 to 2,209 rows for these five creatures on every show, though the show draws
+one tab. A show now builds the shown tab's rows alone and labels every tab from the raw lists' sizes
+(docs/ARCHITECTURE.md, *A tab's rows built when it is shown*); another tab's rows are built on its first
+selection and kept with that build.
+
+The window show's paint parts, offline over the installed ForeverDB and ForeverDB_Full (build
+2026-12-14; the scratch harness of NS-FIX-12, modes `paint` and `selrelated`; Lua 5.1, `os.clock`), the tree
+before (IS13-7, 7ec269c) and after, each the mean of two runs: a creature's first show of the run, then
+the mean of its three reopens. The Drops tab shows. 7443 is the harness's own first creature, shown once
+to lay the table out, so its "first show" is already warm. Milliseconds:
+
+| Creature | | Before: paint (facts, rows, table) | After: paint (facts, rows, table) |
+|---|---|---|---|
+| 7443 | first show (warm) | 6.6 (0.4, 5.2, 0.5) | 1.6 (0.4, 0.3, 0.4) |
+| | reopen | 13.0 (2.7, 7.9, 0.8) | 4.0 (1.1, 0.7, 0.9) |
+| 7448 | first show | 25.7 (6.4, 18.0, 0.7) | 18.6 (6.3, 11.4, 0.5) |
+| | reopen | 12.4 (2.9, 7.2, 0.5) | 2.8 (0.9, 0.4, 0.6) |
+| 7451 | first show | 33.6 (10.2, 20.2, 2.6) | 27.4 (10.1, 14.0, 2.7) |
+| | reopen | 14.6 (3.2, 8.3, 1.0) | 3.5 (1.1, 0.3, 1.0) |
+| 7455 | first show | 24.3 (5.5, 17.5, 0.6) | 17.8 (5.5, 11.3, 0.5) |
+| | reopen | 12.8 (2.8, 7.6, 0.6) | 3.1 (1.0, 0.7, 0.6) |
+| 7458 | first show | 38.5 (8.6, 26.5, 2.8) | 29.4 (8.4, 17.5, 2.8) |
+| | reopen | 17.4 (3.9, 10.8, 1.3) | 4.1 (1.2, 0.4, 1.4) |
+
+A reopen's paint fell to a quarter to a third, its `rows` from 7-11 ms to under 1 ms; its `facts` fell
+too (some 3 ms to some 1 ms), the collector having less of the rows' garbage to work through. A first
+show's `rows` fell by some 6-9 ms and is now mostly the related groups' read (`NPC.RelatedOf`, 11.5-18.0
+ms cold, best of three), once per creature a session: the Related tab's count needs them, since a
+creature that drops two quest items counts once.
+
+The Related tab's cost moves to its selection. Selecting it after a show (`NP.SelectTab`, its rows built
+and the table painted), milliseconds:
+
+| Creature | Related | Before: first show, reopen | After: first show, reopen | Again (kept) |
+|---|---|---|---|---|
+| 7443 | 1590 | 13.2, 3.4-3.7 | 16.5-16.7, 9.6-10.4 | 2.7-3.4 |
+| 7448 | 1540 | 6.7, 2.6-3.5 | 11.0-11.7, 9.3-10.2 | 2.8 |
+| 7451 | 1669 | 6.0, 2.8-3.3 | 10.4-11.6, 10.2-11.7 | 2.7-2.8 |
+| 7455 | 1554 | 7.3, 2.9-3.3 | 12.5-12.8, 9.5-10.3 | 2.6-3.8 |
+| 7458 | 2209 | 6.7, 3.4-4.3 | 15.8-17.6, 12.6-14.1 | 3.3-4.2 |
+
+So a show that stays on Drops saves the 7-11 ms the Related rows cost, and one that goes to Related pays
+them there, once, a few ms over the view-only repaint it paid before; a reselect is the same as before.
+
+`tests/perf.lua` gains `npcWindowShowRelated`: an invented creature whose quest item 1,500 others drop,
+against `npcWindowShowRelatedFew`, the same with 15. A reopen on the Drops tab allocates 73,142 bytes
+gross (the collector stopped) against 73,113, and 70,727 net against 70,752; before IS13-8 the same
+reopen allocated 2,918,114 bytes gross against 105,422. The run fails if a show builds a Related row,
+the label does not read `Related 1500`, or the long list's reopen allocates more than a quarter over the
+short one's, gross; its ceiling is 72,200 (the figure plus some 2%). Selecting Related there takes some
+11 ms and 7.1 MB offline. Two existing figures moved with the collector's pace, not the code (the table's
+bytes are the net growth over the iterations, which follows the live heap's size): `npcWindowShowMany`'s
+net growth rose from 1,029,691 to 1,125,665 bytes while its gross allocation fell from 4,366,235 to
+4,325,291 a show, so its ceiling rises from 1,085,000 to 1,150,000; and `npcWindowShowWorldAll`'s net
+fell from 1,355,730 to 435,474 bytes, which broke IS13-5's check that the hidden show cost under a
+quarter of the shown one. That check now compares a reopen's gross bytes with the collector stopped
+(124,496 hidden against 2,485,987 shown), which the collector's pace cannot move.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

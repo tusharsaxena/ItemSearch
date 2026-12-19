@@ -922,6 +922,26 @@ build may move them a little.
   again with `/is debug` on → the warm `creature hover` line's `collect(Judge)` part is absent or small.
   Failure: no world recipe under Still need with the setting off, a world drop in Top drops, or a Lua
   error. Result:
+- **NS-WD-9. The Related tab fills in when selected (IS13-8).** With `/is debug` on, open 7458 (`/is npc
+  7458`) on its Drops tab, close it and open it again → the tab strip reads `Related 2209` (about that on a
+  newer build) before Related is ever selected, and the reopen's `window show npc` line reads a much
+  smaller `rows` part than before (offline under 1 ms against some 11 ms; the first open of a session
+  still reads the related groups, some 11-18 ms offline). Click Related → it lists that many creatures
+  (its section header `· 2209 creatures`), sorts and scrolls as before; click Drops and Related again →
+  no new hitch. Open 7448 with Related the tab picked last → it opens on Related, filled. Failure: a
+  label count that differs from the rows once selected, an empty Related tab, a reopen as slow as before,
+  or a Lua error. Result:
+- **NS-WD-10. A profile switch resets the World drops filter (IS13-R).** Show world drops on in profile A,
+  open 7448 (`Drops 505`, World drops checked in the funnel's menu); with the window open, switch to a
+  profile B where Show world drops is off → the Drops tab reads `Drops 11` at once and World drops is
+  unchecked; copy profile A into B → `Drops 505` again; reset B → `Drops 11`. Failure: the filter keeping
+  the old profile's value, or a Lua error. Result:
+- **NS-WD-11. The funnel is plain with nothing hidden (IS13-R).** Show world drops off, open a creature
+  with no world drop (the note reads only `sorted: Chance`, no "world drops hidden"; a quest giver or a
+  vendor usually) → the Drops tab's funnel is plain; open 7448 → the funnel is filled (its 494 world drops
+  hidden); on its Drops tab check Hide gray → still filled; open the Quests tab of a creature with another
+  faction's quests → filled while Other faction's quests is unchecked, as before. Failure: a filled funnel
+  with nothing hidden, a plain one over 7448, or a Lua error. Result:
 
 ## Wowhead link
 
@@ -1084,6 +1104,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-WD-9 .. NS-WD-11 | IS13-8, a tab's rows built when it is shown, and IS13-R, the review's fixes (the World drops filter on a profile switch, the funnel) (2026-12-19) | the Related count before selection and its rows on selection, the faster reopen, the filter following a profile switch, copy and reset, and the plain funnel are not yet run in the client |
 | NS-WD-8 | IS13-7, Still need keeps the world recipes whatever Show world drops says (the owner's ruling of 2026-12-19) | the world recipes under Still need with the setting off and on are not yet read in the client |
 | NS-WD-1 .. NS-WD-7 | IS13, a creature's world drops hidden by default (ItemSearch#13, 2026-12-19) | 7448's own drops and the note, the World drops filter both ways, Show world drops as the default, the creature tooltip's own drops, the badges and the Badge sort over the shown rows, the window show line and test mode's two world drops are not yet run in the client |
 | NS-PERF-20 | NS-FIX-14, the badges read an item's vendors from ItemVendors alone, not ItemSources (LibKa0s#151) | the badges over 7444 and 7448 and the `badges in view` facts part are not yet read in the client |

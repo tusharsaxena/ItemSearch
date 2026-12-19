@@ -343,6 +343,22 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   the verdict's generation, for at most `C.ITEM_SEARCH.STILL_NEED_SCAN` (12) collectible drops past the
   top rows, most likely first; the window draws no Still need and asks none.
 
+**A tab's rows built when it is shown (IS13-8).** A creature or quest show builds the shown tab's rows
+alone (`NP.Paint` through `rowsOf`: `NS.NPCSearchCells.CreatureTab` or `QuestTab`); another tab's are built
+the first time it is selected and kept with that build, so a reselect, a sort, a filter or Reset reuses
+them, and a new build (another show, the history's back or forward, a World drops flip, any repaint that is
+not view only) starts empty again. The player and the rows' context are read once per build and kept for
+the tabs built later. Each tab's label counts without a build (`NC.CreatureCounts`, `NC.QuestCounts`): the
+raw lists' sizes the rows come one for one from (the drops, the quests, the zones that are a map and a
+count, the related groups' sizes, the stock, the spells, the skins; a quest's givers and enders, its
+objectives, and its rewards with money and experience each counted once above 0); the tests hold each
+count equal to the built tab's rows. The Related count needs the related groups, so `NPC.RelatedOf` is
+still read at the show (kept per creature for the session). The remembered tab and `TABS.Pick`'s fallback
+read the counts, and the badge pass reads the Drops tab's rows only while that tab is shown and built. An
+item's tabs (`ISC.Build` in `modules/ItemSearchWindow.lua`'s `paintDetail`) are still built together: an
+item's counts need the rows (Crafting's count with My professions, the World drop row that is not a
+source), the rows are few, and the window file is at the 1500-line cap.
+
 **World drops (ItemSearch#13).** ForeverDB gives every creature of a level band its world drops: the
 band's recipes, ores and gems under 0.1%, and the world epics, blues and set greens with no chance at
 all. Chillwind Chimaera (7448) lists 505 drops and about a dozen are its own. A drop is the creature's
@@ -433,7 +449,10 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   records with no chance, or under 0.1%, reads as a world drop unless a quest wants it. The Drops tab's
   World drops filter and Show world drops show them. The Related tab's "Drops your quest items" still
   lists every creature that drops a quest item, so a gem a quest asks for (Star Ruby, under 0.1%) brings
-  some 1,500 creatures, the largest part left in a creature window's open (docs/performance.md).
+  some 1,500 creatures. Since IS13-8 their rows are built only when the Related tab is selected (some
+  10-14 ms offline, once a show), but the groups themselves are read on a creature's first show of a
+  session (`NPC.RelatedOf`, some 11-18 ms offline), because the tab's count needs them: the largest part
+  left in a creature's first open (docs/performance.md, *A tab's rows built when it is shown*).
 - NPC Search has no pickpocket loot: ForeverDB carries no pickpocket table, so a creature's drops are
   its kill loot alone.
 - A creature's window badges past the first ones fill as their rows come into view (NS-FIX-9): a row

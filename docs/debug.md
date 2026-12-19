@@ -27,7 +27,7 @@ and nothing at all while it is off:
   the order they ran: `panel` (the title, the verdict panel and the back and forward buttons),
   `matches` (the left pane's lists), then for a creature or a quest `facts` (the creature's facts,
   `NP.CreatureFacts`, with the show's first badges in it, which the `badge Nx` counter also gives
-  alone), `subject` (its name and line), `rows` (the tabs' rows built), `header` (Worth per kill,
+  alone), `subject` (its name and line), `rows` (the related groups' read, kept per creature for the session, and the shown tab's rows built: IS13-8 builds the other tabs' on their selection), `header` (Worth per kill,
   Nearest spawn), `tabs`, `sort` (the tab's view sorted and filtered), `section` (its header) and
   `table` (`ISG.PaintTable`, the rows in view), or for an item `rows` (its facts and rows) and `table` (its header and table); then
   `footer`, and `rest` for what none of them covers. A creature's reopen without badge work places

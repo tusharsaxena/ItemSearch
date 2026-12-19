@@ -617,19 +617,33 @@ Total.
 - npc uncached: for a cached drop the window's badge is the item tooltip's
 - npc uncached: under the Badge sort the fill asks for nothing off screen, and an arrival lands in place
 
-### test_npc_search_world.lua (11)
+### test_npc_search_world.lua (15)
 
 - npc world: the split: a known chance at the 0.1% floor or more, or a quest drop at any chance, is the creature's own
 - npc world: LiveDrops leaves the world drops out on ask, counts them, and works out no badge for one
-- npc world: Live counts the hidden ones; Worth per kill stays over every drop; Still need lists own drops only
+- npc world: Live counts the hidden ones; Worth per kill stays over every drop; Still need keeps the world recipes (IS13-7)
+- npc world: Still need's world recipes stay inside the scan cap and never reach the drop lines (IS13-7)
 - npc world: the Drops tab opens on the creature's own drops; the tab, header and note count them
 - npc world: the filter shows them, built then and once, and hides them again; the counts follow
 - npc world: the filter menu names the floor; the funnel and Reset read the toggle
+- npc world: the funnel is plain on a creature with no world drop hidden, filled once one is (IS13-R)
+- npc world: a row built with the world drops shown carries the mark, and the filter off hides it from a reused build (IS13-R)
+- npc world: a profile switch, copy or reset puts the World drops filter at the new profile's setting (IS13-R)
 - npc world: the Badge sort's fill covers the shown rows only
 - npc world: a creature with world drops alone still has its Drops tab, empty, with the note
 - npc world: Show world drops is off by default, on the Creatures page, and stored in the profile
 - npc world: the setting is the filter's default, and its change applies to the open window
 - npc world: the creature tooltip's drop lines follow the same rule and setting
+
+### test_npc_search_lazy.lua (7)
+
+- npc lazy: a creature's tab counts from the raw lists match the rows a full build makes, tab by tab
+- npc lazy: a quest's tab counts match its rows, money and experience counted only when there
+- npc lazy: a show builds the shown tab's rows alone; every tab's label still has its count
+- npc lazy: Related builds once when selected, is reused on a reselect and a sort, and its count holds
+- npc lazy: the remembered tab opens built; an empty one falls back; history and a World drops flip rebuild
+- npc lazy: NP.Kept answers the last build's facts while only one tab is built
+- npc lazy: a quest's view builds the shown tab alone and the rest on selection, with their counts
 
 ### test_item_search_tabs.lua (20)
 
@@ -1027,7 +1041,8 @@ Total.
 | test_npc_search_badges.lua | 14 |
 | test_npc_search_view.lua | 14 |
 | test_npc_search_uncached.lua | 6 |
-| test_npc_search_world.lua | 11 |
+| test_npc_search_world.lua | 15 |
+| test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
@@ -1059,4 +1074,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **785** |
+| **Total** | **796** |

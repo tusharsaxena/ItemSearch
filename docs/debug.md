@@ -32,9 +32,10 @@ and nothing at all while it is off:
   The parts say where a badge's time goes: `facts` is Item Search's facts for the item (mostly
   ForeverDB's `ItemSources`), `read` the verdict engine's client read (`ReadFacts`: the item info, the
   tooltip scan and Pawn's score), `judge` the engine's judge (`JudgeFacts`), and `rest` the item info
-  and the verdict itself. While the Drops tab is sorted by Badge the rest are filled at some 2 ms a
-  frame, and the fill ends with `badge fill: creature <id>: <n> badges in <f> frames, <ms> ms in all,
-  <ms> ms a frame (facts …, read …, judge …, rest …), largest frame <ms> ms`. NS-FIX-8's `badge steps:`
+  and the verdict itself. While the Drops tab is sorted by Badge the rest are filled at about half the
+  real time (NS-FIX-13), and the fill ends with `badge fill: creature <id>: <n> badges in <f> frames
+  over <s> s, <ms> ms in all, <ms> ms a frame (facts …, read …, judge …, rest …), largest frame <ms>
+  ms`: the seconds from its first frame to its end, then Item Search's own time. NS-FIX-8's `badge steps:`
   line is gone with its stepper. Both lines end with `<n> not loaded by the client` (NS-FIX-10): the
   drops on screen the client had no item data for, which read `...` and are asked for once a window
   show instead of being judged into a Hold. When those items come in, `badge items in: creature <id>:

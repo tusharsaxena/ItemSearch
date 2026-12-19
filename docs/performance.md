@@ -333,6 +333,32 @@ quest-linked ones among the rows in view). Offline a badge costs some 0.2-1 ms, 
 time moves little there; in game, at some 4 ms a badge (the owner's log), that is some 80 ms less a
 reopen after a quest change.
 
+### The Badge sort's fill on the real time (NS-FIX-13, 2026-12-19)
+
+The owner's ruling of 2026-12-19: Sort > Badge took about 1.5 minutes over 577 drops at 60 fps. The
+fill earned a fixed 2 ms of credit a frame, so its pace followed the frame rate, and a badge dearer
+than 2 ms went every other frame or less. It now earns half the real time since its last frame (at
+most 8 ms banked), and starts no badge, after a frame's first, that would carry the frame past 8 ms
+(docs/ARCHITECTURE.md, *The pass*). The rows in view keep their 6 ms a frame.
+
+Measured offline over the installed ForeverDB and ForeverDB_Full (the scratch harness of NS-FIX-12),
+creature 7444, the 553 drops left after the show and the rows in view, each badge made to cost 4 ms on
+a simulated clock (the owner's in-game average). CPU-bound: each frame is the client's 1000/fps ms plus
+Item Search's. Vsync: the frame is the longer of the 16.7 ms refresh and the client's 6 ms plus Item
+Search's.
+
+| Client | Before (2 ms a frame) | After (half the real time, 8 ms slice) |
+|---|---|---|
+| 300 fps, CPU-bound | 1105 frames, 5.9 s | 660 frames, 4.4 s, 3.4 ms a frame on average (some 150 fps) |
+| 60 fps, vsync | (one badge every other frame, some 18 s) | 277 frames, 4.6 s, two badges a frame |
+| 60 fps, CPU-bound | 1105 frames, 20.6 s | 277 frames, 6.8 s, two badges a frame (the slice binds) |
+
+Over 577 drops that is some 4.6 s at 300 fps. A badge cannot be split, so a badge dearer than 8 ms runs
+alone in its frame and the next frames idle while the credit is repaid: at the owner's 19 ms a badge the
+fill takes some 22 s over 577 drops, half the time either way. `tests/test_npc_search_view.lua` pins
+the three clients on the kit fake (602 badges at 4 ms: at most 5 s, 5 s and 7.5 s over 577, no frame
+past 8 ms), and `npcBadgeFill` in `tests/perf.lua` fails if the fill's average frame passes the slice.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down
@@ -346,7 +372,8 @@ Nothing polls per frame, apart from the creature indexes' stepper while a build 
 *The stepped creature index build*), and nothing at all after that until ForeverDB_Full comes in. The
 window's badge pass is the other: after a creature with drops not yet badged is shown, it works out the
 badges of the rows in view at an average of at most 6 ms a frame, and only while the Drops tab is sorted
-by Badge the rest at an average of at most 2 ms a frame. It stops when they are in, the window hides or
+by Badge the rest at about half the real time, at most 8 ms a frame unless one badge alone costs more
+(see *The Badge sort's fill on the real time*). It stops when they are in, the window hides or
 shows another subject, or another tab shows (see *Virtual rows and the badges in view*). The tooltip block runs on an item hover only, and a warm hover is
 served by the per-item cache, the badge's memo and the lines cache; the window draws only while it is
 open; ForeverDB (some 12 MB on disk, some 110-130 MB of Lua heap measured offline) loads once, on first

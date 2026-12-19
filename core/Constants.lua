@@ -239,13 +239,16 @@ C.ITEM_SEARCH = {
     -- The window's creature badges (modules/NPCSearchBadges.lua, NS-FIX-8, NS-FIX-9): at most FIRST
     -- badges are worked out in the show's own frame, and none past SHOW_BUDGET ms of them (the owner's
     -- 2026-12-19 log: 20 badges 39 ms in the show's frame, some 19 ms a badge after it). After the show,
-    -- only the rows in view, under a hard average cap a frame on the real clock: VIEW's RATE ms of
-    -- credit a frame for the rows in view (at 19 ms a badge, one every third frame), FILL's for the rest
-    -- while the Drops tab is sorted by Badge (one every tenth frame, some 2 ms a frame on average),
+    -- only the rows in view, under a hard average cap on the real clock: VIEW's RATE ms of credit a
+    -- frame for the rows in view (at 19 ms a badge, one every third frame). FILL, the rest while the
+    -- Drops tab is sorted by Badge (NS-FIX-13): SHARE of the real time since the last frame (at least
+    -- FLOOR ms a frame), at most BANK ms banked, and no badge past the first that would carry a frame's
+    -- work past SLICE ms (at 4 ms a badge some 4.6 s over 577 drops at 300 fps, two a frame at 60 fps).
     -- MOST badges a frame at most. MEMO_CAP answers kept before the memo empties. The creature
     -- tooltip's Still need scans at most STILL_NEED_SCAN collectible drops, most likely first (the
     -- collection judge is a client read).
-    BADGE_STEP = { FIRST = 20, SHOW_BUDGET = 8, VIEW = { RATE = 6, MOST = 10 }, FILL = { RATE = 2, MOST = 2 },
+    BADGE_STEP = { FIRST = 20, SHOW_BUDGET = 8, VIEW = { RATE = 6, MOST = 10 },
+        FILL = { SHARE = 0.5, FLOOR = 0.25, BANK = 8, SLICE = 8, MOST = 16 },
         MEMO_CAP = 4096 },
     STILL_NEED_SCAN = 12,
     WINDOW = {

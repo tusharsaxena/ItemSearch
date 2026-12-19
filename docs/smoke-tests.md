@@ -838,6 +838,13 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
   view` line, if any, reads a handful of badges, not a screen's worth. Then learn a skill rank or a
   recipe and reopen → the badges are worked out again as before. Failure: a reopen after a quest
   change that works out 20 or more badges, or a badge that disagrees with its item's tooltip. Result:
+- **NS-PERF-18. The Badge sort settles in seconds.** `/reload`, open the window over creature 7444
+  (Winterspring, 577 drops), open the Drops tab and pick Sort > Badge → the header reads "Reading
+  badges: n left" and counts down, and the tab sorts once within a few seconds (about 5 at some 4 ms
+  a badge; the `badge fill:` line gives the seconds it took, its frames and Item Search's time). The
+  frame rate falls while it runs (at 300 fps to about 150) and comes back when it ends, with no frame
+  that stutters. Failure: the fill takes much longer than 10 seconds, the game stutters, or the frame
+  rate falls to less than about half for its length, or a Lua error. Result:
 
 ## Panel
 
@@ -945,6 +952,7 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |
 | NS-PERF-5, NS-PERF-7, NS-PERF-8 | NS-FIX-8, the window's creature badges kept, the badge pass off the verdict engine's cache and score retry, Still need bounded (ItemSearch#10, the owner's `[TIMING]` log of 2026-12-19); NS-PERF-6 is superseded by NS-PERF-9 .. NS-PERF-11 | the show over a creature with hundreds of drops, the reopen, the quiet after and the hover are not yet run in the client |
 | NS-PERF-9 .. NS-PERF-13 | NS-FIX-9, the virtual rows, the badges for the rows in view under a hard average cap, the Badge sort's fill, no stray index step, the long frame's heap figure (ItemSearch#10, the owner's second `[TIMING]` log of 2026-12-19) | the frame rate after the open, a fast scroll, the Badge sort's fill, every tab's rows and the index step and heap lines are not yet run in the client |
+| NS-PERF-18 | NS-FIX-13, the Badge sort's fill on the real time, not the frame rate (the owner's ruling of 2026-12-19) | the fill over 7444 at the owner's frame rate is not yet run in the client |
 | NS-PERF-17 | NS-FIX-12, a creature's drop badge kept across the quest log updates that cannot change it (the owner's ruling of 2026-12-19) | the reopen after a quest change is not yet run in the client |
 | NS-PERF-14 .. NS-PERF-16 | NS-FIX-10, a creature's drop badge never answers from an item the client has not loaded: pending, asked for once a window show, worked out again when it comes in (ItemSearch#10, the owner's report of 2026-12-19 over creature 7431) | the fresh `/reload` opens over 7431 and 7444 without a hover, and the closed window, are not yet run in the client |
 | NS-TIP-10, NS-TIP-11 | NS-REV, the review's two NPC Search fixes: no index rebuild on a hover after a ForeverDB_Full load, and a quest under a collapsed log header still in your log (ItemSearch#10, 2026-12-18) | the hover after Full loads and the collapsed header are not yet run in the client |

@@ -204,7 +204,7 @@ end
 -- C.ITEM_SEARCH.BADGE_STEP.FIRST badges in its frame, or paints more than the rows in view and the
 -- buffer (THE VIRTUAL ROWS). Then, on a real clock, the badge pass for the rows in view and the
 -- Badge sort's fill: each prints its frames, its badges and its largest frame and the fill its time
--- a frame; the run fails if the fill's average passes twice FILL.RATE or a pass leaves a badge out.
+-- a frame; the run fails if the fill's average passes its SLICE (NS-FIX-13) or a pass leaves a badge out.
 -- ---------------------------------------------------------------------------------------------
 do
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
@@ -293,10 +293,10 @@ do
     verdicts = 0
     frames, total, largest = runOut()
     local avg = total / math.max(1, frames)
-    print(("npcBadgeFill: %d badges in %d frames, %.1f ms in all, %.3f ms a frame, largest frame %.3f ms (rate %d ms)"):format(
-        verdicts, frames, total, avg, largest, K.FILL.RATE))
-    if NB.State().left ~= 0 or viewed + verdicts + K.FIRST < DROPS or avg > 2 * K.FILL.RATE then
-        io.stderr:write("perf: the badge pass left badges out, or the fill ran past twice its rate a frame\n")
+    print(("npcBadgeFill: %d badges in %d frames, %.1f ms in all, %.3f ms a frame, largest frame %.3f ms (share %.2f, slice %d ms)"):format(
+        verdicts, frames, total, avg, largest, K.FILL.SHARE, K.FILL.SLICE))
+    if NB.State().left ~= 0 or viewed + verdicts + K.FIRST < DROPS or avg > K.FILL.SLICE then
+        io.stderr:write("perf: the badge pass left badges out, or the fill ran past its slice a frame on average\n")
         os.exit(1)
     end
 end

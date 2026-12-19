@@ -161,6 +161,33 @@ local function runOut(NS, m, cap)
     return n
 end
 
+-- Frames on a simulated clock until the badge pass has nothing armed (NS-FIX-13). Each frame the
+-- client's own time passes (`frameMs`) besides Item Search's (the badges move `clock` as they run):
+-- CPU-bound, the frame is both; `vsync`, it is the longer of the refresh period and the client's
+-- `vsync` ms plus Item Search's. Answers the frames, the wall time in ms, Item Search's time and its
+-- largest frame.
+local function runSim(NS, m, clock, frameMs, vsync, cap)
+    local frames, wall, work, largest = 0, 0, 0, 0
+    while pass(NS).armed and frames < (cap or 20000) do
+        frames = frames + 1
+        local before = clock.ms
+        m.__fireTimers()
+        local ms = clock.ms - before
+        local frame = vsync and math.max(frameMs, vsync + ms) or frameMs + ms
+        clock.ms = before + frame
+        wall, work, largest = wall + frame, work + ms, math.max(largest, ms)
+    end
+    return frames, wall, work, largest
+end
+
+-- The Badge sort picked over the laid-out hoard, the rows in view in first; answers the fill's badges.
+local function sortByBadge(NS, m, clock, frameMs, vsync)
+    showLaidOut(NS)
+    runSim(NS, m, clock, frameMs, vsync)
+    NS.NPCSearchPane.SortBy("npcDrops", "badge")
+    return pass(NS).fill
+end
+
 -- The Badge cells on screen that read the placeholder (the buffer's painted rows left out: the pass
 -- works out the rows on screen only, NS-FIX-9 review).
 local function placeholders(NS)
@@ -234,13 +261,13 @@ test("npc view: dear badges in view go at a hard average cap: Item Search's time
     assertEqual(placeholders(NS), 0, "every row in view has its badge in the end")
 end)
 
-test("npc view: the Badge sort fills every badge at the fill's cap, notes what is left, and sorts once at the end", function()
+test("npc view: the Badge sort fills every badge at the fill's share of real time, notes what is left, and sorts once at the end", function()
     local clock = { ms = 0 }
     local NS, m, spy = enabled({ clock = clock, badgeMs = 19 })
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
     local NP = NS.NPCSearchPane
     showLaidOut(NS)
-    runOut(NS, m)
+    runSim(NS, m, clock, 1000 / 300)
     spy.zero()
     NP.SortBy("npcDrops", "badge")
     local note = NP.frame.section.note:GetText()
@@ -248,15 +275,67 @@ test("npc view: the Badge sort fills every badge at the fill's cap, notes what i
     local left0 = pass(NS).fill
     assertTrue(left0 > 0, "the rest are wanted")
     spy.zero()
-    local frames = runOut(NS, m, 20000)
-    -- red under: the fill at the rows in view's pace, or one badge a frame
-    assertTrue(spy.verdicts * 19 / frames <= K.FILL.RATE + 19 / frames + 0.01,
-        ("%d badges in %d frames"):format(spy.verdicts, frames))
+    local frames, wall, work, largest = runSim(NS, m, clock, 1000 / 300)
+    -- red under: the fill at the rows in view's pace, or a dear badge every frame
+    assertTrue(work / wall <= K.FILL.SHARE + 0.05,
+        ("%d badges of 19 ms in %d frames: %.0f%% of the time"):format(spy.verdicts, frames, 100 * work / wall))
+    assertTrue(largest <= 19 + 1e-6, ("one dear badge a frame at most: %.1f ms"):format(largest))
     assertEqual(pass(NS).left, 0, "every badge in")
     assertEqual(spy.refresh, 1, "one re-sort at the end")
     assertTrue(NP.frame.section.note:GetText():find("^sorted: ") ~= nil, "the sort note back")
     local facts = NP.Kept({ kind = "npc", id = HOARDER })
     for _, d in ipairs(facts.drops) do assertFalse(d.badgePending == true, "no badge pending") end
+end)
+
+-- NS-FIX-13 (the owner, 2026-12-19: the Badge sort took some 1.5 minutes over 577 drops at 60 fps). The
+-- fill earned a fixed 2 ms of credit a frame, so its pace followed the frame rate and a 4 ms badge
+-- went every other frame: some 20 s at 60 fps. It now earns a share of the real time. red under: the
+-- per-frame credit (20.6 s at 60 fps, 5.9 s at 300 fps over 577 drops at 4 ms a badge).
+local BADGE_MS, OWNER_DROPS = 4, 577
+
+-- The wall time the fill would take over the owner's 577 drops, from its time over `n`.
+local function per577(wall, n) return wall * OWNER_DROPS / n end
+
+test("npc view: the Badge sort's fill finishes in seconds at 300 fps (CPU-bound), each frame within its slice", function()
+    local clock = { ms = 0 }
+    local NS, m, spy = enabled({ clock = clock, badgeMs = BADGE_MS })
+    local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
+    local n = sortByBadge(NS, m, clock, 1000 / 300)
+    assertTrue(n > 500, "most drops are filled: " .. n)
+    spy.zero()
+    local frames, wall, _, largest = runSim(NS, m, clock, 1000 / 300)
+    assertEqual(spy.verdicts, n, "every badge in")
+    assertTrue(per577(wall, n) <= 5000, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
+        per577(wall, n)))
+    assertTrue(largest <= K.FILL.SLICE + 1e-6, ("largest frame %.1f ms"):format(largest))
+end)
+
+test("npc view: the Badge sort's fill finishes in seconds at 60 fps (vsync), two 4 ms badges a frame", function()
+    local clock = { ms = 0 }
+    local NS, m, spy = enabled({ clock = clock, badgeMs = BADGE_MS })
+    local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
+    -- the client's own 6 ms of a 16.7 ms refresh: Item Search's work fits in the frame's idle time
+    local n = sortByBadge(NS, m, clock, 1000 / 60, 6)
+    spy.zero()
+    local frames, wall, _, largest = runSim(NS, m, clock, 1000 / 60, 6)
+    assertEqual(spy.verdicts, n, "every badge in")
+    assertTrue(per577(wall, n) <= 5000, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
+        per577(wall, n)))
+    assertTrue(largest <= K.FILL.SLICE + 1e-6, ("largest frame %.1f ms"):format(largest))
+end)
+
+test("npc view: at 60 fps CPU-bound the fill is held by its slice, still some seven seconds over 577 drops", function()
+    local clock = { ms = 0 }
+    local NS, m, spy = enabled({ clock = clock, badgeMs = BADGE_MS })
+    local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
+    local n = sortByBadge(NS, m, clock, 1000 / 60)
+    spy.zero()
+    local frames, wall, _, largest = runSim(NS, m, clock, 1000 / 60)
+    assertEqual(spy.verdicts, n, "every badge in")
+    -- at most SLICE ms a frame on a frame that already takes 16.7 ms: the slice, not the share, binds
+    assertTrue(per577(wall, n) <= 7500, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
+        per577(wall, n)))
+    assertTrue(largest <= K.FILL.SLICE + 1e-6, ("largest frame %.1f ms"):format(largest))
 end)
 
 test("npc view: the fill's end writes its [TIMING] line; another tab wants no badge", function()
@@ -271,6 +350,7 @@ test("npc view: the fill's end writes its [TIMING] line; another tab wants no ba
     local fill
     for _, s in ipairs(lines) do if s:find("badge fill: ", 1, true) then fill = s end end
     assertTrue(fill ~= nil and fill:find("ms a frame", 1, true) ~= nil and fill:find("read ", 1, true) ~= nil, tostring(fill))
+    assertTrue(fill:find(" frames over [%d.]+ s, ") ~= nil, "the fill's seconds: " .. fill)
     NP.SortBy("npcDrops", "best")
     NS.ItemSearch.Invalidate()   -- every badge stale
     NS.ItemSearchWindow.ShowCreature(FDB.IDS.kobold)

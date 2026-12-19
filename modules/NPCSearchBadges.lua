@@ -36,13 +36,20 @@ local _, NS = ...
 -- here (NB.Want, from modules/NPCSearchPane.lua). Nothing
 -- works out a badge off screen, except while the tab is sorted by Badge (it needs every badge to
 -- sort): then the rest are filled after the rows in view. One chain of cancelable next-frame handles
--- (slash-commands-§7) works them out under a HARD AVERAGE CAP measured with the real clock: each frame
--- adds RATE ms of credit (never more than RATE banked) and a badge runs only while the credit is above
--- zero, its real cost taken off it, at most MOST badges a frame. So a badge that costs more than RATE
--- leaves the credit in debt and the next frames idle until it is paid: Item Search's average cost a
--- frame stays at RATE however dear a badge is. The rows in view use VIEW (RATE 6 ms), the fill FILL
--- (RATE 2 ms): at the owner's 19 ms a badge, one badge every three frames for the rows in view and one
--- every ten for the fill. Never in a frame where ForeverDB or ForeverDB_Full loaded (it waits a frame),
+-- (slash-commands-§7) works them out under a HARD AVERAGE CAP measured with the real clock: a badge
+-- runs only while the credit is above zero, its real cost taken off it, at most MOST badges a frame.
+-- So a badge that costs more than the credit leaves it in debt and the next frames idle until it is
+-- paid. The rows in view (VIEW) earn RATE ms of credit a frame (never more than RATE banked): at the
+-- owner's 19 ms a badge, one every third frame. THE FILL (NS-FIX-13, the owner's ruling of 2026-12-19:
+-- the Badge sort took some 1.5 minutes over 577 drops at 60 fps, its 2 ms a frame following the frame
+-- rate) earns a share of the real time instead: SHARE of the ms since the last frame of the pass (at
+-- least FLOOR ms a frame, so a clock that does not move still goes on), never more than BANK banked,
+-- so Item Search takes about SHARE of the time at any frame rate and a 300 fps client keeps most of its
+-- frames. Within a frame the fill starts no badge, after its first, that its last badge's cost says
+-- would carry the frame's work past SLICE ms (a single badge dearer than that still runs alone). At
+-- 4 ms a badge that is some 4.6 s over 577 drops at 300 fps, and two badges a frame at 60 fps (some
+-- 4.8 s where the frame has the idle time, some 7 s where the client already takes the whole 16.7 ms).
+-- Never in a frame where ForeverDB or ForeverDB_Full loaded (it waits a frame),
 -- never in combat (it waits for PLAYER_REGEN_ENABLED, the progress kept). Each frame's badges land in
 -- the pane's rows in place and the rows in view repaint (NS.NPCSearchPane.BadgesLanded); while the fill
 -- runs, the section header reads "Reading badges: n left", and its end re-sorts once
@@ -67,8 +74,8 @@ local _, NS = ...
 -- tooltip's badges ask for nothing: an uncached drop there simply has no badge yet.
 --
 -- [TIMING] (debug logging on): each pass for the rows in view ends with a "badges in view" line, the
--- fill with a "badge fill" line: the badges, the frames, the time and its parts, the largest frame,
--- and the items the client had not loaded. Arrivals handed back write a "badge items in" line.
+-- fill with a "badge fill" line: the badges, the frames (the fill's also the seconds from its first
+-- frame to its end), the time and its parts, the largest frame, and the items the client had not loaded. Arrivals handed back write a "badge items in" line.
 
 NS.NPCSearchBadges = NS.NPCSearchBadges or {}
 local NB = NS.NPCSearchBadges
@@ -77,7 +84,7 @@ local C = NS.Constants
 local K = C.ITEM_SEARCH.BADGE_STEP
 
 local memo, count, generation = {}, 0, nil
-local run = { timer = nil, npcID = nil, view = nil, fill = nil, credit = 0, waitCombat = false, down = false }
+local run = { timer = nil, npcID = nil, view = nil, fill = nil, credit = 0, at = nil, waitCombat = false, down = false }
 local stats = { computed = 0, runs = 0, last = nil, lastFill = nil, uncached = 0 }
 -- THE UNCACHED: the items asked for this window show, the ones still waiting for the client, and the
 -- arrivals not handed on yet (with their next-frame handle).
@@ -250,9 +257,10 @@ local function report(kind, st)
         NS.Timing.Note(("badges in view (%d)"):format(st.badges))
     else
         stats.lastFill = st
-        NS.Debug("TIMING", "badge fill: creature %d: %d badges in %d frames, %.1f ms in all, %.2f ms a frame (%s), largest frame %.1f ms, %d not loaded by the client",
-            run.npcID, st.badges, st.frames, st.ms, st.ms / math.max(1, st.frames), partsText(p), st.largest,
-            st.uncached or 0)
+        local now = clock()
+        NS.Debug("TIMING", "badge fill: creature %d: %d badges in %d frames over %.1f s, %.1f ms in all, %.2f ms a frame (%s), largest frame %.1f ms, %d not loaded by the client",
+            run.npcID, st.badges, st.frames, (now and st.start) and (now - st.start) / 1000 or 0, st.ms,
+            st.ms / math.max(1, st.frames), partsText(p), st.largest, st.uncached or 0)
         NS.Timing.Note(("badge fill (%d)"):format(st.badges))
     end
     stats.runs = stats.runs + 1
@@ -265,22 +273,45 @@ local function mode()
     return nil
 end
 
+-- This frame's credit (THE PASS): the rows in view earn VIEW.RATE ms a frame; the fill earns
+-- FILL.SHARE of the real ms since the pass's last frame, at least FLOOR, up to BANK (THE FILL).
+local function earn(kind, cap, now)
+    local since = (now and run.at) and math.max(0, now - run.at) or 0
+    run.at = now
+    if kind == "view" then return math.min(cap.RATE, run.credit + cap.RATE) end
+    return math.min(cap.BANK, run.credit + math.max(cap.FLOOR, cap.SHARE * since))
+end
+
+-- Whether the fill's frame is full (THE FILL's SLICE): after the frame's first badge, one more like
+-- the last would carry its work (`spent` ms) past SLICE.
+local function sliceFull(cap, tries, spent, last)
+    return cap.SLICE ~= nil and tries > 0 and spent + last > cap.SLICE
+end
+
 -- Work out badges from `list` within the credit; answers the ids landed and the badges worked out.
 -- Every badge not kept counts toward MOST, an item the client has not loaded included (THE UNCACHED:
 -- it is asked for and stays pending, not landed).
 local function work(list, cap)
     local landed, n, tries, scratch = {}, 0, 0, run.me
+    local spent, last = 0, 0
     while run.credit > 0 and tries < cap.MOST do
         local id = nextOf(list)
         if not id then break end
         local answer, kept = NB.Peek(id)
         local pending = false
         if not kept then
+            if sliceFull(cap, tries, spent, last) then
+                list.at = list.at - 1   -- next frame's first
+                break
+            end
             local t0 = clock()
             answer, pending = NB.Badge(id, scratch)
             tries = tries + 1
             if not pending then n = n + 1 end
-            if t0 then run.credit = run.credit - ((clock() or t0) - t0) end
+            if t0 then
+                last = (clock() or t0) - t0
+                spent, run.credit = spent + last, run.credit - last
+            end
         end
         if not pending then landed[#landed + 1] = { id = id, answer = answer } end
     end
@@ -297,10 +328,11 @@ tick = function()
     if NS.Compat.InCombatLockdown() then run.waitCombat = true; return end
     local kind, list, cap = mode()
     if not kind then return end
-    run.credit = math.min(cap.RATE, run.credit + cap.RATE)
     local t0 = clock()
+    run.credit = earn(kind, cap, t0)
     NB.TakeParts()
     local st = kind == "view" and run.viewStat or run.fillStat
+    st.start = st.start or t0
     run.stat = st
     -- only the rows on screen ask the client for an item (THE UNCACHED); the fill skips the uncached
     run.me.window = kind == "view"
@@ -360,7 +392,7 @@ function NB.Want(npcID, view, fill, keepFill)
     if npcID ~= run.npcID then
         NB.Cancel()
         if not npcID then return end
-        run.npcID, run.me, run.credit = npcID, { window = true }, 0
+        run.npcID, run.me, run.credit, run.at = npcID, { window = true }, 0, clock()
         run.viewStat, run.fillStat = newStat(), newStat()
     end
     run.view = listOf(view)

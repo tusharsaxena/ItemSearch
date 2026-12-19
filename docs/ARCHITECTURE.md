@@ -316,12 +316,20 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   (NS-FIX-9 review; with the buffer each scroll stop worked out up to 8 badges off screen). Nothing works out a badge off screen, except
   while the tab is sorted by Badge, which needs every badge: then the rest are wanted after the rows in
   view (the fill). One chain of cancelable next-frame `C_Timer.NewTimer` handles works them out under a
-  hard average cap on the real clock: each frame adds `RATE` ms of credit (never more than `RATE`
-  banked), a badge runs only while the credit is above zero and its real cost comes off it, and at most
-  `MOST` run a frame. A badge dearer than `RATE` leaves the credit in debt and the next frames idle, so
-  Item Search's average a frame stays at `RATE` however dear a badge is: `VIEW` (6 ms, 10 a frame) for
-  the rows in view, `FILL` (2 ms, 2 a frame) for the fill. At the owner's 19 ms a badge that is one
-  badge every third frame for the rows in view and one every tenth for the fill. Never in a frame where
+  hard average cap on the real clock: a badge runs only while the credit is above zero and its real
+  cost comes off it, and at most `MOST` run a frame, so a badge dearer than the credit leaves it in
+  debt and the next frames idle. The rows in view (`VIEW`) earn 6 ms of credit a frame (never more
+  than 6 banked, 10 badges a frame): at the owner's 19 ms a badge, one every third frame. The fill
+  (`FILL`, NS-FIX-13, the owner's ruling of 2026-12-19: the Badge sort took some 1.5 minutes over 577
+  drops at 60 fps) earns a share of the real time instead of a fixed credit a frame: `SHARE` (0.5) of
+  the ms since the pass's last frame, at least `FLOOR` (0.25 ms) a frame so a clock that does not move
+  still goes on, never more than `BANK` (8 ms) banked, 16 badges a frame at most. Its pace so follows
+  the real time, not the frame rate, and Item Search takes about half the time while it runs. Within a
+  frame it starts no badge, after its first, that its last badge's cost says would carry the frame's
+  work past `SLICE` (8 ms); one badge dearer than that still runs alone, since a badge cannot be split.
+  At 4 ms a badge the fill over 577 drops takes some 4.6 s at 300 fps (about 150 fps meanwhile), and
+  two badges a frame at 60 fps: some 4.8 s where the frame has the idle time, some 7 s where the
+  client already takes the whole 16.7 ms. Never in a frame where
   ForeverDB or ForeverDB_Full loaded (`IS.LoadedThisFrame`), never in combat (it waits for
   `PLAYER_REGEN_ENABLED`). Each frame's badges land in the pane's built rows in place (the cell and the
   Badge sort key) and the rows in view among them repaint (`NP.BadgesLanded`, `ISG.RepaintRows`). While
@@ -374,9 +382,9 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   its kill loot alone.
 - A creature's window badges past the first ones fill as their rows come into view (NS-FIX-9): a row
   scrolled into view reads a muted `...` for a few frames, more when a badge is dear (in game some 19 ms
-  each, one every third frame). The Badge sort needs every badge, so picking it fills them all at some
-  2 ms a frame on average, which takes a while over hundreds of drops (at 60 fps and 19 ms a badge,
-  some 6 badges a second): the header reads "Reading badges: n left" meanwhile, the rows not in yet are
+  each, one every third frame). The Badge sort needs every badge, so picking it fills them all at about
+  half the real time (NS-FIX-13), some 5 s over 577 drops at 4 ms a badge, longer when badges are
+  dearer (at 19 ms a badge some 22 s), and the frame rate falls meanwhile (300 fps to about 150): the header reads "Reading badges: n left" meanwhile, the rows not in yet are
   listed last, and the tab sorts once when the last is in. A window badge does not wait for Pawn: it
   reads the verdict engine's judge without the engine's score retry, so a gear drop Pawn has not scored
   yet reads its badge with no gear part (as the tooltip's first answer does) until the creature is shown

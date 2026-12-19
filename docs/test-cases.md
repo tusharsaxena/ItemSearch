@@ -561,7 +561,7 @@ Total.
 - npc badges: a quest-linked badge is worked out again after a quest log update; a quest-free one is kept
 - npc badges: a bump past the quest log (a skill change) empties quest-free and quest-linked badges alike
 
-### test_npc_search_view.lua (9)
+### test_npc_search_view.lua (12)
 
 - npc view: a 620-row Drops tab paints only the rows in view and a buffer; the content keeps every row's height
 - npc view: a scroll paints the rows that came into view, and only those; their hover and click still work
@@ -570,7 +570,10 @@ Total.
 - npc view: the badge pass works out the rows on screen only; the buffer's rows are painted and keep waiting
 - npc view: the show's frame stops working badges out at its budget on the real clock
 - npc view: dear badges in view go at a hard average cap: Item Search's time a frame stays near VIEW's rate
-- npc view: the Badge sort fills every badge at the fill's cap, notes what is left, and sorts once at the end
+- npc view: the Badge sort fills every badge at the fill's share of real time, notes what is left, and sorts once at the end
+- npc view: the Badge sort's fill finishes in seconds at 300 fps (CPU-bound), each frame within its slice
+- npc view: the Badge sort's fill finishes in seconds at 60 fps (vsync), two 4 ms badges a frame
+- npc view: at 60 fps CPU-bound the fill is held by its slice, still some seven seconds over 577 drops
 - npc view: the fill's end writes its [TIMING] line; another tab wants no badge
 
 ### test_npc_search_uncached.lua (6)
@@ -972,7 +975,7 @@ Total.
 | test_debug_timing.lua | 4 |
 | test_npc_search_step.lua | 9 |
 | test_npc_search_badges.lua | 13 |
-| test_npc_search_view.lua | 9 |
+| test_npc_search_view.lua | 12 |
 | test_npc_search_uncached.lua | 6 |
 | test_item_search_tabs.lua | 20 |
 | test_item_search_header_marks.lua | 6 |
@@ -1005,4 +1008,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **739** |
+| **Total** | **742** |

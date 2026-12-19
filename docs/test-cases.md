@@ -408,7 +408,7 @@ Total.
 - item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
 - item search key: every key constant the addon binds is in the client's canonical modifier order
 
-### test_wowhead.lua (25)
+### test_wowhead.lua (27)
 
 - wowhead: the address for an item, a creature and a quest, on WoW Forever's Wowhead
 - wowhead: the window shows the address selected and focused, with its line and a Close button
@@ -422,6 +422,8 @@ Total.
 - wowhead key: over a 1.12-style quest log title it shows that quest's address
 - wowhead key: over a quest log entry that carries its quest id it shows that quest's address
 - wowhead key: over the window's rows it shows the row's item, creature or quest
+- wowhead key: over a forbidden frame, or one whose name or id cannot be read, it does nothing and raises nothing
+- wowhead key: over a row of an item's Quests tab it shows that quest's address, and the row stays unclickable
 - wowhead key: over nothing it does nothing and says nothing
 - wowhead key: a press writes a [TIMING] line while debug logging is on
 - wowhead key: Ctrl-Alt-W (ALT-CTRL-W) is bound at the first PLAYER_ENTERING_WORLD on a free key
@@ -1029,7 +1031,7 @@ Total.
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
-| test_wowhead.lua | 25 |
+| test_wowhead.lua | 27 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
@@ -1074,4 +1076,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **796** |
+| **Total** | **798** |

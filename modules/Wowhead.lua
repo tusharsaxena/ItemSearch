@@ -5,7 +5,8 @@ local addonName, NS = ...
 -- browser.
 --
 -- THE ADDRESS. C.ITEM_SEARCH.WOWHEAD.BASE .. "item=" .. id (also "npc=" and "quest="), the id a
--- positive whole number; any other kind or id answers nil and shows nothing.
+-- positive whole number no larger than 2^31 - 1 (WH.MAX_ID: "%d" garbles a larger one on Lua 5.1);
+-- any other kind or id answers nil and shows nothing.
 --
 -- THE WINDOW. LibKa0s-Widgets-1.0's CopyWindow (the collection's copy window: skinned by its owner,
 -- fading in and out, Escape through UISpecialFrames and the box, resizable), one handle for the
@@ -41,6 +42,8 @@ local addonName, NS = ...
 --   4. a quest: GameTooltip's own data when the client names it a Quest (Compat.TooltipQuestID), else
 --      a quest log entry under the mouse (Compat.QuestOfFrame: a `questID` on the entry, or the
 --      1.12-style QuestLogTitle button's log index).
+-- A forbidden frame (Compat.IsForbiddenFrame) is never read: the row walk stops at one, and
+-- Compat.QuestOfFrame answers nil for one.
 
 NS.Wowhead = NS.Wowhead or {}
 local WH = NS.Wowhead
@@ -55,6 +58,8 @@ WH.WIDTH, WH.HEIGHT = 460, 150
 WH.BUTTON_W = 90                             -- the header button's width
 WH.KINDS = { item = true, npc = true, quest = true }
 WH.USAGE = "/is wowhead [item|npc|quest] <id>"
+WH.MAX_ID = 2 ^ 31 - 1                       -- the largest id an address carries
+WH.NAME_GAP = 8                              -- the item name's gap before the Shift-click hint
 
 local TITLE_H = 30      -- CopyWindow's title bar
 local ROW_DEPTH = 4     -- how far up from the mouse's frame a row is looked for
@@ -66,10 +71,10 @@ local shownURL   -- the address in the box
 local function ISW() return NS.ItemSearchWindow end
 local function IK() return NS.ItemSearchKey end
 
--- A positive whole number (a number, or a string of digits), or nil.
+-- A positive whole number no larger than WH.MAX_ID (a number, or a string of digits), or nil.
 local function idOf(v)
     if type(v) == "string" then v = v:match("^%d+$") and tonumber(v) or nil end
-    if Compat.IsSecret(v) or type(v) ~= "number" or v ~= v or v <= 0 or v == math.huge or v % 1 ~= 0 then
+    if Compat.IsSecret(v) or type(v) ~= "number" or v ~= v or v <= 0 or v > WH.MAX_ID or v % 1 ~= 0 then
         return nil
     end
     return v
@@ -213,7 +218,7 @@ end
 function WH.RowSubject(focus)
     local f = focus
     for _ = 1, ROW_DEPTH do
-        if type(f) ~= "table" then return nil end
+        if type(f) ~= "table" or Compat.IsForbiddenFrame(f) then return nil end
         if rawget(f, "tipRow") == true then
             if not inWindow(f) then return nil end
             return subjectOfRow(f, focus)
@@ -229,11 +234,11 @@ function WH.Hovered()
     local focus = Compat.MouseFocus()
     local kind, id = WH.RowSubject(focus)
     if kind then return kind, id end
-    id = IK().HoveredItem()
+    id = idOf(IK().HoveredItem())
     if id then return "item", id end
-    id = IK().HoveredCreature()
+    id = idOf(IK().HoveredCreature())
     if id then return "npc", id end
-    id = Compat.TooltipQuestID(_G.GameTooltip) or Compat.QuestOfFrame(focus)
+    id = idOf(Compat.TooltipQuestID(_G.GameTooltip) or Compat.QuestOfFrame(focus))
     if id then return "quest", id end
     return nil
 end
@@ -278,9 +283,11 @@ function WH.BuildButton(f, p)
     b:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
     b:Hide()
     f.wowheadButton = b
-    -- the item header's hint stands left of the button
+    -- the item header's hint stands left of the button, and the item's name stops short of the hint
+    -- (one line as before, a long name truncated there rather than run under the hint)
     f.linkHint:ClearAllPoints()
     f.linkHint:SetPoint("RIGHT", b, "LEFT", -8, 0)
+    f.name:SetPoint("RIGHT", f.linkHint, "LEFT", -WH.NAME_GAP, 0)
 end
 
 --- Place and show the button for `subject` (nil, an item, a creature or a quest): beside Nearest spawn

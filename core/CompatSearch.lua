@@ -275,16 +275,31 @@ function Compat.TooltipQuestID(tip)
     return plainId(data.id)
 end
 
+-- `f`'s method `name` called in pcall: its first answer, or nil when it has none or raises.
+local function ask(f, name)
+    local fn = f[name]
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, f)
+    return ok and v or nil
+end
+
+--- Whether `f` is a forbidden frame (its IsForbidden answers true): every other method of one raises
+--- "attempt to access forbidden object". A plain table with no IsForbidden is not.
+--- @param f table
+--- @return boolean
+function Compat.IsForbiddenFrame(f)
+    return type(f) == "table" and ask(f, "IsForbidden") == true
+end
+
 -- The 1.12-style quest log's title button `f` (QuestLogTitle<n>, its id the log index): the quest
--- GetQuestLogTitle's eighth answer names, or nil.
+-- GetQuestLogTitle's eighth answer names, or nil. GetName and GetID in pcall.
 local function logTitleQuest(f)
-    local name = type(f.GetName) == "function" and plainString(f:GetName()) or nil
+    local name = plainString(ask(f, "GetName"))
     local titleOf = GetQuestLogTitle
-    if not (name and name:match("^QuestLogTitle%d+$") and type(f.GetID) == "function"
-        and type(titleOf) == "function") then
+    if not (name and name:match("^QuestLogTitle%d+$") and type(titleOf) == "function") then
         return nil
     end
-    local index = plainId(f:GetID())
+    local index = plainId(ask(f, "GetID"))
     if not index then return nil end
     local ok, _, _, _, header, _, _, _, questID = pcall(titleOf, index)
     if not ok or header == true or header == 1 then return nil end
@@ -293,12 +308,12 @@ end
 
 --- The quest a quest-log entry under the mouse stands for (`f`, Compat.MouseFocus's): a `questID`
 --- the entry or its parent carries (Retail's quest log buttons), else the 1.12-style title button's
---- quest; nil for anything else.
+--- quest; nil for anything else, a forbidden frame among them.
 --- @param f table|nil
 --- @return number|nil
 function Compat.QuestOfFrame(f)
     f = plainTable(f)
-    if not f then return nil end
+    if not f or Compat.IsForbiddenFrame(f) then return nil end
     local id = plainId(rawget(f, "questID"))
     if id then return id end
     local ok, parent = false, nil

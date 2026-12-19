@@ -963,7 +963,8 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
   row, or a creature in the left pane's Creatures group) and press it → that creature's address.
   Failure: no window, a player's or a pet's GUID read as a creature, or a Lua error. Result:
 - **WH-3. The key over a quest.** Press Ctrl-Alt-W over a quest row in the Item Search window (a
-  creature's Quests tab, or the left pane's Quests group) → `.../forever/quest=<its id>`. Then try a
+  creature's Quests tab, an item's Quests tab, or the left pane's Quests group) →
+  `.../forever/quest=<its id>`; a click on an item's Quests row still opens nothing. Then try a
   quest in the game's quest log, and a quest's tooltip if one shows, and note which of the two give a
   link (modules/Wowhead.lua reads a `questID` on the log entry, the 1.12-style QuestLogTitle button, and
   GameTooltip's own Quest data; none is measured on WoW Forever yet). Failure: no link over the
@@ -972,7 +973,8 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
   mark) at the header's top right, the "Shift-click the name or icon to link it" hint to its left; its
   tooltip names the address; a click opens the Wowhead Link window on the item. Open a creature with
   a known spawn → the button sits left of Nearest spawn, the creature's name clear of both; on a
-  creature with no Nearest spawn and on a quest it sits at the top right. Fold the window with the
+  creature with no Nearest spawn and on a quest it sits at the top right. Open an item with a long
+  name → the name stops before the hint, cut short on one line, never under it. Fold the window with the
   minimize mark → the button hides with the body and comes back on expand. Failure: the button over
   another control or the name, a wrong address, or a Lua error. Result:
 - **WH-5. The slash forms.** `/is wowhead npc 7448` → `.../forever/npc=7448`; `/is wowhead quest 2`
@@ -992,8 +994,9 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
   combat and press Ctrl-Alt-W over an item → the window still opens (it is a plain frame). Failure: a
   window Escape leaves open, an error in combat, or a Lua error. Result:
 - **WH-8. A rebind in Key Bindings.** In the game's Key Bindings (Options → Keybindings → AddOns → Ka0s
-  Item Search) or on General → Keybindings, bind Show Wowhead link to another key → that key opens the
-  link and Ctrl-Alt-W no longer does; `/reload` → the new key stays and Ctrl-Alt-W is not put back. On
+  Item Search) or on General → Keybindings, put another key in Show Wowhead link's first slot, in place
+  of Ctrl-Alt-W → that key opens the link and Ctrl-Alt-W no longer does (a key put in the second slot
+  instead leaves both working); `/reload` → the new key stays and Ctrl-Alt-W is not put back. On
   a new character whose Ctrl-Alt-W already runs something else, Item Search leaves it alone. Failure:
   a default that comes back or takes a bound key, or a Lua error. Result:
 

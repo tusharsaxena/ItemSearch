@@ -72,6 +72,11 @@ test("wowhead: the address for an item, a creature and a quest, on WoW Forever's
     assertNil(WH.URL("item", -3))
     assertNil(WH.URL("item", 1.5), "not a whole number")
     assertNil(WH.URL("npc", "abc"))
+    -- red under: an id past a 32-bit integer, which "%d" garbles on Lua 5.1 (the review's WH-R)
+    assertEqual(WH.URL("item", 2 ^ 31 - 1), BASE .. "item=2147483647", "the largest id")
+    assertNil(WH.URL("item", 2 ^ 31), "past the cap")
+    assertNil(WH.URL("quest", "99999999999999999999"))
+    assertNil(WH.URL("npc", 1e20))
 end)
 
 -- ── the window ──────────────────────────────────────────────────────────────────────────────
@@ -241,6 +246,65 @@ test("wowhead key: over the window's rows it shows the row's item, creature or q
     assertFalse(WH.IsShown())
 end)
 
+test("wowhead key: over a forbidden frame, or one whose name or id cannot be read, it does nothing and raises nothing", function()
+    local NS, m = enabled()
+    local WH = NS.Wowhead
+    local function boom() error("attempt to access forbidden object") end
+    -- a forbidden frame: every method but IsForbidden raises, as the client's do
+    local forbidden = m.CreateFrame("Button", "QuestLogTitle4", m.UIParent)
+    rawset(forbidden, "IsForbidden", function() return true end)
+    for _, k in ipairs({ "GetName", "GetID", "GetParent" }) do rawset(forbidden, k, boom) end
+    m.GetQuestLogTitle = function() return "Fixture Errand", 10, nil, nil, nil, nil, nil, IDS.errand end
+    local focus = forbidden
+    m.GetMouseFoci = function() return { focus } end
+    m.prints = {}
+    -- red under: Ctrl-Alt-W over a forbidden frame raising "attempt to access forbidden object"
+    local ok, act = pcall(WH.Press)
+    assertTrue(ok, tostring(act))
+    assertEqual(act, "none")
+    assertFalse(WH.IsShown())
+    -- a frame (not forbidden) whose GetName and GetID raise
+    local odd = m.CreateFrame("Button", nil, m.UIParent)
+    rawset(odd, "GetName", boom)
+    rawset(odd, "GetID", boom)
+    focus = odd
+    ok, act = pcall(WH.Press)
+    assertTrue(ok, tostring(act))
+    assertEqual(act, "none")
+    -- a forbidden frame marked as a row of the window is not read either
+    local W = NS.ItemSearchWindow
+    W.Open()
+    local row = m.CreateFrame("Button", nil, W.Frame())
+    row.tipRow, row._item = true, IDS.blade
+    rawset(row, "IsForbidden", function() return true end)
+    focus = row
+    ok, act = pcall(WH.Press)
+    assertTrue(ok, tostring(act))
+    assertEqual(act, "none")
+    assertEqual(#m.prints, 0)
+end)
+
+test("wowhead key: over a row of an item's Quests tab it shows that quest's address, and the row stays unclickable", function()
+    local NS, m = enabled()
+    local W, WH = NS.ItemSearchWindow, NS.Wowhead
+    W.ShowItem(IDS.blade)
+    W.Frame().tabs.quests:__fire("OnClick", "LeftButton")
+    assertEqual(W.ShownTab(), "quests")
+    local focus = W.TableRows()[1]
+    assertTrue(focus ~= nil, "the blade's Quests tab has the errand")
+    m.GetMouseFoci = function() return { focus } end
+    -- red under: an item's quest row that carries no quest id, so the key finds nothing
+    assertEqual(WH.Press(), "quest")
+    assertEqual(WH.Text(), BASE .. "quest=" .. IDS.errand)
+    -- the item window opens no quest from a row: no click hint, and a click leaves the item shown
+    local tip = table.concat(NS.Chrome.TooltipOf(focus), "\n")
+    assertTrue(tip:find("Click: show this quest", 1, true) == nil, tip)
+    focus:__fire("OnClick", "LeftButton")
+    assertEqual(W.Subject().kind, "item", "a click on the row opens no quest")
+    assertEqual(W.Subject().id, IDS.blade)
+    assertTrue(rawget(focus, "_openQuest") == nil, "no quest opener on the item window's rows")
+end)
+
 test("wowhead key: over nothing it does nothing and says nothing", function()
     local NS, m = enabled()
     m.prints = {}
@@ -361,6 +425,16 @@ test("wowhead button: beside Nearest spawn on a creature, in the header's corner
     local hintPoint = rawget(f.linkHint, "__points")[1]   -- a region's recorded points
     local hintRel = hintPoint and hintPoint[2]
     assertTrue(hintRel == b, "the link hint beside the button")
+    -- the item's name stops short of the hint: a long name truncates there, not under it
+    local right
+    for _, pt in ipairs(rawget(f.name, "__points")) do if pt[1] == "RIGHT" then right = pt end end
+    -- red under: a name with only its TOPLEFT anchor, running under the hint and the button
+    assertTrue(right ~= nil, "a RIGHT limit on the name")
+    assertTrue(right[2] == f.linkHint, "limited by the hint")
+    assertEqual(right[3], "LEFT")
+    assertTrue(right[4] < 0, "a gap before the hint")
+    assertEqual(rawget(f.name, "__points")[1][1], "TOPLEFT", "still placed by its TOPLEFT")
+    assertTrue(rawget(f.name, "__wrap") == false, "one line, truncated, as before")
 end)
 
 test("wowhead button: the fold hides it with the body and brings it back", function()
@@ -417,7 +491,8 @@ end)
 test("wowhead slash: bad input prints the usage and opens nothing", function()
     local NS, m = enabled()
     local WH = NS.Wowhead
-    for _, rest in ipairs({ "spell 5", "npc", "npc abc", "0", "-4", "1.5", "item 12 13", "foo" }) do
+    for _, rest in ipairs({ "spell 5", "npc", "npc abc", "0", "-4", "1.5", "item 12 13", "foo",
+        "99999999999999999999", "item 2147483648", "quest 1e20" }) do
         m.prints = {}
         NS.Slash:OnSlash("wowhead " .. rest)
         -- red under: a link for nonsense, or a silent refusal

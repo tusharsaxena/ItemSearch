@@ -7,7 +7,8 @@ local _, NS = ...
 --
 -- A ROW is
 --   { best, cells = { [column key] = cell }, sort = { [column key] = value }, tip, spot, itemID,
---     flags... }
+--     questID (a Quests row's quest: the Wowhead key links it; the item window opens no quest from a
+--     row, since it passes the grid no onOpenQuest), flags... }
 -- `best` is the row's place in the section's ranking (IS.Rank.<section>, spec §3: "Best for you",
 -- the tables' default sort). A cell is `{ text, tone }` (a C.TONE key), `{ text, quality }` (an
 -- item's name in its quality color), `{ parts = { { text, tone } } }` (the skill breakpoints),
@@ -568,7 +569,7 @@ local function questRow(q, i, me, ctx, info)
     local title = q.title or L["Quest %d"]:format(q.id)
     local giver, where = giverOf(info, me, ctx)
     return {
-        best = i, id = q.id, state = q.state, role = q.role, spot = where and where.spot or nil,
+        best = i, id = q.id, questID = q.id, state = q.state, role = q.role, spot = where and where.spot or nil,
         cells = questCells(q, status, title, giver, where, me),
         sort = { mark = STATUS_ORDER[status], quest = lower(title), role = IS.RelationOrder(q.role), level = q.level,
             min = q.minLevel, status = STATUS_ORDER[status], giver = lower(giver) },

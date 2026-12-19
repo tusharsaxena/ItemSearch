@@ -86,7 +86,10 @@ test("diagnostics: the search section's lines, word for word, with every store p
     local cap = NS.Constants.ITEM_SEARCH.PRICE_CAP
     -- every store present: a measured Full load (2560 KB, 12.6 ms), a bound key, two prices, two recipes
     FDB.FullCost = function() return { kb = 2560, ms = 12.6 } end
-    Compat.BindingKeyText = function() return "CTRL-F" end
+    -- each command its own key, so a line that reads the wrong command's key is caught
+    local IS = NS.Constants.ITEM_SEARCH
+    local keys = { [IS.BINDING] = "CTRL-F", [IS.WOWHEAD.BINDING] = "ALT-CTRL-W" }
+    Compat.BindingKeyText = function(command) return keys[command] end
     g.prices, g.learnedRecipes, c.keyDefaulted = nil, { [1] = {}, [2] = {} }, true
     c.wowheadKeyDefaulted = true
     local got = search()
@@ -98,7 +101,7 @@ test("diagnostics: the search section's lines, word for word, with every store p
     assertEqual(got[4], ("prices: entries=0 cap=%d"):format(cap))
     assertEqual(got[5], "learned: recipes=2")
     -- the Wowhead key's binding and its default's flag (the owner's request of 2026-12-19)
-    assertEqual(got[6], "key: bound=CTRL-F defaulted=true wowhead=CTRL-F wowheadDefaulted=true")
+    assertEqual(got[6], "key: bound=CTRL-F defaulted=true wowhead=ALT-CTRL-W wowheadDefaulted=true")
     -- none: FullCost raises, no cost table, no key reader, no stores at all
     FDB.FullCost = function() error("boom") end
     Compat.BindingKeyText = nil

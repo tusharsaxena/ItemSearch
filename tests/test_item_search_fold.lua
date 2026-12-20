@@ -24,7 +24,7 @@ local function enabled(opts)
 end
 
 -- What hangs under the title bar: every part of the body a fold hides and an expand gives back.
-local BODY = { "searchBox", "clearButton", "matchHead", "matchScroll", "icon", "name", "line", "tabStrip",
+local BODY = { "searchBox", "matchHead", "matchScroll", "icon", "name", "line", "tabStrip",
     "section", "foot" }
 
 local function bodyShown(f)

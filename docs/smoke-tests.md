@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..50 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | NS-TIP-1..11 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
 | NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
@@ -475,6 +475,15 @@ free number in its theme, and a retired number is never reused.
   20 at least". Show it in the window and select Quests → one row for the quest, Role Used in quest;
   click it → the quest view opens on It's a Secret to Everybody. Failure: "quest unknown", the quest
   floor's Hold, the quest listed twice, or a Lua error. Result:
+- **IS-50. The search box's "x" replaces Clear (PL-R-ItemSearch, LibKa0s#148, the owner's ruling 3 of
+  2026-12-19).** Open the window (`/is`) → no Clear button beside the search box, and the box spans
+  the left pane. Type `linen` → an "x" appears inside the box's right edge, the text never runs under
+  it, and the matches list once, about a quarter second after the last key (not later than before
+  the re-vendor). Hover the "x" → a "Clear" tooltip attached above it, the "x" lit. Click it → the
+  box and the matches empty at once, the "x" goes and the box keeps the keys. Type again and delete
+  every letter → the matches empty at once. Switch skins → the "x" follows the skin. Failure: a
+  Clear button, two "x" marks, a slower search, matches left after the click, or a Lua error.
+  Result:
 
 ## NPC Search tooltip
 
@@ -1115,6 +1124,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-50 | PL-R-ItemSearch, the search box's clear mark replacing the Clear button (LibKa0s#148, Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20) | the "x", its tooltip, the click, the emptied box and the unchanged search delay are not yet run in the client |
 | WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |

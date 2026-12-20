@@ -473,7 +473,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (49)
+### test_item_search_window.lua (51)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -492,7 +492,9 @@ Total.
 - item search window: a wider window gives the tables' flex columns the room
 - item search window: every text takes the table font and the one row height
 - item search window: recent searches are gone: no list and no store
-- item search window: the matches' header counts them and sorts them; Clear's label is centered
+- item search window: the matches' header counts them and sorts them
+- item search window: the search box's clear mark replaces the Clear button and empties the matches at once
+- item search window: a key typed in the box waits the window's debounce alone, not the box's as well
 - item search window: the selected match wears the selection look; hover is its tooltip; shift-click links it
 - item search window: the header's icon and name show the item's tooltip and shift-click link it
 - item search window: the blade has a tab per section with rows, its count in the label, and remembers the pick
@@ -1010,6 +1012,12 @@ Total.
 - toc paths: every core/modules/settings path a TOC comment names exists
 - toc paths: the check is falsifiable, a planted stale path fails and a live one passes
 
+### test_foreverdb_loads.lua (3)
+
+- foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+- foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+- foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
 ## Totals
 
 | Suite | Cases |
@@ -1040,7 +1048,7 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 49 |
+| test_item_search_window.lua | 51 |
 | test_item_search_browse.lua | 13 |
 | test_npc_search_pane.lua | 13 |
 | test_debug_timing.lua | 5 |
@@ -1080,5 +1088,6 @@ Total.
 | test_skin_switch.lua | 10 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
+| test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **803** |
+| **Total** | **808** |

@@ -24,9 +24,9 @@ local addonName, NS = ...
 -- GameFontNormalSmall in `list.header.text`; the item header's name is GameFontNormal in the skin's
 -- face, its line the small template, never GameFontNormalLarge.
 --
--- THE LEFT PANE (spec §5.2). The search box (the library's, NS.MakeSearchBox, or a plain edit box
--- without it) and Clear (a flat button, its label centered: no mark beside it, W6); the matches,
--- run C.ITEM_SEARCH.DEBOUNCE seconds after the last key (Enter shows the first match at once),
+-- THE LEFT PANE (spec §5.2). The search box (the library's, NS.MakeSearchBox, with its clear mark,
+-- LibKa0s#148, or a plain edit box without it); the matches, run C.ITEM_SEARCH.DEBOUNCE seconds
+-- after the last key (Enter shows the first match at once, an emptied box empties them at once),
 -- under a "Matches · n" section header with a Sort mark (Best match, Name, Item id). Each match row
 -- is ISG.MatchRow: striped, washed under the pointer, the selected look on the item the right pane
 -- shows (W5), its game tooltip on hover, a shift-click linking it (W7). Recent searches are gone
@@ -451,19 +451,14 @@ local function fallbackBox(parent, w)
 end
 
 local function buildSearch(f)
-    local w = WIN.LEFT_W - 64
-    local box = NS.MakeSearchBox(f, w, { hint = L["Item name or id"], onChange = function(t) ISW.SetQuery(t) end })
+    local w = WIN.LEFT_W   -- the whole left pane: the clear mark sits inside the box
+    -- debounce 0: the window's own timer (it carries the fold's pending search) is the one wait
+    local box = NS.MakeSearchBox(f, w, { hint = L["Item name or id"], debounce = 0,
+        onChange = function(t) if t == "" then ISW.Emptied() else ISW.SetQuery(t) end end })
     box = box or fallbackBox(f, w)
     box:HookScript("OnEnterPressed", function() ISW.ShowFirst() end)
     box:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", K.INSET, -8)
     f.searchBox = box
-    f.clearButton = NS.Chrome.TextButton(f, 56, nil, L["Clear"], function() ISW.Clear() end)
-    -- No mark: the label sits in the button's center (W6), not nudged past an empty mark slot.
-    NS.Chrome.SetButtonMark(f.clearButton, L["Clear"], nil)
-    f.clearButton:SetPoint("LEFT", box, "RIGHT", 6, 0)
-    NS.Chrome.AttachTooltip(f.clearButton, function()
-        return L["Clear"], TM().Row(L["Empties"], L["the search box and the matches"])
-    end, "chrome")
 end
 
 local function matchSortRows()
@@ -724,7 +719,7 @@ end
 -- ── the fold (THE FOLD) ─────────────────────────────────────────────────────────────────────
 
 -- What hangs under the title bar. The fold hides the ones shown and gives back exactly those.
-local FOLD_BODY = { "strip", "searchBox", "clearButton", "matchHead", "matchScroll", "matchNote", "verdict",
+local FOLD_BODY = { "strip", "searchBox", "matchHead", "matchScroll", "matchNote", "verdict",
     "icon", "name", "nameButton", "line", "linkHint", "notice", "noFacts", "empty", "tabStrip", "section",
     "subjectPane", "wowheadButton", "foot" }
 
@@ -1207,13 +1202,18 @@ function ISW.ClearForTest()
     ISW.Clear()
 end
 
---- Clear: empty the box and the matches.
-function ISW.Clear()
+--- The box emptied (its clear mark, the last key deleted): the matches go at once, no debounce.
+function ISW.Emptied()
     query = ""
     if searchTimer then searchTimer:Cancel(); searchTimer = nil end
     matches = {}
-    if frame and frame.searchBox then frame.searchBox:SetText("") end
     ISW.Refresh()
+end
+
+--- Clear: empty the box and the matches (test mode's end).
+function ISW.Clear()
+    if frame and frame.searchBox then frame.searchBox:SetText("") end
+    ISW.Emptied()
 end
 
 --- The item matches the list shows now: `{ rows, note }` (a copy of the rows, in the Sort in force).

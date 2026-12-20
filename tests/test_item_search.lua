@@ -542,6 +542,47 @@ test("item search: a stand-down withdraws the idle wish; a load already armed la
     assertEqual(fake.loads, 1, "the wish arms the idle delay from the stand-up")
 end)
 
+-- Audit §5 item 2 (STEP, the audit's row 6): the indexes over the load are never built in the load's
+-- frame nor beside each other. The item -> quests index is part of the library's stepped order (the
+-- creature stepper's PrepareIndexesStep); the item-name index (no stepped form in the library) is
+-- warmed once, in a frame of its own after the stepper is done, so a first search pays for neither.
+test("item search: after the load the creature steps run first, then the item-name warm alone in a later frame, once", function()
+    local NS, m, fake = enabled()
+    local F = NS.ForeverDB
+    local log, frameNo = {}, 0
+    local step, search = F.PrepareIndexesStep, F.SearchItems
+    F.PrepareIndexesStep = function(budget, ...)
+        if (budget or 0) > 0 then log[#log + 1] = { frame = frameNo, what = "step" } end
+        return step(budget, ...)
+    end
+    F.SearchItems = function(...)
+        log[#log + 1] = { frame = frameNo, what = "names" }
+        return search(...)
+    end
+    local loadedIn
+    NS.ItemSearch.Ask()
+    for i = 1, 40 do
+        frameNo = i
+        local before = fake.loads
+        m.__fireTimers()
+        if fake.loads > before then loadedIn = i end
+    end
+    assertTrue(loadedIn ~= nil, "loaded")
+    local names, lastStep = {}, 0
+    for _, e in ipairs(log) do
+        if e.what == "names" then names[#names + 1] = e.frame else lastStep = math.max(lastStep, e.frame) end
+        -- red under: an index build in the load's frame
+        assertTrue(e.frame ~= loadedIn, e.what .. " in the load's frame")
+    end
+    -- red under: no warm (a first search builds the name index), or one per ask
+    assertEqual(#names, 1, "the item-name index is warmed once")
+    assertTrue(lastStep > 0, "the creature indexes stepped")
+    -- red under: the warm beside a step (two builds stacked in one frame)
+    assertTrue(names[1] > lastStep, ("the warm (frame %d) after the last step (frame %d)"):format(names[1], lastStep))
+    NS.ItemSearch.Ask(); for _ = 1, 5 do m.__fireTimers() end
+    assertEqual(#names, 1, "once a session")
+end)
+
 -- ── on WoW Forever: the facts against the kit fake ──────────────────────────────────────────
 
 local function loaded(setup)

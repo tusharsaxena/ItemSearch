@@ -130,6 +130,7 @@ tick = function()
         step.fresh, step.dirty = false, type(overall) == "table" and overall.pending == true
     end
     local t0 = NS.Timing.Clock()
+    step.at = GetTime()
     local done, reason = db.PrepareIndexesStep(C.ITEM_SEARCH.INDEX_STEP.BUDGET)
     step.steps = step.steps + 1
     local ms = t0 and (NS.Timing.Clock() or t0) - t0 or 0
@@ -163,11 +164,12 @@ local function upToDate()
     return prepared and step.builtFull ~= nil and step.builtFull == NS.ItemSearch.FullIn()
 end
 
---- Whether the stepper has a step armed or waits for combat's end (a run under way): a plain boolean
---- (Item Search's name warm keeps out of a step's frame; modules/ItemSearch.lua's IS.WarmNames).
+--- Whether the stepper has a step armed, waits for combat's end (a run under way) or stepped in this
+--- frame: a plain boolean (Item Search's name warm keeps out of a step's frame; modules/ItemSearch.lua's
+--- IS.WarmNames).
 --- @return boolean
 function NPC.Stepping()
-    return step.timer ~= nil or step.waitCombat == true
+    return step.timer ~= nil or step.waitCombat == true or step.at == GetTime()
 end
 
 --- Arm the stepper (THE INDEXES ARE STEPPED): its first step runs the next frame at the earliest, never

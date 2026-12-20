@@ -26,8 +26,8 @@
 --               sort and a group fold (W5), the fold and an unfold that runs a pending search (W14)
 --   Item        a cold and a warm show (W3), each of the six tabs (W7), sort, filter and reset (W8)
 --   Creature    a cold and a warm show of an invented creature with 200 drops (W3), each of its
---               seven tabs on its first selection (W9), sort and filter (W10), the World drops flip
---               (W11)
+--               seven tabs on its first selection (W9), the frame after a cold show that reads its
+--               related groups (`npcRelatedRead`), sort and filter (W10), the World drops flip (W11)
 --   Quest       a show and each of its three tabs (W12)
 --   History     back and forward (W13)
 --   Wowhead     the copy window's first open (W17)
@@ -82,6 +82,7 @@ local CEIL = {
     npcTab_npcSells          = { bytes = 77200, api = 66, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcTrains         = { bytes = 61700, api = 54, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcSkins          = { bytes = 77800, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
+    npcRelatedRead           = { bytes = 54800, api = 28, frames = 0, rows = 0, fdbLoads = 0 },
     npcSort                  = { bytes = 139600, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
     npcFilter                = { bytes = 139100, api = 167, frames = 0, rows = 28, fdbLoads = 0 },
     npcWorldFlip             = { bytes = 980500, api = 347, frames = 0, rows = 28, fdbLoads = 0 },
@@ -102,7 +103,7 @@ local CEIL = {
     settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
     npcIndexStep             = { bytes = 31400, api = 29, frames = 0, rows = 0, fdbLoads = 0, steps = 1 },
-    npcBadgesInView          = { bytes = 223500, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
+    npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 2400, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
 }
@@ -261,11 +262,19 @@ return function()
         B:transition("npcTab_" .. tab, function() NP.SelectTab(tab) end, spec("npcTab_" .. tab, { counters = k,
             setup = function()
                 W.ShowItem(IDS.blade); IS.Invalidate(); NP.Forget(); W.ShowCreature(HAS[tab])
+                m.__fireTimers()   -- the frame after the show: its related groups read (PL-R-ItemSearch)
                 NP.SelectTab(tab == "npcDrops" and "npcWhere" or "npcDrops")
             end }))
         assert(NP.ShownTab() == tab, ("perf budgets: %s is not shown over %d"):format(tab, HAS[tab]))
     end
+    -- the frame after a cold creature show: its related groups read and the tab strip repainted
+    -- (audit §5 item 5: out of the show's frame)
+    B:frame("npcRelatedRead", function() m.__fireTimers() end, spec("npcRelatedRead", { iters = 5, counters = k,
+        setup = function()
+            W.ShowItem(IDS.blade); m.__fireTimers(); IS.Invalidate(); NP.Forget(); W.ShowCreature(IDS.gnoll)
+        end }))
     W.ShowCreature(HOARDER)
+    m.__fireTimers()
     NP.SelectTab("npcDrops")
     B:repaint("npcSort", function() NP.SortBy("npcDrops", "chance") end, spec("npcSort", { iters = 6, counters = k }))
     B:repaint("npcFilter", function() NP.SetFilter("npcDrops", "gray") end, spec("npcFilter", { iters = 6, counters = k }))

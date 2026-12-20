@@ -176,6 +176,26 @@ NT.DEF = {
 
 for key, def in pairs(NT.DEF) do TABS.DEF[key] = def end
 
+--- Put tab `key` into `tabs` (NT.Tabs' answer) in its order place, marked `pending` (its count not read
+--- yet: the label reads "<title> ..."), unless it is there already. Answers `tabs`.
+--- @param tabs table
+--- @param key string
+--- @return table
+local rank   -- [tab key] = its place in NT.ORDER.npc, made on first use
+function NT.PendingTab(tabs, key)
+    for _, t in ipairs(tabs) do if t.key == key then t.pending = true; return tabs end end
+    if not rank then
+        rank = {}
+        for i, k in ipairs(NT.ORDER.npc or {}) do rank[k] = i end
+    end
+    local at = #tabs + 1
+    for i, t in ipairs(tabs) do
+        if (rank[t.key] or 0) > (rank[key] or 0) then at = i; break end
+    end
+    table.insert(tabs, at, { key = key, title = NT.DEF[key].title, count = 0, total = 0, pending = true })
+    return tabs
+end
+
 --- The tabs a subject has: `{ { key, title, count, total } }` in NT.ORDER[kind], a tab with no rows
 --- left out unless `hidden` counts rows its build left out (the Drops tab's world drops, ItemSearch#13:
 --- the tab stays, so its filter can show them). `count` is the tab's rows: `built[key]`'s length when

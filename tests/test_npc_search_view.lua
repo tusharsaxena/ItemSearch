@@ -205,6 +205,7 @@ test("npc view: a scroll works out the badges of the rows that came into view, a
     local NS, m, spy = enabled()
     local g = showLaidOut(NS)
     runOut(NS, m)
+    m.__fireTimers()   -- the Related groups' read (its own repaint, the frame after the show)
     assertEqual(placeholders(NS), 0, "the first screen's badges in")
     local h = NS.Rows.Metrics().height
     spy.zero()

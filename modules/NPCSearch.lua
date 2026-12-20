@@ -417,6 +417,14 @@ function NPC.RelatedOf(npcID)
     return kept
 end
 
+--- The related groups kept for `npcID` (NPC.RelatedOf's), or nil while none are kept: a read that never
+--- builds (the window's show paints "Related ..." and reads them a frame later, PL-R-ItemSearch).
+--- @param npcID number
+--- @return table|nil
+function NPC.RelatedKept(npcID)
+    return related[npcID]
+end
+
 --- The quest view's facts for `questID`: NPC.QuestStatic's answer (kept per quest) with `status` and
 --- `inLog` read now, a new table; nil when ForeverDB knows no such quest or is not loaded.
 --- @param questID number

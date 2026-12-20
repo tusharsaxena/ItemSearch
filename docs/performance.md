@@ -618,6 +618,23 @@ and some 12 s CPU-bound (7.5 s). The rows in view take two frames over the budge
 or the World drops flip works out the badges the shorter show budget left (`npcShowWarm` api 195 -> 342,
 `npcWorldFlip` 193 -> 340, each still some 5-7 ms offline); their ceilings moved in the same commit.
 
+### The related groups out of the show's frame (PL-R-ItemSearch PARTIAL, 2026-12-20)
+
+A creature show no longer reads its related groups (`NS.NPCSearch.RelatedOf`: the creatures that drop
+your quest items, the same family and so on, some 1,500-2,200 rows' worth on Winterspring's creatures)
+in its own frame. Kept groups are used at once; otherwise the tab reads "Related ..." (and its section,
+if shown, "Reading ForeverDB...") and `NP.ReadRelated` reads them on the next frame, fills the count and
+repaints only the tab strip (the whole window only while the Related tab is the one shown). A creature
+with no other tab shows no lone pending tab. `npcShowCold` fell from api 1024 to 858 and from 1,674,800
+to 1,591,988 bytes offline; the read's own frame is `npcRelatedRead` (0.7 ms, 53,645 bytes offline).
+
+**Deviations.** The Related rows are still built in one go on the tab's first selection
+(`npcTab_npcRelated`, 0.7 ms on the fixture, 10.4-17.6 ms on real data offline, audit row 9): no
+stepped build with a loading state yet. The World drops flip still rebuilds the creature's facts the
+other way (audit row 10, about a first show); caching both builds per creature needs the badge pass and
+the live facts (quest states) kept in step across the two, which this run did not risk. Both are left
+for a later round, with the in-game captures to say whether they matter.
+
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 
 Item Search no longer loads ForeverDB or ForeverDB_Full itself. `IS.Schedule` hands LibKa0s-ForeverDB-1.0's

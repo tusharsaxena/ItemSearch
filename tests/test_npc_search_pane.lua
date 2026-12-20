@@ -308,6 +308,7 @@ test("npc pane: row clicks open items, creatures and quests through the history"
     assertEqual(giver._row.cells.role.text, "Takes it in")
     giver:__fire("OnClick", "LeftButton")
     assertEqual(W.Subject().id, IDS.vendor, "a quest's ender opens that creature")
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
     assertEqual(shownTabs(p), "npcQuests,npcSells")
     W.Back()
     NP.SelectTab("questRewards")
@@ -317,7 +318,7 @@ test("npc pane: row clicks open items, creatures and quests through the history"
 end)
 
 test("npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item", function()
-    local NS = enabled()
+    local NS, m = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     W.ShowQuest(IDS.errand)
     local p = W.Frame().subjectPane
@@ -328,6 +329,7 @@ test("npc pane: the quest view's header and objectives; a trainer's tab opens a 
     assertEqual(rows[1]._row.cells.kind.text, "Collect")
     assertEqual(rows[1]._row.cells.dropper.text, "–", "skinned, not dropped")
     W.ShowCreature(IDS.artisan)
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
     assertEqual(shownTabs(p), "npcTrains")
     local brew = rowWith(NP.TableRows(), "id", IDS.brew)
     assertEqual(brew._row.itemID, IDS.tonic)

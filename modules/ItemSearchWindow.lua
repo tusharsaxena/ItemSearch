@@ -759,8 +759,10 @@ local function onFold(f, down)
     end
     if not was then return end
     if pendingSearch then
+        -- the search on the next frame, never the unfold's (its repaint follows the search); the body
+        -- shows its last paint meanwhile
         pendingSearch = false
-        ISW.SearchNow()
+        ISW.SearchSoon()
     else
         ISW.Refresh()
     end

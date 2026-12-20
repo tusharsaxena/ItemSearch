@@ -127,6 +127,13 @@ function ISW.SearchNow()
     runSearch()
 end
 
+--- Run the pending search on the next frame (a cancelable handle, the debounce's own): the expand of a
+--- folded window that stopped a search, so the unfold's frame never pays for it (PL-R-ItemSearch).
+function ISW.SearchSoon()
+    if searchTimer then searchTimer:Cancel() end
+    searchTimer = C_Timer.NewTimer(0, runSearch)
+end
+
 --- The creature indexes' first build ended (modules/NPCSearch.lua): the last search runs again, so its
 --- creature and quest groups are read from them; nothing while the box is empty, a search is pending
 --- or the window is folded (its expand runs the search). Answers whether it ran (and so repainted).

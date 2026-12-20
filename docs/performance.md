@@ -575,7 +575,7 @@ scenarios did not move.
 
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 57 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 59 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -634,6 +634,19 @@ stepped build with a loading state yet. The World drops flip still rebuilds the 
 other way (audit row 10, about a first show); caching both builds per creature needs the badge pass and
 the live facts (quest states) kept in step across the two, which this run did not risk. Both are left
 for a later round, with the in-game captures to say whether they matter.
+
+### The unfold's search on the next frame (PL-R-ItemSearch DEBOUNCE, 2026-12-20)
+
+A fold stops a search still in its debounce; the expand used to run it inline, so the unfold's frame
+paid for the three name lists and the repaint (`unfoldPendingSearch` some 727,000 bytes, 57 rows). It
+now arms the search for the next frame (`ISW.SearchSoon`, the debounce's own cancelable handle): the
+unfold is 0.08 ms and 3,806 bytes offline, and the search's frame (`unfoldSearchFrame`) is the old cost,
+8.8 ms and 720,504 bytes over the 30,000 names.
+
+**Deviation.** The three groups (items, creatures, quests) still run in one frame, so a two-letter
+search over the real name lists stays a single frame (`searchTwoLetters`, about 20 ms offline, audit
+row 8). Splitting them over successive frames changes what Enter and the slash verb's first match can
+see in their own call; the bounded top-K scan is library work (audit X-5). Left for a later round.
 
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 

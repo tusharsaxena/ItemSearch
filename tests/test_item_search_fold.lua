@@ -183,7 +183,11 @@ test("item search fold: folded, the search debounce and the retry chain stop; th
     assertEqual(asked, first, "no retry while folded")
     assertEqual(#W.Matches().rows, 0, "the debounced search did not run")
     W.ToggleFold()
-    assertEqual(#W.Matches().rows, 3, "the expand runs the search the fold stopped")
+    -- PL-R-ItemSearch (audit §5 item 6): never a search in the unfold's own frame
+    -- red under: the expand running the search inline (the unfold's frame pays for three name lists)
+    assertEqual(#W.Matches().rows, 0, "not in the expand's own frame")
+    m.__fireTimers()
+    assertEqual(#W.Matches().rows, 3, "the expand runs the search the fold stopped, on the next frame")
     assertTrue(asked > first, "and asks for the item again")
 end)
 

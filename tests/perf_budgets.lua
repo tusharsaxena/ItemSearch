@@ -61,7 +61,8 @@ local CEIL = {
     groupFold                = { bytes = 151400, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
     searchClearMark          = { bytes = 93000, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
     foldDown                 = { bytes = 1900, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
-    unfoldPendingSearch      = { bytes = 742400, api = 179, frames = 0, rows = 57, fdbLoads = 0 },
+    unfoldPendingSearch      = { bytes = 3900, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
+    unfoldSearchFrame        = { bytes = 735000, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
     itemShowCold             = { bytes = 108400, api = 77, frames = 0, rows = 5, fdbLoads = 0 },
     itemShowWarm             = { bytes = 95000, api = 71, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_drops            = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
@@ -227,6 +228,14 @@ return function()
             W.Clear()
             W.SetQuery("in")   -- typed, still in its debounce: the fold keeps it for the unfold
             W.ToggleFold()
+        end }))
+    -- the frame after that unfold: the search it kept, run then (PL-R-ItemSearch item 6)
+    B:frame("unfoldSearchFrame", function() m.__fireTimers() end, spec("unfoldSearchFrame", { iters = 5,
+        counters = k, setup = function()
+            if W.IsFolded() then W.ToggleFold() end
+            W.Clear()
+            W.SetQuery("in")
+            W.ToggleFold(); W.ToggleFold()
         end }))
     W.Clear()
 

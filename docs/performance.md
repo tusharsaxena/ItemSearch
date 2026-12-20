@@ -607,6 +607,17 @@ and `tipHoverLoadFrame` load ForeverDB in an input's frame today; the shared loa
 `fdbLoads` to 0. On the watch list, within the limit offline: `searchTwoLetters` (about 20 ms) and
 `testModeStart` (about 17 ms).
 
+### Every step at 5 ms (PL-R-ItemSearch STEP, 2026-12-20, performance-§13)
+
+The badges' show budget (`BADGE_STEP.SHOW_BUDGET`), their view rate (`VIEW.RATE`) and the Badge sort's
+fill slice (`FILL.SLICE`) move from 8, 6 and 8 ms to the owner's 5 ms a step, and the index stepper
+logs a step past its 5 ms budget (it logged past 8). The cost is pace: a 4 ms badge now goes one a
+frame, never two, so the Badge sort's fill over 577 drops at 60 fps takes some 9.6 s (some 5 s before)
+and some 12 s CPU-bound (7.5 s). The rows in view take two frames over the budget fixture
+(`npcBadgesInView` steps 1 -> 2, rows 6 -> 12, since each frame's pass repaints its rows), and a warm show
+or the World drops flip works out the badges the shorter show budget left (`npcShowWarm` api 195 -> 342,
+`npcWorldFlip` 193 -> 340, each still some 5-7 ms offline); their ceilings moved in the same commit.
+
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 
 Item Search no longer loads ForeverDB or ForeverDB_Full itself. `IS.Schedule` hands LibKa0s-ForeverDB-1.0's
@@ -653,8 +664,8 @@ Nothing polls per frame, apart from the creature indexes' stepper while a build 
 5 ms step a frame, and none once the build ends (some 28 frames over the base, some 165 over Full; see
 *The stepped creature index build*), and nothing at all after that until ForeverDB_Full comes in. The
 window's badge pass is the other: after a creature with drops not yet badged is shown, it works out the
-badges of the rows in view at an average of at most 6 ms a frame, and only while the Drops tab is sorted
-by Badge the rest at about half the real time, at most 8 ms a frame unless one badge alone costs more
+badges of the rows in view at an average of at most 5 ms a frame, and only while the Drops tab is sorted
+by Badge the rest at about half the real time, at most 5 ms a frame unless one badge alone costs more
 (see *The Badge sort's fill on the real time*). It stops when they are in, the window hides or
 shows another subject, or another tab shows (see *Virtual rows and the badges in view*). The tooltip block runs on an item hover only, and a warm hover is
 served by the per-item cache, the badge's memo and the lines cache; the window draws only while it is

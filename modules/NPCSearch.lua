@@ -136,7 +136,7 @@ tick = function()
     local ms = t0 and (NS.Timing.Clock() or t0) - t0 or 0
     if t0 then
         step.ms, step.largest = (step.ms or 0) + ms, math.max(step.largest or 0, ms)
-        if ms > 8 then
+        if ms > C.ITEM_SEARCH.INDEX_STEP.BUDGET then
             NS.Debug("TIMING", "index step %d: %.1f ms (over the %d ms budget)", step.steps, ms,
                 C.ITEM_SEARCH.INDEX_STEP.BUDGET)
         end

@@ -253,11 +253,12 @@ C.ITEM_SEARCH = {
     -- Drops tab is sorted by Badge (NS-FIX-13): SHARE of the real time since the last frame (at least
     -- FLOOR ms a frame), at most BANK ms banked, and no badge past the first that would carry a frame's
     -- work past SLICE ms (at 4 ms a badge some 4.6 s over 577 drops at 300 fps, two a frame at 60 fps).
-    -- MOST badges a frame at most. MEMO_CAP answers kept before the memo empties. The creature
+    -- MOST badges a frame at most. SHOW_BUDGET, RATE and SLICE are the owner's 5 ms a step
+    -- (performance-§13, 2026-12-19; 8, 6 and 8 before PL-R-ItemSearch). MEMO_CAP answers kept before the memo empties. The creature
     -- tooltip's Still need scans at most STILL_NEED_SCAN collectible drops, most likely first (the
     -- collection judge is a client read).
-    BADGE_STEP = { FIRST = 20, SHOW_BUDGET = 8, VIEW = { RATE = 6, MOST = 10 },
-        FILL = { SHARE = 0.5, FLOOR = 0.25, BANK = 8, SLICE = 8, MOST = 16, BLIND = 2 },
+    BADGE_STEP = { FIRST = 20, SHOW_BUDGET = 5, VIEW = { RATE = 5, MOST = 10 },
+        FILL = { SHARE = 0.5, FLOOR = 0.25, BANK = 8, SLICE = 5, MOST = 16, BLIND = 2 },
         MEMO_CAP = 4096 },
     STILL_NEED_SCAN = 12,
     -- A creature's own drops (ItemSearch#13): a known chance of DROP_FLOOR (0.1%) or more, or a quest drop

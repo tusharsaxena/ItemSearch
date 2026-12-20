@@ -20,6 +20,12 @@ do
     end
 end
 
+-- The frame-budget checks first, on the fresh Lua state (a check's bytes depend on what the one state
+-- ran before it): one `budget:` line each, through the kit's tests/_kit/perf_budget.lua; any check
+-- over its budget or a ceiling fails the run below (tests/perf_budgets.lua, performance-§13).
+local budgetsOver = dofile("tests/perf_budgets.lua")()
+print("")
+
 local mocks, NS = buildMocks(), {}
 Loader.loadAll(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml"), NS, mocks)
 Loader.loadAll(Loader.tocFiles("ItemSearch.toc"), NS, mocks)
@@ -645,4 +651,5 @@ for _, r in ipairs(rows) do
         io.stderr:write(("perf: %s allocated %.1f bytes/iter, over its %d-byte ceiling\n"):format(r.name, r.bytes, cap))
     end
 end
-if over > 0 then os.exit(1) end
+if budgetsOver > 0 then io.stderr:write(("perf: %d frame-budget checks over\n"):format(budgetsOver)) end
+if over > 0 or budgetsOver > 0 then os.exit(1) end

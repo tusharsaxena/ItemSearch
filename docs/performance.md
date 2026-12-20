@@ -573,6 +573,40 @@ whose `ItemSources` now reads each vendor's limit from `vlim` and adds `stack` a
 `vendorInfo` row. COLD's ceiling moves to 26514 (the largest run plus 24). WARM and the other
 scenarios did not move.
 
+### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
+
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 56 checks through the kit's
+`tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
+Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
+machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
+stepped work 5 ms. The deterministic figures are held strictly to the file's `CEIL` rows, the largest of
+five runs plus about 2% (every figure was the same in all five): bytes allocated (gross, the collector
+stopped), client API calls, frames created, and per check the rows painted (table rows, item match rows
+and group rows), ForeverDB loads, AceGUI widgets, report lines or steps. The fixture is the kit's fake
+plus 30,000 invented item names (every one holding "in") and an invented creature with 200 drops, all
+in the client's cache; ForeverDB_Full's fake is present.
+
+| Surface | Checks |
+|---|---|
+| Window | `isFirstOpen` (the frame, chrome, panes and today the base ForeverDB load: `fdbLoads` 1), `isLoadFrame1` (the item -> quests index and Full's load and repaint: `fdbLoads` 1), `isLoadFrame3`, `isRepaint`, `isClose`, `isReopen`, `isApplySettings` |
+| Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `groupFold`, `foldDown`, `unfoldPendingSearch` (an unfold that runs the search the fold kept) |
+| Item | `itemShowCold`, `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
+| Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcSort`, `npcFilter`, `npcWorldFlip` |
+| Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
+| Wowhead | `wowheadFirstOpen` |
+| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
+| Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 49 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
+| Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
+| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the deferred base load, `fdbLoads` 1) |
+
+Recorded for step 3 of the run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`): the
+second frame after the first open's load builds the item-name index over the 30,000 names in one frame,
+45 ms offline (the audit's row 6, over the 16 ms frame budget). It has no check yet, because the kit's
+runner has no expected-over mark; it gets one with its stepped build. `isFirstOpen`, `isLoadFrame1`
+and `tipHoverLoadFrame` load ForeverDB in an input's frame today; the shared load scheduler takes their
+`fdbLoads` to 0. On the watch list, within the limit offline: `searchTwoLetters` (about 20 ms) and
+`testModeStart` (about 17 ms).
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

@@ -74,7 +74,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (40)
+### test_item_search.lua (42)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -102,6 +102,8 @@ Total.
 - item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
 - item search: a stand-down withdraws the idle wish; a load already armed lands, and the after-load work waits for the stand-up
 - item search: after the load the creature steps run first, then the item-name warm alone in a later frame, once
+- item search: switched off, another addon's ForeverDB load builds no index; switched on, the after-load work runs
+- item search: ForeverDB loaded by another addon while stood down: the stand-up runs the after-load work
 - item search: the facts read the fake: drops, vendors, each vendor's price, the quest it rewards
 - item search: every quest the item ties to, once, with its relation (IS-9)
 - item search: a reward's and a started quest's rows carry the quest's giver and minimum level (IS-9)
@@ -209,7 +211,7 @@ Total.
 - source quest: a race or class mask filters a source quest like an objective
 - source quest: a reader without the member (an older library) reads objectives alone, no error
 
-### test_item_search_prices.lua (18)
+### test_item_search_prices.lua (19)
 
 - item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
 - item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
@@ -228,6 +230,7 @@ Total.
 - item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
 - item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
 - item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
+- item search prices: Item Search's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)
 - item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)
 
 ### test_item_search_auction.lua (16)
@@ -1034,13 +1037,13 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 40 |
+| test_item_search.lua | 42 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_npc_search_model.lua | 29 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
-| test_item_search_prices.lua | 18 |
+| test_item_search_prices.lua | 19 |
 | test_item_search_auction.lua | 16 |
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
@@ -1095,4 +1098,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **813** |
+| **Total** | **816** |

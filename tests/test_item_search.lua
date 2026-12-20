@@ -583,6 +583,59 @@ test("item search: after the load the creature steps run first, then the item-na
     assertEqual(#names, 1, "once a session")
 end)
 
+-- PL-R-ItemSearch review: the after-load work (the creature index steps, the item-name warm) is Item
+-- Search's, so a load another addon made never runs it while Item Search is switched off or stood down;
+-- a switch turned on, or the stand-up, runs it then.
+local function countBuilds(NS)
+    local F, n = NS.ForeverDB, { steps = 0, names = 0 }
+    local step, search = F.PrepareIndexesStep, F.SearchItems
+    F.PrepareIndexesStep = function(budget, ...)
+        if (budget or 0) > 0 then n.steps = n.steps + 1 end
+        return step(budget, ...)
+    end
+    F.SearchItems = function(...) n.names = n.names + 1; return search(...) end
+    return n
+end
+
+local function otherAddonLoads(m)
+    m.C_AddOns.LoadAddOn("ForeverDB")   -- another addon (TradeCraft, or the scheduler for another host)
+    m.fireEvent("ADDON_LOADED", "ForeverDB")
+end
+
+test("item search: switched off, another addon's ForeverDB load builds no index; switched on, the after-load work runs", function()
+    local NS, m = enabled()
+    local n = countBuilds(NS)
+    local p = NS.db.profile
+    p.tooltip.enabled, p.window.enabled = false, false
+    NS.ItemSearch.Refresh()
+    otherAddonLoads(m)
+    for _ = 1, 60 do m.__fireTimers() end
+    -- red under: afterLoad with no Wanted check (the creature indexes and the name index built for a
+    -- feature the player turned off)
+    assertEqual(n.steps, 0, "no creature index step while off")
+    assertEqual(n.names, 0, "no item-name warm while off")
+    assertFalse(NS.NPCSearch.Prepared(), "no index build while off")
+    p.window.enabled = true
+    NS.ItemSearch.Refresh()
+    for _ = 1, 60 do m.__fireTimers() end
+    assertTrue(n.steps > 0, "switched on: the creature indexes step")
+    assertEqual(n.names, 1, "switched on: the item-name index warmed once")
+end)
+
+test("item search: ForeverDB loaded by another addon while stood down: the stand-up runs the after-load work", function()
+    local NS, m = enabled()
+    local n = countBuilds(NS)
+    NS.SchemaRuntime.Set("enabled", false)
+    otherAddonLoads(m)
+    for _ = 1, 10 do m.__fireTimers() end
+    NS.SchemaRuntime.Set("enabled", true)
+    for _ = 1, 60 do m.__fireTimers() end
+    -- red under: STAND_UP queuing afterLoad only when load.done was already set (no notice() while
+    -- stood down), so nothing ever arms the stepper or the name warm
+    assertTrue(n.steps > 0, "the creature indexes step after the stand-up")
+    assertEqual(n.names, 1, "the item-name index warmed after the stand-up")
+end)
+
 -- ── on WoW Forever: the facts against the kit fake ──────────────────────────────────────────
 
 local function loaded(setup)

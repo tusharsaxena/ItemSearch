@@ -575,7 +575,7 @@ scenarios did not move.
 
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 61 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 62 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -584,27 +584,29 @@ five runs plus about 2% (every figure was the same in all five): bytes allocated
 stopped), client API calls, frames created, and per check the rows painted (table rows, item match rows
 and group rows), ForeverDB loads, AceGUI widgets, report lines or steps. The fixture is the kit's fake
 plus 30,000 invented item names (every one holding "in") and an invented creature with 200 drops, all
-in the client's cache; ForeverDB_Full's fake is present.
+in the client's cache; ForeverDB_Full's fake is present. `itemShowColdMany` runs on an instance of its own
+whose fixture adds an invented item 300 invented creatures drop (more creatures would move every index
+and search figure the other checks hold).
 
 | Surface | Checks |
 |---|---|
 | Window | `isFirstOpen` (the frame, chrome, panes and its partial state: `fdbLoads` 0), `isLoadFrame1` (the scheduler's base load: `fdbLoads` 1), `isLandedFrame` (the after-load work and repaint), `isFullLoadFrame` (Full alone: `fdbLoads` 1), `isRepaint`, `isClose`, `isReopen`, `isApplySettings` |
-| Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `groupFold`, `foldDown`, `unfoldPendingSearch` (an unfold that runs the search the fold kept) |
-| Item | `itemShowCold`, `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
-| Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcSort`, `npcFilter`, `npcWorldFlip` |
+| Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `groupFold`, `foldDown`, `unfoldPendingSearch` (the unfold itself, which keeps the search the fold held for the next frame), `unfoldSearchFrame` (that next frame: the kept search runs) |
+| Item | `itemShowCold`, `itemShowColdMany` (a cold show of an item 300 invented creatures drop, the audit's row 12), `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
+| Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcRelatedRead` (the frame after a cold show: its related groups read), `npcSort`, `npcFilter`, `npcWorldFlip` |
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
 | Wowhead | `wowheadFirstOpen` |
 | Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
 | Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 49 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
 | Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
-| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the deferred base load, `fdbLoads` 1) |
+| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14) |
 
 Recorded for step 3 of the run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`): the
 second frame after the first open's load builds the item-name index over the 30,000 names in one frame,
 45 ms offline (the audit's row 6, over the 16 ms frame budget). It has no check yet, because the kit's
-runner has no expected-over mark; it gets one with its stepped build. `isFirstOpen`, `isLoadFrame1`
-and `tipHoverLoadFrame` load ForeverDB in an input's frame today; the shared load scheduler takes their
-`fdbLoads` to 0. On the watch list, within the limit offline: `searchTwoLetters` (about 20 ms) and
+runner has no expected-over mark; it gets one with its stepped build. Since SCHED, `isFirstOpen` asks
+the shared load scheduler and loads nothing (`fdbLoads` 0); `isLoadFrame1` and `tipHoverLoadFrame` are
+the scheduler's own load frames, a frame after the asking input, and stay at `fdbLoads` 1 by design. On the watch list, within the limit offline: `searchTwoLetters` (about 20 ms) and
 `testModeStart` (about 17 ms).
 
 ### Every step at 5 ms (PL-R-ItemSearch STEP, 2026-12-20, performance-§13)
@@ -661,8 +663,12 @@ these checks, so a long list saves more.
 **Deviation: a cold item show (audit row 12).** The item show still builds every tab's rows at once
 (`ISC.Build`); a lazy per-tab build like the creature pane's (IS13-8) was not made. The cost is mostly
 the library's `ItemSources`, which builds and sorts every source before any tab is drawn, so a lazy
-row build alone would save little: `itemShowCold` is 1.3 ms and 106,194 bytes offline, well inside the
-16 ms transition budget. Left for the library's partial sources.
+row build alone would save little. `itemShowCold` (the kit's blade, five sources) cannot show it; the
+review added `itemShowColdMany`, a cold show of an invented item 300 invented creatures drop:
+13-22 ms (five runs) and 6,135,183 bytes offline, so the row is at or over the 16 ms transition budget
+before the factor of 2, and an item with more sources on real data goes further over. Still open: it
+needs the library's partial sources or a lazy per-tab build, with an in-game capture over a widely
+dropped item to size it.
 
 ### The first creature tooltip after `/reload` (PL-IS-14, ItemSearch#14, 2026-12-20)
 

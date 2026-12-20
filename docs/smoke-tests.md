@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..50 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..60 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | NS-TIP-1..11 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
 | NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
@@ -528,6 +528,16 @@ free number in its theme, and a retired number is never reused.
 - **IS-58. The section icon browser's title (PL-IS-14, the window-titles run's owed follow-up).**
   `/is config` → Contents → click any Section icons chooser → the icon browser's title bar reads "Item
   Search", not "Ka0s Item Search". Failure: the branded title, or a Lua error. Result:
+- **IS-59. Switched off, another addon's load builds nothing (PL-R-ItemSearch review).** In Item
+  Search's settings turn off both the tooltip block and the window, `/is debug on`, `/reload`, then open
+  TradeCraft's Recipe tree (it loads ForeverDB) and wait 20 s → no `index build:` or `item-name index:`
+  line from Item Search. Turn the window back on and wait 20 s → the `index build:` line, then one
+  `item-name index:` line. Failure: an index line while switched off, none after the switch, or a Lua
+  error. Result:
+- **IS-60. Item Search's own Full load is named (PL-R-ItemSearch review).** `/is debug on`, `/reload`,
+  open the window (`fullDB` at "window") → a `ForeverDB_Full load: N ms, heap +X MB` line and a
+  `ForeverDB_Full loaded: X MB, N ms` line, and no "already loaded by another addon" line. Failure: the
+  "another addon" line for Item Search's own load, no cost line, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -1168,6 +1178,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-59 .. IS-60 | PL-R-ItemSearch review fixes (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): no after-load work while switched off, Item Search's own Full load named | not yet run in the client |
 | IS-58 | PL-IS-14, the section icon browser's bare title (Ka0sAddonsCommonTasks docs/2026-12-18-WINDOW_TITLES, follow-up 3) | the title bar is not yet seen in the client |
 | IS-57 | PL-IS-14, the first creature tooltip's long frame named and cut (ItemSearch#14, 2026-12-20) | the A/B against a disabled Item Search, the first block's parts and the next-frame line are not yet run in the client |
 | IS-51 .. IS-56 | PL-R-ItemSearch, the PERF_LOADS_WINDOWS run (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): ForeverDB on the shared scheduler, the name warm, 5 ms badge steps, the Related read, the unfold search, view-only repaints | not yet run in the client |

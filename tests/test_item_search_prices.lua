@@ -431,6 +431,31 @@ test("item search prices: ForeverDB_Full loaded by another addon is noticed at o
     assertEqual(fake.fullLoads, 1)
 end)
 
+test("item search prices: Item Search's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)", function()
+    local NS, m, fake = enabled({ full = "present" })
+    local loadAddOn = m.C_AddOns.LoadAddOn
+    -- the client fires ADDON_LOADED inside LoadAddOn, before the scheduler's own tell timer
+    m.C_AddOns.LoadAddOn = function(name)
+        local ok, reason = loadAddOn(name)
+        if ok then m.fireEvent("ADDON_LOADED", name) end
+        return ok, reason
+    end
+    local lines, real = {}, NS.Debug
+    NS.Debug = function(cat, fmt, ...)
+        if cat == "SEARCH" then lines[#lines + 1] = fmt:format(...) end
+        return real(cat, fmt, ...)
+    end
+    NS.ItemSearchWindow.Open()
+    for _ = 1, 10 do m.__fireTimers() end
+    NS.Debug = real
+    assertEqual(fake.fullLoads, 1, "precondition: Full loaded")
+    local text = table.concat(lines, "\n")
+    -- red under: the ADDON_LOADED("ForeverDB_Full") handler's NoticeFull running before fullLanded
+    -- (onFull(false): "already loaded by another addon", no cost line)
+    assertTrue(text:find("already loaded by another addon", 1, true) == nil, text)
+    assertTrue(text:find("ForeverDB_Full loaded:", 1, true) ~= nil, text)
+end)
+
 test("item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)", function()
     local NS, m, fake = enabled({ full = "present", fullLoaded = true, load = false })
     local IS = NS.ItemSearch

@@ -16,7 +16,9 @@ local _, NS = ...
 -- creature indexes' stepper armed (they and the item -> quests index build stepped,
 -- modules/NPCSearch.lua), ForeverDB_Full asked if the open window wants it, and an open window
 -- repainted. Nothing is asked while Item Search is off, stood down, or test mode is on (its canned
--- reader stands in); a switch moving records the wish again (IS.Refresh) and loads nothing.
+-- reader stands in); a switch moving records the wish again (IS.Refresh) and loads nothing. The
+-- after-load work is Item Search's own: a load another addon made while Item Search is off or stood
+-- down builds nothing, and the switch turned on (IS.Refresh) or the stand-up runs it the frame after.
 --
 -- THE READS NEVER LOAD. IS.State answers where ForeverDB stands without loading anything (the
 -- adapter's Status() is a diagnostics read): "loaded" once this file's load answered true,
@@ -272,7 +274,9 @@ end
 local after = false
 local function afterLoad(painted)
     if after or not (load.done and load.ok) then return end
-    if NS.IsStoodDown and NS.IsStoodDown() then return end
+    -- switched off or stood down: nothing is built for a feature the player turned off (the switch
+    -- turned on, or the stand-up, runs this then: resumeAfterLoad)
+    if not IS.Wanted() then return end
     -- never in a load's frame (Full's, or another host's, landing in the same frame): the next one
     if IS.LoadedThisFrame() then return nextFrame("landed", function() afterLoad(painted) end) end
     after = true
@@ -295,6 +299,16 @@ local function landed(ok, reason)
     end
     IS.State()
     afterLoad()
+end
+
+-- Item Search wanted again (a switch turned on, the stand-up): the after-load work a load made while
+-- it was off or stood down still owes (that load's ADDON_LOADED may never have reached Item Search, so
+-- it is noticed here), the frame after; done already, the creature stepper asked again for what
+-- changed meanwhile (ForeverDB_Full; NPC.PrepareSoon arms nothing when the indexes are up to date).
+local function resumeAfterLoad()
+    if not IS.Wanted() or not ((load.done or notice()) and load.ok) then return end
+    if not after then return nextFrame("landed", afterLoad) end
+    if NS.NPCSearch and NS.NPCSearch.PrepareSoon then NS.NPCSearch.PrepareSoon() end
 end
 
 --- The item-name index (SearchItems'), built once a session in idle time after the load, so no search
@@ -465,6 +479,7 @@ end
 function IS.Refresh()
     IS.State()
     IS.Schedule()
+    resumeAfterLoad()
 end
 
 --- Whether an ask waits for the scheduler's next frame; whether it waits for combat's end. For the
@@ -668,7 +683,10 @@ function NS.addon.OnItemSearchAddonLoaded(_, _, name)
         nextFrame("landed", function() landed(true) end)
     elseif name == "ForeverDB_Full" then
         loadMark = now()
-        nextFrame("full", IS.NoticeFull)
+        -- our own ask out: the scheduler's answer (fullLanded) names the load and its cost; noticed
+        -- here first, it would read as another addon's (its ADDON_LOADED fires inside LoadAddOn,
+        -- before the scheduler arms its answer)
+        if not full.requested then nextFrame("full", IS.NoticeFull) end
     end
 end
 
@@ -695,5 +713,5 @@ end
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     IS.Schedule()
     IS.NoticeFull()
-    if load.done and load.ok and not after then nextFrame("landed", afterLoad) end
+    resumeAfterLoad()
 end

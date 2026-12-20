@@ -24,7 +24,8 @@
 --               has no expected-over mark (docs/performance.md, its deviation)
 --   Search      a two-letter query over the 30,000 names (W4), the box's clear mark (W6), the matches'
 --               sort and a group fold (W5), the fold and an unfold that runs a pending search (W14)
---   Item        a cold and a warm show (W3), each of the six tabs (W7), sort, filter and reset (W8)
+--   Item        a cold and a warm show (W3), a cold show of an item 300 invented creatures drop
+--               (the audit's row 12), each of the six tabs (W7), sort, filter and reset (W8)
 --   Creature    a cold and a warm show of an invented creature with 200 drops (W3), each of its
 --               seven tabs on its first selection (W9), the frame after a cold show that reads its
 --               related groups (`npcRelatedRead`), sort and filter (W10), the World drops flip (W11)
@@ -46,8 +47,10 @@
 -- invented rows only).
 
 -- THE CEILINGS, one row per check: the largest of five runs (2026-12-20, KA0S_KIT_CLIENT=forever;
--- every figure was the same in all five) plus about 2%. Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows,
--- fdbLoads, widgets, lines, steps) take the 2% rounded down, so a small count is held exactly.
+-- every figure was the same in all five) plus about 2%; npcShowCold, npcWorldFlip and tipHoverLoadFrame
+-- re-measured and itemShowColdMany added the same way at the review (PL-R-ItemSearch, 2026-12-20).
+-- Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows, fdbLoads,
+-- widgets, lines, steps) take the 2% rounded down, so a small count is held exactly.
 local CEIL = {
     isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 2300, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -65,6 +68,7 @@ local CEIL = {
     unfoldPendingSearch      = { bytes = 3900, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
     unfoldSearchFrame        = { bytes = 735000, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
     itemShowCold             = { bytes = 108400, api = 77, frames = 0, rows = 5, fdbLoads = 0 },
+    itemShowColdMany         = { bytes = 6257900, api = 1284, frames = 86, rows = 28, fdbLoads = 0 },
     itemShowWarm             = { bytes = 95000, api = 71, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_drops            = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_gathered         = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
@@ -75,7 +79,7 @@ local CEIL = {
     itemSort                 = { bytes = 57000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemFilter               = { bytes = 55500, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemReset                = { bytes = 58000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    npcShowCold              = { bytes = 1674800, api = 1024, frames = 0, rows = 28, fdbLoads = 0 },
+    npcShowCold              = { bytes = 1623300, api = 876, frames = 0, rows = 28, fdbLoads = 0 },
     npcShowWarm              = { bytes = 984300, api = 349, frames = 0, rows = 28, fdbLoads = 0 },
     npcTab_npcDrops          = { bytes = 137700, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
     npcTab_npcQuests         = { bytes = 117700, api = 74, frames = 1, rows = 2, fdbLoads = 0 },
@@ -87,7 +91,7 @@ local CEIL = {
     npcRelatedRead           = { bytes = 54800, api = 28, frames = 0, rows = 0, fdbLoads = 0 },
     npcSort                  = { bytes = 139600, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
     npcFilter                = { bytes = 139100, api = 167, frames = 0, rows = 28, fdbLoads = 0 },
-    npcWorldFlip             = { bytes = 980500, api = 347, frames = 0, rows = 28, fdbLoads = 0 },
+    npcWorldFlip             = { bytes = 920400, api = 193, frames = 0, rows = 28, fdbLoads = 0 },
     questShow                = { bytes = 90800, api = 60, frames = 1, rows = 3, fdbLoads = 0 },
     questTab_questPeople     = { bytes = 43500, api = 50, frames = 0, rows = 3, fdbLoads = 0 },
     questTab_questObjectives = { bytes = 73800, api = 60, frames = 1, rows = 2, fdbLoads = 0 },
@@ -107,12 +111,15 @@ local CEIL = {
     npcIndexStep             = { bytes = 31400, api = 29, frames = 0, rows = 0, fdbLoads = 0, steps = 1 },
     npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
-    tipHoverLoadFrame        = { bytes = 2400, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
+    tipHoverLoadFrame        = { bytes = 1400, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 788900, api = 465, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverWarm             = { bytes = 4700, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
+-- An item many creatures drop (the audit's row 12, F7: a cold item show over many sources): WIDE_SOURCES
+-- invented creatures from FIRST_DROPPER, each dropping the invented item WIDE.
+local WIDE, FIRST_DROPPER, WIDE_SOURCES = 9850001, 990500, 300
 
 return function()
     local PB = dofile("tests/_kit/perf_budget.lua")
@@ -129,7 +136,7 @@ return function()
 
     -- The invented data: the kit's fixture, plus NAMES items whose names all hold "in" (a two-letter
     -- query's worst case: every name is a hit), plus a creature dropping DROPS invented items.
-    local function data()
+    local function data(wide)
         local D = FDB.fixture()
         for i = 1, NAMES do
             D.item[FIRST_NAME + i - 1] = { ("Invented Name %05d"):format(i), 1 + i % 4, 0, 1 + i % 60, 15, 0, 0, 9990001 }
@@ -139,15 +146,26 @@ return function()
             D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
             D.drop[FIRST_DROP + i - 1] = { HOARDER, 9000 - 40 * i }
         end
+        if not wide then return D end
+        -- the wide item and its droppers, only in the instance that measures them (more creatures change
+        -- every index and search figure the other instances hold)
+        D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
+        local list = {}
+        for i = 1, WIDE_SOURCES do
+            local id = FIRST_DROPPER + i - 1
+            D.npc[id] = { ("Budget Dropper %d"):format(i), nil, 10 + i % 40, 11 + i % 40, 0 }
+            list[#list + 1], list[#list + 2] = id, 10 + (i * 37) % 9000
+        end
+        D.drop[WIDE] = list
         return D
     end
 
     -- A fresh instance over the fake (Full present), enabled, PLAYER_ENTERING_WORLD fired, ForeverDB
     -- NOT yet loaded. Answers NS, the mock, the fake handle and the counters a check samples.
-    local function boot(extra)
+    local function boot(extra, wide)
         local fake
         local NS, _, m = loadAddon{ mock = function(mm)
-            fake = FDB.install(mm, { preset = "present", data = data(), full = "present" })
+            fake = FDB.install(mm, { preset = "present", data = data(wide), full = "present" })
             if extra then extra(mm) end
             mm.GetCoinTextureString = function(copper) return tostring(copper) end
             -- every drop in the client's item cache, so a badge is worked out for it (NS-FIX-10)
@@ -424,6 +442,20 @@ return function()
             counters = k3, setup = function() NS3.ItemSearch.Invalidate(); m3.__fireTimers() end }))
         B:frame("npcHoverWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverWarm", { iters = 10,
             counters = k3 }))
+    end
+
+    -- ── the audit's row 12 (F7): a cold show of an item WIDE_SOURCES invented creatures drop ─────────
+    -- every source built and sorted in the show's frame (the library's ItemSources), on an instance of
+    -- its own
+    do
+        local NS4, m4, _, k4 = boot(nil, true)
+        local W4, IS4 = NS4.ItemSearchWindow, NS4.ItemSearch
+        W4.Open()
+        for _ = 1, 40 do m4.__fireTimers() end
+        W4.ShowItem(IDS.pebble)
+        rawset(W4.Frame().grid.scroll, "GetHeight", function() return SEEN end)
+        B:transition("itemShowColdMany", function() W4.ShowItem(WIDE) end, spec("itemShowColdMany", { iters = 5,
+            counters = k4, setup = function() W4.ShowItem(IDS.pebble); IS4.Invalidate() end }))
     end
 
     B:finish(true)

@@ -204,9 +204,11 @@ end
 --- build finished and the indexes are built for the tables read now (NS-FIX-9: every window show and
 --- every IS.Invalidate asked, and the stepper took one empty step to learn it; the owner's log named
 --- that step as the last Item Search work before a long frame). ForeverDB_Full's load changes the
---- tables, so its ask still arms.
+--- tables, so its ask still arms. Nothing while Item Search is switched off (its switch turned on asks
+-- again, modules/ItemSearch.lua's IS.Refresh).
 function NPC.PrepareSoon()
     if step.timer or step.waitCombat or step.down then return end
+    if not NS.ItemSearch.Wanted() then return end
     if not liveReader() or upToDate() then return end
     arm()
 end

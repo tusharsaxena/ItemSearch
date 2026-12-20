@@ -1067,13 +1067,26 @@ local function paintTitle()
 end
 
 -- The window's paint, under ISW.Refresh's bracket.
+-- The left pane's last paint: what it was painted from. A view-only repaint (a right-pane sort, filter,
+-- tab or Reset) with the same groups, subject, size and row metrics leaves it as it is (PL-R-ItemSearch).
+local leftStamp = {}
+
+local function leftCurrent(m)
+    local s, groups = leftStamp, ISW.Groups()
+    local key = subject and (subject.kind .. ":" .. tostring(subject.id)) or ""
+    local same = s.groups == groups and s.key == key and s.w == frame._w and s.h == frame._h and s.rowH == m.height
+        and s.test == NS.IsTestMode()
+    s.groups, s.key, s.w, s.h, s.rowH, s.test = groups, key, frame._w, frame._h, m.height, NS.IsTestMode()
+    return same
+end
+
 local function paint(reuse)
     paintTitle()
     local m = NS.Rows.Metrics()
     VP().Paint(frame, shownItem, m)
     SP.PaintNav(frame, HIST.CanBack(history), HIST.CanForward(history))
     NS.Timing.Sub("panel")   -- a window show's paint parts (NS-DBG-2; nothing outside a show)
-    paintLeft(m)
+    if not (leftCurrent(m) and reuse) then paintLeft(m) end
     NS.Timing.Sub("matches")
     paintDetail(m, reuse)
     paintFooter()

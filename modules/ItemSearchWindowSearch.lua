@@ -31,6 +31,7 @@ local query = ""            -- the search box's text as last typed
 local searchTimer           -- the debounce
 local matches = {}
 local matchSort = "best"    -- the matches' Sort (spec §5.2), for the session
+local groupsMemo = {}       -- ISW.Groups' sorted copies: { of = the matches, sorts, n, out }
 
 local function setting(key, default)
     local v = NS.GetSetting("window." .. key)
@@ -172,7 +173,8 @@ function ISW.ShowTestSet(text, itemID)
             matches.rows[#matches.rows + 1] = { id = r.id, name = r.name, quality = r.quality }
         end
     end
-    matches.creatures, matches.quests = BR.Everything(IS.Reader(), WIN.MATCHES)   -- the canned creatures and quests
+    matches.creatures, matches.quests = BR.Everything(IS.Reader(), WIN.MATCHES)
+    groupsMemo.of = nil   -- filled in place: the sorted copies are made afresh   -- the canned creatures and quests
     ISW.ShowItem(itemID)
 end
 
@@ -200,10 +202,16 @@ end
 --- Every group the list shows now, `{ items, creatures, quests }`, each a copy in its Sort (ONE BROWSER).
 --- @return table
 function ISW.Groups()
+    local sorts = WS.SortOf("items") .. "|" .. WS.SortOf("creatures") .. "|" .. WS.SortOf("quests")
+    -- the sorted copies kept until the matches or a group's sort change (a repaint sorts nothing)
+    if groupsMemo.of == matches and groupsMemo.sorts == sorts and groupsMemo.n == #(matches.rows or {}) then
+        return groupsMemo.out
+    end
     local out = {}
     for _, group in ipairs(BR.GROUPS) do
         out[group] = ISV.SortMatches(matches[group == "items" and "rows" or group] or {}, WS.SortOf(group))
     end
+    groupsMemo.of, groupsMemo.sorts, groupsMemo.n, groupsMemo.out = matches, sorts, #(matches.rows or {}), out
     return out
 end
 

@@ -1292,3 +1292,32 @@ test("item search window: a class that does not resolve leaves the bars to the s
     assertTrue((Set("window.barFromSkin", false)))
     assertInk(barInk(NS), { 0.1, 0.2, 0.3, 0.5 }, "then to the swatch")
 end)
+
+-- PL-R-ItemSearch item 8 (GC): a view-only change (a sort, a filter, a tab of the detail pane) repaints
+-- the right pane alone, and the matches' sorted copies are kept until the matches or a sort change.
+-- red under: paint() calling paintLeft on every repaint, or ISW.Groups sorting afresh on every call.
+test("item search window: a view-only change leaves the matches list unpainted; the sorted groups are kept", function()
+    local NS = enabled()
+    local W, GR = NS.ItemSearchWindow, NS.ItemSearchGroups
+    W.Open()
+    W.SetQuery("blade"); W.SearchNow()
+    W.ShowItem(IDS.blade)
+    local g1 = W.Groups()
+    assertTrue(W.Groups() == g1, "the same sorted copies while nothing changed")
+    local painted, real = 0, GR.Paint
+    GR.Paint = function(...) painted = painted + 1; return real(...) end
+    W.SortBy("drops", "level")
+    assertEqual(painted, 0, "a sort of the detail's tab leaves the matches list")
+    W.SetFilter("drops", "zone")
+    assertEqual(painted, 0, "and so does a filter")
+    W.Refresh()
+    assertEqual(painted, 1, "a full repaint paints it")
+    W.SortMatches("name")
+    assertEqual(painted, 2, "a matches sort paints it")
+    assertTrue(W.Groups() ~= g1, "and sorts afresh")
+    W.SearchNow()
+    local g2 = W.Groups()
+    W.SearchNow()
+    assertTrue(W.Groups() ~= g2, "a new search's matches are sorted afresh")
+    GR.Paint = real
+end)

@@ -648,6 +648,22 @@ search over the real name lists stays a single frame (`searchTwoLetters`, about 
 row 8). Splitting them over successive frames changes what Enter and the slash verb's first match can
 see in their own call; the bounded top-K scan is library work (audit X-5). Left for a later round.
 
+### View-only repaints leave the matches list (PL-R-ItemSearch GC, 2026-12-20)
+
+A view-only repaint (a sort, filter, tab or Reset of the detail pane, a resize) no longer repaints the
+matches list when its groups, the subject, the window's size and the row metrics are what it was last
+painted from, and `ISW.Groups` keeps its sorted copies until the matches or a group's sort change
+(it sorted all three groups afresh on every call). Offline: `itemSort` 55,785 -> 53,760 bytes and 64 ->
+62 API calls, `itemFilter` 54,343 -> 52,318, `itemReset` 56,840 -> 54,815, `itemTab_drops` 54,795 ->
+52,770; the creature tab checks some 600 bytes less. The budget fixture's list holds no match during
+these checks, so a long list saves more.
+
+**Deviation: a cold item show (audit row 12).** The item show still builds every tab's rows at once
+(`ISC.Build`); a lazy per-tab build like the creature pane's (IS13-8) was not made. The cost is mostly
+the library's `ItemSources`, which builds and sorts every source before any tab is drawn, so a lazy
+row build alone would save little: `itemShowCold` is 1.3 ms and 106,194 bytes offline, well inside the
+16 ms transition budget. Left for the library's partial sources.
+
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 
 Item Search no longer loads ForeverDB or ForeverDB_Full itself. `IS.Schedule` hands LibKa0s-ForeverDB-1.0's

@@ -484,6 +484,38 @@ free number in its theme, and a retired number is never reused.
   every letter → the matches empty at once. Switch skins → the "x" follows the skin. Failure: a
   Clear button, two "x" marks, a slower search, matches left after the click, or a Lua error.
   Result:
+- **IS-51. ForeverDB loads idle after login, never on an open (PL-R-ItemSearch SCHED, performance-§14).**
+  `/is debug on`, `/reload`, touch nothing for 10 s → a `ForeverDB load: N ms, heap +M MB (idle)` line
+  about 5 s after the loading screen, no hitch you can feel while standing still. Then `/is` → the window
+  opens at once with its matches and detail (no half-second freeze), and `/is diagnostics` prints
+  `ForeverDB load: moment=idle (1 host); base N ms +M MB (idle)`. Repeat with `/reload` and press `/is`
+  within 2 s → the window opens at once on "ForeverDB: loading…", fills a moment later with no freeze in
+  the open itself; ForeverDB_Full loads on a later frame of its own. Enter combat right after `/reload`
+  and stay in it past 10 s → no load during combat; it loads just after combat ends. Failure: a freeze on
+  the open, a load in combat, no diagnostics line, or a Lua error. Result:
+- **IS-52. The item-name warm and the steps keep apart (PL-R-ItemSearch STEP).** `/is debug on`,
+  `/reload`, wait 20 s → one `item-name index: N ms` line after the `index build:` line, never in the same
+  second as the load line. Type `li` in the window's box → the matches list without a stall. Failure: two
+  name-index lines, the warm before the creature steps end, a stall on the first search, or a Lua error.
+  Result:
+- **IS-53. The badge passes at 5 ms a step (PL-R-ItemSearch STEP).** Open the window over a creature with
+  hundreds of drops (7444) and sort Drops by Badge → the frame rate holds while the badges fill (a 4 ms
+  badge a frame: some ten seconds over 577 drops at 60 fps), and no `index step N: X ms (over the 5 ms
+  budget)` line repeats. Failure: a stutter while the badges fill, the fill never ending, or a Lua error.
+  Result:
+- **IS-54. Related reads a frame after the show (PL-R-ItemSearch PARTIAL).** `/reload`, open the window
+  over a Winterspring creature with many related creatures → the tab strip shows "Related ..." for a
+  moment, then "Related N"; selecting it before the count lands shows "Reading ForeverDB..." then the
+  rows. A creature with no related creatures shows no Related tab once the read lands. Failure: a hitch
+  on the show, "Related ..." that never resolves, or a Lua error. Result:
+- **IS-55. The unfold runs the kept search a frame later (PL-R-ItemSearch DEBOUNCE).** Open the window,
+  type `in`, fold the window at once (the minimize mark) before the matches list, then expand it → the
+  body expands with no stall and the matches fill a frame later. Failure: the old matches staying, a stall
+  on the expand, or a Lua error. Result:
+- **IS-56. A detail sort leaves the matches list (PL-R-ItemSearch GC).** Search `linen`, show an item with
+  many drops, sort its Drops tab by Level and back, filter by zone → the matches list on the left does not
+  flicker or lose its scroll position or selection. Failure: a flicker, the list scrolled back to the top,
+  a stale list after a new search, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -1124,6 +1156,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-51 .. IS-56 | PL-R-ItemSearch, the PERF_LOADS_WINDOWS run (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): ForeverDB on the shared scheduler, the name warm, 5 ms badge steps, the Related read, the unfold search, view-only repaints | not yet run in the client |
 | IS-50 | PL-R-ItemSearch, the search box's clear mark replacing the Clear button (LibKa0s#148, Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20) | the "x", its tooltip, the click, the emptied box and the unchanged search delay are not yet run in the client |
 | WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |

@@ -52,6 +52,12 @@ local function bringUp()
     local skinLib = M.LibStub("LibKa0s-Skin-1.0", true)
     local retry = skinLib and skinLib.__euiEventFrame
     if retry then retry:__fire("OnEvent", "PLAYER_LOGIN") end
+    -- ForeverDB's load scheduler (ForeverDBLoad 1, LibKa0s v1.137.0) keeps one library-owned frame
+    -- for every addon, waiting on PLAYER_ENTERING_WORLD; the client fires it once, and the frame
+    -- lets the event go. It is the library's, not this addon's, so it is not a survivor.
+    local fdbLib = M.LibStub("LibKa0s-ForeverDB-1.0", true)
+    local loadFrame = fdbLib and fdbLib.__loadFrame
+    if loadFrame then loadFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD") end
     enable()
     NS.db.profile.skin.pickerSeen = true
     NS.addon:OnEnable()

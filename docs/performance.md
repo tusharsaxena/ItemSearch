@@ -564,6 +564,15 @@ collect reads. Since IS13-7 kept the world recipes in Still need, a cold hover w
 asked up to 12 of them (some 5-7 ms in game) for a section it never drew; the lines cache already keyed
 on the section switches, so the fix is the live context's `stillNeed` set from the switch.
 
+### The LibKa0s v1.137.0 re-vendor (PL-RV-ItemSearch, 2026-12-20)
+
+The re-vendor moved COLD from 26172.2 to 26489.4-26489.6 bytes a hover over three runs, with no
+Item Search change. Measured one change at a time in a scratch copy: the new payload with the v1.136.0
+ForeverDB files put back measured 26169.6, so the +317 is LibKa0s-ForeverDB-1.0 minor 8 (LibKa0s#146),
+whose `ItemSources` now reads each vendor's limit from `vlim` and adds `stack` and `restock` to each
+`vendorInfo` row. COLD's ceiling moves to 26514 (the largest run plus 24). WARM and the other
+scenarios did not move.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

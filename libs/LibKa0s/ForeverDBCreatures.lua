@@ -46,10 +46,13 @@
 local lib = LibStub and LibStub("LibKa0s-ForeverDB-1.0", true)
 if not lib or type(lib.__fdbKit) ~= "table" then return end
 
-local CREATURES_MINOR = 1
+local CREATURES_MINOR = 2
 -- Minor 1: DropsOf, QuestsOf, SearchNPCs, SearchQuests, VendorItems, Services, Rare, Money,
 -- ItemPrice, Trains, SkinsInto, QuestInfo, PrepareIndexes, PrepareIndexesStep and IndexStatus
 -- (NS-LK-01 and NS-FIX-2, ItemSearch#10; unreleased between them, so one minor).
+-- Minor 2 (PL-LK-R of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS/): a stepped build
+-- sorts the name indexes' ids in runs it merges a tick an entry, and steps the shell's item ->
+-- quests index, so neither holds a step of its own (some 7 ms each, over the owner's 5 ms a step).
 -- Paired on the SHELL's minor as well as this file's own, as CalloutRoute.lua is.
 if lib.__creaturesMinor and lib.__creaturesMinor >= CREATURES_MINOR
   and lib.__creaturesShellMinor == lib.MINOR then return end
@@ -109,11 +112,12 @@ end
 local built = {}   -- [index name] = { keys = { table identities }, data = the index }
 local costs = {}   -- [index name] = { ms, kb, rows, origin, steps } of the build that made it
 local jobs = {}    -- [index name] = { keys, co, ms, kb, steps }: a stepped build in progress
+local questJob = nil     -- the shell's item -> quests index, stepped: { qx, co }
 local stepping = false   -- a host called PrepareIndexesStep: from then on no lookup builds
 local slice = nil        -- the running step's budget: { clock, deadline, quota, n, at }
 
 function lib.__resetCreatures()
-  built, costs, jobs, stepping, slice = {}, {}, {}, false, nil
+  built, costs, jobs, questJob, stepping, slice = {}, {}, {}, nil, false, nil
 end
 
 local floor = math.floor
@@ -121,6 +125,7 @@ local SCALE = kit.CHANCE_SCALE
 local PACK = 32768          -- an entry is item * PACK + chanceCode * 2 + fromFull (0 or 1)
 local PACK_ITEM_MAX = 2 ^ 37  -- every item below it packs exactly (item * PACK < 2^53)
 local CHECK_EVERY = 64      -- entries between clock reads while a step runs
+local SORT_RUN = 256        -- a stepped build sorts runs this long, then merges them a tick an entry
 local ENTRIES_PER_MS = 200  -- with no debugprofilestop, a step of `budgetMs` handles this many per ms
 
 --- One unit of a build's work. A stepped build yields here once its step's budget is spent; a
@@ -266,6 +271,39 @@ local function reverseQuests(keys)
   return out, rows
 end
 
+--- Merge `src`'s sorted runs [lo, mid) and [mid, hi) into `dst`, a tick an entry.
+local function mergeRuns(src, dst, lo, mid, hi)
+  local i, j = lo, mid
+  for k = lo, hi - 1 do
+    if j >= hi or (i < mid and src[i] <= src[j]) then dst[k], i = src[i], i + 1 else dst[k], j = src[j], j + 1 end
+    tick()
+  end
+end
+
+--- `list` (numbers) sorted ascending in place. In one go, one table.sort; while a step runs, runs of
+--- SORT_RUN sorted then merged pairwise, so no step holds a sort of the whole list (PL-LK-R: one
+--- sort of every creature id was a 7 ms step, over the owner's 5).
+local function sortIds(list)
+  local n = #list
+  if not slice or n <= SORT_RUN then table.sort(list); return end
+  local run = {}   -- one buffer for every run
+  for lo = 1, n, SORT_RUN do
+    local len = math.min(SORT_RUN, n - lo + 1)
+    for k = 1, SORT_RUN do run[k] = k <= len and list[lo + k - 1] or nil end
+    table.sort(run)
+    for k = 1, len do list[lo + k - 1] = run[k] end
+    tick()
+  end
+  local src, dst, width = list, {}, SORT_RUN
+  while width < n do
+    for lo = 1, n, 2 * width do
+      mergeRuns(src, dst, lo, math.min(lo + width, n + 1), math.min(lo + 2 * width, n + 1))
+    end
+    src, dst, width = dst, src, width * 2
+  end
+  if src ~= list then for k = 1, n do list[k] = src[k]; tick() end end
+end
+
 --- A name index in the shell's search shape: ids in id order, lower-cased names, name lengths.
 local function nameIndex(t)
   local order = {}
@@ -273,7 +311,7 @@ local function nameIndex(t)
     if id(k) and type(r) == "table" and str(r[1]) then order[#order + 1] = k end
     tick()
   end
-  table.sort(order)
+  sortIds(order)
   local names, lens = {}, {}
   for i, k in ipairs(order) do
     local name = t[k][1]
@@ -434,9 +472,22 @@ local function newSlice(budgetMs)
   }
 end
 
+--- Advance the shell's item -> quests index one step (the kit's builder, ticking): true when built.
+local function advanceQuests()
+  local qx = tbl("qx")
+  if not (questJob and questJob.qx == qx) then
+    questJob = { qx = qx, co = coroutine.create(function() kit.questIndexFor(false, tick) end) }
+  end
+  local ok, err = coroutine.resume(questJob.co)
+  if not ok then questJob, slice = nil, nil; error(err, 0) end
+  if coroutine.status(questJob.co) ~= "dead" then return false end
+  questJob = nil
+  return not questsStale()
+end
+
 --- One step's work under `slice`: drop the jobs no index needs any more, advance the stale indexes
---- in order (always at least one), then, in a step of its own, the shell's item -> quests index.
---- True when nothing is left.
+--- in order (always at least one), then the shell's item -> quests index, stepped too (PL-LK-R; it
+--- once took a step of its own whole, some 7 ms). True when nothing is left.
 local function runStep()
   local todo, wanted = stale(), {}
   for _, t in ipairs(todo) do wanted[t[1]] = true end
@@ -450,9 +501,10 @@ local function runStep()
     if not advance(t[1], jobFor(t[1], t[2])) then return false end
   end
   if questsStale() then
-    if started then return false end   -- a step of its own: it is one sort-bound build of some 3 ms
-    kit.questIndexFor()
+    if started and spent() then return false end
+    return advanceQuests()
   end
+  questJob = nil
   return true
 end
 
@@ -929,12 +981,7 @@ local function search(query, limit, indexName, rowOf)
   if first then out[1] = first end
   local index = indexFor(indexName)
   if not index then return out end
-  for _, i in ipairs(kit.matches(index, query:lower())) do
-    if #out >= limit then break end
-    local k = index.ids[i]
-    if k ~= exact then out[#out + 1] = rowOf(k) end
-  end
-  return out
+  return kit.fillRows(index, query:lower(), limit, exact, out, rowOf)
 end
 
 local function npcSearchRow(npcID)

@@ -608,8 +608,12 @@ end
 -- reopen built 1,500 Related rows: 927,611.4 net, 2,918,114 gross against 105,422 for 15):
 --   npcWindowShowMany  1150000
 --   npcWindowShowRelated 72200
+-- Raised by the LibKa0s v1.137.0 re-vendor (PL-RV-ItemSearch, 2026-12-20; reason in
+-- docs/performance.md): ForeverDB minor 8 (LibKa0s#146) reads each vendor's limit from `vlim` and adds
+-- `stack` and `restock` to every `vendorInfo` row, on every cold hover's ItemSources (+317, the library's):
+--   itemSearchTipCold  26514 = 26489.6 + 24
 -- ---------------------------------------------------------------------------------------------
-local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
+local CEILINGS = { itemSearchTipCold = 26514, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
     npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
     npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 72200 }
 

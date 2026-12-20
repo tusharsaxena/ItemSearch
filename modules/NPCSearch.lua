@@ -10,7 +10,7 @@ local _, NS = ...
 -- indexes are built a few milliseconds a frame through the library's PrepareIndexesStep, never in one
 -- go: built in one go over ForeverDB_Full they froze the client for most of a second (1.67 million
 -- drop pairs). Item Search opts in to the stepped build before its first load (NPC.OptIn, from
--- IS.TryLoad), so from then on no lookup ever builds an index: a lookup answers from the index last
+-- IS.Schedule), so from then on no lookup ever builds an index: a lookup answers from the index last
 -- built (the base's while Full's rebuild steps), or "cannot say now" before any build. NPC.PrepareSoon
 -- arms the stepper, a chain of cancelable next-frame handles (the stand-down cancels the pending one,
 -- slash-commands-§7, IS-26), one PrepareIndexesStep call of C.ITEM_SEARCH.INDEX_STEP.BUDGET ms a
@@ -52,7 +52,7 @@ local function liveReader()
 end
 
 --- Opt in to the library's stepped build (its PrepareIndexesStep's first call), once a session, at
---- the stand-up (OnEnable's), so before Item Search's first ForeverDB load (IS.TryLoad asks again,
+--- the stand-up (OnEnable's), so before Item Search's first ForeverDB load (IS.Schedule asks again,
 --- for a stand-up that came in test mode): from then on no lookup builds an index. ForeverDB not
 --- loaded yet, the call reads no table; another addon having loaded it, the call is one step of no
 --- budget (a few dozen entries). Nothing in test mode.
@@ -161,6 +161,13 @@ end
 -- show asks.
 local function upToDate()
     return prepared and step.builtFull ~= nil and step.builtFull == NS.ItemSearch.FullIn()
+end
+
+--- Whether the stepper has a step armed or waits for combat's end (a run under way): a plain boolean
+--- (Item Search's name warm keeps out of a step's frame; modules/ItemSearch.lua's IS.WarmNames).
+--- @return boolean
+function NPC.Stepping()
+    return step.timer ~= nil or step.waitCombat == true
 end
 
 --- Arm the stepper (THE INDEXES ARE STEPPED): its first step runs the next frame at the earliest, never

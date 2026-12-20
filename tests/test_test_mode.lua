@@ -23,7 +23,7 @@ local function enabled()
         mm.GameTooltip = tip
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+    NS.ItemSearch.Ask()   -- the first ask: without ForeverDB the scheduler refuses it at once ("missing")
     return NS, m, tdp, fake
 end
 
@@ -163,7 +163,7 @@ test("test mode: a stand-down with the window switched off leaves no canned fact
     local fake
     local NS, _, m = T.enableAddon{ mock = function(mm) fake = FDB.install(mm, { preset = "present" }) end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     local IS, TM = NS.ItemSearch, NS.TestMode
     assertTrue(fake.loads > 0, "precondition: ForeverDB loaded")
     local real = #IS.Get(TM.FIRST).drops

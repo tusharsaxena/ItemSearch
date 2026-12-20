@@ -575,7 +575,7 @@ scenarios did not move.
 
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 56 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 57 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -588,7 +588,7 @@ in the client's cache; ForeverDB_Full's fake is present.
 
 | Surface | Checks |
 |---|---|
-| Window | `isFirstOpen` (the frame, chrome, panes and today the base ForeverDB load: `fdbLoads` 1), `isLoadFrame1` (the item -> quests index and Full's load and repaint: `fdbLoads` 1), `isLoadFrame3`, `isRepaint`, `isClose`, `isReopen`, `isApplySettings` |
+| Window | `isFirstOpen` (the frame, chrome, panes and its partial state: `fdbLoads` 0), `isLoadFrame1` (the scheduler's base load: `fdbLoads` 1), `isLandedFrame` (the after-load work and repaint), `isFullLoadFrame` (Full alone: `fdbLoads` 1), `isRepaint`, `isClose`, `isReopen`, `isApplySettings` |
 | Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `groupFold`, `foldDown`, `unfoldPendingSearch` (an unfold that runs the search the fold kept) |
 | Item | `itemShowCold`, `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
 | Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcSort`, `npcFilter`, `npcWorldFlip` |
@@ -607,6 +607,40 @@ and `tipHoverLoadFrame` load ForeverDB in an input's frame today; the shared loa
 `fdbLoads` to 0. On the watch list, within the limit offline: `searchTwoLetters` (about 20 ms) and
 `testModeStart` (about 17 ms).
 
+### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
+
+Item Search no longer loads ForeverDB or ForeverDB_Full itself. `IS.Schedule` hands LibKa0s-ForeverDB-1.0's
+load scheduler a wish at the stand-up (`ScheduleLoad{ host, moment = "idle" }` while the tooltip block
+or the window is on, else `"never"`; Full `"use"` under Load ForeverDB (Full): Window, else `"never"`),
+and `IS.Ask` turns a hover, a key or a window open into a `RequestLoad`. The scheduler loads the base
+5 s after login when the player is idle and out of combat, once a session and shared with every other
+addon reading it; an ask before that loads on the next frame, never in the asking frame; combat waits
+for its end, and the load never shares the regen frame. Its `onDone` arrives a frame after the load, and
+Item Search's after-load work (Full asked for an open window, the creature stepper armed, the window
+repainted from its partial "loading" state, the item-name index warm) runs in that frame or later, never
+in a load's. Full loads in a frame of its own after the base's, and its repaint runs a frame after that.
+
+| Frame | Before | After |
+|---|---|---|
+| The window's first open | the base load inside the open: some 500-530 ms, +110-130 MB (owner capture), `fdbLoads` 1 | the frame, its chrome and its partial state: 10.8 ms offline, `fdbLoads` 0 |
+| The frame after the first open | the item -> quests index and Full's load (some 780-840 ms, +210 MB) with its repaint | the scheduler's base load alone (`isLoadFrame1`, `fdbLoads` 1), then the after-load frame (`isLandedFrame`, 0.2 ms, 0 loads), then Full alone (`isFullLoadFrame`, `fdbLoads` 1) |
+| Login | nothing (first use only) | the base 5 s after the loading screen, idle and out of combat, once a session (shared) |
+| A first item hover | the deferred base load the next frame (Item Search's own `LoadAddOn`) | the same frame for the scheduler's load (`tipHoverLoadFrame`, `fdbLoads` 1), usually long since loaded at idle |
+
+`/is diagnostics` prints the scheduler's line (`ForeverDB load: moment=idle (1 host); base N ms +M MB (via)`),
+and with debug logging on each load the library made writes a `[TIMING]` line with its time, heap and
+moment (`IS.TimeLoad`). `npcBadgeFill`'s API ceiling moved from 7460 to 7694: the badge pass's frame
+check (`IS.LoadedThisFrame`) now also reads the Stepper's `FrameFree`, one `GetTime` a step.
+
+**Deviation: the item-name index.** SearchItems' name index (LibKa0s-ForeverDB-1.0's `nameIndexFor`, one
+pass over every item name plus a sort) has no stepped form, and Item Search cannot step a library build.
+It now runs in a frame of its own, idle after the load, once the creature indexes' stepper is done, out
+of combat and never in a load's frame (`IS.WarmNames`), so no search pays for it. Over the 30,000
+invented names it is some 45 ms offline, over the 16 ms frame budget, and it stays unmeasured in
+`tests/perf_budgets.lua` (the runner has no expected-over mark). The fix is the library's stepped index
+order (the audit's X-4); until then this frame is the one known budget breach. The item -> quests
+index is built stepped in `PrepareIndexesStep`'s order.
+
 ## Capture
 
 `/is perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down
@@ -624,10 +658,11 @@ by Badge the rest at about half the real time, at most 8 ms a frame unless one b
 (see *The Badge sort's fill on the real time*). It stops when they are in, the window hides or
 shows another subject, or another tab shows (see *Virtual rows and the badges in view*). The tooltip block runs on an item hover only, and a warm hover is
 served by the per-item cache, the badge's memo and the lines cache; the window draws only while it is
-open; ForeverDB (some 12 MB on disk, some 110-130 MB of Lua heap measured offline) loads once, on first
-use and never at login (clients-§11): the first item hover asks and the load runs the next frame, or the
-window's first open loads it at once, out of combat either way. ForeverDB_Full (some 80 MB on disk, some
-210 MB of heap) loads only on the window's first open of a session; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
+open; ForeverDB (some 12 MB on disk, some 110-130 MB of Lua heap measured offline) loads once a session
+through LibKa0s's shared load scheduler: idle 5 s after login, or the frame after a hover's, key's or
+window open's ask, out of combat either way (see *Large loads on the scheduler*). ForeverDB_Full (some
+80 MB on disk, some 210 MB of heap) loads only after the window's first open of a session, in a frame of
+its own; the verdict engine rebuilds your gear at most once each 0.5 s. In-game captures live in
 [perf-analysis/README.md](perf-analysis/README.md). The first, `20261210-122253` (WoW Forever), fired
 no bucket: no item was hovered and the window was not opened, so the hover and window costs are still
 unmeasured in game.

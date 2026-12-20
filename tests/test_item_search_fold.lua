@@ -19,7 +19,7 @@ local function enabled(opts)
         if opts.setup then opts.setup(mm) end
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     return NS, m
 end
 

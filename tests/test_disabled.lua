@@ -107,17 +107,20 @@ test("disabled 4: no timer is left armed, the addon's own one-shots included (IS
     enable()
     hideEverything()
     -- The shared addon loaded ForeverDB long ago, so its first-use timers come from fresh ones: a
-    -- first hover's next-frame ask, then a load's index warm-up chain.
+    -- first hover's ask (the load scheduler's handle, LibKa0s-ForeverDB-1.0's, shared by every addon:
+    -- the one handle a stand-down leaves, since the library owns it), then the after-load work a
+    -- load already in brings (Item Search's own one-shot).
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     for _, ask in ipairs({ "hover", "load" }) do
         local iNS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
         for i = #m.__timers, 1, -1 do m.__timers[i] = nil end
-        if ask == "hover" then iNS.ItemSearch.Ask(true) else iNS.ItemSearch.Ask() end
+        if ask == "hover" then iNS.ItemSearch.Ask(true) else iNS.ForeverDB.Available(); iNS.ItemSearch.Ask() end
         assertTrue(#m.__timers() >= 1, "precondition: the " .. ask .. " armed its one-shot")
         iNS.SetByPath("enabled", false)
-        -- red under: putting modules/ItemSearch.lua's deferredLoad (the hover) or warmIndexes (the
-        -- load) back to C_Timer.After
-        assertEqual(#m.__timers(), 0, "the " .. ask .. "'s one-shot outlived the stand-down")
+        local library = iNS.ForeverDB.LoadStats().pending.base and 1 or 0
+        -- red under: putting modules/ItemSearch.lua's after-load one-shot (or the warm it arms) back to
+        -- C_Timer.After, which no stand-down can cancel
+        assertEqual(#m.__timers(), library, "the " .. ask .. "'s one-shot outlived the stand-down")
     end
 end)
 

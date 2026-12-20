@@ -16,13 +16,12 @@
 --
 -- WHAT IS COVERED (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS/inputs/audit/ItemSearch.md,
 -- "Windows and transitions", W1-W17 and T1-T2):
---   Window      first open (W1: the frame, its chrome and panes, and today the base ForeverDB load,
---               `fdbLoads` = 1), the first and third frames after that load (the item -> quests
---               index and Full's load and repaint, `fdbLoads` = 1; then the quiet after), full
---               repaint, close, reopen (W2), the settings re-apply (W15). The second frame (the
---               item-name index over 30,000 invented names, the audit's row 6, over budget) gets its
---               check with its stepped build in PL-R-ItemSearch step 3: the runner has no
---               expected-over mark
+--   Window      first open (W1: the frame, its chrome and panes, its partial state; the base ForeverDB
+--               load is asked of the scheduler, `fdbLoads` = 0), the three frames after (the base's
+--               load, the after-load work and repaint, Full's load: `fdbLoads` 1, 0, 1), full
+--               repaint, close, reopen (W2), the settings re-apply (W15). The item-name index warm
+--               (30,000 invented names, the audit's row 6, over budget) runs unmeasured: the runner
+--               has no expected-over mark (docs/performance.md, its deviation)
 --   Search      a two-letter query over the 30,000 names (W4), the box's clear mark (W6), the matches'
 --               sort and a group fold (W5), the fold and an unfold that runs a pending search (W14)
 --   Item        a cold and a warm show (W3), each of the six tabs (W7), sort, filter and reset (W8)
@@ -49,9 +48,10 @@
 -- every figure was the same in all five) plus about 2%. Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows,
 -- fdbLoads, widgets, lines, steps) take the 2% rounded down, so a small count is held exactly.
 local CEIL = {
-    isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 1 },
-    isLoadFrame1             = { bytes = 8300, api = 33, frames = 0, rows = 0, fdbLoads = 1 },
-    isLoadFrame3             = { bytes = 200, api = 0, frames = 0, rows = 0, fdbLoads = 0 },
+    isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
+    isLoadFrame1             = { bytes = 2300, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
+    isLandedFrame            = { bytes = 9000, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
+    isFullLoadFrame          = { bytes = 5000, api = 20, frames = 0, rows = 0, fdbLoads = 1 },
     isRepaint                = { bytes = 92200, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
     isClose                  = { bytes = 800, api = 0, frames = 0, rows = 0, fdbLoads = 0 },
     isReopen                 = { bytes = 92300, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
@@ -103,7 +103,7 @@ local CEIL = {
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
     npcIndexStep             = { bytes = 31400, api = 29, frames = 0, rows = 0, fdbLoads = 0, steps = 1 },
     npcBadgesInView          = { bytes = 129700, api = 244, frames = 0, rows = 6, fdbLoads = 0, steps = 1 },
-    npcBadgeFill             = { bytes = 2970600, api = 7460, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
+    npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 2400, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
 }
 
@@ -181,16 +181,22 @@ return function()
     local NS, m, _, k = boot()
     local W, NP, IS = NS.ItemSearchWindow, NS.NPCSearchPane, NS.ItemSearch
     B:open("isFirstOpen", function() W.Open() end, spec("isFirstOpen", { counters = k }))
-    assert(W.IsShown() and IS.State() == "loaded", "perf budgets: the first open did not load ForeverDB's fake")
+    -- performance-§14: the open asks the load scheduler and paints its partial state; it never loads
+    -- ForeverDB in its own frame
+    assert(W.IsShown() and IS.State() == "loading" and IS.LoadPending(),
+        "perf budgets: the first open loaded ForeverDB in its own frame, or asked nothing")
     local f = W.Frame()
-    -- The frames after that load: the first (the item -> quests index, and Full's load and repaint).
-    -- The second builds the item-name index over the 30,000 names in one frame (the audit's row 6,
-    -- 45 ms offline); its check comes with the stepped build (PL-R-ItemSearch step 3), so it runs
-    -- unmeasured here.
+    -- The frames after that ask, none an input's: the scheduler's base load (`fdbLoads` 1), the frame
+    -- Item Search hears it in (the after-load work: Full asked, the creature stepper armed, the window
+    -- repainted from its partial state), and Full's load in a frame of its own (`fdbLoads` 1).
     B:frame("isLoadFrame1", function() m.__fireTimers() end, spec("isLoadFrame1", { counters = k }))
-    m.__fireTimers()
-    B:frame("isLoadFrame3", function() m.__fireTimers() end, spec("isLoadFrame3", { counters = k }))
-    for _ = 1, 20 do m.__fireTimers() end   -- the creature indexes' steps and every other follow-up
+    B:frame("isLandedFrame", function() m.__fireTimers() end, spec("isLandedFrame", { counters = k }))
+    B:frame("isFullLoadFrame", function() m.__fireTimers() end, spec("isFullLoadFrame", { counters = k }))
+    -- The creature indexes' steps, then the item-name index over the 30,000 names in a frame of its own
+    -- once they are done (the audit's row 6, 45 ms offline: one library pass with no stepped form, a
+    -- recorded deviation in docs/performance.md until LibKa0s steps it; unmeasured here, since the
+    -- runner has no expected-over mark), and every other follow-up.
+    for _ = 1, 40 do m.__fireTimers() end
     W.ShowItem(IDS.blade)
     rawset(f.grid.scroll, "GetHeight", function() return SEEN end)
     B:repaint("isRepaint", function() W.Refresh() end, spec("isRepaint", { iters = 10, counters = k }))

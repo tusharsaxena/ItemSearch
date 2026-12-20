@@ -17,7 +17,7 @@ local _, NS = ...
 -- always, shift, ctrl or alt), and the block not already on this tooltip for this creature.
 --
 -- NEVER A LOAD, NEVER A BUILD IN THE POST CALL. The first creature hover while ForeverDB's load is
--- unanswered asks for it the next frame (IS.Ask(true)), as the item hover does, and arms the creature
+-- unanswered asks the scheduler for it (IS.Ask: a later frame), as the item hover does, and arms the creature
 -- indexes' stepper (NS.NPCSearch.PrepareSoon), whose first step runs the frame after the load. A hover
 -- before any index build ended draws nothing and arms the stepper; once a build ended the block
 -- shows, from the indexes built so far while a rebuild (ForeverDB_Full's) still steps. A reader with

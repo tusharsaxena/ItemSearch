@@ -58,7 +58,7 @@ test("perf: the verdict's buckets name the bracket they ran in, tooltipBlock on 
         tdp = TDP.install(mm)
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS2.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+    NS2.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     -- the blade as cached gear (an invented one-hander), so the hover asks the verdict engine
     local realInfo = m.C_Item.GetItemInfo
     m.C_Item.GetItemInfo = function(id)

@@ -1147,10 +1147,9 @@ local function show(s, push)
     subject = s
     if NS.TestMode and NS.TestMode.OnSubject then NS.TestMode.OnSubject(s) end   -- the canned creature's sample tooltip
     shownItem, retries = s.kind == "item" and s.id or nil, 0
-    -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
-    -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
-    -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad); the
-    -- creature indexes step from the frame after that (NS.NPCSearch.PrepareSoon, NS-FIX-3).
+    -- The window's ask (performance-§14): ForeverDB_Full wanted while it is open (IS.WantFull, its
+    -- setting), and the base asked of the scheduler (IS.Ask), never loaded in this frame: until it
+    -- lands the window paints its partial state; the creature indexes step later (NS-FIX-3).
     NS.Timing.Mark(t, "frame")
     IS.WantFull()
     NS.Timing.Mark(t, "ForeverDB_Full")

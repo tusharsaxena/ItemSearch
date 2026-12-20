@@ -23,7 +23,7 @@ local function enabled(opts)
     NS.db.char = NS.db.char or {}
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
         -- the creature indexes built, as the stepper builds them a frame at a time (NS-FIX-3)
         NS.NPCSearch.Prepare()
     end
@@ -366,7 +366,7 @@ end)
 test("npc pane: while the creature indexes still build, the header says ForeverDB is being read", function()
     local NS = enabled({ load = false })
     local W = NS.ItemSearchWindow
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     -- no NPC.Prepare: the stepper has not finished, so every index-backed lookup answers "cannot say now"
     W.ShowCreature(IDS.gnoll)
     local p = W.Frame().subjectPane

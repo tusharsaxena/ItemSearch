@@ -47,7 +47,7 @@ local function enabled(opts)
     end }
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     end
     return NS, m, fake
 end
@@ -251,11 +251,15 @@ test("item search window: the first open loads ForeverDB; opened in combat, a se
     assertEqual(W.Matches().note, "loading"); assertEqual(fake.loads, 0)
     assertEqual(W.Frame().foot.left:GetText(), "ForeverDB 2099.01.01.1 · loading…")
     m.inCombat = false
-    m.fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(fake.loads, 1, "the open's ask, at combat's end")
+    m.fireLoadEvent("PLAYER_REGEN_ENABLED")
+    -- red under: the load stacked in the regen frame (performance-§14)
+    assertEqual(fake.loads, 0, "not in the regen frame")
+    m.advance(0)
+    assertEqual(fake.loads, 1, "the open's ask, on a frame after combat's end")
     -- red under: a load that leaves the open window on its loading line
     assertEqual(W.Frame().foot.left:GetText(), "ForeverDB 2099.01.01.1 · loaded", "the open window repaints")
     W.Close(); W.Open()
+    m.advance(0)
     assertEqual(fake.loads, 1, "a later open loads nothing again")
 end)
 

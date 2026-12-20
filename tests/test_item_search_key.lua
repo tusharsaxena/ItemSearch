@@ -33,7 +33,7 @@ local function enabled(opts)
     NS.db.char = NS.db.char or {}
     if opts.world then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     end
     return NS, m, tdp
 end
@@ -167,7 +167,7 @@ test("item search key: a bound ALT-CTRL-S that is not ours is left alone, and th
     -- Review Focus 3: Ctrl-Alt-S already runs something else
     local NS, m, tdp = enabled({ setup = function(mm) mm.bindKey(KEY, "TOGGLEWORLDMAP") end })
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     -- red under: a default that steals a bound key (ItemTree's rule, the spec)
     assertEqual(m.GetBindingAction(KEY), "TOGGLEWORLDMAP")
     assertEqual(m.GetBindingKey(COMMAND), nil)

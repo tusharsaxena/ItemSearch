@@ -22,7 +22,7 @@ local function enabled()
     end }
     NS.db.profile.tooltip.badge = false
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     return NS, m, tdp
 end
 

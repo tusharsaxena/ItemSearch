@@ -48,7 +48,7 @@ local function enabled()
     NS.db.char = NS.db.char or {}
     NS.db.profile.tooltip.badge = false
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     assertTrue(NS.NPCSearch.Prepare(), "the indexes build")
     m.__now = (m.__now or 0) + 1
     m.__fireTimers()

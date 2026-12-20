@@ -248,7 +248,7 @@ local function enabled(prices)
         if prices then mm.Auctionator = auctionator(prices) end
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     return NS, m, tdp
 end
 

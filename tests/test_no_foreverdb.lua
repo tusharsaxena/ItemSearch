@@ -22,7 +22,8 @@ local function enabled(preset, load)
     end }
     if load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+        NS.ItemSearch.Ask()   -- the first ask; the scheduler answers on the next frame
+        m.advance(0)
     end
     return NS, m, tdp, fake
 end

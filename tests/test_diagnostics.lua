@@ -117,11 +117,24 @@ test("diagnostics: the search section's lines, word for word, with every store p
     NS.db.char = savedChar
 end)
 
+test("diagnostics: the report names the large load's time and memory and the moment that asked (performance-§14)", function()
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local NS2, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    local before = flat(NS2.DebugLog:BuildDiagnostics())
+    -- red under: no ScheduleLoad wish (Item Search outside the scheduler)
+    assertTrue(before:find("ForeverDB load: moment=idle (1 host); base not loaded", 1, true) ~= nil, before)
+    NS2.ItemSearch.Ask()
+    m.advance(0)
+    local after = flat(NS2.DebugLog:BuildDiagnostics())
+    -- red under: a load of Item Search's own (no cost recorded by the scheduler, via "use")
+    assertTrue(after:find("ForeverDB load: moment=idle %(1 host%); base [%d]+ ms %+[%d.]+ MB %(use%)") ~= nil, after)
+end)
+
 test("diagnostics: the creatures section names the index builds and their costs, and builds nothing (NPC Search)", function()
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     local NS2, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS2.ItemSearch.Ask()
+    NS2.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     local before = flat(NS2.DebugLog:BuildDiagnostics())
     -- red under: a report with no creatures section, or one that builds the indexes to report them
     assertTrue(before:find("creatures: prepared=false kept=0 related=0 quests=0", 1, true) ~= nil, before)

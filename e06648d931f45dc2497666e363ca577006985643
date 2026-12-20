@@ -1,0 +1,9 @@
+PL-R-ItemSearch review. Lenses: correctness (load lifecycle, event and timer order), the gate's guard strength (CEIL), fixture validity, doc accuracy.
+F1 ItemSearch.lua:563 after-load work while switched off. CONFIRMED (a red test: 1 step). Fix: afterLoad returns while not Wanted, and NPC.PrepareSoon is gated on Wanted.
+F2 ItemSearch.lua:600 after-load work lost after a stand-down. CONFIRMED (a red test: 0 steps after the stand-up). Fix: resumeAfterLoad in STAND_UP and IS.Refresh notices the load and queues afterLoad.
+F3 ItemSearch.lua:568 own Full load logged as another addon's. CONFIRMED (a red test, ADDON_LOADED fired inside LoadAddOn; the scheduler's tell timer is armed after LoadFull). Fix: no NoticeFull while full.requested.
+F4 perf_budgets.lua:78 stale npcShowCold and npcWorldFlip ceilings. CONFIRMED (858/1024, 189/347). Fix: re-measured over 5 runs, +2%; tipHoverLoadFrame too.
+F5 perf_budgets.lua:248 row 12 closed on a 5-source fixture. CONFIRMED. Fix: itemShowColdMany (300 invented droppers, own instance), 13-22 ms and 6.1 MB; the deviation is rewritten and left open.
+F6 performance.md:606 stale Frame budgets table. CONFIRMED. Fix: rewritten.
+F7 smoke-tests.md:16 index IS-1..50. CONFIRMED. Fix: IS-1..60, with IS-59 and IS-60 added.
+Gate: 816 passed, 0 failed, 1 skipped (817); luacheck 0/0 in 144 files; perf 62 checks, 0 over.

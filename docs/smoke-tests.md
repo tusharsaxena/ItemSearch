@@ -525,6 +525,9 @@ free number in its theme, and a retired number is never reused.
   Hover a second creature, then the first again → the return hover's `lines` part is near 0 ms. Record
   both stutters (A and B) and the next-frame figure: a stutter in A as large as in B is not Item Search's.
   Failure: no first-block parts or next-frame line, a long frame only in B, or a Lua error. Result:
+- **IS-58. The section icon browser's title (PL-IS-14, the window-titles run's owed follow-up).**
+  `/is config` → Contents → click any Section icons chooser → the icon browser's title bar reads "Item
+  Search", not "Ka0s Item Search". Failure: the branded title, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -1165,6 +1168,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-58 | PL-IS-14, the section icon browser's bare title (Ka0sAddonsCommonTasks docs/2026-12-18-WINDOW_TITLES, follow-up 3) | the title bar is not yet seen in the client |
 | IS-57 | PL-IS-14, the first creature tooltip's long frame named and cut (ItemSearch#14, 2026-12-20) | the A/B against a disabled Item Search, the first block's parts and the next-frame line are not yet run in the client |
 | IS-51 .. IS-56 | PL-R-ItemSearch, the PERF_LOADS_WINDOWS run (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): ForeverDB on the shared scheduler, the name warm, 5 ms badge steps, the Related read, the unfold search, view-only repaints | not yet run in the client |
 | IS-50 | PL-R-ItemSearch, the search box's clear mark replacing the Clear button (LibKa0s#148, Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20) | the "x", its tooltip, the click, the emptied box and the unchanged search delay are not yet run in the client |

@@ -355,3 +355,21 @@ test("npc step: every stepped pass is held to the owner's 5 ms a step, and an in
     lib.PrepareIndexesStep = real
     spy.restore()
 end)
+
+-- PL-IS-14 (ItemSearch#14): the session's first index build queues the first lookup's setup for an
+-- idle moment (LibKa0s-Stepper-1.0's WhenIdle), which keeps the target creature's static facts, so the
+-- first hover over it finds them kept. red under: no idle job, or one that keeps nothing.
+test("npc step: the first build queues an idle pre-warm that keeps the target creature's facts", function()
+    local NS, m, _, fake, spy = enabled()
+    local NPC = NS.NPCSearch
+    m.UnitGUID = function(unit) if unit == "target" then return guid(IDS.gnoll) end end
+    NS.ItemSearch.Ask()
+    NPC.PrepareSoon()
+    runOut(NS, m, fake, spy)
+    assertTrue(NPC.Prepared())
+    assertTrue(NPC.Kept(IDS.gnoll) == nil, "nothing kept by the build")
+    local S = (m.LibStub or LibStub)("LibKa0s-Stepper-1.0")
+    assertTrue(S.RunIdle("ItemSearch-npc-prewarm"), "the idle job is queued")
+    assertTrue(NPC.Kept(IDS.gnoll) ~= nil, "the target's facts are kept")
+    spy.restore()
+end)

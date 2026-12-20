@@ -36,7 +36,8 @@
 --               (its rows are settings/RowMakers.lua's makers) on its first draw and a tab switch
 --   Reports     `/is diagnostics` (walks the saved variables) and `/is list` (every setting, in chat)
 --   Test mode   its start and its end (`/is test`; Item Search ships no simulator)
---   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1)
+--   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1); a
+--               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14)
 --   Stepped     the creature index build (PrepareIndexesStep), the badges for the rows in view and
 --               the Badge sort's fill (W16), each on a clock that reads 0.05 ms more at every
 --               debugprofilestop call, so the step count is the same on every run
@@ -107,6 +108,8 @@ local CEIL = {
     npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 2400, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
+    npcHoverCold             = { bytes = 788900, api = 465, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverWarm             = { bytes = 4700, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
@@ -141,10 +144,11 @@ return function()
 
     -- A fresh instance over the fake (Full present), enabled, PLAYER_ENTERING_WORLD fired, ForeverDB
     -- NOT yet loaded. Answers NS, the mock, the fake handle and the counters a check samples.
-    local function boot()
+    local function boot(extra)
         local fake
         local NS, _, m = loadAddon{ mock = function(mm)
             fake = FDB.install(mm, { preset = "present", data = data(), full = "present" })
+            if extra then extra(mm) end
             mm.GetCoinTextureString = function(copper) return tostring(copper) end
             -- every drop in the client's item cache, so a badge is worked out for it (NS-FIX-10)
             for i = 1, DROPS do
@@ -404,6 +408,22 @@ return function()
         NS2.ItemSearchTip.OnTooltip(tip, { id = IDS.blade })
         assert(NS2.ItemSearch.LoadPending(), "perf budgets: the first hover left no load pending")
         B:frame("tipHoverLoadFrame", function() m2.__fireTimers() end, spec("tipHoverLoadFrame", { counters = k2 }))
+    end
+
+    -- ── the creature tooltip: a cold and a warm hover (PL-IS-14, ItemSearch#14) ─────────────────
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS3, m3, _, k3 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end)
+        NS3.db.profile.tooltip.badge = false
+        NS3.ForeverDB.Available()
+        assert(NS3.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local tip = tdp.tooltip("GameTooltip")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
+        B:frame("npcHoverCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverCold", { iters = 5,
+            counters = k3, setup = function() NS3.ItemSearch.Invalidate(); m3.__fireTimers() end }))
+        B:frame("npcHoverWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverWarm", { iters = 10,
+            counters = k3 }))
     end
 
     B:finish(true)

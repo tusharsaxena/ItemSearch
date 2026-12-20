@@ -575,7 +575,7 @@ scenarios did not move.
 
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 59 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 61 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -663,6 +663,29 @@ these checks, so a long list saves more.
 the library's `ItemSources`, which builds and sorts every source before any tab is drawn, so a lazy
 row build alone would save little: `itemShowCold` is 1.3 ms and 106,194 bytes offline, well inside the
 16 ms transition budget. Left for the library's partial sources.
+
+### The first creature tooltip after `/reload` (PL-IS-14, ItemSearch#14, 2026-12-20)
+
+The owner's log showed one 179-251 ms frame after the session's first creature tooltip, beginning after
+Item Search's 13-18 ms of hover work had returned. Item Search now names its part and cuts what it can:
+
+- **Named.** With debug logging on, the session's first creature block adds `first block: item info N
+  reads M asks, Show and layout X ms` to its `creature hover` line, and the next frame writes
+  `first creature block: the next frame began N ms after the hover returned`: a long next frame with a
+  short Show and layout is the client's drawing or another addon's hook (smoke IS-57's A/B decides).
+- **Pre-warmed.** The session's first index build queues `NS.NPCSearch.Prewarm` with LibKa0s-Stepper-1.0's
+  `WhenIdle`: the player's context the lookups read and, when the target or the mouseover is a creature,
+  its static facts, at an idle moment, out of combat.
+- **Garbage paid in a step.** A cold hover's facts are followed on the next frame by one collector step
+  of 256 KB (`GC_STEP_KB`), so the 1.5-3.5 MB a cold hover leaves is not all paid in one later pause.
+- **Lines kept per creature.** The tooltip's lines cache keeps its last eight creatures
+  (`TIP_LINES_KEEP`), so a hover back and forth builds nothing (it kept one, and rebuilt on every return:
+  0.5-1.2 MB a warm hover in the owner's log).
+
+`tests/perf_budgets.lua` gains `npcHoverCold` (the 200-drop creature, caches emptied: 5.8 ms, 773,326
+bytes offline) and `npcHoverWarm` (0.3 ms, 4,591 bytes). Not done: the client's own first layout of
+the block (fonts, textures) cannot be warmed without a tooltip on screen; the A/B says whether it is
+Item Search's at all.
 
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 

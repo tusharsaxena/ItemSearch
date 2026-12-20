@@ -91,6 +91,11 @@ local function finish()
     if not dirty then return end
     step.runs = step.runs + 1
     cache, related, quests = {}, {}, {}
+    -- the session's first build: the first creature lookup's setup, warmed at an idle moment (PL-IS-14)
+    if first then
+        local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+        if S and S.WhenIdle then S.WhenIdle("ItemSearch-npc-prewarm", NPC.Prewarm) end
+    end
     NS.Debug("SEARCH", "creature indexes built (%d steps this session)", step.steps)
     NS.Debug("TIMING", "index build: %d steps, %.0f ms of steps in all, largest step %.1f ms", step.steps,
         step.ms or 0, step.largest or 0)
@@ -170,6 +175,26 @@ end
 --- @return boolean
 function NPC.Stepping()
     return step.timer ~= nil or step.waitCombat == true or step.at == GetTime()
+end
+
+--- The first creature lookup's setup, run once at an idle moment after the session's first index build
+--- (ItemSearch#14, LibKa0s-Stepper-1.0's WhenIdle): the player's context the lookups read (level, race,
+--- class, faction, the skill ranks) and, when the target or the mouseover is a creature, its static
+--- facts, so the first hover over it finds them kept. Nothing while stood down, in test mode or in combat.
+--- @return boolean warmed
+function NPC.Prewarm()
+    if (NS.IsStoodDown and NS.IsStoodDown()) or (NS.IsTestMode and NS.IsTestMode()) then return false end
+    local Compat = NS.Compat
+    if Compat.InCombatLockdown() or NS.ItemSearch.State() ~= "loaded" then return false end
+    local t = NS.Timing.Start("creature prewarm")
+    NPC.Me({ badge = false })
+    local id
+    for _, unit in ipairs({ "target", "mouseover" }) do
+        id = id or Compat.CreatureIDFromGUID(Compat.UnitGUID and Compat.UnitGUID(unit) or nil)
+    end
+    if id then NPC.Static(id) end
+    NS.Timing.Done(t, id and ("creature %d"):format(id) or "(no creature in view)")
+    return true
 end
 
 --- Arm the stepper (THE INDEXES ARE STEPPED): its first step runs the next frame at the earliest, never

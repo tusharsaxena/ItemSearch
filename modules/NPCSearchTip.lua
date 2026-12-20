@@ -372,6 +372,45 @@ local function askOnHover(tip, data, o)
     return false
 end
 
+-- ItemSearch#14 (PL-IS-14). The session's first creature block names its parts while debug logging is
+-- on: the item info it read and asked for, the block's Show and layout (IST.Paint), and how long after
+-- the hover returned the next frame began (the client's own drawing and every other addon's hook on
+-- that hover). A cold hover's facts are followed by one collector step on the next frame. Both one-shots
+-- are cancelable handles (the stand-down cancels them).
+local firstBlock = true
+local nextTimer, gcTimer
+
+local function cancelHoverTimers()
+    if nextTimer then nextTimer:Cancel(); nextTimer = nil end
+    if gcTimer then gcTimer:Cancel(); gcTimer = nil end
+end
+
+-- The item reads of the first block's lines, counted (Compat's two item reads wrapped for the call).
+local function countItemReads(fn)
+    local info, ask = Compat.ItemInfoByID, Compat.RequestItem
+    local n = { info = 0, ask = 0 }
+    Compat.ItemInfoByID = function(...) n.info = n.info + 1; return info(...) end
+    Compat.RequestItem = function(...) n.ask = n.ask + 1; return ask(...) end
+    local ok, out = pcall(fn)
+    Compat.ItemInfoByID, Compat.RequestItem = info, ask
+    if not ok then error(out, 0) end
+    return out, n
+end
+
+local function gcStep()
+    gcTimer = nil
+    collectgarbage("step", C.ITEM_SEARCH.GC_STEP_KB)
+end
+
+-- The frame after the first block: when it began, from the hover's return (debugprofilestop).
+local function afterFirst(t0)
+    nextTimer = nil
+    local t1 = NS.Timing.Clock()
+    if t0 and t1 then
+        NS.Debug("TIMING", "first creature block: the next frame began %.0f ms after the hover returned", t1 - t0)
+    end
+end
+
 local function onUnit(tip, data)
     local o = NT.Options()
     if not (o.enabled and IST.Active()) then return askOnHover(tip, data, o) end
@@ -389,13 +428,33 @@ local function onUnit(tip, data)
     local static = NPC.Static(npcID)
     NS.Timing.Mark(t, cached and "facts(cached)" or "facts(cold)")
     if not static then NS.Timing.Done(t, "(no facts)"); return false end
-    local lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)
+    local first = firstBlock and t ~= nil
+    local lines, reads
+    if first then
+        lines, reads = countItemReads(function() return NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o) end)
+    else
+        lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)
+    end
     NS.Timing.Mark(t, "lines")
     if #lines == 0 then NS.Timing.Done(t, "(no rows: no block)"); return false end
     block:Mark(tip, -npcID)
+    local p0 = first and NS.Timing.Clock()
     IST.Paint(tip, lines, true, -npcID)
     NS.Timing.Mark(t, "paint")
-    NS.Timing.Done(t, ("drops=%d"):format(#(static.drops or {})))
+    local extra = ("drops=%d"):format(#(static.drops or {}))
+    if first then
+        extra = extra .. (" first block: item info %d reads %d asks, Show and layout %.1f ms"):format(reads.info,
+            reads.ask, (NS.Timing.Clock() or p0) - p0)
+    end
+    NS.Timing.Done(t, extra)
+    if firstBlock then
+        firstBlock = false
+        if first then
+            local t0 = NS.Timing.Clock()
+            nextTimer = C_Timer.NewTimer(0, function() afterFirst(t0) end)
+        end
+    end
+    if not cached and not gcTimer then gcTimer = C_Timer.NewTimer(0, gcStep) end
     return true
 end
 
@@ -460,6 +519,7 @@ end
 -- The stand-down: the Unit hook comes out (the item block's stand-down releases the shared block).
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     if TipBlock then TipBlock.UnhookType("Unit", postCall) end
+    cancelHoverTimers()
 end
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     if installed then TipBlock.HookType("Unit", postCall) end

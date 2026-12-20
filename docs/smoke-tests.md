@@ -516,6 +516,15 @@ free number in its theme, and a retired number is never reused.
   many drops, sort its Drops tab by Level and back, filter by zone → the matches list on the left does not
   flicker or lose its scroll position or selection. Failure: a flicker, the list scrolled back to the top,
   a stale list after a new search, or a Lua error. Result:
+- **IS-57. The first creature tooltip after `/reload`, A/B (PL-IS-14, ItemSearch#14).** A: disable Item
+  Search (`/is disable` or the AddOns list), `/reload`, wait 20 s, hover a creature with many drops (7451,
+  7455 or 7458) → note whether one stutter follows the first tooltip. B: enable it, `/is debug on`,
+  `/reload`, wait 20 s (an idle `creature prewarm` line follows the `index build:` line), hover the same
+  creature → the `creature hover` line ends with `first block: item info N reads M asks, Show and layout
+  X ms`, and a line `first creature block: the next frame began N ms after the hover returned` follows.
+  Hover a second creature, then the first again → the return hover's `lines` part is near 0 ms. Record
+  both stutters (A and B) and the next-frame figure: a stutter in A as large as in B is not Item Search's.
+  Failure: no first-block parts or next-frame line, a long frame only in B, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -1156,6 +1165,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-57 | PL-IS-14, the first creature tooltip's long frame named and cut (ItemSearch#14, 2026-12-20) | the A/B against a disabled Item Search, the first block's parts and the next-frame line are not yet run in the client |
 | IS-51 .. IS-56 | PL-R-ItemSearch, the PERF_LOADS_WINDOWS run (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): ForeverDB on the shared scheduler, the name warm, 5 ms badge steps, the Related read, the unfold search, view-only repaints | not yet run in the client |
 | IS-50 | PL-R-ItemSearch, the search box's clear mark replacing the Clear button (LibKa0s#148, Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20) | the "x", its tooltip, the click, the emptied box and the unchanged search delay are not yet run in the client |
 | WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |

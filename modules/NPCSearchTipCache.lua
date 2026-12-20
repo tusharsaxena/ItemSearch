@@ -7,8 +7,9 @@ local _, NS = ...
 -- vendor and trainer reads) and NT.Lines again for the same creature. A hit skips both; the block is
 -- painted again all the same (IST.Paint), so the separator and the line fonts are claimed again.
 --
--- WHAT IT KEEPS. One entry per tooltip (weak keys): the last lines built on it and what they were
--- built from. The key, each part compared, never hashed:
+-- WHAT IT KEEPS. Per tooltip (weak keys), the lines of its last C.ITEM_SEARCH.TIP_LINES_KEEP creatures
+-- (ItemSearch#14: a hover back and forth between creatures builds nothing) and what each was built
+-- from. The key, each part compared, never hashed:
 --   * the creature id and its kept static facts' table (NS.NPCSearch.Kept: a new table after
 --     IS.Invalidate: ForeverDB's state, ForeverDB_Full, test mode, a recipe learned). Facts that are
 --     not kept are never cached;
@@ -27,7 +28,7 @@ local C   = NS.Constants
 
 local Compat = NS.Compat
 
-local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> its last block's lines and their key
+local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> { last, by = { [npcID] = entry }, order }
 
 local OPTIONS = { "header", "hint", "hideCompleted", "badge", "rows", "icons", "iconColors", "test" }
 local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops" }
@@ -77,21 +78,30 @@ function NTC.Lines(tip, npcID, static, o, co)
     local keyText = o.hint and Compat.BindingKeyText(C.ITEM_SEARCH.BINDING) or nil
     local gen, looks = NS.ItemSearchVerdict.Generation(), NS.ItemSearchTip.LooksGeneration()
     local level = Compat.UnitLevel("player")
-    local e = cache[tip]
-    if e and e.npc == npcID and e.static == static and e.gen == gen and e.looks == looks and e.keyText == keyText
+    local per = cache[tip]
+    if not per then per = { by = {}, order = {} }; cache[tip] = per end
+    local e = per.by[npcID]
+    if e and e.static == static and e.gen == gen and e.looks == looks and e.keyText == keyText
         and e.level == level and same(e.o, o, OPTIONS) and same(e.co, co, CREATURE)
         and sameSections(e.sections, co.sections) then
+        per.last = npcID
         return e.lines
     end
     local lines = build(npcID, static, o, co, keyText)
-    if NPC.Kept(npcID) ~= static then cache[tip] = nil; return lines end
-    e = e or { o = {}, co = {}, sections = {} }
+    if NPC.Kept(npcID) ~= static then per.by[npcID], per.last = nil, nil; return lines end
+    if not e then
+        e = { o = {}, co = {}, sections = {} }
+        per.by[npcID] = e
+        per.order[#per.order + 1] = npcID
+        -- the oldest creature's lines go past the keep
+        while #per.order > C.ITEM_SEARCH.TIP_LINES_KEEP do per.by[table.remove(per.order, 1)] = nil end
+    end
     e.npc, e.static, e.gen, e.looks, e.keyText, e.level = npcID, static, gen, looks, keyText, level
     copyInto(e.o, o, OPTIONS)
     copyInto(e.co, co, CREATURE)
     for key in pairs(NS.NPCSearchTip.SECTIONS) do e.sections[key] = co.sections[key] end
     e.lines = lines
-    cache[tip] = e
+    per.last = npcID
     return lines
 end
 
@@ -99,6 +109,7 @@ end
 --- @param tip table
 --- @return table|nil
 function NTC.Of(tip)
-    local e = cache[tip]
+    local per = cache[tip]
+    local e = per and per.last and per.by[per.last]
     return e and e.lines or nil
 end

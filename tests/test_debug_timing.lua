@@ -34,7 +34,7 @@ end
 test("debug timing: nothing at all while debug logging is off", function()
     local NS, m, tdp, lines = enabled(false)
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     NS.NPCSearch.Prepare()
     tdp.showUnit(tdp.tooltip("GameTooltip"), ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.stalker))
     NS.ItemSearchWindow.ShowCreature(IDS.gnoll)
@@ -46,8 +46,12 @@ end)
 test("debug timing: a creature hover, a window show and the key each write their parts", function()
     local NS, m, tdp, lines = enabled(true)
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
-    assertTrue(has(lines, "ForeverDB load: ") ~= nil, "the base load is timed")
+    NS.ItemSearch.Ask()   -- the scheduler loads it on the next frame
+    m.advance(0)
+    local load = has(lines, "ForeverDB load: ")
+    -- red under: no cost line once the scheduler, not Item Search, makes the load (performance-§14)
+    assertTrue(load ~= nil and load:find("heap ", 1, true) ~= nil and load:find("(use)", 1, true) ~= nil,
+        "the base load is timed: " .. tostring(load))
     NS.NPCSearch.Prepare()
     tdp.showUnit(tdp.tooltip("GameTooltip"), ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.stalker))
     local hover = has(lines, ("creature hover %d: "):format(IDS.stalker))
@@ -81,7 +85,7 @@ end
 test("debug timing: a creature window show's paint carries its parts (facts, rows, header, tabs, table, ...)", function()
     local NS, m, _, lines = enabled(true)
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     NS.NPCSearch.Prepare()
     NS.ItemSearchWindow.ShowCreature(IDS.gnoll)
     local show = has(lines, ("window show npc %d: "):format(IDS.gnoll))
@@ -155,4 +159,40 @@ test("debug timing: a long frame's line says how the Lua heap moved across it, a
     end)
     _G.collectgarbage = real   -- luacheck: ignore 122
     if not ok then error(err, 0) end
+end)
+
+-- PL-IS-14 (ItemSearch#14: a ~250 ms long frame after the session's first creature tooltip). The first
+-- block names its parts (its item reads, its Show and layout) and, a frame later, when that next frame
+-- began; a cold hover is followed by one collector step on the next frame; the lines of the last few
+-- creatures are kept per tooltip, so a hover back and forth builds nothing. red under: no first-block
+-- parts, no next-frame line, no step, or lines rebuilt on every return to a creature.
+test("debug timing: the first creature block names its parts and the next frame; a cold hover steps the collector", function()
+    local NS, m, tdp, lines = enabled(true)
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
+    NS.NPCSearch.Prepare()
+    local steps, real = 0, m.collectgarbage or collectgarbage
+    m.collectgarbage = function(what, ...)
+        if what == "step" then steps = steps + 1 end
+        return real(what, ...)
+    end
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.showUnit(tip, ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.stalker))
+    local hover = has(lines, ("creature hover %d: "):format(IDS.stalker))
+    assertTrue(hover ~= nil and hover:find("first block: item info %d+ reads %d+ asks, Show and layout [%d.]+ ms") ~= nil,
+        tostring(hover))
+    assertEqual(steps, 0, "no collector step inside the hover")
+    m.__fireTimers()
+    assertTrue(has(lines, "first creature block: the next frame began") ~= nil, table.concat(lines, "\n"))
+    assertEqual(steps, 1, "one step on the frame after the cold hover")
+    -- a second creature, then back: the first creature's lines are kept (no build on the return)
+    local built, linesOf = 0, NS.NPCSearchTip.Lines
+    NS.NPCSearchTip.Lines = function(...) built = built + 1; return linesOf(...) end
+    tdp.showUnit(tip, ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.gnoll))
+    tdp.showUnit(tip, ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.stalker))
+    assertEqual(built, 1, "the gnoll's lines built, the stalker's kept")
+    local n = 0
+    for _, l in ipairs(lines) do if l:find("first block:", 1, true) then n = n + 1 end end
+    assertEqual(n, 1, "the first block's parts once a session")
+    NS.NPCSearchTip.Lines = linesOf
 end)

@@ -21,20 +21,32 @@ marked as such rather than listed as a requirement.
 
 - **Optional: ForeverDB** (strongly recommended). The WoW Forever data addon Item Search reads drop
   sources, vendors, quests and the name search from, through LibKa0s-ForeverDB-1.0
-  (`core/ForeverDBSetup.lua`). Loaded on first use, never at login (clients-§11): the first item hover
-  (the next frame) or the window's first open, out of combat (`modules/ItemSearch.lua`'s `IS.Ask`).
-  Without it the tooltip block is absent and the window searches by item id alone; nothing errors.
+  (`core/ForeverDBSetup.lua`). Loaded by the library's shared load scheduler, never by Item Search
+  itself (see Large data below). Without it the tooltip block is absent and the window searches by item id alone; nothing errors.
   On CurseForge it is a **Required Dependency** relation (`docs/curseforge.json`), so the CurseForge
   app installs it with Item Search; the TOC still lists it under `## OptionalDeps` only.
 - **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: more creatures' and vendors' map
-  spots. Loaded only on the Item Search window's first open of a session, out of combat, unless the
-  Load ForeverDB (Full) setting says Never (`modules/ItemSearch.lua`).
+  spots. Asked for only on the Item Search window's first open of a session, unless the Load
+  ForeverDB (Full) setting says Never; the scheduler loads it (see Large data below).
 - **Optional: Auctionator.** Its public API v1's prices, for a Sell verdict's Auction or Vendor answer
   (`core/CompatSearch.lua`'s `AuctionPrice`, under pcall).
 - **Optional: Pawn.** The verdict's gear part scores with Pawn when it is loaded (LibKa0s-Verdict-1.0's
   Pawn reads); without it, your own stat weights or the item level.
 - **Optional: TomTom.** A waypoint pin sets TomTom's arrow when it is loaded; otherwise Item Search's
   own arrow (LibKa0s-WaypointArrow-1.0).
+
+- **Large data** (performance-§14). Two rows, both loaded only by `LibKa0s-ForeverDB-1.0`'s load
+  scheduler (`ScheduleLoad` at the stand-up, `RequestLoad` on a use; `modules/ItemSearch.lua`'s
+  `IS.Schedule` and `IS.Ask`), never by Item Search's own `LoadAddOn`, never in combat (it waits for
+  combat's end), once a session and shared with every other addon that reads it:
+
+  | Data | On disk | Memory once loaded | Load moment (setting) | Builds over it |
+  |---|---|---|---|---|
+  | ForeverDB | about 12 MB | about 110-130 MB (owner capture, docs/performance.md) | idle, 5 s after login, while the tooltip block or the window is on; else the next frame after a hover's, key's or window open's ask (Show in tooltips, Item Search window) | the creature indexes and the item -> quests index, stepped (5 ms a step); the item-name index, one pass in a frame of its own (docs/performance.md, its deviation) |
+  | ForeverDB_Full | about 80 MB | about 210 MB (owner capture) | on use: the window's first open, a frame after the base (Load ForeverDB (Full): Window or Never) | the creature indexes again, stepped |
+
+  `/is diagnostics` prints the scheduler's line (`ForeverDB load: moment=... base N ms +M MB (via)`)
+  and, with debug logging on, each load writes a `[TIMING]` line with its time and memory.
 
 All five are `## OptionalDeps:` lines (load order only); none is a `## Dependencies` line, and each
 is read only behind a presence check. Ka0s Drop Watcher is neither: the two addons share nothing but

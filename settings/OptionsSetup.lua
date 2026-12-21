@@ -81,13 +81,16 @@ if not lib then
         "SessionCheckbox", "RefreshAllPanels", "RestoreDefaults", "PatchAlwaysShowScrollbar",
         "SetRenderer", "SetChromeHeight", "TabStrip", "PageHeader", "RenderTabbedSchema",
         "ChoiceGrid", "IdInput", "IdList", "SelectTab", "NavRail", "LabelFont", "HideSkinPicker",
-        "RefreshScalars", "SideTabs",
+        "RefreshScalars", "SideTabs", "ForgetTabs",
     }) do
         H[name] = function() end
     end
     H.ResolveId          = function() return nil end
     -- No library, no combat lock to refuse by (O.RefuseInCombat, LibKa0s Options 41).
     H.RefuseInCombat     = function() return false end
+    -- A change of view (O.ViewSwitch, Options minor 42): with no library there is nothing to keep, so
+    -- the switch simply runs.
+    H.ViewSwitch         = function(ctx, fn) if type(fn) == "function" then fn(ctx) end end
     H.UnnamedCandidates  = function() return nil end
     H.ID_NAME_HINT       = {}
     H.KeybindingsTab     = function() return nil end

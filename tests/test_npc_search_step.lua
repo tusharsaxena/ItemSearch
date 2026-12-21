@@ -108,12 +108,15 @@ test("npc step: the key over a creature after /reload: the window opens, Full lo
     local NS, m, _, fake, spy = enabled({ full = "present" })
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     assertTrue(W.ShowCreature(IDS.kobold))
-    assertEqual(fake.loads, 1, "the window's open loads the base now")
+    -- red under: the base's 12 MB load in the key's own frame (performance-§14)
+    assertEqual(fake.loads, 0, "the window's open asks the scheduler; nothing loads in its frame")
     assertEqual(spy.steps, 0, "and steps nothing in that frame")
     assertEqual(spy.oneGo, 0)
     local steps, loaded = frame(m, fake, spy)
-    assertTrue(loaded and fake.fullLoads == 1, "Full loads the frame after")
-    assertEqual(steps, 0, "no step in Full's frame")
+    assertTrue(loaded and fake.loads == 1 and fake.fullLoads == 0, "the base loads the next frame, alone")
+    assertEqual(steps, 0, "no step in the base's frame")
+    runOut(NS, m, fake, spy)   -- no step in any load's frame, Full's included
+    assertEqual(fake.fullLoads, 1, "Full loads on a later frame of its own")
     runOut(NS, m, fake, spy)
     assertEqual(spy.oneGo, 0, "never built in one go")
     -- red under: a window that never repaints once the indexes are built
@@ -126,13 +129,15 @@ end)
 test("npc step: Full loaded mid-session: the pane shows the base's rows, no lookup builds; the run's end empties the caches and repaints", function()
     local NS, m, _, fake, spy = enabled({ full = "present" })
     local W, NP, NPC = NS.ItemSearchWindow, NS.NPCSearchPane, NS.NPCSearch
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     NPC.PrepareSoon()
     runOut(NS, m, fake, spy)
     assertTrue(NPC.Prepared(), "the base's indexes")
-    -- the window's first open loads Full now, in the call (the base is loaded)
+    -- the window's first open asks for Full: it loads on the scheduler's next frame (the base is loaded)
     assertTrue(W.ShowCreature(IDS.kobold))
-    assertEqual(fake.fullLoads, 1)
+    assertEqual(fake.fullLoads, 0, "never in the open's frame")
+    local steps, loaded = frame(m, fake, spy)
+    assertTrue(loaded and fake.fullLoads == 1, "the next frame"); assertEqual(steps, 0, "no step in Full's frame")
     NP.SelectTab("npcDrops")
     local lib = NS.ForeverDB
     local status, overall = lib.IndexStatus()
@@ -143,6 +148,7 @@ test("npc step: Full loaded mid-session: the pane shows the base's rows, no look
     local kept = NPC.Kept(IDS.kobold)
     assertTrue(kept ~= nil, "the base's facts are kept while the rebuild steps")
     local runs = NPC.StepState().runs
+    frame(m, fake, spy)   -- the frame Item Search hears Full in (the scheduler's onDone): the stepper arms
     runOut(NS, m, fake, spy)
     assertEqual(spy.oneGo, 0, "never built in one go")
     assertEqual(NPC.StepState().runs, runs + 1)
@@ -156,7 +162,7 @@ end)
 test("npc step: the stand-down cancels the stepper mid-run; the stand-up's next ask goes on", function()
     local NS, m, _, fake, spy = enabled()
     local NPC = NS.NPCSearch
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     NPC.PrepareSoon()
     for _ = 1, 3 do
         if spy.steps == 0 then frame(m, fake, spy) end
@@ -180,7 +186,7 @@ end)
 test("npc step: combat pauses the stepper, its progress kept; it goes on after combat's end", function()
     local NS, m, _, fake, spy = enabled()
     local NPC = NS.NPCSearch
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     NPC.PrepareSoon()
     for _ = 1, 3 do
         if spy.steps == 0 then frame(m, fake, spy) end
@@ -214,8 +220,11 @@ test("npc step: the window opened in combat before the load: the load and then t
     for _ = 1, 3 do frame(m, fake, spy) end
     assertEqual(spy.steps, 0)
     m.inCombat = false
-    m.fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(fake.loads, 1, "the load at combat's end")
+    m.fireLoadEvent("PLAYER_REGEN_ENABLED")
+    -- red under: the load stacked in the regen frame (performance-§14)
+    assertEqual(fake.loads, 0, "not in the regen frame")
+    local steps, loaded = frame(m, fake, spy)
+    assertTrue(loaded and fake.loads == 1, "the load on the frame after combat's end"); assertEqual(steps, 0)
     runOut(NS, m, fake, spy)
     -- red under: a stepper that gave up while the load waited for combat's end
     assertTrue(NS.NPCSearch.Prepared(), "the steps followed the load")
@@ -227,7 +236,7 @@ end)
 test("npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once", function()
     local NS, m, tdp, fake, spy = enabled()
     local NPC = NS.NPCSearch
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     -- red under: a lookup that still builds on first use (Item Search never opted in)
     local f = NPC.Get(IDS.stalker, { badge = false })
     assertEqual(#f.drops, 0, "no index to answer from yet")
@@ -304,12 +313,63 @@ test("npc step: once a build has finished, a later run's first step writes an \"
     assertTrue(line:find("^index step %d+ after the build: [%d.]+ ms %(nothing to build%)$") ~= nil, tostring(line))
     -- a real rebuild (ForeverDB_Full coming in): one line at its start, not one a step
     assertTrue(NS.ItemSearchWindow.ShowCreature(IDS.kobold))
-    assertEqual(fake.fullLoads, 1)
     local before = spy.steps
+    local steps, loaded = frame(m, fake, spy)
+    assertTrue(loaded and fake.fullLoads == 1, "Full on the next frame"); assertEqual(steps, 0, "no step in it")
+    frame(m, fake, spy)   -- Item Search hears it: the caches empty and the stepper arms
     runOut(NS, m, fake, spy)
     assertTrue(spy.steps - before > 1, "the rebuild took several steps")
     n, line = after()
     assertEqual(n, 2, "one more line for the rebuild")
     assertTrue(line:find("(a rebuild)", 1, true) ~= nil, tostring(line))
+    spy.restore()
+end)
+
+-- PL-R-ItemSearch item 4 (performance-§13, the owner's ruling of 2026-12-19: stepped work at most 5 ms a
+-- step). Every stepped pass's budget is 5 ms, and an index step past it is logged. red under: the
+-- badges' 8 ms show budget, 6 ms view rate or 8 ms fill slice, or a warning only past 8 ms.
+test("npc step: every stepped pass is held to the owner's 5 ms a step, and an index step past 5 ms is logged", function()
+    local NS, m, _, fake, spy = enabled()
+    local C = NS.Constants.ITEM_SEARCH
+    assertTrue(C.INDEX_STEP.BUDGET <= 5, "index step")
+    assertTrue(C.BADGE_STEP.SHOW_BUDGET <= 5, "the show's badges")
+    assertTrue(C.BADGE_STEP.VIEW.RATE <= 5, "the rows in view")
+    assertTrue(C.BADGE_STEP.FILL.SLICE <= 5, "the Badge sort's fill")
+    local lines = {}
+    NS.Debug = function(tag, fmt, ...) if tag == "TIMING" then lines[#lines + 1] = fmt:format(...) end end
+    NS.State.debug = true
+    -- one step that spends 6 ms on the debug clock (six reads at 1 ms a read; with the stepper's own
+    -- end read, 7 ms: over 5, under the old 8) and finishes the build
+    local lib, real = NS.ForeverDB, NS.ForeverDB.PrepareIndexesStep
+    lib.PrepareIndexesStep = function(budget, ...)
+        if (budget or 0) <= 0 then return real(budget, ...) end
+        for _ = 1, 6 do m.debugprofilestop() end
+        return true
+    end
+    NS.ItemSearch.Ask()
+    NS.NPCSearch.PrepareSoon()
+    runOut(NS, m, fake, spy)
+    local over
+    for _, l in ipairs(lines) do if l:find("over the 5 ms budget", 1, true) then over = l end end
+    assertTrue(over ~= nil, "no over-budget line:\n" .. table.concat(lines, "\n"))
+    lib.PrepareIndexesStep = real
+    spy.restore()
+end)
+
+-- PL-IS-14 (ItemSearch#14): the session's first index build queues the first lookup's setup for an
+-- idle moment (LibKa0s-Stepper-1.0's WhenIdle), which keeps the target creature's static facts, so the
+-- first hover over it finds them kept. red under: no idle job, or one that keeps nothing.
+test("npc step: the first build queues an idle pre-warm that keeps the target creature's facts", function()
+    local NS, m, _, fake, spy = enabled()
+    local NPC = NS.NPCSearch
+    m.UnitGUID = function(unit) if unit == "target" then return guid(IDS.gnoll) end end
+    NS.ItemSearch.Ask()
+    NPC.PrepareSoon()
+    runOut(NS, m, fake, spy)
+    assertTrue(NPC.Prepared())
+    assertTrue(NPC.Kept(IDS.gnoll) == nil, "nothing kept by the build")
+    local S = (m.LibStub or LibStub)("LibKa0s-Stepper-1.0")
+    assertTrue(S.RunIdle("ItemSearch-npc-prewarm"), "the idle job is queued")
+    assertTrue(NPC.Kept(IDS.gnoll) ~= nil, "the target's facts are kept")
     spy.restore()
 end)

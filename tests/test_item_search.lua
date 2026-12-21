@@ -400,92 +400,101 @@ local function enabled(opts)
     return NS, m, fake
 end
 
-test("item search: nothing loads ForeverDB at login, not the file load, OnEnable, PLAYER_ENTERING_WORLD or a timer after (clients-§11)", function()
+test("item search: the scheduler loads ForeverDB at the idle moment after login, once; nothing at file load, OnEnable or in PLAYER_ENTERING_WORLD's frame (performance-§14)", function()
     local NS, m, fake = enabled()
     local S = NS.ItemSearch
     -- red under: a load at file load, OnInitialize, OnEnable or PLAYER_LOGIN
     assertEqual(fake.loads, 0); assertEqual(S.State(), "loading")
-    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    -- red under: a login-event path that arms a load (the old 5 s timer)
-    assertFalse((S.LoadPending()), "nothing is armed at login")
+    -- the wish is Item Search's own: idle for the base, the window's ask for Full
+    local st = NS.ForeverDB.LoadStats()
+    assertEqual(st.requests[NS.Constants.BRAND], "idle"); assertEqual(st.fullRequests[NS.Constants.BRAND], "use")
+    m.fireLoadEvent("PLAYER_ENTERING_WORLD", true, false)
+    -- red under: a load stacked in the login/PEW frame
+    assertEqual(fake.loads, 0, "not in PLAYER_ENTERING_WORLD's frame")
+    m.advance(NS.ForeverDB.LOAD_DELAY - 1)
+    assertEqual(fake.loads, 0, "not before the idle moment")
+    m.advance(2)
+    assertEqual(fake.loads, 1, "the idle moment loads it"); assertEqual(S.State(), "loaded")
+    m.fireLoadEvent("PLAYER_ENTERING_WORLD", false, false)
     m.advance(60)
-    assertEqual(fake.loads, 0, "a minute after login, still nothing")
-    assertEqual(S.State(), "loading")
+    assertEqual(fake.loads, 1, "one load a session")
 end)
 
-test("item search: the first ask loads ForeverDB, once; a second ask loads nothing", function()
+test("item search: an ask before the idle moment asks the scheduler: the load lands on a later frame, never in the ask's own", function()
     local NS, m, fake = enabled()
     local S = NS.ItemSearch
-    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    assertTrue(S.Ask(), "the first ask loads it")
-    assertEqual(fake.loads, 1); assertEqual(S.State(), "loaded")
-    -- red under: an ask that loads on every call
+    assertFalse(S.Ask(), "the ask never loads in its own frame")
+    assertFalse(S.Ask(true))
+    -- red under: IS.Ask loading ForeverDB synchronously (the window's open, a hover's post call)
+    assertEqual(fake.loads, 0, "not inside the asking call")
+    assertTrue((S.LoadPending()), "the ask waits for the scheduler's next frame")
+    m.advance(0)
+    assertEqual(fake.loads, 1, "two asks, one load"); assertEqual(S.State(), "loaded")
+    assertFalse((S.LoadPending()))
     assertTrue(S.Ask(), "loaded already: the answer is true")
-    m.fireEvent("PLAYER_ENTERING_WORLD", false, false)
     m.advance(10)
     assertEqual(fake.loads, 1, "one load a session")
 end)
 
-test("item search: a deferred ask loads the next frame, not this one, and twice in a frame is one load", function()
-    local NS, m, fake = enabled()
-    local S = NS.ItemSearch
-    assertFalse(S.Ask(true)); assertFalse(S.Ask(true))
-    -- red under: a load inside the caller's own frame (the tooltip's post call)
-    assertEqual(fake.loads, 0, "not inside the asking call")
-    assertTrue((S.LoadPending()), "the ask waits for the next frame")
-    m.advance(0)
-    assertEqual(fake.loads, 1); assertEqual(S.State(), "loaded")
-    assertFalse((S.LoadPending()))
-end)
-
-test("item search: an ask in combat waits for PLAYER_REGEN_ENABLED", function()
+test("item search: an ask in combat waits for the combat's end, and loads on a frame after the regen frame", function()
     local NS, m, fake = enabled()
     m.inCombat = true
     assertFalse(NS.ItemSearch.Ask())
+    m.advance(0)
     -- red under: ForeverDB's 12 MB load in combat
     assertEqual(fake.loads, 0); assertEqual(NS.ItemSearch.State(), "loading")
     assertTrue(select(2, NS.ItemSearch.LoadPending()), "it waits for the combat's end")
     m.inCombat = false
-    m.fireEvent("PLAYER_REGEN_ENABLED")
+    m.fireLoadEvent("PLAYER_REGEN_ENABLED")
+    -- red under: a load stacked in the regen frame (performance-§14)
+    assertEqual(fake.loads, 0, "not in the regen frame")
+    m.advance(0)
     assertEqual(fake.loads, 1); assertEqual(NS.ItemSearch.State(), "loaded")
 end)
 
 test("item search: a read before the load never loads, and shows no ForeverDB facts", function()
-    local NS, _, fake = enabled()
+    local NS, m, fake = enabled()
     local f = NS.ItemSearch.Get(IDS.blade)
     assertEqual(fake.loads, 0, "IS.Get never loads (spec §2)")
     assertEqual(f.fdb, "loading"); assertEqual(#f.drops, 0)
     NS.ItemSearch.Ask()
+    m.advance(0)
     f = NS.ItemSearch.Get(IDS.blade)
     assertEqual(f.fdb, "loaded"); assertTrue(#f.drops > 0, "the cache was emptied when the state moved")
 end)
 
-test("item search: switched off entirely, an ask loads nothing; switched back on, a switch alone loads nothing", function()
+test("item search: switched off entirely, nothing loads, not even at the idle moment; switched back on, the wish returns", function()
     local NS, m, fake = enabled()
     local p = NS.db.profile
     p.tooltip.enabled, p.window.enabled = false, false
-    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ItemSearch.Refresh()
+    assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "never", "off: Item Search wants no load")
+    m.fireLoadEvent("PLAYER_ENTERING_WORLD", true, false)
     -- red under: a load for a player who turned Item Search off
     assertFalse(NS.ItemSearch.Ask())
+    m.advance(10)
     assertEqual(fake.loads, 0); assertEqual(NS.ItemSearch.State(), "off")
     p.window.enabled = true
     assertEqual(NS.ItemSearch.State(), "loading", "the window alone wants it")
     NS.ItemSearch.Refresh()
-    -- red under: a switch that loads ForeverDB before any feature asks (clients-§11)
-    assertEqual(fake.loads, 0, "a switch is not an ask")
-    NS.ItemSearch.Ask()
-    assertEqual(fake.loads, 1); assertEqual(NS.ItemSearch.State(), "loaded")
+    assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "idle", "on: the idle wish again")
+    -- red under: a switch that loads ForeverDB in its own frame (clients-§11)
+    assertEqual(fake.loads, 0, "a switch is not a load")
+    m.advance(NS.ForeverDB.LOAD_DELAY + 1)
+    assertEqual(fake.loads, 1, "the wish arms the idle delay from now: it loads a few seconds later")
 end)
 
-test("item search: test mode's canned reader stands in, so an ask under it loads nothing", function()
-    local NS, _, fake = enabled()
+test("item search: test mode's canned reader stands in, so an ask under it asks nothing", function()
+    local NS, m, fake = enabled()
     NS.ToggleTestMode()
     assertTrue(NS.IsTestMode(), "precondition: test mode on")
     -- red under: an ask that loads ForeverDB the canned reader does not need
     NS.ItemSearch.Ask()
+    m.advance(0)
     assertEqual(fake.loads, 0)
     NS.ToggleTestMode()
     NS.ItemSearch.Ask()
+    m.advance(0)
     assertEqual(fake.loads, 1, "test mode off: the next ask loads it")
 end)
 
@@ -495,10 +504,11 @@ test("item search: without ForeverDB the state says so, nothing loads, and craft
         { preset = "reshaped", before = "loading", after = "failed", loads = 1 } }) do
         local NS, m, fake = enabled({ preset = case.preset })
         assertEqual(NS.ItemSearch.State(), case.before, case.preset)
-        m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
         NS.ItemSearch.Ask()
+        m.advance(0)
         assertEqual(fake.loads, case.loads, case.preset); assertEqual(NS.ItemSearch.State(), case.after, case.preset)
         NS.ItemSearch.Ask()
+        m.advance(0)
         assertEqual(fake.loads, case.loads, case.preset .. ": a failed load is not tried again")
         -- Linen Cloth (2589) is a First Aid reagent in the shipped table
         local f = NS.ItemSearch.Get(2589)
@@ -518,20 +528,112 @@ test("item search: before the load the state asks the adapter's Status() once a 
     end
 end)
 
-test("item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing", function()
+test("item search: a stand-down withdraws the idle wish; a load already armed lands, and the after-load work waits for the stand-up", function()
     local NS, m, fake = enabled()
-    m.inCombat = true
-    NS.ItemSearch.Ask()
     NS.SchemaRuntime.Set("enabled", false)
-    m.inCombat = false
-    m.fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "never", "stood down: no wish")
+    m.fireLoadEvent("PLAYER_ENTERING_WORLD", true, false)
+    m.advance(10)
+    -- red under: an idle load for a stood-down Item Search
     assertEqual(fake.loads, 0, "stood down: no load")
     NS.SchemaRuntime.Set("enabled", true)
-    m.advance(10)
-    -- red under: a stand-up that loads (or arms a load) with no feature asking
-    assertEqual(fake.loads, 0, "stood up: still nothing until a feature asks")
+    assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "idle", "stood up: the wish again")
+    m.advance(NS.ForeverDB.LOAD_DELAY + 1)
+    assertEqual(fake.loads, 1, "the wish arms the idle delay from the stand-up")
+end)
+
+-- Audit §5 item 2 (STEP, the audit's row 6): the indexes over the load are never built in the load's
+-- frame nor beside each other. The item -> quests index is part of the library's stepped order (the
+-- creature stepper's PrepareIndexesStep); the item-name index (no stepped form in the library) is
+-- warmed once, in a frame of its own after the stepper is done, so a first search pays for neither.
+test("item search: after the load the creature steps run first, then the item-name warm alone in a later frame, once", function()
+    local NS, m, fake = enabled()
+    local F = NS.ForeverDB
+    local log, frameNo = {}, 0
+    local step, search = F.PrepareIndexesStep, F.SearchItems
+    F.PrepareIndexesStep = function(budget, ...)
+        if (budget or 0) > 0 then log[#log + 1] = { frame = frameNo, what = "step" } end
+        return step(budget, ...)
+    end
+    F.SearchItems = function(...)
+        log[#log + 1] = { frame = frameNo, what = "names" }
+        return search(...)
+    end
+    local loadedIn
     NS.ItemSearch.Ask()
-    assertEqual(fake.loads, 1)
+    for i = 1, 40 do
+        frameNo = i
+        local before = fake.loads
+        m.__fireTimers()
+        if fake.loads > before then loadedIn = i end
+    end
+    assertTrue(loadedIn ~= nil, "loaded")
+    local names, lastStep = {}, 0
+    for _, e in ipairs(log) do
+        if e.what == "names" then names[#names + 1] = e.frame else lastStep = math.max(lastStep, e.frame) end
+        -- red under: an index build in the load's frame
+        assertTrue(e.frame ~= loadedIn, e.what .. " in the load's frame")
+    end
+    -- red under: no warm (a first search builds the name index), or one per ask
+    assertEqual(#names, 1, "the item-name index is warmed once")
+    assertTrue(lastStep > 0, "the creature indexes stepped")
+    -- red under: the warm beside a step (two builds stacked in one frame)
+    assertTrue(names[1] > lastStep, ("the warm (frame %d) after the last step (frame %d)"):format(names[1], lastStep))
+    NS.ItemSearch.Ask(); for _ = 1, 5 do m.__fireTimers() end
+    assertEqual(#names, 1, "once a session")
+end)
+
+-- PL-R-ItemSearch review: the after-load work (the creature index steps, the item-name warm) is Item
+-- Search's, so a load another addon made never runs it while Item Search is switched off or stood down;
+-- a switch turned on, or the stand-up, runs it then.
+local function countBuilds(NS)
+    local F, n = NS.ForeverDB, { steps = 0, names = 0 }
+    local step, search = F.PrepareIndexesStep, F.SearchItems
+    F.PrepareIndexesStep = function(budget, ...)
+        if (budget or 0) > 0 then n.steps = n.steps + 1 end
+        return step(budget, ...)
+    end
+    F.SearchItems = function(...) n.names = n.names + 1; return search(...) end
+    return n
+end
+
+local function otherAddonLoads(m)
+    m.C_AddOns.LoadAddOn("ForeverDB")   -- another addon (TradeCraft, or the scheduler for another host)
+    m.fireEvent("ADDON_LOADED", "ForeverDB")
+end
+
+test("item search: switched off, another addon's ForeverDB load builds no index; switched on, the after-load work runs", function()
+    local NS, m = enabled()
+    local n = countBuilds(NS)
+    local p = NS.db.profile
+    p.tooltip.enabled, p.window.enabled = false, false
+    NS.ItemSearch.Refresh()
+    otherAddonLoads(m)
+    for _ = 1, 60 do m.__fireTimers() end
+    -- red under: afterLoad with no Wanted check (the creature indexes and the name index built for a
+    -- feature the player turned off)
+    assertEqual(n.steps, 0, "no creature index step while off")
+    assertEqual(n.names, 0, "no item-name warm while off")
+    assertFalse(NS.NPCSearch.Prepared(), "no index build while off")
+    p.window.enabled = true
+    NS.ItemSearch.Refresh()
+    for _ = 1, 60 do m.__fireTimers() end
+    assertTrue(n.steps > 0, "switched on: the creature indexes step")
+    assertEqual(n.names, 1, "switched on: the item-name index warmed once")
+end)
+
+test("item search: ForeverDB loaded by another addon while stood down: the stand-up runs the after-load work", function()
+    local NS, m = enabled()
+    local n = countBuilds(NS)
+    NS.SchemaRuntime.Set("enabled", false)
+    otherAddonLoads(m)
+    for _ = 1, 10 do m.__fireTimers() end
+    NS.SchemaRuntime.Set("enabled", true)
+    for _ = 1, 60 do m.__fireTimers() end
+    -- red under: STAND_UP queuing afterLoad only when load.done was already set (no notice() while
+    -- stood down), so nothing ever arms the stepper or the name warm
+    assertTrue(n.steps > 0, "the creature indexes step after the stand-up")
+    assertEqual(n.names, 1, "the item-name index warmed after the stand-up")
 end)
 
 -- ── on WoW Forever: the facts against the kit fake ──────────────────────────────────────────
@@ -540,7 +642,7 @@ local function loaded(setup)
     local NS, m, fake = enabled()
     if setup then setup(m) end
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     return NS, m, fake
 end
 

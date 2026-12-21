@@ -23,7 +23,7 @@ local function enabled(opts)
     NS.db.char = NS.db.char or {}
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
         -- the creature indexes built, as the stepper builds them a frame at a time (NS-FIX-3)
         NS.NPCSearch.Prepare()
     end
@@ -308,6 +308,7 @@ test("npc pane: row clicks open items, creatures and quests through the history"
     assertEqual(giver._row.cells.role.text, "Takes it in")
     giver:__fire("OnClick", "LeftButton")
     assertEqual(W.Subject().id, IDS.vendor, "a quest's ender opens that creature")
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
     assertEqual(shownTabs(p), "npcQuests,npcSells")
     W.Back()
     NP.SelectTab("questRewards")
@@ -317,7 +318,7 @@ test("npc pane: row clicks open items, creatures and quests through the history"
 end)
 
 test("npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item", function()
-    local NS = enabled()
+    local NS, m = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     W.ShowQuest(IDS.errand)
     local p = W.Frame().subjectPane
@@ -328,6 +329,7 @@ test("npc pane: the quest view's header and objectives; a trainer's tab opens a 
     assertEqual(rows[1]._row.cells.kind.text, "Collect")
     assertEqual(rows[1]._row.cells.dropper.text, "–", "skinned, not dropped")
     W.ShowCreature(IDS.artisan)
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
     assertEqual(shownTabs(p), "npcTrains")
     local brew = rowWith(NP.TableRows(), "id", IDS.brew)
     assertEqual(brew._row.itemID, IDS.tonic)
@@ -366,7 +368,7 @@ end)
 test("npc pane: while the creature indexes still build, the header says ForeverDB is being read", function()
     local NS = enabled({ load = false })
     local W = NS.ItemSearchWindow
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     -- no NPC.Prepare: the stepper has not finished, so every index-backed lookup answers "cannot say now"
     W.ShowCreature(IDS.gnoll)
     local p = W.Frame().subjectPane

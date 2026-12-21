@@ -69,4 +69,12 @@ NS.ForeverDB = FDB or {
     ItemPrice      = none,
     Trains         = none,
     QuestInfo      = none,
+    -- the load scheduler (ForeverDBLoad 1, LibKa0s v1.137.0, version-8.2.1-docs.md): nothing to
+    -- schedule or load without the library, so a wish or an ask answers ForeverDB's reason.
+    LOAD_DELAY     = 5,
+    ScheduleLoad   = function() return false, "missing" end,
+    RequestLoad    = function() return false, "missing" end,
+    LoadMoment     = function(full) return full and "never" or "use" end,
+    LoadStats      = function() return { requests = {}, fullRequests = {}, loaded = false, fullLoaded = false } end,
+    LoadLine       = function() return "ForeverDB load: nothing asked, nothing loaded" end,
 }

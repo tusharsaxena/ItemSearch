@@ -20,6 +20,12 @@ do
     end
 end
 
+-- The frame-budget checks first, on the fresh Lua state (a check's bytes depend on what the one state
+-- ran before it): one `budget:` line each, through the kit's tests/_kit/perf_budget.lua; any check
+-- over its budget or a ceiling fails the run below (tests/perf_budgets.lua, performance-§13).
+local budgetsOver = dofile("tests/perf_budgets.lua")()
+print("")
+
 local mocks, NS = buildMocks(), {}
 Loader.loadAll(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml"), NS, mocks)
 Loader.loadAll(Loader.tocFiles("ItemSearch.toc"), NS, mocks)
@@ -100,7 +106,7 @@ do
     NS3.db.profile.skin.pickerSeen = true
     NS3.addon:OnEnable()
     m3.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS3.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+    NS3.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     local ISM = NS3.ItemSearch
     local tip, id = tdp.tooltip("GameTooltip"), FDB.IDS.blade
     local function hover() tdp.show(tip, id) end
@@ -151,7 +157,7 @@ do
     NS5.db.profile.skin.pickerSeen = true
     NS5.addon:OnEnable()
     m5.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS5.ItemSearch.Ask()
+    NS5.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     local NPC, reader = NS5.NPCSearch, NS5.ForeverDB
     if NS5.ItemSearch.State() ~= "loaded" or type(reader.__resetCreatures) ~= "function" or not NPC.Prepare() then
         io.stderr:write("perf: ForeverDB's fake did not load, or the creature indexes did not build: no creature scenario\n")
@@ -248,7 +254,7 @@ do
     NS6.db.profile.skin.pickerSeen = true
     NS6.addon:OnEnable()
     m6.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS6.ItemSearch.Ask()
+    NS6.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     if NS6.ItemSearch.State() ~= "loaded" or not NS6.NPCSearch.Prepare() then
         io.stderr:write("perf: ForeverDB's fake did not load: no many-drops window scenario\n")
         os.exit(1)
@@ -358,7 +364,7 @@ do
     NS7.db.profile.skin.pickerSeen = true
     NS7.addon:OnEnable()
     m7.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS7.ItemSearch.Ask()
+    NS7.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     if NS7.ItemSearch.State() ~= "loaded" or not NS7.NPCSearch.Prepare() then
         io.stderr:write("perf: ForeverDB's fake did not load: no world-drop window scenario\n")
         os.exit(1)
@@ -454,7 +460,7 @@ do
     NS8.db.profile.skin.pickerSeen = true
     NS8.addon:OnEnable()
     m8.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS8.ItemSearch.Ask()
+    NS8.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     if NS8.ItemSearch.State() ~= "loaded" or not NS8.NPCSearch.Prepare() then
         io.stderr:write("perf: ForeverDB's fake did not load: no Related window scenario\n")
         os.exit(1)
@@ -608,8 +614,12 @@ end
 -- reopen built 1,500 Related rows: 927,611.4 net, 2,918,114 gross against 105,422 for 15):
 --   npcWindowShowMany  1150000
 --   npcWindowShowRelated 72200
+-- Raised by the LibKa0s v1.137.0 re-vendor (PL-RV-ItemSearch, 2026-12-20; reason in
+-- docs/performance.md): ForeverDB minor 8 (LibKa0s#146) reads each vendor's limit from `vlim` and adds
+-- `stack` and `restock` to every `vendorInfo` row, on every cold hover's ItemSources (+317, the library's):
+--   itemSearchTipCold  26514 = 26489.6 + 24
 -- ---------------------------------------------------------------------------------------------
-local CEILINGS = { itemSearchTipCold = 26196, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
+local CEILINGS = { itemSearchTipCold = 26514, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
     npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
     npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 72200 }
 
@@ -641,4 +651,5 @@ for _, r in ipairs(rows) do
         io.stderr:write(("perf: %s allocated %.1f bytes/iter, over its %d-byte ceiling\n"):format(r.name, r.bytes, cap))
     end
 end
-if over > 0 then os.exit(1) end
+if budgetsOver > 0 then io.stderr:write(("perf: %d frame-budget checks over\n"):format(budgetsOver)) end
+if over > 0 or budgetsOver > 0 then os.exit(1) end

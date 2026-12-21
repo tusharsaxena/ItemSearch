@@ -194,7 +194,7 @@ end
 function ISP.IconSpec(s)
     local HI, key = NS.ItemSearchHeadIcons, s.key
     return {
-        label = s.label, title = NS.Constants.BRAND, db = NS.db,
+        label = s.label, title = NS.Constants.BRAND_SHORT, db = NS.db,
         tooltip = L["Opens the icon browser, on this section's icon: a game icon, a marker or a glyph, which takes a color."],
         get = function() return HI.Pick(key), HI.ColorOf(key) end,
         default = function() return HI.DEFAULTS[key] end,

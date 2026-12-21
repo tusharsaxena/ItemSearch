@@ -61,6 +61,7 @@ local built = {}        -- { key, kind, facts, src, me, ctx, counts, rows, neare
 local reuseNext = false -- the next paint may reuse `built` (a sort, filter, Reset or tab click)
 local shownTab          -- the tab on screen now
 local badgesLeft        -- the badges the Badge sort's fill still has to read (NS-FIX-9), or nil
+local relatedTimer      -- the next-frame read of a shown creature's related groups (PL-R-ItemSearch), or nil
 
 local function TM() return NS.TipMarks end
 local function ISW() return NS.ItemSearchWindow end
@@ -405,8 +406,11 @@ local function buildFor(subject, facts)
         me = me, rows = {} }
     if subject.kind == "npc" then
         local loaded = NS.ItemSearch.State() == "loaded"
-        -- the related groups (kept per creature for the session) are read now: the Related count needs them
-        out.ctx = NP.Context(me, loaded and NS.NPCSearch.RelatedOf(subject.id) or nil)
+        -- the related groups (kept per creature for the session): kept ones now; else the tab reads
+        -- "Related ..." and NP.ReadRelated reads them on the next frame, never in the show's
+        local related = loaded and NS.NPCSearch.RelatedKept(subject.id) or nil
+        out.relatedPending = loaded and related == nil or nil
+        out.ctx = NP.Context(me, related)
         out.src = facts.npc and facts or nil
         out.counts = NC.CreatureCounts(out.src, out.ctx)
         out.nearest = loaded and NC.Nearest(out.ctx.spots and out.ctx.spots("npc", subject.id), me, out.ctx) or nil
@@ -418,10 +422,45 @@ local function buildFor(subject, facts)
     return out
 end
 
+local function cancelRelated()
+    if relatedTimer then relatedTimer:Cancel(); relatedTimer = nil end
+end
+
+local paintTabs, tabsFor
+
+--- The shown creature's related groups, read now (the next frame's handle a show armed): kept per
+--- creature, the build's Related count filled and its rows built afresh on their next ask. Only the
+--- tab strip repaints while another tab shows; the Related tab shown (pending) repaints the window as a
+--- view-only repaint. Nothing when the window shows another subject by now.
+--- @param key string the build's key (`npc:<id>`)
+function NP.ReadRelated(key)
+    relatedTimer = nil
+    if built.key ~= key or not built.relatedPending then return end
+    local related = NS.NPCSearch.RelatedOf(built.id)
+    built.relatedPending = nil
+    built.ctx.related = related
+    built.counts.npcRelated = NC.CreatureCounts(built.src, built.ctx).npcRelated
+    built.rows.npcRelated = nil
+    local W, p = ISW(), NP.frame
+    if not (W.IsShown() and p and p:IsShown()) then return end
+    if shownTab ~= "npcRelated" and shownTab ~= nil then return paintTabs(p, tabsFor(), shownTab) end
+    reuseNext = true
+    W.Refresh()
+end
+
+local function armRelated()
+    cancelRelated()
+    local key = built.key
+    relatedTimer = C_Timer.NewTimer(0, function() NP.ReadRelated(key) end)
+end
+
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = cancelRelated
+
 -- Tab `key`'s rows in the last build, built now on its first ask (IS13-8) and kept with the build.
 local function rowsOf(key)
     local rows = built.rows[key]
     if rows then return rows end
+    if key == "npcRelated" and built.relatedPending then return {} end   -- read on the next frame
     if built.kind == "npc" then
         rows = NC.CreatureTab(key, built.src, built.me, built.ctx)
     else
@@ -550,6 +589,7 @@ end
 -- sort note; on the Drops tab " · N world drops hidden" after either while the build left any out
 -- (ItemSearch#13).
 local function noteText(key)
+    if key == "npcRelated" and built.relatedPending then return L["Reading ForeverDB..."] end
     local text = (key == "npcDrops" and badgesLeft) and L["Reading badges: %d left"]:format(badgesLeft)
         or L["sorted: %s"]:format(TABS.SortLabel(key, stateOf(key).sort))
     local hidden = worldLeft(key)
@@ -570,13 +610,13 @@ end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
 
-local function paintTabs(p, tabs, active)
+paintTabs = function(p, tabs, active)
     for _, tab in pairs(p.tabs) do tab:Hide() end
     local x = 0
     for _, t in ipairs(tabs) do
         local tab = p.tabs[t.key]
         tab._count = t.count
-        tab.label:SetText(("%s %d"):format(t.title, t.count))
+        tab.label:SetText(t.pending and ("%s ..."):format(t.title) or ("%s %d"):format(t.title, t.count))
         local w = math.max(96, math.floor((tab.label:GetStringWidth() or 0) + 28))
         tab:SetWidth(w)
         tab:ClearAllPoints()
@@ -585,6 +625,15 @@ local function paintTabs(p, tabs, active)
         selectLook(tab, t.key == active)
         tab:Show()
     end
+end
+
+-- The last build's tabs with their counts; "Related ..." beside a creature's other tabs while its
+-- related groups wait for their read (a creature with none shows no lone pending tab).
+tabsFor = function()
+    local hidden = built.facts and built.facts.worldHidden or 0
+    local tabs = NT.Tabs(tabCounts(), built.kind, { npcDrops = built.kind == "npc" and hidden or 0 })
+    if built.relatedPending and #tabs > 0 then NT.PendingTab(tabs, "npcRelated") end
+    return tabs
 end
 
 local function tableOpts(tab, st, m)
@@ -648,9 +697,11 @@ function NP.Paint(p, subject, facts, m, reuse)
     local key = subject.kind .. ":" .. subject.id
     -- a creature's facts built afresh (the World drops filter flipped: NP.Kept answered nil) build afresh
     local same = subject.kind ~= "npc" or built.facts == facts
-    if not (reuse and built.key == key and built.rows and same) then built = buildFor(subject, facts) end
-    local hidden = built.facts and built.facts.worldHidden or 0
-    local tabs = NT.Tabs(tabCounts(), subject.kind, { npcDrops = subject.kind == "npc" and hidden or 0 })
+    if not (reuse and built.key == key and built.rows and same) then
+        built = buildFor(subject, facts)
+        if built.relatedPending then armRelated() else cancelRelated() end
+    end
+    local tabs = tabsFor()
     local tab = TABS.Pick(tabs, picked[subject.kind])
     local rows = tab and rowsOf(tab)   -- the shown tab's rows alone (IS13-8)
     NS.Timing.Sub("rows")   -- the window show's paint parts (NS-DBG-2)

@@ -2,17 +2,23 @@ local _, NS = ...
 -- modules/ItemSearch.lua — Item Search's gate, ForeverDB's first-use load and the cached model
 -- (moved from Ka0s Drop Watcher, DropWatcher#17 and #19; Item Search spec §1, §2, §4.3).
 --
--- THE LOAD (clients-§11: on first use, never at login; audit IS-01). Nothing at file load,
--- OnInitialize, OnEnable or a login event loads ForeverDB, and no timer does. A feature's first ask
--- does: IS.Ask, called by the window's open (modules/ItemSearchWindow.lua, which a search, `/is
--- search` and the key all go through) at once, and by the tooltip's post call on the first item
--- hover (modules/ItemSearchTip.lua) deferred to the next frame, so the tooltip itself never waits on
--- the load. Out of combat IS.TryLoad then calls the adapter's Available(), the one call that loads
--- ForeverDB (some 12 MB); in combat it waits for PLAYER_REGEN_ENABLED and tries then. Straight after
--- a load the adapter's two session indexes (the item -> quests index and the name index) are built,
--- one per frame, so no hover pays for them (spec §4.4), and an open window repaints. Nothing loads
--- while Item Search is switched off entirely (its tooltip block and its window both off), the addon
--- stands down, or test mode is on (its canned reader stands in); a switch moving is not an ask.
+-- THE LOAD (clients-§11, performance-§14; LibKa0s#150, the owner's ruling of 2026-12-19). Item Search
+-- never loads ForeverDB itself. LibKa0s-ForeverDB-1.0's scheduler does, once a session for every
+-- addon: IS.Schedule records Item Search's wish at the stand-up (OnEnable's), "idle" while Item Search
+-- is wanted (its tooltip block or its window switched on), so the base loads a few seconds after
+-- PLAYER_ENTERING_WORLD, out of combat, in a frame no input caused. A feature used before that moment
+-- (the window's open or show, the key, a tooltip's first hover) calls IS.Ask, which asks the
+-- scheduler (RequestLoad): the load runs on the next safe frame, never inside the caller (in combat
+-- after the combat's end, never in the regen frame), and the window shows its partial state
+-- ("ForeverDB: loading…") until it lands. A frame after the load (RequestLoad's onDone, or for a
+-- load no ask of ours made, the frame after its ADDON_LOADED) Item Search notices it and does its
+-- after-load work once: the item-name index warmed in a frame of its own (IS.WarmNames), the
+-- creature indexes' stepper armed (they and the item -> quests index build stepped,
+-- modules/NPCSearch.lua), ForeverDB_Full asked if the open window wants it, and an open window
+-- repainted. Nothing is asked while Item Search is off, stood down, or test mode is on (its canned
+-- reader stands in); a switch moving records the wish again (IS.Refresh) and loads nothing. The
+-- after-load work is Item Search's own: a load another addon made while Item Search is off or stood
+-- down builds nothing, and the switch turned on (IS.Refresh) or the stand-up runs it the frame after.
 --
 -- THE READS NEVER LOAD. IS.State answers where ForeverDB stands without loading anything (the
 -- adapter's Status() is a diagnostics read): "loaded" once this file's load answered true,
@@ -28,14 +34,14 @@ local _, NS = ...
 -- not cached yet (no name) is not kept, so it is read again once it is.
 --
 -- FOREVERDB_FULL (round 3 spec §4.6). The uncapped companion addon holds the map spots the base
--- slice leaves out. LibKa0s's LoadFull() is its one loader; WHEN is this file's policy, the
+-- slice leaves out. The scheduler loads it (RequestLoad{ full = true }, a frame of its own); WHEN is this file's policy, the
 -- `fullDB` setting: "window" (the default) loads it on the Item Search window's first
 -- open of a session (IS.WantFull, from modules/ItemSearchWindow.lua), "never" never does. It loads
--- only once ForeverDB itself is loaded (LoadFull would otherwise load the base), and never in
--- combat: an open in combat waits for one PLAYER_REGEN_ENABLED, then tries once. The ask lasts as long
+-- only once ForeverDB itself is loaded, and never in combat (the scheduler waits for the combat's
+-- end and loads on a later frame). The ask lasts as long
 -- as the window stays open (IS.UnwantFull on its close, and the stand-down, clear it; IS-27), so the
 -- tooltip never loads it, not even after a window opened and closed in test mode (its perf ceilings). After the load the per-item cache and the spot memo are emptied,
--- the debug log names its cost, and the open window repaints. When another addon loads Full, the
+-- the debug log names its cost, and the open window repaints the frame after. When another addon loads Full, the
 -- same reset runs once, with no load of ours and whatever `fullDB` says (IS.NoticeFull: on its
 -- ADDON_LOADED, after the base's own load, and at a stand-up; IS-38).
 --
@@ -50,7 +56,7 @@ local cache = {}
 -- IS.BadgeFacts' lighter facts per item (NS-FIX-8), emptied with `cache`.
 local light = { rows = {}, n = 0 }
 local load = { deferred = false, waitCombat = false, done = false, ok = false, reason = nil }
-local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil }
+local full = { asked = false, waitCombat = false, done = false, ok = false, reason = nil, requested = false }
 local lastState
 -- The clock reading (GetTime, one value a frame on the client) of the last ForeverDB or ForeverDB_Full
 -- load, until IS.JustLoaded reads it: the creature indexes' stepper never steps in a load's frame.
@@ -60,8 +66,11 @@ local loadMark
 local present
 local pruned = false
 -- The one-shot timers this file arms, each a cancelable handle the stand-down cancels
--- (slash-commands-§7, IS-26): the index warm-up chain, Full's next-frame try, the hover's deferred load.
-local timers = { warm = nil, full = nil, defer = nil }
+-- (slash-commands-§7, IS-26): the item-name warm, Full's repaint, the after-load work.
+local timers = { warm = nil, full = nil, landed = nil }
+
+local HOST = NS.Constants.BRAND   -- Item Search's name to the load scheduler
+local stateNow, repaintWindow     -- defined under "the load"
 
 local function cancel(key)
     local t = timers[key]
@@ -115,15 +124,6 @@ function IS.Reader()
     return NS.ForeverDB
 end
 
--- ForeverDB's state for Item Search, outside test mode, computed and nothing more.
-local function stateNow()
-    if load.done then return load.ok and "loaded" or "failed" end
-    if present == nil then present = NS.ForeverDB.Status().present == true end
-    if not present then return "missing" end
-    if not IS.Wanted() then return "off" end
-    return "loading"
-end
-
 --- IS.State's answer, read without acting on it: a state that moved since the last IS.State keeps
 --- the per-item cache (the diagnostics report reads this one; review F-007).
 --- @return string
@@ -159,20 +159,36 @@ local function windowShown()
     return W ~= nil and W.IsShown ~= nil and W.IsShown() == true
 end
 
--- ── the load ────────────────────────────────────────────────────────────────────────────────
+-- ── the load (THE LOAD: LibKa0s-ForeverDB-1.0's scheduler) ──────────────────────────────────────
 
 local function now()
     return type(GetTime) == "function" and GetTime() or 0
 end
 
---- Whether ForeverDB or ForeverDB_Full loaded in this frame (the clock has not moved since): read
---- once, the mark forgotten by the read. The creature indexes' stepper (modules/NPCSearch.lua) waits a
+-- The scheduler's live word on an ask of ours not landed yet: armed for the next frame, waiting for
+-- combat's end (LoadStats, read only while an ask is out, so no table once the load answered).
+local function scheduled(which, asked)
+    if not asked then return false, false end
+    local st = NS.ForeverDB.LoadStats()
+    local pending, waiting = st.pending or {}, st.waiting or {}
+    return pending[which] == true, waiting[which] == true
+end
+
+--- Whether ForeverDB or ForeverDB_Full loaded in this frame (the clock has not moved since), or the
+--- scheduler holds a load armed (LibKa0s-Stepper-1.0's FrameFree false): read once, the mark forgotten by the read. The creature indexes' stepper (modules/NPCSearch.lua) waits a
 --- frame on a true answer, so its step never shares a frame with a load.
 --- @return boolean
+-- LibKa0s-Stepper-1.0's word on this frame: false while the scheduler holds a load armed or in the
+-- frame a load ran in (its SkipFrame), for any host's load, ForeverDB_Full's included.
+local function stepperBusy()
+    local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+    return type(S) == "table" and type(S.FrameFree) == "function" and not S.FrameFree()
+end
+
 function IS.JustLoaded()
     local mark = loadMark
     loadMark = nil
-    return mark ~= nil and mark == now()
+    return (mark ~= nil and mark == now()) or stepperBusy()
 end
 
 --- Whether ForeverDB or ForeverDB_Full loaded in this frame, read without forgetting the mark (the
@@ -180,57 +196,143 @@ end
 --- mark to IS.JustLoaded's reader).
 --- @return boolean
 function IS.LoadedThisFrame()
-    return loadMark ~= nil and loadMark == now()
+    return (loadMark ~= nil and loadMark == now()) or stepperBusy()
 end
 
---- Whether ForeverDB_Full's load waits for the next frame (the window opened before the base loaded).
+--- Whether ForeverDB_Full's load is armed for the scheduler's next frame (not while it waits for
+--- combat's end: the steppers pause in combat on their own).
 --- @return boolean
 function IS.FullPending()
-    return timers.full ~= nil
+    if full.done or not full.requested then return false end
+    return (scheduled("full", true))
 end
 
--- The adapter's session indexes, built now rather than on a hover: one per frame.
-local function warmIndexes()
-    local FDB = NS.ForeverDB
-    nextFrame("warm", function()
-        FDB.QuestsForItem(1)
-        nextFrame("warm", function() FDB.SearchItems("zz", 1) end)
-    end)
+--- The scheduler's wish for Item Search (performance-§14, LibKa0s#150): the base loads at the idle
+--- moment a few seconds after login (out of combat, once a session, shared with every other host)
+--- while Item Search is wanted, never while it is off or stood down; ForeverDB_Full only on the
+--- window's ask ("use"), or never, by the `fullDB` setting. Called at the stand-up (OnEnable's),
+--- when a switch moves (IS.Refresh) and at the stand-down. Records a wish only: nothing loads here.
+function IS.Schedule()
+    local F = NS.ForeverDB
+    if type(F.ScheduleLoad) ~= "function" then return end
+    local on = IS.Wanted()
+    -- the creature lookups never build an index once opted in (NPC.OptIn, once a session; again here
+    -- for a stand-up that came in test mode, before any load the wish brings)
+    if on and NS.NPCSearch and NS.NPCSearch.OptIn then NS.NPCSearch.OptIn() end
+    F.ScheduleLoad({ host = HOST, moment = on and "idle" or "never",
+        full = (on and IS.FullPolicy() == "window") and "use" or "never" })
 end
 
---- Load ForeverDB now if Item Search wants it, it is not loaded yet and the player is out of
---- combat; in combat the load waits for the combat's end. True when this call loaded it.
---- @return boolean
-function IS.TryLoad()
-    if load.done or not IS.Wanted() then return false end
-    if NS.Compat.InCombatLockdown() then
-        load.waitCombat = true
-        return false
-    end
-    load.waitCombat = false
-    -- the creature lookups never build an index once opted in (NPC.OptIn, at the stand-up; asked
-    -- again here, before the load); their indexes are stepped a frame at a time (modules/NPCSearch.lua)
-    if NS.NPCSearch and NS.NPCSearch.OptIn then NS.NPCSearch.OptIn() end
-    local t0 = NS.Timing.Clock()
-    local kb0 = t0 and collectgarbage("count")
-    local ok, reason = NS.ForeverDB.Available()
-    if t0 then
-        NS.Debug("TIMING", "ForeverDB load: %.0f ms, heap %+.1f MB", (NS.Timing.Clock() or t0) - t0,
-            (collectgarbage("count") - kb0) / 1024)
-        NS.Timing.Note("ForeverDB load")
-    end
-    loadMark = now()
+-- The base load is in (the scheduler's, another addon's, or a lookup's): kept as Item Search's
+-- answer. Available() only answers here, since ForeverDB is loaded (it never loads a loaded addon).
+local function notice()
+    if load.done then return true end
+    local F = NS.ForeverDB
+    if not (type(F.IsLoaded) == "function" and F.IsLoaded()) then return false end
+    local ok, reason = F.Available()
+    if reason == "combat" then return false end
     load.done, load.ok, load.reason = true, ok == true, reason
+    load.deferred, load.waitCombat = false, false
+    -- The frame it is first seen in counts as the load's (it may be: the scheduler's load frame runs
+    -- every host's timers after it), so no stepper steps in it; seen later, that costs one frame.
+    loadMark = loadMark or now()
     NS.Debug("SEARCH", "ForeverDB load: %s (%s)", tostring(ok == true), tostring(reason))
-    IS.State()
-    if load.ok then
-        warmIndexes()
-        -- Full already loaded by another addon is noticed now (IS-38). Else a window opened before
-        -- this load asked for ForeverDB_Full: the next frame, not this one, and only while that
-        -- window is still open (a tooltip hover never loads Full; IS-27).
-        if not IS.NoticeFull() and full.asked and windowShown() then nextFrame("full", IS.TryFull) end
+    IS.TimeLoad("base", "ForeverDB load")
+    return true
+end
+
+--- One [TIMING] line for a large load the library made (`which` "base" or "full", its LoadStats cost:
+--- ms, the heap it added and the moment that asked), while debug logging is on; nothing for a load
+--- another addon made (no cost recorded). The hitch watch's last-work note names it.
+--- @param which string
+--- @param label string
+function IS.TimeLoad(which, label)
+    if not NS.Timing.Clock() then return end
+    local F = NS.ForeverDB
+    local st = type(F.LoadStats) == "function" and F.LoadStats() or nil
+    local c = type(st) == "table" and st[which] or nil
+    if type(c) ~= "table" then return end
+    NS.Debug("TIMING", "%s: %s ms, heap %+.1f MB (%s)", label, type(c.ms) == "number" and ("%.0f"):format(c.ms) or "?",
+        c.mb or 0, tostring(c.via))
+    NS.Timing.Note(label)
+end
+
+-- ForeverDB's state for Item Search, outside test mode, computed and nothing more (a load another
+-- host made, the idle one included, is noticed here: a plain IsLoaded read until then).
+stateNow = function()
+    if load.done or notice() then return load.ok and "loaded" or "failed" end
+    if present == nil then present = NS.ForeverDB.Status().present == true end
+    if not present then return "missing" end
+    if not IS.Wanted() then return "off" end
+    return "loading"
+end
+
+-- What follows a load, once, a frame after it at the earliest (never in the load's frame, never in
+-- the regen frame of a load combat put off: the scheduler tells a frame after the load): the item-name
+-- index warmed in idle time (warmNames), ForeverDB_Full asked if the open window wants it, the creature
+-- indexes' stepper armed (NPC.PrepareSoon: stepped, a few ms a frame) and an open window repainted.
+local after = false
+local function afterLoad(painted)
+    if after or not (load.done and load.ok) then return end
+    -- switched off or stood down: nothing is built for a feature the player turned off (the switch
+    -- turned on, or the stand-up, runs this then: resumeAfterLoad)
+    if not IS.Wanted() then return end
+    -- never in a load's frame (Full's, or another host's, landing in the same frame): the next one
+    if IS.LoadedThisFrame() then return nextFrame("landed", function() afterLoad(painted) end) end
+    after = true
+    -- Full already loaded by another addon is noticed now (IS-38). Else a window opened before
+    -- this load asked for ForeverDB_Full, and asks it now while it is still open (a tooltip hover
+    -- never loads Full; IS-27).
+    if not IS.NoticeFull() and full.asked and windowShown() then IS.TryFull() end
+    if NS.NPCSearch and NS.NPCSearch.PrepareSoon then NS.NPCSearch.PrepareSoon() end
+    IS.WarmNames()
+    if not painted then repaintWindow() end
+end
+
+-- The scheduler's answer to Item Search's ask, a frame after the load (RequestLoad's onDone), or the
+-- frame after another host's load (ADDON_LOADED, noticed).
+local function landed(ok, reason)
+    load.deferred, load.waitCombat = false, false
+    if not notice() and ok == false and reason ~= "combat" then
+        load.done, load.ok, load.reason = true, false, reason
+        NS.Debug("SEARCH", "ForeverDB load: false (%s)", tostring(reason))
     end
-    return load.ok
+    IS.State()
+    afterLoad()
+end
+
+-- Item Search wanted again (a switch turned on, the stand-up): the after-load work a load made while
+-- it was off or stood down still owes (that load's ADDON_LOADED may never have reached Item Search, so
+-- it is noticed here), the frame after; done already, the creature stepper asked again for what
+-- changed meanwhile (ForeverDB_Full; NPC.PrepareSoon arms nothing when the indexes are up to date).
+local function resumeAfterLoad()
+    if not IS.Wanted() or not ((load.done or notice()) and load.ok) then return end
+    if not after then return nextFrame("landed", afterLoad) end
+    if NS.NPCSearch and NS.NPCSearch.PrepareSoon then NS.NPCSearch.PrepareSoon() end
+end
+
+--- The item-name index (SearchItems'), built once a session in idle time after the load, so no search
+--- pays for it: a frame of its own once the creature indexes' stepper is done, out of combat (it waits
+--- for the combat's end), never in a load's frame. The item -> quests index is not warmed here: the
+--- creature indexes' stepper builds it, stepped (LibKa0s PrepareIndexesStep's order, PL-LK-R). The name
+--- index is one library pass with no stepped form (docs/performance.md, "Large loads": a deviation
+--- until LibKa0s steps it).
+local named, warmWait = false, false
+function IS.WarmNames()
+    if named then return end
+    warmWait = false
+    nextFrame("warm", function()
+        if named or not (load.done and load.ok) then return end
+        if NS.Compat.InCombatLockdown() then warmWait = true; return end   -- combat's end arms it again
+        -- never in a load's frame or under a load the scheduler holds armed, nor beside a creature
+        -- index step (its own frame: the stepper first, then this)
+        local NPC = NS.NPCSearch
+        if IS.LoadedThisFrame() or (NPC and NPC.Stepping and NPC.Stepping()) then return IS.WarmNames() end
+        named = true
+        local t0 = NS.Timing.Clock()
+        NS.ForeverDB.SearchItems("zz", 1)
+        if t0 then NS.Debug("TIMING", "item-name index: %.1f ms", (NS.Timing.Clock() or t0) - t0) end
+    end)
 end
 
 -- ── ForeverDB_Full (round 3 spec §4.6) ──────────────────────────────────────────────────────
@@ -242,10 +344,11 @@ function IS.FullPolicy()
     return NS.GetSetting("fullDB") == "never" and "never" or "window"
 end
 
--- ForeverDB_Full is in: what was read without it is read again, and an open window repaints.
+-- ForeverDB_Full is in: what was read without it is read again, and an open window repaints the
+-- frame after (never in Full's load frame: the scheduler tells a frame after its load; another addon's
+-- load is noticed in its ADDON_LOADED and repainted the frame after).
 local function onFull(measured)
-    full.done, full.ok = true, true
-    loadMark = now()
+    full.done, full.ok, full.requested = true, true, false
     IS.Invalidate()
     if IS.ForgetSpots then IS.ForgetSpots() end
     local cost = measured and NS.ForeverDB.FullCost() or nil
@@ -255,8 +358,7 @@ local function onFull(measured)
     else
         NS.Debug("SEARCH", "ForeverDB_Full already loaded by another addon")
     end
-    local W = NS.ItemSearchWindow
-    if W and W.Refresh then W.Refresh() end
+    nextFrame("full", repaintWindow)
 end
 
 --- ForeverDB_Full loaded by another addon, seen without loading anything (IS-38): once ForeverDB itself
@@ -270,9 +372,21 @@ function IS.NoticeFull()
     return true
 end
 
---- Load ForeverDB_Full now if the window asked for it this session, the setting allows it,
---- ForeverDB itself is loaded, Full is installed and loadable, and the player is out of combat (in
---- combat it waits for the combat's end, once). Answers whether Full is in after this call.
+-- The scheduler's answer to the window's Full ask, a frame after the load.
+local function fullLanded(ok, reason)
+    full.requested, full.waitCombat = false, false
+    if full.done then return end
+    if ok then
+        IS.TimeLoad("full", "ForeverDB_Full load")
+        return onFull(true)
+    end
+    full.done, full.reason = reason ~= "combat", reason
+    NS.Debug("SEARCH", "ForeverDB_Full load refused: %s", tostring(reason))
+end
+
+--- Ask the scheduler for ForeverDB_Full if the window asked for it this session, the setting allows
+--- it, ForeverDB itself is loaded and Full is installed and loadable. It loads on the next safe frame
+--- (in combat, after the combat's end), never inside this call. Answers whether Full is in now.
 --- @return boolean
 function IS.TryFull()
     if full.done then return full.ok end
@@ -280,32 +394,20 @@ function IS.TryFull()
     local FDB = NS.ForeverDB
     local status = FDB.FullStatus()
     if status == "loaded" then onFull(false); return true end
-    if status ~= "available" then return false end
-    if NS.Compat.InCombatLockdown() then
-        full.waitCombat = true
+    if status ~= "available" or full.requested then return false end
+    IS.Schedule()
+    local ok, how = FDB.RequestLoad({ host = HOST, full = true, onDone = fullLanded })
+    if ok and how == "loaded" then onFull(false); return true end
+    if not ok then
+        full.done, full.reason = how ~= "timer", how
+        NS.Debug("SEARCH", "ForeverDB_Full load refused: %s", tostring(how))
         return false
     end
-    full.waitCombat = false
-    local t0 = NS.Timing.Clock()
-    local kb0 = t0 and collectgarbage("count")
-    local ok, reason = FDB.LoadFull()
-    if t0 then
-        NS.Debug("TIMING", "ForeverDB_Full load: %.0f ms, heap %+.1f MB (%s)", (NS.Timing.Clock() or t0) - t0,
-            (collectgarbage("count") - kb0) / 1024, tostring(ok and "loaded" or reason))
-        NS.Timing.Note("ForeverDB_Full load")
-    end
-    if ok then
-        local t1 = NS.Timing.Clock()
-        onFull(true)
-        if t1 then NS.Debug("TIMING", "after Full: caches emptied + repaint %.0f ms", (NS.Timing.Clock() or t1) - t1) end
-        return true
-    end
-    full.done, full.reason = reason ~= "combat", reason
-    NS.Debug("SEARCH", "ForeverDB_Full load refused: %s", tostring(reason))
+    full.requested, full.waitCombat = true, how == "combat"
     return false
 end
 
---- The Item Search window opened: the session's ForeverDB_Full load may happen now (IS.TryFull).
+--- The Item Search window opened: the session's ForeverDB_Full load may be asked now (IS.TryFull).
 --- @return boolean
 function IS.WantFull()
     full.asked = true
@@ -313,7 +415,8 @@ function IS.WantFull()
 end
 
 --- The Item Search window closed: its ask for ForeverDB_Full ends with it (IS-27), so a later load of
---- the base (a tooltip hover's) schedules no Full load; the next open asks again.
+--- the base (a tooltip hover's) asks no Full load; the next open asks again. A Full load the scheduler
+--- already armed still lands (the library's; its repaint finds no window).
 function IS.UnwantFull()
     full.asked = false
 end
@@ -333,33 +436,41 @@ function IS.FullIn()
     return full.done == true and full.ok == true
 end
 
--- A load that did not happen inside the asking call (the next frame's, or combat's end) is in:
--- an open window repaints with ForeverDB's facts.
-local function repaintWindow()
+-- A load that landed after the asking call: an open window repaints with ForeverDB's facts.
+repaintWindow = function()
     local W = NS.ItemSearchWindow
     if W and W.IsShown and W.IsShown() and W.Refresh then W.Refresh() end
 end
 
--- The next frame's load, one at a time.
-local function deferredLoad()
-    load.deferred = false
-    if IS.TryLoad() then repaintWindow() end
-end
-
---- A feature's first ask for ForeverDB (clients-§11): the window's open, or `defer` true the
---- tooltip's first item hover, which loads it the next frame instead of inside the post call. Once
---- the load answered, an ask does nothing more. Nothing is asked while Item Search is not wanted
---- or test mode is on. Answers whether ForeverDB is loaded after this call.
---- @param defer boolean|nil
+--- A feature's ask for ForeverDB (clients-§11, performance-§14): the window's open or show, the key, a
+--- tooltip's first hover. It never loads in the caller's frame: it asks the scheduler
+--- (LibKa0s-ForeverDB-1.0's RequestLoad), which loads on the next safe frame (out of combat; in combat
+--- after the combat's end) and tells Item Search a frame after the load, so the window paints its
+--- partial state ("ForeverDB: loading…") until then. Once the load answered, an ask does nothing more.
+--- Nothing is asked while Item Search is not wanted or test mode is on. Answers whether ForeverDB is
+--- loaded now. (`defer`, the tooltip's old next-frame flag, is the only way now and is ignored.)
 --- @return boolean
-function IS.Ask(defer)
-    if load.done then return load.ok end
-    if not IS.Wanted() or (NS.IsTestMode and NS.IsTestMode()) then return false end
-    if not defer then return IS.TryLoad() end
-    if not load.deferred then
-        load.deferred = true
-        nextFrame("defer", deferredLoad)
+function IS.Ask()
+    if load.done or notice() then
+        -- loaded before this ask (another host's load, seen now): the after-load work the frame after,
+        -- with no repaint (the asking window paints with ForeverDB's facts itself)
+        if load.ok and not after then nextFrame("landed", function() afterLoad(true) end) end
+        return load.ok
     end
+    if not IS.Wanted() or (NS.IsTestMode and NS.IsTestMode()) then return false end
+    if load.deferred or load.waitCombat then return false end
+    IS.Schedule()
+    local ok, how = NS.ForeverDB.RequestLoad({ host = HOST, onDone = landed })
+    if not ok then
+        if how ~= "timer" and how ~= "never" then
+            load.done, load.ok, load.reason = true, false, how
+            NS.Debug("SEARCH", "ForeverDB load: false (%s)", tostring(how))
+            IS.State()
+        end
+        return false
+    end
+    if how == "loaded" then return IS.Ask() end
+    load.deferred, load.waitCombat = how == "pending", how == "combat"
     return false
 end
 
@@ -367,13 +478,16 @@ end
 --- a feature asking (clients-§11).
 function IS.Refresh()
     IS.State()
+    IS.Schedule()
+    resumeAfterLoad()
 end
 
---- Whether an ask waits for the next frame; whether a load waits for combat's end. For the
---- diagnostics and the tests.
+--- Whether an ask waits for the scheduler's next frame; whether it waits for combat's end. For the
+--- steppers (never a step while a load is armed), the diagnostics and the tests.
 --- @return boolean pending, boolean waitingForCombat
 function IS.LoadPending()
-    return load.deferred == true, load.waitCombat == true
+    if load.done then return false, false end
+    return scheduled("base", load.deferred or load.waitCombat)
 end
 
 -- ── the model, cached ───────────────────────────────────────────────────────────────────────
@@ -559,27 +673,45 @@ function NS.addon.OnItemSearchWorld()
     if NS.ItemSearchKey then NS.ItemSearchKey.OnWorld() end
 end
 
--- Another addon loaded ForeverDB_Full (TradeCraft's Recipe tree does on its first open): the reset
--- runs once, never a load of ours (IS-38).
+-- ForeverDB or ForeverDB_Full loaded (the scheduler's idle load, another addon's, or ours): the load's
+-- frame is marked (no stepped work in it) and Item Search notices it the frame after, never in it.
+-- Another addon's Full (TradeCraft's Recipe tree loads it on its first open) resets once, never a load
+-- of ours (IS-38).
 function NS.addon.OnItemSearchAddonLoaded(_, _, name)
-    if name == "ForeverDB_Full" then IS.NoticeFull() end
+    if name == "ForeverDB" then
+        loadMark = now()
+        nextFrame("landed", function() landed(true) end)
+    elseif name == "ForeverDB_Full" then
+        loadMark = now()
+        -- our own ask out: the scheduler's answer (fullLanded) names the load and its cost; noticed
+        -- here first, it would read as another addon's (its ADDON_LOADED fires inside LoadAddOn,
+        -- before the scheduler arms its answer)
+        if not full.requested then nextFrame("full", IS.NoticeFull) end
+    end
 end
 
+-- Combat's end: the key's and the price recorder's own waits. No load here: the scheduler waits for
+-- the combat's end itself and loads on a later frame (never the regen frame).
 function NS.addon.OnItemSearchRegen()
-    if load.waitCombat and IS.TryLoad() then repaintWindow() end
-    if full.waitCombat then IS.TryFull() end
+    if warmWait then IS.WarmNames() end   -- arms the warm for a later frame; nothing runs in this one
     if NS.ItemSearchKey then NS.ItemSearchKey.OnRegen() end
     if NS.ItemSearchPrices then NS.ItemSearchPrices.OnRegen() end
 end
 
--- A stand-down drops a load that waits for combat's end, the window's ask for Full, a next-frame ask
--- and every one-shot this file armed (each canceled, slash-commands-§7); the stand-up asks nothing:
--- the next feature use does.
+-- A stand-down cancels every one-shot this file armed (slash-commands-§7), drops the window's ask for
+-- Full and tells the scheduler Item Search wants no load (a load the scheduler already armed is the
+-- library's: it lands, and Item Search's after-load work waits for the stand-up). The stand-up records
+-- the wish again (the idle moment, once a session) and notices a Full another addon loaded meanwhile.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    cancel("warm"); cancel("full"); cancel("defer")
+    cancel("warm"); cancel("full"); cancel("landed")
+    warmWait = false
     load.waitCombat, load.deferred = false, false
     full.asked, full.waitCombat = false, false
+    IS.Schedule()
 end
 
--- A Full another addon loaded while Item Search stood down (no ADDON_LOADED heard) is noticed here.
-NS.STAND_UP[#NS.STAND_UP + 1] = function() IS.NoticeFull() end
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    IS.Schedule()
+    IS.NoticeFull()
+    resumeAfterLoad()
+end

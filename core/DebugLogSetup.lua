@@ -67,6 +67,15 @@ if not lib then
         Serialize       = function(_, v)
             return { NS.SafeToString(type(v) == "table" and "<table>" or v) }
         end,
+        -- CancelReport (DebugLog minor 26): a no-op answering 0, since the library-absent report
+        -- goes to chat in one go. The timing members (DebugLogTiming 1): a timer whose Done does
+        -- nothing, no kept counts, and a diagnostics section that prints nothing.
+        CancelReport    = function() return 0 end,
+        OpenTimer       = function() return { Done = noop } end,
+        TimingNote      = noop,
+        TimingSection   = noop,
+        Timings         = function() return {} end,
+        WatchLongFrames = noop,
         DebugVerb       = function(self, rest)
             local word = (((rest or ""):match("^%s*(%S*)")) or ""):lower()
             if word == "diagnostics" then diagnosticsAbsent() return true end

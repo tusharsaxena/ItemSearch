@@ -11,7 +11,7 @@
 -- (opts.full) whose load installs `ForeverDBFull` with an `spz` row that differs from that
 -- creature's `spm` row. Revision 69 adds what ForeverDB minor 5 reads: an ore (one creature drops
 -- it and one vendor sells it in the base) and Full rows that outnumber the base's, `drop`, `odrop`,
--- `vend`, a `vendx` price with a stock, and a `skin` row for the leather with a third creature.
+-- `vend`, a `vendx` price with a stack, and a `skin` row for the leather with a third creature.
 -- Revision 77 adds what ForeverDB minor 7's creature lookups (ForeverDBCreatures.lua, NPC Search)
 -- read: three creatures (a rare stalker, a class mentor and a profession artisan), four items, two
 -- quests, creature (`qx` 8) and object (`qx` 9) objectives on the hunt, and the tables `nsvc`,
@@ -19,7 +19,9 @@
 -- `spell`, `iprice`, `gold`, `nsvc` and `vlim` row each that differs from the base's. Every new item
 -- is named outside the words earlier cases search for ("blade", "fixture", "cop"), and no earlier
 -- item gains a source, a vendor or a quest, so every earlier answer is unchanged.
--- Every earlier row is unchanged.
+-- Every earlier row is unchanged. Revision 78 (LibKa0s#146) changes no row: its comments call `vendx`'s
+-- `s` and `vp`'s second field what ForeverDB means by them, the purchase stack (how many one purchase
+-- gives), never a stock limit; only `vlim` limits an item.
 --
 -- Returns a MODULE. Its installer is called on a finished mock and returns a HANDLE:
 --
@@ -156,7 +158,7 @@ FDB.FULL_PRESETS = { "present", "missing", "disabled", "loadfails", "reshaped" }
 --- on mapB (where its spm row says mapA) and the vendor, which has no spm row. Revision 69 adds the
 --- uncapped source rows ForeverDB minor 5 prefers once Full is loaded, in the base's shapes: the ore
 --- drops from three creatures (the base names one) and one object (the base names none), two vendors
---- sell it (the base names one), the trainer's `vendx` entry carries a price and a stock, and the
+--- sell it (the base names one), the trainer's `vendx` entry carries a price and a stack, and the
 --- leather is skinned from a third creature. Full has no row for the blade.
 function FDB.fullFixture()
   local I = FDB.IDS
@@ -168,7 +170,7 @@ function FDB.fullFixture()
       ["c" .. I.vendor] = { [I.mapA] = { 250, 500, 260, 510 } },
     },
     -- drop / odrop / skin[item] = { sourceId, chancePer10000, ... }; vend[item] = { npcId, ... };
-    -- vendx[npc] = { [item] = { p = price, s = stock } } (revision 69)
+    -- vendx[npc] = { [item] = { p = price, s = purchase stack } } (revision 69)
     drop  = { [I.ore] = { I.gnoll, 1000, I.kobold, 500, I.wanderer, 0 } },
     odrop = { [I.ore] = { I.crate, 3000 } },
     vend  = { [I.ore] = { I.vendor, I.trainer } },
@@ -270,13 +272,13 @@ function FDB.fixture()
     [I.relic] = { I.boxA, 4000, I.boxB, 6000, I.husk, 9000, I.scrap, 8000 },
   }
   D.idrop = { [I.blade] = { I.coffer, 500 } }
-  -- vend[item] = { npcId, ... }; vp[npc] = { [item] = { price, seen } }
+  -- vend[item] = { npcId, ... }; vp[npc] = { [item] = { price, purchase stack } }
   D.vend = { [I.blade] = { I.vendor, I.trainer }, [I.ore] = { I.vendor } }
   D.vp = {
     [I.vendor]  = { [I.blade] = { 1500, 3 }, [I.ore] = { 60, 2 } },
     [I.trainer] = { [I.blade] = { 1200, 1 } },
   }
-  -- vendx[npc] = { [item] = { p = price, s = stock, r = { requirement, ... } } } (revision 65); the
+  -- vendx[npc] = { [item] = { p = price, s = purchase stack, r = { requirement, ... } } } (revision 65); the
   -- vendor's vendx price is dearer than the trainer's vp one, so VendorPrice's answer is unchanged
   D.vendx = { [I.vendor] = { [I.blade] = { p = 1400, s = 5 } } }
   -- world[item] = the minimum level of a world drop

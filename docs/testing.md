@@ -13,7 +13,7 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 77, from LibKa0s v1.136.0; never edited; a kit problem is fixed
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 78, from LibKa0s v1.137.0; never edited; a kit problem is fixed
 upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's
 files into one shared mocked environment (over `tests/wow_mock.lua`, a thin extender of the kit's base
 mock), runs `OnInitialize`, and declares every suite: the addon's own under `tests/` and the kit's
@@ -127,7 +127,7 @@ KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto  # sharded: every suite st
 |---|---|---|
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
-| perf | the offline scenarios (`tests/perf.lua`: the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, the same fill with the block off, and a hover before ForeverDB has loaded; NPC Search's creature index build in one go and stepped (the largest step held to twice the budget), the creature block's cold, warm and block-off unit hovers, and the window's show over a creature with 620 drops (its frame's badges held to the first 20 and its rows painted to the rows in view and the buffer; then the badge pass for the rows in view and the Badge sort's fill on a real clock, the fill's average held to twice its rate a frame); the hover scenarios carry byte ceilings, and a breach fails the suite, see [performance.md](performance.md)) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| perf | the offline scenarios (`tests/perf.lua`: first the frame-budget checks of `tests/perf_budgets.lua` (every window open, repaint and transition, the settings pages, the reports, test mode and the stepped passes, against performance-§13's budgets and deterministic ceilings), then the window's repaint off and on, a settings read, the tooltip block's cold and warm hover on the tooltip double, the same fill with the block off, and a hover before ForeverDB has loaded; NPC Search's creature index build in one go and stepped (the largest step held to twice the budget), the creature block's cold, warm and block-off unit hovers, and the window's show over a creature with 620 drops (its frame's badges held to the first 20 and its rows painted to the rows in view and the buffer; then the badge pass for the rows in view and the Badge sort's fill on a real clock, the fill's average held to twice its rate a frame); the hover scenarios carry byte ceilings, and a breach fails the suite, see [performance.md](performance.md)) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 
 The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release

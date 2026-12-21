@@ -1229,8 +1229,8 @@ function IST.Active()
 end
 
 -- The tooltip's first ask for ForeverDB (clients-§11): an item hover the block would draw on, with
--- the addon up, the switch on and the load not answered yet. IS.Ask defers the load to the next
--- frame, so this post call never waits on it; the block shows from the next hover on. Once the load
+-- the addon up, the switch on and the load not answered yet. IS.Ask asks the scheduler, which loads
+-- on a later frame, so this post call never waits on it; the block shows from the next hover on. Once the load
 -- has answered (or ForeverDB is missing), the first test returns.
 local function askOnHover(tip, data)
     if IS.PeekState() ~= "loading" or NS.GetSetting("tooltip.enabled") ~= true then return false end

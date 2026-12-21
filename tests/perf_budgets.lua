@@ -1,0 +1,463 @@
+-- tests/perf_budgets.lua — the frame-budget scenarios (performance-§13, LibKa0s#149), run by
+-- tests/perf.lua before its orientation table, on the fresh Lua state:
+-- `dofile("tests/perf_budgets.lua")()` answers the number of checks over budget. Every check goes
+-- through the kit's tests/_kit/perf_budget.lua, so each prints one `budget:` line (the shape
+-- run-automated-tests.sh reads into its record).
+--
+-- WHAT IS JUDGED HOW. Wall clock (`ms`, the largest iteration; for stepped work the largest step) is
+-- held to the owner's budgets times the kit's machine factor (2): a first open 50 ms, a transition or
+-- a repaint 16 ms, any other frame 16 ms, one step 5 ms. The deterministic figures are held strictly
+-- to CEIL below, the figures measured when the scenarios were added plus about 2%: bytes allocated
+-- (gross, the collector stopped), client API calls (`api`, every function the mock publishes), frames
+-- created (`frames`), and per check the rows painted (`rows`: table rows, item match rows and group
+-- rows), ForeverDB loads (`fdbLoads`: the base's and Full's LoadAddOn calls), AceGUI widgets
+-- (`widgets`), report lines (`lines`) or steps (`steps`). A figure that has to grow moves its CEIL row
+-- in the same commit, and the commit says why.
+--
+-- WHAT IS COVERED (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS/inputs/audit/ItemSearch.md,
+-- "Windows and transitions", W1-W17 and T1-T2):
+--   Window      first open (W1: the frame, its chrome and panes, its partial state; the base ForeverDB
+--               load is asked of the scheduler, `fdbLoads` = 0), the three frames after (the base's
+--               load, the after-load work and repaint, Full's load: `fdbLoads` 1, 0, 1), full
+--               repaint, close, reopen (W2), the settings re-apply (W15). The item-name index warm
+--               (30,000 invented names, the audit's row 6, over budget) runs unmeasured: the runner
+--               has no expected-over mark (docs/performance.md, its deviation)
+--   Search      a two-letter query over the 30,000 names (W4), the box's clear mark (W6), the matches'
+--               sort and a group fold (W5), the fold and an unfold that runs a pending search (W14)
+--   Item        a cold and a warm show (W3), a cold show of an item 300 invented creatures drop
+--               (the audit's row 12), each of the six tabs (W7), sort, filter and reset (W8)
+--   Creature    a cold and a warm show of an invented creature with 200 drops (W3), each of its
+--               seven tabs on its first selection (W9), the frame after a cold show that reads its
+--               related groups (`npcRelatedRead`), sort and filter (W10), the World drops flip (W11)
+--   Quest       a show and each of its three tabs (W12)
+--   History     back and forward (W13)
+--   Wowhead     the copy window's first open (W17)
+--   Settings    the Item Search page (its Contents tab holds the host-built section order list and
+--               the icon choosers) on its first draw and two tab switches, and the Creatures page
+--               (its rows are settings/RowMakers.lua's makers) on its first draw and a tab switch
+--   Reports     `/is diagnostics` (walks the saved variables) and `/is list` (every setting, in chat)
+--   Test mode   its start and its end (`/is test`; Item Search ships no simulator)
+--   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1); a
+--               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14)
+--   Stepped     the creature index build (PrepareIndexesStep), the badges for the rows in view and
+--               the Badge sort's fill (W16), each on a clock that reads 0.05 ms more at every
+--               debugprofilestop call, so the step count is the same on every run
+-- Every id a fixture invents is outside ForeverDB's ranges (the kit fake's 990000..990999, and the
+-- 9600001.. and 9840001.. blocks here); no ForeverDB row is copied (LICENSING: the kit's mock and
+-- invented rows only).
+
+-- THE CEILINGS, one row per check: the largest of five runs (2026-12-20, KA0S_KIT_CLIENT=forever;
+-- every figure was the same in all five) plus about 2%; npcShowCold, npcWorldFlip and tipHoverLoadFrame
+-- re-measured and itemShowColdMany added the same way at the review (PL-R-ItemSearch, 2026-12-20).
+-- Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows, fdbLoads,
+-- widgets, lines, steps) take the 2% rounded down, so a small count is held exactly.
+local CEIL = {
+    isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
+    isLoadFrame1             = { bytes = 2300, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
+    isLandedFrame            = { bytes = 9000, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
+    isFullLoadFrame          = { bytes = 5000, api = 20, frames = 0, rows = 0, fdbLoads = 1 },
+    isRepaint                = { bytes = 92200, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    isClose                  = { bytes = 800, api = 0, frames = 0, rows = 0, fdbLoads = 0 },
+    isReopen                 = { bytes = 92300, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    isApplySettings          = { bytes = 92600, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    searchTwoLetters         = { bytes = 4894900, api = 1037, frames = 60, rows = 57, fdbLoads = 0 },
+    matchSort                = { bytes = 151500, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
+    groupFold                = { bytes = 151400, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
+    searchClearMark          = { bytes = 93000, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    foldDown                 = { bytes = 1900, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
+    unfoldPendingSearch      = { bytes = 3900, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
+    unfoldSearchFrame        = { bytes = 735000, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
+    itemShowCold             = { bytes = 108400, api = 77, frames = 0, rows = 5, fdbLoads = 0 },
+    itemShowColdMany         = { bytes = 6257900, api = 1284, frames = 86, rows = 28, fdbLoads = 0 },
+    itemShowWarm             = { bytes = 95000, api = 71, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_drops            = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_gathered         = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_vendors          = { bytes = 73700, api = 59, frames = 1, rows = 2, fdbLoads = 0 },
+    itemTab_quests           = { bytes = 63900, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
+    itemTab_crafting         = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_skinned          = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemSort                 = { bytes = 57000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemFilter               = { bytes = 55500, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemReset                = { bytes = 58000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    npcShowCold              = { bytes = 1623300, api = 876, frames = 0, rows = 28, fdbLoads = 0 },
+    npcShowWarm              = { bytes = 984300, api = 349, frames = 0, rows = 28, fdbLoads = 0 },
+    npcTab_npcDrops          = { bytes = 137700, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
+    npcTab_npcQuests         = { bytes = 117700, api = 74, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcWhere          = { bytes = 78900, api = 57, frames = 1, rows = 1, fdbLoads = 0 },
+    npcTab_npcRelated        = { bytes = 82600, api = 61, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcSells          = { bytes = 77200, api = 66, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcTrains         = { bytes = 61700, api = 54, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcSkins          = { bytes = 77800, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
+    npcRelatedRead           = { bytes = 54800, api = 28, frames = 0, rows = 0, fdbLoads = 0 },
+    npcSort                  = { bytes = 139600, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
+    npcFilter                = { bytes = 139100, api = 167, frames = 0, rows = 28, fdbLoads = 0 },
+    npcWorldFlip             = { bytes = 920400, api = 193, frames = 0, rows = 28, fdbLoads = 0 },
+    questShow                = { bytes = 90800, api = 60, frames = 1, rows = 3, fdbLoads = 0 },
+    questTab_questPeople     = { bytes = 43500, api = 50, frames = 0, rows = 3, fdbLoads = 0 },
+    questTab_questObjectives = { bytes = 73800, api = 60, frames = 1, rows = 2, fdbLoads = 0 },
+    questTab_questRewards    = { bytes = 49500, api = 47, frames = 0, rows = 5, fdbLoads = 0 },
+    historyBack              = { bytes = 924500, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
+    historyForward           = { bytes = 921300, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
+    wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
+    reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 49 },
+    reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
+    testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
+    testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
+    settingsContentsTab      = { bytes = 1447100, api = 37, frames = 20, widgets = 94 },
+    settingsWaypointsTab     = { bytes = 667400, api = 6, frames = 0, widgets = 64 },
+    settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
+    settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
+    npcIndexStep             = { bytes = 31400, api = 29, frames = 0, rows = 0, fdbLoads = 0, steps = 1 },
+    npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
+    npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
+    tipHoverLoadFrame        = { bytes = 1400, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
+    npcHoverCold             = { bytes = 788900, api = 465, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverWarm             = { bytes = 4700, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+}
+
+local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
+-- An item many creatures drop (the audit's row 12, F7: a cold item show over many sources): WIDE_SOURCES
+-- invented creatures from FIRST_DROPPER, each dropping the invented item WIDE.
+local WIDE, FIRST_DROPPER, WIDE_SOURCES = 9850001, 990500, 300
+
+return function()
+    local PB = dofile("tests/_kit/perf_budget.lua")
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
+    local B = PB.new()
+    local IDS = FDB.IDS
+
+    local function spec(name, extra)
+        local s = extra or {}
+        s.ceilings = CEIL[name]
+        return s
+    end
+
+    -- The invented data: the kit's fixture, plus NAMES items whose names all hold "in" (a two-letter
+    -- query's worst case: every name is a hit), plus a creature dropping DROPS invented items.
+    local function data(wide)
+        local D = FDB.fixture()
+        for i = 1, NAMES do
+            D.item[FIRST_NAME + i - 1] = { ("Invented Name %05d"):format(i), 1 + i % 4, 0, 1 + i % 60, 15, 0, 0, 9990001 }
+        end
+        D.npc[HOARDER] = { "Fixture Budget Hoarder", nil, 30, 31, 0 }
+        for i = 1, DROPS do
+            D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
+            D.drop[FIRST_DROP + i - 1] = { HOARDER, 9000 - 40 * i }
+        end
+        if not wide then return D end
+        -- the wide item and its droppers, only in the instance that measures them (more creatures change
+        -- every index and search figure the other instances hold)
+        D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
+        local list = {}
+        for i = 1, WIDE_SOURCES do
+            local id = FIRST_DROPPER + i - 1
+            D.npc[id] = { ("Budget Dropper %d"):format(i), nil, 10 + i % 40, 11 + i % 40, 0 }
+            list[#list + 1], list[#list + 2] = id, 10 + (i * 37) % 9000
+        end
+        D.drop[WIDE] = list
+        return D
+    end
+
+    -- A fresh instance over the fake (Full present), enabled, PLAYER_ENTERING_WORLD fired, ForeverDB
+    -- NOT yet loaded. Answers NS, the mock, the fake handle and the counters a check samples.
+    local function boot(extra, wide)
+        local fake
+        local NS, _, m = loadAddon{ mock = function(mm)
+            fake = FDB.install(mm, { preset = "present", data = data(wide), full = "present" })
+            if extra then extra(mm) end
+            mm.GetCoinTextureString = function(copper) return tostring(copper) end
+            -- every drop in the client's item cache, so a badge is worked out for it (NS-FIX-10)
+            for i = 1, DROPS do
+                mm.addItem("item:" .. (FIRST_DROP + i - 1), { name = ("Invented Budget Trinket %d"):format(i),
+                    quality = 2, ilvl = 30, classID = 15, subClassID = 0 })
+            end
+            local info = mm.C_Item.GetItemInfo
+            mm.C_Item.GetItemInfo = function(x)
+                if type(x) == "number" then x = "item:" .. x end
+                return info(x)
+            end
+        end }
+        NS.addon:OnInitialize()
+        NS.db.profile.skin.pickerSeen = true
+        NS.addon:OnEnable()
+        m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+        -- the deterministic clock: every read 0.05 ms on (the stepped checks' step counts)
+        local clk = 0
+        m.debugprofilestop = function() clk = clk + 0.05 return clk end
+        local made, painted = 0, 0
+        local create = m.CreateFrame
+        m.CreateFrame = function(...) made = made + 1 return create(...) end
+        local ISG, GR = NS.ItemSearchGrid, NS.ItemSearchGroups
+        for _, pair in ipairs({ { ISG, "PaintRow" }, { ISG, "PaintMatch" }, { GR, "PaintRow" } }) do
+            local t, key = pair[1], pair[2]
+            local real = t[key]
+            t[key] = function(...) painted = painted + 1 return real(...) end
+        end
+        local api = PB.countCalls(m)
+        local k = { api = api.count, frames = function() return made end, rows = function() return painted end,
+            fdbLoads = function() return fake.loads + fake.fullLoads end }
+        return NS, m, fake, k
+    end
+
+    -- ── the window ──────────────────────────────────────────────────────────────────────────
+    local NS, m, _, k = boot()
+    local W, NP, IS = NS.ItemSearchWindow, NS.NPCSearchPane, NS.ItemSearch
+    B:open("isFirstOpen", function() W.Open() end, spec("isFirstOpen", { counters = k }))
+    -- performance-§14: the open asks the load scheduler and paints its partial state; it never loads
+    -- ForeverDB in its own frame
+    assert(W.IsShown() and IS.State() == "loading" and IS.LoadPending(),
+        "perf budgets: the first open loaded ForeverDB in its own frame, or asked nothing")
+    local f = W.Frame()
+    -- The frames after that ask, none an input's: the scheduler's base load (`fdbLoads` 1), the frame
+    -- Item Search hears it in (the after-load work: Full asked, the creature stepper armed, the window
+    -- repainted from its partial state), and Full's load in a frame of its own (`fdbLoads` 1).
+    B:frame("isLoadFrame1", function() m.__fireTimers() end, spec("isLoadFrame1", { counters = k }))
+    B:frame("isLandedFrame", function() m.__fireTimers() end, spec("isLandedFrame", { counters = k }))
+    B:frame("isFullLoadFrame", function() m.__fireTimers() end, spec("isFullLoadFrame", { counters = k }))
+    -- The creature indexes' steps, then the item-name index over the 30,000 names in a frame of its own
+    -- once they are done (the audit's row 6, 45 ms offline: one library pass with no stepped form, a
+    -- recorded deviation in docs/performance.md until LibKa0s steps it; unmeasured here, since the
+    -- runner has no expected-over mark), and every other follow-up.
+    for _ = 1, 40 do m.__fireTimers() end
+    W.ShowItem(IDS.blade)
+    rawset(f.grid.scroll, "GetHeight", function() return SEEN end)
+    B:repaint("isRepaint", function() W.Refresh() end, spec("isRepaint", { iters = 10, counters = k }))
+    B:frame("isClose", function() W.Close() end, spec("isClose", { counters = k,
+        setup = function() if not W.IsShown() then W.Open() end end }))
+    m.__fireTimers()
+    B:frame("isReopen", function() W.Open() end, spec("isReopen", { iters = 5, counters = k,
+        setup = function() W.Close(); m.__fireTimers() end }))
+    B:repaint("isApplySettings", function() W.ApplySettings() end, spec("isApplySettings", { iters = 10, counters = k }))
+
+    -- the search
+    B:repaint("searchTwoLetters", function() W.SetQuery("in"); W.SearchNow() end,
+        spec("searchTwoLetters", { iters = 5, counters = k, setup = function() W.Clear() end }))
+    B:repaint("matchSort", function() W.SortMatches("name") end, spec("matchSort", { iters = 5, counters = k,
+        setup = function() W.SortMatches("best") end }))
+    B:transition("groupFold", function() NS.ItemSearchGroups.SetFolded("items"); W.Refresh() end,
+        spec("groupFold", { iters = 6, counters = k }))
+    NS.ItemSearchGroups.SetFolded("items", false); W.Refresh()
+    B:frame("searchClearMark", function() f.searchBox.clear:__fire("OnClick", "LeftButton") end,
+        spec("searchClearMark", { iters = 5, counters = k,
+            setup = function() f.searchBox:SetText("in"); W.SetQuery("in"); W.SearchNow() end }))
+    B:transition("foldDown", function() W.ToggleFold() end, spec("foldDown", { iters = 5, counters = k,
+        setup = function() if W.IsFolded() then W.ToggleFold() end end }))
+    B:transition("unfoldPendingSearch", function() W.ToggleFold() end, spec("unfoldPendingSearch", {
+        iters = 5, counters = k, setup = function()
+            if W.IsFolded() then W.ToggleFold() end
+            W.Clear()
+            W.SetQuery("in")   -- typed, still in its debounce: the fold keeps it for the unfold
+            W.ToggleFold()
+        end }))
+    -- the frame after that unfold: the search it kept, run then (PL-R-ItemSearch item 6)
+    B:frame("unfoldSearchFrame", function() m.__fireTimers() end, spec("unfoldSearchFrame", { iters = 5,
+        counters = k, setup = function()
+            if W.IsFolded() then W.ToggleFold() end
+            W.Clear()
+            W.SetQuery("in")
+            W.ToggleFold(); W.ToggleFold()
+        end }))
+    W.Clear()
+
+    -- the item
+    local other = IDS.pebble
+    B:transition("itemShowCold", function() W.ShowItem(IDS.blade) end, spec("itemShowCold", { iters = 5,
+        counters = k, setup = function() W.ShowItem(other); IS.Invalidate() end }))
+    B:transition("itemShowWarm", function() W.ShowItem(IDS.blade) end, spec("itemShowWarm", { iters = 10,
+        counters = k, setup = function() W.ShowItem(other) end }))
+    for _, tab in ipairs(NS.ItemSearchTabs.ORDER) do
+        local away = tab == "drops" and "crafting" or "drops"
+        B:transition("itemTab_" .. tab, function() W.SelectTab(tab) end, spec("itemTab_" .. tab, { iters = 5,
+            counters = k, setup = function() W.SelectTab(away) end }))
+    end
+    W.SelectTab("drops")
+    B:repaint("itemSort", function() W.SortBy("drops", "level") end, spec("itemSort", { iters = 6, counters = k }))
+    B:repaint("itemFilter", function() W.SetFilter("drops", "zone") end, spec("itemFilter", { iters = 6, counters = k }))
+    B:repaint("itemReset", function() W.ResetView("drops") end, spec("itemReset", { iters = 5, counters = k,
+        setup = function() W.SetFilter("drops", "band", true) end }))
+
+    -- the creature
+    W.ShowCreature(HOARDER)
+    rawset(NP.frame.grid.scroll, "GetHeight", function() return SEEN end)
+    B:transition("npcShowCold", function() W.ShowCreature(HOARDER) end, spec("npcShowCold", { iters = 5,
+        counters = k, setup = function() W.ShowItem(IDS.blade); IS.Invalidate(); NP.Forget() end }))
+    B:transition("npcShowWarm", function() W.ShowCreature(HOARDER) end, spec("npcShowWarm", { iters = 10,
+        counters = k, setup = function() W.ShowItem(IDS.blade) end }))
+    -- each tab on its first selection, over a creature that has it (the kit's creatures, the hoarder's
+    -- Drops): the shown tab's rows are built on selection (IS13-8)
+    local HAS = { npcDrops = HOARDER, npcQuests = IDS.gnoll, npcWhere = IDS.gnoll, npcRelated = IDS.gnoll,
+        npcSells = IDS.vendor, npcTrains = IDS.trainer, npcSkins = IDS.stalker }
+    for _, tab in ipairs(NS.NPCSearchTabs.ORDER.npc) do
+        B:transition("npcTab_" .. tab, function() NP.SelectTab(tab) end, spec("npcTab_" .. tab, { counters = k,
+            setup = function()
+                W.ShowItem(IDS.blade); IS.Invalidate(); NP.Forget(); W.ShowCreature(HAS[tab])
+                m.__fireTimers()   -- the frame after the show: its related groups read (PL-R-ItemSearch)
+                NP.SelectTab(tab == "npcDrops" and "npcWhere" or "npcDrops")
+            end }))
+        assert(NP.ShownTab() == tab, ("perf budgets: %s is not shown over %d"):format(tab, HAS[tab]))
+    end
+    -- the frame after a cold creature show: its related groups read and the tab strip repainted
+    -- (audit §5 item 5: out of the show's frame)
+    B:frame("npcRelatedRead", function() m.__fireTimers() end, spec("npcRelatedRead", { iters = 5, counters = k,
+        setup = function()
+            W.ShowItem(IDS.blade); m.__fireTimers(); IS.Invalidate(); NP.Forget(); W.ShowCreature(IDS.gnoll)
+        end }))
+    W.ShowCreature(HOARDER)
+    m.__fireTimers()
+    NP.SelectTab("npcDrops")
+    B:repaint("npcSort", function() NP.SortBy("npcDrops", "chance") end, spec("npcSort", { iters = 6, counters = k }))
+    B:repaint("npcFilter", function() NP.SetFilter("npcDrops", "gray") end, spec("npcFilter", { iters = 6, counters = k }))
+    NP.ResetView("npcDrops")
+    B:transition("npcWorldFlip", function() NP.SetFilter("npcDrops", "world") end, spec("npcWorldFlip", {
+        iters = 4, counters = k }))
+    NP.ResetView("npcDrops")
+
+    -- the quest
+    B:transition("questShow", function() W.ShowQuest(IDS.errand) end, spec("questShow", { iters = 5,
+        counters = k, setup = function() W.ShowItem(IDS.blade) end }))
+    for _, tab in ipairs(NS.NPCSearchTabs.ORDER.quest) do
+        B:transition("questTab_" .. tab, function() NP.SelectTab(tab) end, spec("questTab_" .. tab, { iters = 5,
+            counters = k, setup = function()
+                W.ShowQuest(IDS.errand)
+                NP.SelectTab(tab == "questPeople" and "questRewards" or "questPeople")
+            end }))
+    end
+
+    -- history: blade, the creature, the quest; back and forward over them
+    W.ShowItem(IDS.blade); W.ShowCreature(HOARDER); W.ShowQuest(IDS.errand)
+    B:transition("historyBack", function() W.Back() end, spec("historyBack", { iters = 4, counters = k,
+        setup = function() W.Forward() end }))
+    B:transition("historyForward", function() W.Forward() end, spec("historyForward", { iters = 4, counters = k,
+        setup = function() W.Back() end }))
+
+    -- the Wowhead copy window
+    B:open("wowheadFirstOpen", function() NS.Wowhead.Show("item", IDS.blade) end,
+        spec("wowheadFirstOpen", { counters = k }))
+    NS.Wowhead.Hide()
+
+    -- reports: lines written to the debug console, lines printed in chat
+    local lines = 0
+    local kr = { api = k.api, frames = k.frames, lines = function() return lines end }
+    B:frame("reportDiagnostics", function() lines = lines + (NS.DebugLog:RunDiagnostics() or 0) end,
+        spec("reportDiagnostics", { counters = kr }))
+    B:frame("reportList", function()
+        local n = #m.prints
+        NS.Slash:OnSlash("list")
+        lines = lines + #m.prints - n
+    end, spec("reportList", { counters = kr }))
+
+    -- test mode, from a closed window (it opens it)
+    W.Close(); m.__fireTimers()
+    B:frame("testModeStart", function() NS.ToggleTestMode() end, spec("testModeStart", { counters = k }))
+    assert(NS.IsTestMode(), "perf budgets: test mode did not start")
+    B:frame("testModeEnd", function() NS.ToggleTestMode() end, spec("testModeEnd", { counters = k }))
+    m.__fireTimers()
+
+    -- ── the settings pages ──────────────────────────────────────────────────────────────────
+    do
+        local AceGUI = m.LibStub("AceGUI-3.0")
+        local widgets, create = 0, AceGUI.Create
+        AceGUI.Create = function(self, ...) widgets = widgets + 1 return create(self, ...) end
+        local ks = { api = k.api, frames = k.frames, widgets = function() return widgets end }
+        local function first(key)
+            local ctx = NS.Helpers.__panelFor(key)
+            assert(ctx, "perf budgets: no settings page " .. key)
+            ctx.panel.__isTree = true
+            ctx.panel:Show()
+            ctx.panel:__fire("OnShow")
+            return ctx
+        end
+        local function tabTo(ctx, tab)
+            return function() ctx.activeTab = tab; NS.Helpers.RefreshPanel(ctx, true) end
+        end
+        local ctx
+        B:open("settingsItemSearchFirst", function() ctx = first("itemSearch") end,
+            spec("settingsItemSearchFirst", { counters = ks }))
+        B:transition("settingsContentsTab", tabTo(ctx, "Contents"), spec("settingsContentsTab", { iters = 3,
+            counters = ks, setup = tabTo(ctx, "Item tooltip") }))
+        B:transition("settingsWaypointsTab", tabTo(ctx, "Waypoints"), spec("settingsWaypointsTab", { iters = 3,
+            counters = ks, setup = tabTo(ctx, "Contents") }))
+        ctx.panel:Hide()
+        local cctx
+        B:open("settingsCreaturesFirst", function() cctx = first("creatures") end,
+            spec("settingsCreaturesFirst", { counters = ks }))
+        B:transition("settingsCreaturesTab", tabTo(cctx, "Contents"), spec("settingsCreaturesTab", { iters = 3,
+            counters = ks, setup = tabTo(cctx, "General") }))
+        cctx.panel:Hide()
+    end
+
+    -- ── stepped work ────────────────────────────────────────────────────────────────────────
+    do
+        local reader, budget = NS.ForeverDB, NS.Constants.ITEM_SEARCH.INDEX_STEP.BUDGET
+        B:stepped("npcIndexStep", function() return reader.PrepareIndexesStep(budget) == true end,
+            spec("npcIndexStep", { counters = k, start = function()
+                reader.__resetCreatures()
+                reader.PrepareIndexesStep(0)   -- opted in again (the seam forgets it)
+            end }))
+        local NB = NS.NPCSearchBadges
+        local function frame()
+            m.__now = (m.__now or 0) + 0.016   -- a frame's GetTime
+            m.__fireTimers()
+            return not NB.State().armed
+        end
+        B:stepped("npcBadgesInView", frame, spec("npcBadgesInView", { counters = k, start = function()
+            W.Open(); m.__fireTimers()
+            IS.Invalidate()
+            W.ShowCreature(HOARDER)
+        end }))
+        B:stepped("npcBadgeFill", frame, spec("npcBadgeFill", { counters = k, start = function()
+            NP.SortBy("npcDrops", "badge")
+        end }))
+        NP.ResetView("npcDrops")
+        W.Close(); m.__fireTimers()
+    end
+
+    -- ── the tooltip: the frame after the first item hover ───────────────────────────────────
+    do
+        local NS2, m2, _, k2 = boot()
+        local tip = { lines = 0 }
+        function tip.AddLine(self) self.lines = self.lines + 1 end
+        function tip.AddDoubleLine(self) self.lines = self.lines + 1 end
+        function tip.GetName() return "GameTooltip" end
+        function tip.IsShown() return false end
+        function tip.HookScript(self, script, fn) self[script] = fn end
+        NS2.ItemSearchTip.OnTooltip(tip, { id = IDS.blade })
+        assert(NS2.ItemSearch.LoadPending(), "perf budgets: the first hover left no load pending")
+        B:frame("tipHoverLoadFrame", function() m2.__fireTimers() end, spec("tipHoverLoadFrame", { counters = k2 }))
+    end
+
+    -- ── the creature tooltip: a cold and a warm hover (PL-IS-14, ItemSearch#14) ─────────────────
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS3, m3, _, k3 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end)
+        NS3.db.profile.tooltip.badge = false
+        NS3.ForeverDB.Available()
+        assert(NS3.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local tip = tdp.tooltip("GameTooltip")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
+        B:frame("npcHoverCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverCold", { iters = 5,
+            counters = k3, setup = function() NS3.ItemSearch.Invalidate(); m3.__fireTimers() end }))
+        B:frame("npcHoverWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverWarm", { iters = 10,
+            counters = k3 }))
+    end
+
+    -- ── the audit's row 12 (F7): a cold show of an item WIDE_SOURCES invented creatures drop ─────────
+    -- every source built and sorted in the show's frame (the library's ItemSources), on an instance of
+    -- its own
+    do
+        local NS4, m4, _, k4 = boot(nil, true)
+        local W4, IS4 = NS4.ItemSearchWindow, NS4.ItemSearch
+        W4.Open()
+        for _ = 1, 40 do m4.__fireTimers() end
+        W4.ShowItem(IDS.pebble)
+        rawset(W4.Frame().grid.scroll, "GetHeight", function() return SEEN end)
+        B:transition("itemShowColdMany", function() W4.ShowItem(WIDE) end, spec("itemShowColdMany", { iters = 5,
+            counters = k4, setup = function() W4.ShowItem(IDS.pebble); IS4.Invalidate() end }))
+    end
+
+    B:finish(true)
+    return B:overCount()
+end

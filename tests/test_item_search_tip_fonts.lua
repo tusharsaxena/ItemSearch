@@ -27,7 +27,7 @@ local function enabled(opts)
     end }
     if NS.db then tipSettings(NS).badge = opts.badge == true end
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     return NS, m, tdp
 end
 

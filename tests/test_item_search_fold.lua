@@ -19,12 +19,12 @@ local function enabled(opts)
         if opts.setup then opts.setup(mm) end
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     return NS, m
 end
 
 -- What hangs under the title bar: every part of the body a fold hides and an expand gives back.
-local BODY = { "searchBox", "clearButton", "matchHead", "matchScroll", "icon", "name", "line", "tabStrip",
+local BODY = { "searchBox", "matchHead", "matchScroll", "icon", "name", "line", "tabStrip",
     "section", "foot" }
 
 local function bodyShown(f)
@@ -183,7 +183,11 @@ test("item search fold: folded, the search debounce and the retry chain stop; th
     assertEqual(asked, first, "no retry while folded")
     assertEqual(#W.Matches().rows, 0, "the debounced search did not run")
     W.ToggleFold()
-    assertEqual(#W.Matches().rows, 3, "the expand runs the search the fold stopped")
+    -- PL-R-ItemSearch (audit §5 item 6): never a search in the unfold's own frame
+    -- red under: the expand running the search inline (the unfold's frame pays for three name lists)
+    assertEqual(#W.Matches().rows, 0, "not in the expand's own frame")
+    m.__fireTimers()
+    assertEqual(#W.Matches().rows, 3, "the expand runs the search the fold stopped, on the next frame")
     assertTrue(asked > first, "and asks for the item again")
 end)
 

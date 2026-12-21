@@ -48,7 +48,7 @@ local function enabled()
     NS.db.char = NS.db.char or {}
     NS.db.profile.tooltip.badge = false
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     assertTrue(NS.NPCSearch.Prepare(), "the indexes build")
     m.__now = (m.__now or 0) + 1
     m.__fireTimers()
@@ -140,23 +140,34 @@ end)
 -- ── the window ──────────────────────────────────────────────────────────────────────────────
 
 test("npc lazy: a show builds the shown tab's rows alone; every tab's label still has its count", function()
-    local NS, _, spy = enabled()
+    local NS, m, spy = enabled()
     local W = NS.ItemSearchWindow
     spy.zero()
+    local relatedReads, relatedOf = 0, NS.NPCSearch.RelatedOf
+    NS.NPCSearch.RelatedOf = function(...) relatedReads = relatedReads + 1; return relatedOf(...) end
     assertTrue(W.ShowCreature(LAZY))
     assertEqual(NS.NPCSearchPane.ShownTab(), "npcDrops")
     -- red under: every tab's rows built on the show
     assertEqual(spy.list(), "npcDrops=1", "only the Drops tab's rows")
     assertEqual(label(NS, "npcDrops"), "Drops 2")
+    -- PL-R-ItemSearch (audit §5 item 5): the related groups are never read in the show's frame
+    -- red under: NPC.RelatedOf in buildFor (the show's frame pays for every related group)
+    assertEqual(relatedReads, 0, "no related read in the show's frame")
+    assertEqual(label(NS, "npcRelated"), "Related ...", "the count not read yet")
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
+    assertEqual(relatedReads, 1, "read on the next frame, once")
+    assertEqual(spy.list(), "npcDrops=1", "the read builds no Related row")
+    NS.NPCSearch.RelatedOf = relatedOf
     assertEqual(label(NS, "npcRelated"), ("Related %d"):format(RELATED), "the Related count with no Related row built")
     assertEqual(label(NS, "npcQuests"), "Quests 1")
     W.Close()
 end)
 
 test("npc lazy: Related builds once when selected, is reused on a reselect and a sort, and its count holds", function()
-    local NS, _, spy = enabled()
+    local NS, m, spy = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     assertTrue(W.ShowCreature(LAZY))
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
     spy.zero()
     NP.SelectTab("npcRelated")
     assertEqual(NP.ShownTab(), "npcRelated")
@@ -173,13 +184,17 @@ test("npc lazy: Related builds once when selected, is reused on a reselect and a
 end)
 
 test("npc lazy: the remembered tab opens built; an empty one falls back; history and a World drops flip rebuild", function()
-    local NS, _, spy = enabled()
+    local NS, m, spy = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     assertTrue(W.ShowCreature(LAZY))
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
     NP.SelectTab("npcRelated")
     spy.zero()
-    -- the loner has no Related row: the remembered tab falls back to the first (TABS.Pick)
+    -- the loner has no Related row: the remembered tab falls back to the first (TABS.Pick), once its
+    -- related groups are read (the frame after the show: "Related ..." until then)
     assertTrue(W.ShowCreature(LONER))
+    assertEqual(label(NS, "npcRelated"), "Related ...")
+    m.__fireTimers()   -- the Related groups, read on the frame after the show (PL-R-ItemSearch)
     assertEqual(NP.ShownTab(), "npcDrops")
     assertNil(label(NS, "npcRelated"), "no Related tab with no Related row")
     assertEqual(spy.list(), "npcDrops=1")

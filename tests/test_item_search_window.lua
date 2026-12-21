@@ -47,7 +47,7 @@ local function enabled(opts)
     end }
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     end
     return NS, m, fake
 end
@@ -251,11 +251,15 @@ test("item search window: the first open loads ForeverDB; opened in combat, a se
     assertEqual(W.Matches().note, "loading"); assertEqual(fake.loads, 0)
     assertEqual(W.Frame().foot.left:GetText(), "ForeverDB 2099.01.01.1 · loading…")
     m.inCombat = false
-    m.fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(fake.loads, 1, "the open's ask, at combat's end")
+    m.fireLoadEvent("PLAYER_REGEN_ENABLED")
+    -- red under: the load stacked in the regen frame (performance-§14)
+    assertEqual(fake.loads, 0, "not in the regen frame")
+    m.advance(0)
+    assertEqual(fake.loads, 1, "the open's ask, on a frame after combat's end")
     -- red under: a load that leaves the open window on its loading line
     assertEqual(W.Frame().foot.left:GetText(), "ForeverDB 2099.01.01.1 · loaded", "the open window repaints")
     W.Close(); W.Open()
+    m.advance(0)
     assertEqual(fake.loads, 1, "a later open loads nothing again")
 end)
 
@@ -355,7 +359,7 @@ end)
 
 -- ── the window: the matches (feedback spec §5.2) ────────────────────────────────────────────
 
-test("item search window: the matches' header counts them and sorts them; Clear's label is centered", function()
+test("item search window: the matches' header counts them and sorts them", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.SlashSearch("blade")
@@ -368,10 +372,41 @@ test("item search window: the matches' header counts them and sorts them; Clear'
     assertEqual(W.MatchRows()[1].itemID, IDS.blade, "by id: the blade's is the lowest")
     W.SortMatches("name")
     assertEqual(W.MatchRows()[1].itemID, IDS.shard, "Bladed Fixture Shard first by name")
-    -- red under: Clear's label nudged right of an empty mark slot (W6)
-    local pt = f.clearButton.label.__points[1]
-    assertEqual(pt[1], "CENTER"); assertEqual(pt[4], 0); assertFalse(f.clearButton.art:IsShown())
-    assertEqual(NS.Chrome.TooltipOf(f.clearButton)[1], "Clear")
+end)
+
+-- The library box's clear mark replaces the window's own Clear button (LibKa0s#148, the owner's
+-- ruling 3 of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS): one "x" inside the box,
+-- shown while it holds text; a click empties the box and the matches at once.
+test("item search window: the search box's clear mark replaces the Clear button and empties the matches at once", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    W.SlashSearch("blade")
+    local f = W.Frame()
+    -- red under: the window's own Clear button beside the box
+    assertNil(rawget(f, "clearButton"), "no Clear button of the window's own")
+    local mark = f.searchBox.clear
+    assertTrue(mark ~= nil, "the library's clear mark")
+    assertEqual(#W.Matches().rows, 3)
+    mark:__fire("OnClick", "LeftButton")
+    -- red under: the empty text waiting out the search debounce before the matches go
+    assertEqual(f.searchBox:GetText(), "")
+    assertEqual(#(W.Matches().rows or {}), 0, "the matches go with the text, at once")
+end)
+
+-- The window keeps its own 0.25 s debounce (it carries the fold's pending search and the close's
+-- cancel), so the library box's typing debounce is off: one wait after the last key, not two.
+test("item search window: a key typed in the box waits the window's debounce alone, not the box's as well", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    W.Open()
+    local box = W.Frame().searchBox
+    box:SetText("blade")
+    box:__fire("OnTextChanged", true)
+    m.advance(0.2)
+    assertEqual(#(W.Matches().rows or {}), 0, "still inside the debounce")
+    m.advance(0.1)
+    -- red under: the box's 0.15 s debounce stacked before the window's 0.25 s
+    assertEqual(#W.Matches().rows, 3, "0.25 s after the key")
 end)
 
 test("item search window: the selected match wears the selection look; hover is its tooltip; shift-click links it", function()
@@ -966,7 +1001,7 @@ end
 
 -- Every control of the window's chrome, by the name a failure reads it under.
 local function chromeOf(f)
-    local chrome = { [f.clearButton] = "Clear", [f.section.chip] = "the My professions chip",
+    local chrome = { [f.section.chip] = "the My professions chip",
         [f.matchHead.chip] = "the matches' chip", [f.verdict.head.chip] = "the verdict panel's chip" }
     for key, tab in pairs(f.tabs) do chrome[tab] = "the " .. key .. " tab" end
     for key, b in pairs(f.section.marks) do chrome[b] = "the section's " .. key .. " mark" end
@@ -1169,7 +1204,7 @@ test("item search tooltips: leaving a chrome control or the arrow hides its tool
     W.ShowItem(IDS.blade)
     NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.5, y = 0.25 }, "Fixture Gnoll")
     local tip = m.GameTooltip
-    local controls = { { W.Frame().clearButton, "the Clear button" },
+    local controls = { { W.Frame().matchHead.marks.sort, "the matches' Sort mark" },
         { NS.ItemSearchWaypoint.Instance():Frame(), "the arrow" } }
     for _, it in ipairs(controls) do
         it[1]:__fire("OnEnter")
@@ -1256,4 +1291,33 @@ test("item search window: a class that does not resolve leaves the bars to the s
     assertInk(barInk(NS), { sr, sg, sb, 0.5 }, "falls through to the skin")
     assertTrue((Set("window.barFromSkin", false)))
     assertInk(barInk(NS), { 0.1, 0.2, 0.3, 0.5 }, "then to the swatch")
+end)
+
+-- PL-R-ItemSearch item 8 (GC): a view-only change (a sort, a filter, a tab of the detail pane) repaints
+-- the right pane alone, and the matches' sorted copies are kept until the matches or a sort change.
+-- red under: paint() calling paintLeft on every repaint, or ISW.Groups sorting afresh on every call.
+test("item search window: a view-only change leaves the matches list unpainted; the sorted groups are kept", function()
+    local NS = enabled()
+    local W, GR = NS.ItemSearchWindow, NS.ItemSearchGroups
+    W.Open()
+    W.SetQuery("blade"); W.SearchNow()
+    W.ShowItem(IDS.blade)
+    local g1 = W.Groups()
+    assertTrue(W.Groups() == g1, "the same sorted copies while nothing changed")
+    local painted, real = 0, GR.Paint
+    GR.Paint = function(...) painted = painted + 1; return real(...) end
+    W.SortBy("drops", "level")
+    assertEqual(painted, 0, "a sort of the detail's tab leaves the matches list")
+    W.SetFilter("drops", "zone")
+    assertEqual(painted, 0, "and so does a filter")
+    W.Refresh()
+    assertEqual(painted, 1, "a full repaint paints it")
+    W.SortMatches("name")
+    assertEqual(painted, 2, "a matches sort paints it")
+    assertTrue(W.Groups() ~= g1, "and sorts afresh")
+    W.SearchNow()
+    local g2 = W.Groups()
+    W.SearchNow()
+    assertTrue(W.Groups() ~= g2, "a new search's matches are sorted afresh")
+    GR.Paint = real
 end)

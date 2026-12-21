@@ -24,9 +24,9 @@ local addonName, NS = ...
 -- GameFontNormalSmall in `list.header.text`; the item header's name is GameFontNormal in the skin's
 -- face, its line the small template, never GameFontNormalLarge.
 --
--- THE LEFT PANE (spec §5.2). The search box (the library's, NS.MakeSearchBox, or a plain edit box
--- without it) and Clear (a flat button, its label centered: no mark beside it, W6); the matches,
--- run C.ITEM_SEARCH.DEBOUNCE seconds after the last key (Enter shows the first match at once),
+-- THE LEFT PANE (spec §5.2). The search box (the library's, NS.MakeSearchBox, with its clear mark,
+-- LibKa0s#148, or a plain edit box without it); the matches, run C.ITEM_SEARCH.DEBOUNCE seconds
+-- after the last key (Enter shows the first match at once, an emptied box empties them at once),
 -- under a "Matches · n" section header with a Sort mark (Best match, Name, Item id). Each match row
 -- is ISG.MatchRow: striped, washed under the pointer, the selected look on the item the right pane
 -- shows (W5), its game tooltip on hover, a shift-click linking it (W7). Recent searches are gone
@@ -87,9 +87,9 @@ local ISC  = NS.ItemSearchCells
 local TABS = NS.ItemSearchTabs
 local ISG  = NS.ItemSearchGrid
 local HIST = NS.ItemSearchHistory
-local BR   = NS.ItemSearchBrowse
 local GR   = NS.ItemSearchGroups
 local SP   = NS.ItemSearchSubject
+local WS   = NS.ItemSearchWindowSearch   -- the search's state (modules/ItemSearchWindowSearch.lua)
 local C    = NS.Constants
 local L    = NS.L
 
@@ -102,13 +102,9 @@ local frame                 -- built on the first open
 local shownItem             -- the item the detail pane shows
 local subject               -- what the right pane shows, `{ kind, id }` (ONE BROWSER), or nil
 local history = HIST.New()  -- the subjects shown this session, for back and forward
-local query = ""            -- the search box's text as last typed
-local searchTimer           -- the debounce
 local retryTimer            -- an uncached item's next read (retryUncached)
 local retries = 0           -- repaints asked for an item the client is still loading
 local retryGen = 0          -- moves on each hide, so a retry chain started before it stops (review F-008)
-local matches = {}
-local matchSort = "best"    -- the matches' Sort (spec §5.2), for the session
 local views = {}            -- [tab] = TABS' view state, for the session (spec §5.5: never saved)
 local shownTab              -- the tab on screen now
 -- The last ISC.Build (the item, its facts and its rows), kept for a VIEW-ONLY repaint: a corner drag,
@@ -451,26 +447,21 @@ local function fallbackBox(parent, w)
 end
 
 local function buildSearch(f)
-    local w = WIN.LEFT_W - 64
-    local box = NS.MakeSearchBox(f, w, { hint = L["Item name or id"], onChange = function(t) ISW.SetQuery(t) end })
+    local w = WIN.LEFT_W   -- the whole left pane: the clear mark sits inside the box
+    -- debounce 0: the window's own timer (it carries the fold's pending search) is the one wait
+    local box = NS.MakeSearchBox(f, w, { hint = L["Item name or id"], debounce = 0,
+        onChange = function(t) if t == "" then ISW.Emptied() else ISW.SetQuery(t) end end })
     box = box or fallbackBox(f, w)
     box:HookScript("OnEnterPressed", function() ISW.ShowFirst() end)
     box:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", K.INSET, -8)
     f.searchBox = box
-    f.clearButton = NS.Chrome.TextButton(f, 56, nil, L["Clear"], function() ISW.Clear() end)
-    -- No mark: the label sits in the button's center (W6), not nudged past an empty mark slot.
-    NS.Chrome.SetButtonMark(f.clearButton, L["Clear"], nil)
-    f.clearButton:SetPoint("LEFT", box, "RIGHT", 6, 0)
-    NS.Chrome.AttachTooltip(f.clearButton, function()
-        return L["Clear"], TM().Row(L["Empties"], L["the search box and the matches"])
-    end, "chrome")
 end
 
 local function matchSortRows()
     local rows = {}
     for _, key in ipairs(ISV.MATCH_SORTS) do
         rows[#rows + 1] = { value = key, label = ISV.MATCH_SORT_LABEL[key], radio = true,
-            selected = function() return matchSort == key end,
+            selected = function() return WS.SortMode() == key end,
             onClick = function() ISW.SortMatches(key) end }
     end
     return rows
@@ -481,7 +472,7 @@ local function buildLeft(f)
         { key = "sort", icon = "ph:arrows-down-up", glyph = "=",
           onClick = function(self) NS.ContextMenu(self, matchSortRows()) end,
           tip = function()
-              return L["Sort the matches"], TM().Row(L["Now"], ISV.MATCH_SORT_LABEL[matchSort]),
+              return L["Sort the matches"], TM().Row(L["Now"], ISV.MATCH_SORT_LABEL[WS.SortMode()]),
                   TM().Hint(L["Click: pick an order"])
           end },
     })
@@ -692,7 +683,7 @@ local function onHide()
     if frame then frame._sizing = false end
     ISG.HideTip()
     NS.CloseMenu()
-    if searchTimer then searchTimer:Cancel(); searchTimer = nil end
+    WS.Stop()
     if retryTimer then retryTimer:Cancel(); retryTimer = nil end
     retryGen = retryGen + 1
     IS.UnwantFull()
@@ -724,7 +715,7 @@ end
 -- ── the fold (THE FOLD) ─────────────────────────────────────────────────────────────────────
 
 -- What hangs under the title bar. The fold hides the ones shown and gives back exactly those.
-local FOLD_BODY = { "strip", "searchBox", "clearButton", "matchHead", "matchScroll", "matchNote", "verdict",
+local FOLD_BODY = { "strip", "searchBox", "matchHead", "matchScroll", "matchNote", "verdict",
     "icon", "name", "nameButton", "line", "linkHint", "notice", "noFacts", "empty", "tabStrip", "section",
     "subjectPane", "wowheadButton", "foot" }
 
@@ -761,15 +752,17 @@ local function onFold(f, down)
         f._sizing = false
         ISG.HideTip()
         NS.CloseMenu()
-        if searchTimer then searchTimer:Cancel(); searchTimer = nil; pendingSearch = true end
+        if WS.Stop() then pendingSearch = true end
         if retryTimer then retryTimer:Cancel(); retryTimer = nil end
         retryGen = retryGen + 1
         return   -- the fold's lay-out runs its marker next (test mode's word while the strip is hidden)
     end
     if not was then return end
     if pendingSearch then
+        -- the search on the next frame, never the unfold's (its repaint follows the search); the body
+        -- shows its last paint meanwhile
         pendingSearch = false
-        ISW.SearchNow()
+        ISW.SearchSoon()
     else
         ISW.Refresh()
     end
@@ -898,27 +891,18 @@ local function newMatchRow()
     return ISG.MatchRow(frame.matchContent, function(id) ISW.ShowItem(id) end)
 end
 
--- A group's Sort: the items' is the "Matches" header's, the others' are kept by the groups.
-local function sortOf(group) return group == "items" and matchSort or GR.SortOf(group) end
-
--- Show the subject a match or a link names (ONE BROWSER).
-local function openSubject(kind, id)
-    if kind == "npc" then return ISW.ShowCreature(id) end
-    if kind == "quest" then return ISW.ShowQuest(id) end
-    return ISW.ShowItem(id)
-end
 
 local function paintLeft(m)
     local f = frame
     local total, grouped = GR.Paint(f, ISW.Groups(), { metrics = m, width = WIN.LEFT_W - K.SCROLL_W,
-        subject = subject, newItemRow = newMatchRow, open = openSubject, sortOf = sortOf,
+        subject = subject, newItemRow = newMatchRow, open = WS.Open, sortOf = WS.SortOf,
         onSort = function(group, mode) ISW.SortMatches(mode, group) end, onChange = function() ISW.Refresh() end })
     -- "No item by that name." says nothing while a creature or quest group lists rows
-    local note = not (grouped and matches.note == "none") and ISV.NoteText(matches.note) or nil
+    local note = not (grouped and WS.Note() == "none") and ISV.NoteText(WS.Note()) or nil
     f.matchNote:SetText(note or "")
     f.matchNote:SetShown(note ~= nil)
     ISG.PaintHeader(f.matchHead, { title = L["Matches"], count = total > 0 and tostring(total) or nil,
-        note = total > 1 and ISV.MATCH_SORT_LABEL[matchSort] or nil,
+        note = total > 1 and ISV.MATCH_SORT_LABEL[WS.SortMode()] or nil,
         marks = { sort = { shown = total > 1 } } })
 end
 
@@ -1083,13 +1067,26 @@ local function paintTitle()
 end
 
 -- The window's paint, under ISW.Refresh's bracket.
+-- The left pane's last paint: what it was painted from. A view-only repaint (a right-pane sort, filter,
+-- tab or Reset) with the same groups, subject, size and row metrics leaves it as it is (PL-R-ItemSearch).
+local leftStamp = {}
+
+local function leftCurrent(m)
+    local s, groups = leftStamp, ISW.Groups()
+    local key = subject and (subject.kind .. ":" .. tostring(subject.id)) or ""
+    local same = s.groups == groups and s.key == key and s.w == frame._w and s.h == frame._h and s.rowH == m.height
+        and s.test == NS.IsTestMode()
+    s.groups, s.key, s.w, s.h, s.rowH, s.test = groups, key, frame._w, frame._h, m.height, NS.IsTestMode()
+    return same
+end
+
 local function paint(reuse)
     paintTitle()
     local m = NS.Rows.Metrics()
     VP().Paint(frame, shownItem, m)
     SP.PaintNav(frame, HIST.CanBack(history), HIST.CanForward(history))
     NS.Timing.Sub("panel")   -- a window show's paint parts (NS-DBG-2; nothing outside a show)
-    paintLeft(m)
+    if not (leftCurrent(m) and reuse) then paintLeft(m) end
     NS.Timing.Sub("matches")
     paintDetail(m, reuse)
     paintFooter()
@@ -1125,79 +1122,6 @@ function ISW.TableRows()
     return ISG.Rows(frame.grid)
 end
 
--- ── the search ──────────────────────────────────────────────────────────────────────────────
-
-local function runSearch()
-    searchTimer = nil
-    local db = loadedDB()
-    local rows, note = {}, nil   -- window.searchItems off: the box lists no item (the Creatures page)
-    if setting("searchItems", true) ~= false then
-        rows, note = ISV.Matches(query, { state = fdbState(), db = db, clientItem = Compat.ItemInfoByID,
-            limit = WIN.MATCHES })
-    end
-    local ctx = { state = fdbState(), db = db, limit = WIN.MATCHES, on = setting("searchNPCs", true) ~= false }
-    local creatures = BR.Creatures(query, ctx)
-    ctx.on = setting("searchQuests", true) ~= false
-    matches = { rows = rows, note = note, creatures = creatures, quests = BR.Quests(query, ctx) }
-    local q = ISV.Classify(query)
-    if q.kind == "id" and not (rows[1] and rows[1].name) then Compat.RequestItem(q.id) end
-    ISW.Refresh()
-end
-
---- The search box's text changed: run the search DEBOUNCE seconds after the last change.
---- @param t string|nil
-function ISW.SetQuery(t)
-    query = type(t) == "string" and t or ""
-    if searchTimer then searchTimer:Cancel() end
-    searchTimer = C_Timer.NewTimer(C.ITEM_SEARCH.DEBOUNCE, runSearch)
-end
-
---- Run the pending search now (Enter, the slash verb).
-function ISW.SearchNow()
-    if searchTimer then searchTimer:Cancel() end
-    runSearch()
-end
-
---- The creature indexes' first build ended (modules/NPCSearch.lua): the last search runs again, so its
---- creature and quest groups are read from them; nothing while the box is empty, a search is pending
---- or the window is folded (its expand runs the search). Answers whether it ran (and so repainted).
---- @return boolean
-function ISW.SearchAgain()
-    if searchTimer or query == "" or (frame and frame._folded) then return false end
-    runSearch()
-    return true
-end
-
---- Enter: run the search now and show its first match (in the Sort in force): the first item, else
---- the first creature, else the first quest.
-function ISW.ShowFirst()
-    ISW.SearchNow()
-    local groups = ISW.Groups()
-    for _, group in ipairs(BR.GROUPS) do
-        local first = groups[group][1]
-        if first then return openSubject(BR.KIND[group], first.id) end
-    end
-end
-
---- Test mode's set (modules/TestMode.lua): search `text` now (the canned reader's matches) and
---- show `itemID`.
---- @param text string
---- @param itemID number
-function ISW.ShowTestSet(text, itemID)
-    query = text or ""
-    if frame and frame.searchBox then frame.searchBox:SetText(query) end
-    ISW.SearchNow()
-    if not (matches.rows and #matches.rows > 0) then
-        -- An empty query lists nothing: the canned reader's whole set is the list.
-        matches = { rows = {}, note = nil }
-        for _, r in ipairs(IS.Reader().SearchItems("", WIN.MATCHES)) do
-            matches.rows[#matches.rows + 1] = { id = r.id, name = r.name, quality = r.quality }
-        end
-    end
-    matches.creatures, matches.quests = BR.Everything(IS.Reader(), WIN.MATCHES)   -- the canned creatures and quests
-    ISW.ShowItem(itemID)
-end
-
 --- Test mode ended: nothing canned stays on screen (the item, the matches, the box).
 function ISW.ClearForTest()
     shownItem, subject = nil, nil
@@ -1205,46 +1129,6 @@ function ISW.ClearForTest()
     GR.Reset()
     lastBuild.item, lastBuild.facts, lastBuild.rows = nil, nil, nil
     ISW.Clear()
-end
-
---- Clear: empty the box and the matches.
-function ISW.Clear()
-    query = ""
-    if searchTimer then searchTimer:Cancel(); searchTimer = nil end
-    matches = {}
-    if frame and frame.searchBox then frame.searchBox:SetText("") end
-    ISW.Refresh()
-end
-
---- The item matches the list shows now: `{ rows, note }` (a copy of the rows, in the Sort in force).
---- @return table
-function ISW.Matches()
-    return { rows = ISV.SortMatches(matches.rows or {}, matchSort), note = matches.note }
-end
-
---- Every group the list shows now, `{ items, creatures, quests }`, each a copy in its Sort (ONE BROWSER).
---- @return table
-function ISW.Groups()
-    local out = {}
-    for _, group in ipairs(BR.GROUPS) do
-        out[group] = ISV.SortMatches(matches[group == "items" and "rows" or group] or {}, sortOf(group))
-    end
-    return out
-end
-
---- Sort the matches (spec §5.2): "best", "name" or "id"; for the session. `group` ("items", "creatures"
---- or "quests") sorts that group alone; nil (the "Matches" header's mark) sorts them all.
---- @param mode string
---- @param group string|nil
-function ISW.SortMatches(mode, group)
-    mode = ISV.MATCH_SORT_LABEL[mode] and mode or "best"
-    if group == nil or group == "items" then matchSort = mode end
-    if group ~= "items" then
-        for _, g in ipairs({ "creatures", "quests" }) do
-            if group == nil or group == g then GR.SetSort(g, mode) end
-        end
-    end
-    ISW.Refresh()
 end
 
 -- ── showing an item ─────────────────────────────────────────────────────────────────────────
@@ -1278,10 +1162,9 @@ local function show(s, push)
     subject = s
     if NS.TestMode and NS.TestMode.OnSubject then NS.TestMode.OnSubject(s) end   -- the canned creature's sample tooltip
     shownItem, retries = s.kind == "item" and s.id or nil, 0
-    -- ForeverDB_Full may load now, the session's first open (round 3 spec §4.6, IS.WantFull: its
-    -- setting, out of combat, never from the tooltip). Then the window's ask (clients-§11): the
-    -- session's first open loads ForeverDB itself, and Full the frame after (IS.TryLoad); the
-    -- creature indexes step from the frame after that (NS.NPCSearch.PrepareSoon, NS-FIX-3).
+    -- The window's ask (performance-§14): ForeverDB_Full wanted while it is open (IS.WantFull, its
+    -- setting), and the base asked of the scheduler (IS.Ask), never loaded in this frame: until it
+    -- lands the window paints its partial state; the creature indexes step later (NS-FIX-3).
     NS.Timing.Mark(t, "frame")
     IS.WantFull()
     NS.Timing.Mark(t, "ForeverDB_Full")
@@ -1414,7 +1297,7 @@ end
 --- Close the window. The debounce and the retry chain end here as well as on OnHide, so a close
 --- (and the stand-down, which closes) leaves no timer behind whatever the frame's scripts did.
 function ISW.Close()
-    if searchTimer then searchTimer:Cancel(); searchTimer = nil end
+    WS.Stop()
     if retryTimer then retryTimer:Cancel(); retryTimer = nil end
     retryGen = retryGen + 1
     IS.UnwantFull()
@@ -1451,7 +1334,7 @@ function ISW.SlashSearch(rest)
     if q.kind == "id" then return ISW.ShowItem(q.id) end
     ISW.Open()
     expand()
-    query = t
+    WS.SetText(t)
     if frame.searchBox then frame.searchBox:SetText(t) end
     ISW.SearchNow()
     return true

@@ -35,7 +35,7 @@ local function enabled(opts)
     NS.db.char = NS.db.char or {}
     if opts.world ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
         NS.NPCSearch.Prepare()
     end
     return NS, m, tdp

@@ -29,7 +29,7 @@ local function enabled(opts)
     NS.db.profile.tooltip.badge = opts.badge == true
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
         if opts.prepare ~= false then assertTrue(NS.NPCSearch.Prepare(), "the indexes build") end
     end
     return NS, m, tdp, fake
@@ -172,7 +172,11 @@ test("npc tip: a ForeverDB_Full load never rebuilds the creature indexes inside 
     assertTrue(#hover(tdp, tip, IDS.stalker) > 0, "built: the block shows")
     assertEqual(FDBlib.IndexStatus().drops.origin, "base")
     -- the window's ask loads Full: the drops index is stale, and the base's still answers (NS-FIX-3)
-    assertTrue(NS.ItemSearch.WantFull(), "Full is in")
+    NS.ItemSearch.WantFull()
+    assertFalse(NS.ItemSearch.FullIn(), "asked, never loaded in the asking call")
+    -- Full's frame, then (at the latest) the frame Item Search hears it in; no step has run yet
+    for _ = 1, 2 do if not NS.ItemSearch.FullIn() then m.__fireTimers() end end
+    assertTrue(NS.ItemSearch.FullIn(), "Full is in, a frame later")
     assertTrue(NS.NPCSearch.Prepared())
     local prepares, inHover = 0, false
     local prep = FDBlib.PrepareIndexes
@@ -380,7 +384,7 @@ test("npc tip: a stand-down cancels a next-frame prepare still pending (slash-co
     -- red under: PrepareSoon's bare C_Timer.After(0), which no stand-down can cancel
     assertEqual(NS.NPCSearch.StepState().steps, steps, "nothing steps while stood down")
     NS.StandUp()
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     NS.ItemSearch.Invalidate()
     m.advance(0)
     assertTrue(NS.NPCSearch.StepState().steps > steps, "a stood-up session steps again")

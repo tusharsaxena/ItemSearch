@@ -10,7 +10,7 @@ local _, NS = ...
 -- indexes are built a few milliseconds a frame through the library's PrepareIndexesStep, never in one
 -- go: built in one go over ForeverDB_Full they froze the client for most of a second (1.67 million
 -- drop pairs). Item Search opts in to the stepped build before its first load (NPC.OptIn, from
--- IS.TryLoad), so from then on no lookup ever builds an index: a lookup answers from the index last
+-- IS.Schedule), so from then on no lookup ever builds an index: a lookup answers from the index last
 -- built (the base's while Full's rebuild steps), or "cannot say now" before any build. NPC.PrepareSoon
 -- arms the stepper, a chain of cancelable next-frame handles (the stand-down cancels the pending one,
 -- slash-commands-§7, IS-26), one PrepareIndexesStep call of C.ITEM_SEARCH.INDEX_STEP.BUDGET ms a
@@ -52,7 +52,7 @@ local function liveReader()
 end
 
 --- Opt in to the library's stepped build (its PrepareIndexesStep's first call), once a session, at
---- the stand-up (OnEnable's), so before Item Search's first ForeverDB load (IS.TryLoad asks again,
+--- the stand-up (OnEnable's), so before Item Search's first ForeverDB load (IS.Schedule asks again,
 --- for a stand-up that came in test mode): from then on no lookup builds an index. ForeverDB not
 --- loaded yet, the call reads no table; another addon having loaded it, the call is one step of no
 --- budget (a few dozen entries). Nothing in test mode.
@@ -91,6 +91,11 @@ local function finish()
     if not dirty then return end
     step.runs = step.runs + 1
     cache, related, quests = {}, {}, {}
+    -- the session's first build: the first creature lookup's setup, warmed at an idle moment (PL-IS-14)
+    if first then
+        local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+        if S and S.WhenIdle then S.WhenIdle("ItemSearch-npc-prewarm", NPC.Prewarm) end
+    end
     NS.Debug("SEARCH", "creature indexes built (%d steps this session)", step.steps)
     NS.Debug("TIMING", "index build: %d steps, %.0f ms of steps in all, largest step %.1f ms", step.steps,
         step.ms or 0, step.largest or 0)
@@ -130,12 +135,13 @@ tick = function()
         step.fresh, step.dirty = false, type(overall) == "table" and overall.pending == true
     end
     local t0 = NS.Timing.Clock()
+    step.at = GetTime()
     local done, reason = db.PrepareIndexesStep(C.ITEM_SEARCH.INDEX_STEP.BUDGET)
     step.steps = step.steps + 1
     local ms = t0 and (NS.Timing.Clock() or t0) - t0 or 0
     if t0 then
         step.ms, step.largest = (step.ms or 0) + ms, math.max(step.largest or 0, ms)
-        if ms > 8 then
+        if ms > C.ITEM_SEARCH.INDEX_STEP.BUDGET then
             NS.Debug("TIMING", "index step %d: %.1f ms (over the %d ms budget)", step.steps, ms,
                 C.ITEM_SEARCH.INDEX_STEP.BUDGET)
         end
@@ -163,6 +169,34 @@ local function upToDate()
     return prepared and step.builtFull ~= nil and step.builtFull == NS.ItemSearch.FullIn()
 end
 
+--- Whether the stepper has a step armed, waits for combat's end (a run under way) or stepped in this
+--- frame: a plain boolean (Item Search's name warm keeps out of a step's frame; modules/ItemSearch.lua's
+--- IS.WarmNames).
+--- @return boolean
+function NPC.Stepping()
+    return step.timer ~= nil or step.waitCombat == true or step.at == GetTime()
+end
+
+--- The first creature lookup's setup, run once at an idle moment after the session's first index build
+--- (ItemSearch#14, LibKa0s-Stepper-1.0's WhenIdle): the player's context the lookups read (level, race,
+--- class, faction, the skill ranks) and, when the target or the mouseover is a creature, its static
+--- facts, so the first hover over it finds them kept. Nothing while stood down, in test mode or in combat.
+--- @return boolean warmed
+function NPC.Prewarm()
+    if (NS.IsStoodDown and NS.IsStoodDown()) or (NS.IsTestMode and NS.IsTestMode()) then return false end
+    local Compat = NS.Compat
+    if Compat.InCombatLockdown() or NS.ItemSearch.State() ~= "loaded" then return false end
+    local t = NS.Timing.Start("creature prewarm")
+    NPC.Me({ badge = false })
+    local id
+    for _, unit in ipairs({ "target", "mouseover" }) do
+        id = id or Compat.CreatureIDFromGUID(Compat.UnitGUID and Compat.UnitGUID(unit) or nil)
+    end
+    if id then NPC.Static(id) end
+    NS.Timing.Done(t, id and ("creature %d"):format(id) or "(no creature in view)")
+    return true
+end
+
 --- Arm the stepper (THE INDEXES ARE STEPPED): its first step runs the next frame at the earliest, never
 --- inside the caller, so a tooltip post call never builds an index. Once per ask: a stepper already
 --- armed, or waiting for combat's end, is left as it is. Nothing where the client has no
@@ -170,9 +204,11 @@ end
 --- build finished and the indexes are built for the tables read now (NS-FIX-9: every window show and
 --- every IS.Invalidate asked, and the stepper took one empty step to learn it; the owner's log named
 --- that step as the last Item Search work before a long frame). ForeverDB_Full's load changes the
---- tables, so its ask still arms.
+--- tables, so its ask still arms. Nothing while Item Search is switched off (its switch turned on asks
+-- again, modules/ItemSearch.lua's IS.Refresh).
 function NPC.PrepareSoon()
     if step.timer or step.waitCombat or step.down then return end
+    if not NS.ItemSearch.Wanted() then return end
     if not liveReader() or upToDate() then return end
     arm()
 end
@@ -406,6 +442,14 @@ function NPC.RelatedOf(npcID)
     kept = NPC.Related(static, NS.ItemSearch.Reader())
     if not static.partial then related[npcID] = kept end
     return kept
+end
+
+--- The related groups kept for `npcID` (NPC.RelatedOf's), or nil while none are kept: a read that never
+--- builds (the window's show paints "Related ..." and reads them a frame later, PL-R-ItemSearch).
+--- @param npcID number
+--- @return table|nil
+function NPC.RelatedKept(npcID)
+    return related[npcID]
 end
 
 --- The quest view's facts for `questID`: NPC.QuestStatic's answer (kept per quest) with `status` and

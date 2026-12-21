@@ -74,7 +74,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (40)
+### test_item_search.lua (42)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -92,16 +92,18 @@ Total.
 - compat search: a known spell reads IsPlayerSpell, then C_SpellBook, then IsSpellKnown
 - compat search: a cached item by id, the build, and the player's race and class ids
 - compat search: the profession window's recipes and their basic reagents
-- item search: nothing loads ForeverDB at login, not the file load, OnEnable, PLAYER_ENTERING_WORLD or a timer after (clients-§11)
-- item search: the first ask loads ForeverDB, once; a second ask loads nothing
-- item search: a deferred ask loads the next frame, not this one, and twice in a frame is one load
-- item search: an ask in combat waits for PLAYER_REGEN_ENABLED
+- item search: the scheduler loads ForeverDB at the idle moment after login, once; nothing at file load, OnEnable or in PLAYER_ENTERING_WORLD's frame (performance-§14)
+- item search: an ask before the idle moment asks the scheduler: the load lands on a later frame, never in the ask's own
+- item search: an ask in combat waits for the combat's end, and loads on a frame after the regen frame
 - item search: a read before the load never loads, and shows no ForeverDB facts
-- item search: switched off entirely, an ask loads nothing; switched back on, a switch alone loads nothing
-- item search: test mode's canned reader stands in, so an ask under it loads nothing
+- item search: switched off entirely, nothing loads, not even at the idle moment; switched back on, the wish returns
+- item search: test mode's canned reader stands in, so an ask under it asks nothing
 - item search: without ForeverDB the state says so, nothing loads, and crafting still answers
 - item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
-- item search: a stand-down drops an ask that waits for combat, and a stand-up asks nothing
+- item search: a stand-down withdraws the idle wish; a load already armed lands, and the after-load work waits for the stand-up
+- item search: after the load the creature steps run first, then the item-name warm alone in a later frame, once
+- item search: switched off, another addon's ForeverDB load builds no index; switched on, the after-load work runs
+- item search: ForeverDB loaded by another addon while stood down: the stand-up runs the after-load work
 - item search: the facts read the fake: drops, vendors, each vendor's price, the quest it rewards
 - item search: every quest the item ties to, once, with its relation (IS-9)
 - item search: a reward's and a started quest's rows carry the quest's giver and minimum level (IS-9)
@@ -209,7 +211,7 @@ Total.
 - source quest: a race or class mask filters a source quest like an objective
 - source quest: a reader without the member (an older library) reads objectives alone, no error
 
-### test_item_search_prices.lua (18)
+### test_item_search_prices.lua (19)
 
 - item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
 - item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
@@ -221,13 +223,14 @@ Total.
 - item search prices: the tooltip's vendor rows carry each one's price, and the other side's in red
 - item search prices: hiding the other faction's vendors: counted on one dim line, the unknown side kept (R4-DW-08)
 - item search prices: a source with no spot anywhere says No known spawn on its row tooltip
-- item search prices: the window's first open loads ForeverDB_Full once, empties the caches and the footer says Full
+- item search prices: the window's first open loads ForeverDB_Full once, on a later frame, empties the caches and the footer says Full
 - item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
-- item search prices: the window's first open loads the base, and Full follows the frame after
+- item search prices: an open before the idle moment asks for the base, then Full, each on a frame of its own
 - item search prices: the diagnostics name ForeverDB_Full's state and its cost
 - item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
 - item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
 - item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
+- item search prices: Item Search's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)
 - item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)
 
 ### test_item_search_auction.lua (16)
@@ -473,7 +476,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (49)
+### test_item_search_window.lua (52)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -492,7 +495,9 @@ Total.
 - item search window: a wider window gives the tables' flex columns the room
 - item search window: every text takes the table font and the one row height
 - item search window: recent searches are gone: no list and no store
-- item search window: the matches' header counts them and sorts them; Clear's label is centered
+- item search window: the matches' header counts them and sorts them
+- item search window: the search box's clear mark replaces the Clear button and empties the matches at once
+- item search window: a key typed in the box waits the window's debounce alone, not the box's as well
 - item search window: the selected match wears the selection look; hover is its tooltip; shift-click links it
 - item search window: the header's icon and name show the item's tooltip and shift-click link it
 - item search window: the blade has a tab per section with rows, its count in the label, and remembers the pick
@@ -524,6 +529,7 @@ Total.
 - item search window: a close ends the retry chain and the search debounce (review F-008)
 - item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)
 - item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
+- item search window: a view-only change leaves the matches list unpainted; the sorted groups are kept
 
 ### test_item_search_browse.lua (13)
 
@@ -557,15 +563,16 @@ Total.
 - npc pane: without ForeverDB a creature and a quest show no tabs, and no error
 - npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)
 
-### test_debug_timing.lua (5)
+### test_debug_timing.lua (6)
 
 - debug timing: nothing at all while debug logging is off
 - debug timing: a creature hover, a window show and the key each write their parts
 - debug timing: a creature window show's paint carries its parts (facts, rows, header, tabs, table, ...)
 - debug timing: a long frame is logged with the last Item Search work; a short one is not
 - debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's
+- debug timing: the first creature block names its parts and the next frame; a cold hover steps the collector
 
-### test_npc_search_step.lua (9)
+### test_npc_search_step.lua (11)
 
 - npc step: a creature hover after /reload: the load the next frame, one step a frame from the frame after, never in the load's
 - npc step: the key over a creature after /reload: the window opens, Full loads the next frame, the steps follow, the Drops tab fills
@@ -576,6 +583,8 @@ Total.
 - npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
 - npc step: once the indexes are built for the tables read now, a window show arms no step
 - npc step: once a build has finished, a later run's first step writes an "after the build" [TIMING] line
+- npc step: every stepped pass is held to the owner's 5 ms a step, and an index step past 5 ms is logged
+- npc step: the first build queues an idle pre-warm that keeps the target creature's facts
 
 ### test_npc_search_badges.lua (14)
 
@@ -605,8 +614,8 @@ Total.
 - npc view: dear badges in view go at a hard average cap: Item Search's time a frame stays near VIEW's rate
 - npc view: the Badge sort fills every badge at the fill's share of real time, notes what is left, and sorts once at the end
 - npc view: the Badge sort's fill finishes in seconds at 300 fps (CPU-bound), each frame within its slice
-- npc view: the Badge sort's fill finishes in seconds at 60 fps (vsync), two 4 ms badges a frame
-- npc view: at 60 fps CPU-bound the fill is held by its slice, still some seven seconds over 577 drops
+- npc view: the Badge sort's fill finishes in about ten seconds at 60 fps (vsync), one 4 ms badge a frame
+- npc view: at 60 fps CPU-bound the fill is held by its slice, some twelve seconds over 577 drops
 - npc view: without a clock the fill works out at most BLIND badges a frame
 - npc view: a Badge sort picked again counts its fill's seconds from the new start
 - npc view: the fill's end writes its [TIMING] line; another tab wants no badge
@@ -907,7 +916,7 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (7)
+### test_diagnostics.lua (8)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
@@ -915,6 +924,7 @@ Total.
 - diagnostics: the search section reads ForeverDB's state without moving it (review F-007)
 - diagnostics: the recipes line names the library's build and count (ItemSearch#8)
 - diagnostics: the search section's lines, word for word, with every store present and with none (RG, CCN split)
+- diagnostics: the report names the large load's time and memory and the moment that asked (performance-§14)
 - diagnostics: the creatures section names the index builds and their costs, and builds nothing (NPC Search)
 
 ### test_diagnostics_contract.lua (9)
@@ -1010,6 +1020,12 @@ Total.
 - toc paths: every core/modules/settings path a TOC comment names exists
 - toc paths: the check is falsifiable, a planted stale path fails and a live one passes
 
+### test_foreverdb_loads.lua (3)
+
+- foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+- foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+- foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
 ## Totals
 
 | Suite | Cases |
@@ -1021,13 +1037,13 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 40 |
+| test_item_search.lua | 42 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_npc_search_model.lua | 29 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
-| test_item_search_prices.lua | 18 |
+| test_item_search_prices.lua | 19 |
 | test_item_search_auction.lua | 16 |
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
@@ -1040,11 +1056,11 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 49 |
+| test_item_search_window.lua | 52 |
 | test_item_search_browse.lua | 13 |
 | test_npc_search_pane.lua | 13 |
-| test_debug_timing.lua | 5 |
-| test_npc_search_step.lua | 9 |
+| test_debug_timing.lua | 6 |
+| test_npc_search_step.lua | 11 |
 | test_npc_search_badges.lua | 14 |
 | test_npc_search_view.lua | 14 |
 | test_npc_search_uncached.lua | 6 |
@@ -1070,7 +1086,7 @@ Total.
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 7 |
+| test_diagnostics.lua | 8 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1080,5 +1096,6 @@ Total.
 | test_skin_switch.lua | 10 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
+| test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **803** |
+| **Total** | **816** |

@@ -15,6 +15,7 @@
 --   popupsShown    every StaticPopup_Show(which, ...) call, in order; popupsHidden every StaticPopup_Hide
 --   ldbObjects     LibDataBroker objects by name; minimapButtons LibDBIcon registrations by name
 --   fireEvent      fireEvent(name, ...) dispatches a game event to AceEvent handlers
+--   fireLoadEvent  fireLoadEvent(name, ...) also fires the ForeverDB load scheduler's and the Stepper idle frames
 --   tooltips       C_TooltipInfo's answers: .bag["bag:slot"], .inventory["unit:slot"], .hyperlink[link]
 --   upgradeInfo, accountBound, accountBoundUE  C_Item's answers per link; bagGUIDs["bag:slot"]
 --   items          the item cache C_Item reads: items[link] = { name, quality, ilvl, effectiveIlvl,
@@ -501,8 +502,18 @@ local function earliestDue(M, limit)
     return best, at
 end
 
+-- One frame of the mocked clock: a zero-delay handle queued in a frame runs this much later.
+local FRAME = 1e-6
+
 local function installClock(M)
     local after, newTimer = M.C_Timer.After, M.C_Timer.NewTimer
+    -- The kit's one pass of the queue is one frame: the clock moves on a FRAME first, so a GetTime()
+    -- compare (a load's frame, a skipped frame) sees each pass as the next frame, as the client's does.
+    local fire = M.__fireTimers
+    M.__fireTimers = function()
+        M.__now = M.__now + FRAME
+        return fire()
+    end
     M.C_Timer.After = function(delay, fn)
         after(delay, fn)
         M.__timers[#M.__timers].due = M.__now + (delay or 0)
@@ -510,6 +521,7 @@ local function installClock(M)
     M.C_Timer.NewTimer = function(delay, fn)
         local t = newTimer(delay, fn)
         t.due = M.__now + (delay or 0)
+        t.born = M.__now
         return t
     end
     -- A repeating ticker: the handle is its own queue entry, queued again after each run (with the
@@ -543,19 +555,24 @@ local function installClock(M)
     function M.advance(seconds)
         local target = M.__now + seconds
         while true do
-            local i, due = earliestDue(M, target)
+            local i, due = earliestDue(M, math.max(target, M.__now))   -- a FRAME chain runs on past `target`
             if not i then break end
             local rest = M.__timers
             local t = table.remove(rest, i)
             if due > M.__now then M.__now = due end
+            -- A zero-delay handle queued in this very frame runs on the NEXT frame, whose GetTime() the
+            -- client moves on: a FRAME later here, so a "never in the load's frame" check (a GetTime()
+            -- compare: LibKa0s-ForeverDB-1.0's scheduler, LibKa0s-Stepper-1.0's skip) sees a new frame
+            -- instead of spinning in one instant (PL-R-ItemSearch, the scheduler adoption).
+            if t.born == M.__now and (t.delay or 0) == 0 then M.__now = M.__now + FRAME end
             -- Run through the kit's own pass, so its rule for a taken-back entry is the one applied;
             -- whatever the entry queues lands back on the remaining queue.
             M.__timers = setmetatable({ t }, getmetatable(rest))
-            M.__fireTimers()
+            fire()
             for _, queued in ipairs(M.__timers) do rest[#rest + 1] = queued end
             M.__timers = rest
         end
-        M.__now = target
+        if M.__now < target then M.__now = target end
     end
     -- time() moves with GetTime(), as the client's two clocks do (whole seconds from the load's
     -- epoch): the price recorder stamps each entry with time() (modules/ItemSearchPrices.lua) and the
@@ -693,6 +710,17 @@ local function build()
     M.StaticPopup_Hide = function(which) M.popupsHidden[#M.popupsHidden + 1] = which end
 
     M.fireEvent = function(event, ...) return M.__fireEvent(event, ...) end
+    -- The library-owned frames a raw RegisterEvent made (AceEvent never sees them): LibKa0s-ForeverDB-1.0's
+    -- load scheduler frame (PLAYER_ENTERING_WORLD, PLAYER_REGEN_ENABLED) and LibKa0s-Stepper-1.0's idle
+    -- frame. fireLoadEvent(name) fires `name` at both, as the client does, then at AceEvent's handlers.
+    M.fireLoadEvent = function(event, ...)
+        local fdb = M.LibStub and M.LibStub("LibKa0s-ForeverDB-1.0", true)
+        local step = M.LibStub and M.LibStub("LibKa0s-Stepper-1.0", true)
+        for _, f in ipairs({ fdb and fdb.__loadFrame or false, step and step.__idleFrame or false }) do
+            if f and f.__fire then f:__fire("OnEvent", event, ...) end
+        end
+        return M.__fireEvent(event, ...)
+    end
 
     installCompatSurface(M)
     dofile("tests/wow_mock_collect.lua")(M)   -- the collection reads (LibKa0s-Verdict-1.0's VerdictReads.lua)

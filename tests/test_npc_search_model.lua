@@ -58,7 +58,7 @@ end)
 local function loaded(opts)
     local NS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     if not (opts and opts.unprepared) then assertTrue(NS.NPCSearch.Prepare(), "the indexes build") end
     return NS, m
 end

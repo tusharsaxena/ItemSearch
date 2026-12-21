@@ -52,7 +52,7 @@ local function enabled(opts)
     NS.db.char = NS.db.char or {}
     NS.db.profile.tooltip.badge = false
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    NS.ItemSearch.Ask()
+    NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     assertTrue(NS.NPCSearch.Prepare(), "the indexes build")
     m.__now = (m.__now or 0) + 1   -- a later frame: the load's frame is over (IS.LoadedThisFrame)
     m.__fireTimers()
@@ -205,6 +205,7 @@ test("npc view: a scroll works out the badges of the rows that came into view, a
     local NS, m, spy = enabled()
     local g = showLaidOut(NS)
     runOut(NS, m)
+    m.__fireTimers()   -- the Related groups' read (its own repaint, the frame after the show)
     assertEqual(placeholders(NS), 0, "the first screen's badges in")
     local h = NS.Rows.Metrics().height
     spy.zero()
@@ -311,7 +312,9 @@ test("npc view: the Badge sort's fill finishes in seconds at 300 fps (CPU-bound)
     assertTrue(largest <= K.FILL.SLICE + 1e-6, ("largest frame %.1f ms"):format(largest))
 end)
 
-test("npc view: the Badge sort's fill finishes in seconds at 60 fps (vsync), two 4 ms badges a frame", function()
+-- PL-R-ItemSearch item 4: the slice is the owner's 5 ms a step (8 before), so a 4 ms badge goes one a
+-- frame, never two: some 9.6 s at 60 fps over 577 drops (5 s before), some 12 s CPU-bound (7.5 s before).
+test("npc view: the Badge sort's fill finishes in about ten seconds at 60 fps (vsync), one 4 ms badge a frame", function()
     local clock = { ms = 0 }
     local NS, m, spy = enabled({ clock = clock, badgeMs = BADGE_MS })
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
@@ -320,12 +323,12 @@ test("npc view: the Badge sort's fill finishes in seconds at 60 fps (vsync), two
     spy.zero()
     local frames, wall, _, largest = runSim(NS, m, clock, 1000 / 60, 6)
     assertEqual(spy.verdicts, n, "every badge in")
-    assertTrue(per577(wall, n) <= 5000, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
+    assertTrue(per577(wall, n) <= 10000, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
         per577(wall, n)))
     assertTrue(largest <= K.FILL.SLICE + 1e-6, ("largest frame %.1f ms"):format(largest))
 end)
 
-test("npc view: at 60 fps CPU-bound the fill is held by its slice, still some seven seconds over 577 drops", function()
+test("npc view: at 60 fps CPU-bound the fill is held by its slice, some twelve seconds over 577 drops", function()
     local clock = { ms = 0 }
     local NS, m, spy = enabled({ clock = clock, badgeMs = BADGE_MS })
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
@@ -334,7 +337,7 @@ test("npc view: at 60 fps CPU-bound the fill is held by its slice, still some se
     local frames, wall, _, largest = runSim(NS, m, clock, 1000 / 60)
     assertEqual(spy.verdicts, n, "every badge in")
     -- at most SLICE ms a frame on a frame that already takes 16.7 ms: the slice, not the share, binds
-    assertTrue(per577(wall, n) <= 7500, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
+    assertTrue(per577(wall, n) <= 12500, ("%d badges in %d frames, %.0f ms: %.0f ms over 577"):format(n, frames, wall,
         per577(wall, n)))
     assertTrue(largest <= K.FILL.SLICE + 1e-6, ("largest frame %.1f ms"):format(largest))
 end)

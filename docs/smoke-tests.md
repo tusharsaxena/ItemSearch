@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..48 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..60 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | NS-TIP-1..11 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
 | NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
@@ -475,6 +475,69 @@ free number in its theme, and a retired number is never reused.
   20 at least". Show it in the window and select Quests → one row for the quest, Role Used in quest;
   click it → the quest view opens on It's a Secret to Everybody. Failure: "quest unknown", the quest
   floor's Hold, the quest listed twice, or a Lua error. Result:
+- **IS-50. The search box's "x" replaces Clear (PL-R-ItemSearch, LibKa0s#148, the owner's ruling 3 of
+  2026-12-19).** Open the window (`/is`) → no Clear button beside the search box, and the box spans
+  the left pane. Type `linen` → an "x" appears inside the box's right edge, the text never runs under
+  it, and the matches list once, about a quarter second after the last key (not later than before
+  the re-vendor). Hover the "x" → a "Clear" tooltip attached above it, the "x" lit. Click it → the
+  box and the matches empty at once, the "x" goes and the box keeps the keys. Type again and delete
+  every letter → the matches empty at once. Switch skins → the "x" follows the skin. Failure: a
+  Clear button, two "x" marks, a slower search, matches left after the click, or a Lua error.
+  Result:
+- **IS-51. ForeverDB loads idle after login, never on an open (PL-R-ItemSearch SCHED, performance-§14).**
+  `/is debug on`, `/reload`, touch nothing for 10 s → a `ForeverDB load: N ms, heap +M MB (idle)` line
+  about 5 s after the loading screen, no hitch you can feel while standing still. Then `/is` → the window
+  opens at once with its matches and detail (no half-second freeze), and `/is diagnostics` prints
+  `ForeverDB load: moment=idle (1 host); base N ms +M MB (idle)`. Repeat with `/reload` and press `/is`
+  within 2 s → the window opens at once on "ForeverDB: loading…", fills a moment later with no freeze in
+  the open itself; ForeverDB_Full loads on a later frame of its own. Enter combat right after `/reload`
+  and stay in it past 10 s → no load during combat; it loads just after combat ends. Failure: a freeze on
+  the open, a load in combat, no diagnostics line, or a Lua error. Result:
+- **IS-52. The item-name warm and the steps keep apart (PL-R-ItemSearch STEP).** `/is debug on`,
+  `/reload`, wait 20 s → one `item-name index: N ms` line after the `index build:` line, never in the same
+  second as the load line. Type `li` in the window's box → the matches list without a stall. Failure: two
+  name-index lines, the warm before the creature steps end, a stall on the first search, or a Lua error.
+  Result:
+- **IS-53. The badge passes at 5 ms a step (PL-R-ItemSearch STEP).** Open the window over a creature with
+  hundreds of drops (7444) and sort Drops by Badge → the frame rate holds while the badges fill (a 4 ms
+  badge a frame: some ten seconds over 577 drops at 60 fps), and no `index step N: X ms (over the 5 ms
+  budget)` line repeats. Failure: a stutter while the badges fill, the fill never ending, or a Lua error.
+  Result:
+- **IS-54. Related reads a frame after the show (PL-R-ItemSearch PARTIAL).** `/reload`, open the window
+  over a Winterspring creature with many related creatures → the tab strip shows "Related ..." for a
+  moment, then "Related N"; selecting it before the count lands shows "Reading ForeverDB..." then the
+  rows. A creature with no related creatures shows no Related tab once the read lands. Failure: a hitch
+  on the show, "Related ..." that never resolves, or a Lua error. Result:
+- **IS-55. The unfold runs the kept search a frame later (PL-R-ItemSearch DEBOUNCE).** Open the window,
+  type `in`, fold the window at once (the minimize mark) before the matches list, then expand it → the
+  body expands with no stall and the matches fill a frame later. Failure: the old matches staying, a stall
+  on the expand, or a Lua error. Result:
+- **IS-56. A detail sort leaves the matches list (PL-R-ItemSearch GC).** Search `linen`, show an item with
+  many drops, sort its Drops tab by Level and back, filter by zone → the matches list on the left does not
+  flicker or lose its scroll position or selection. Failure: a flicker, the list scrolled back to the top,
+  a stale list after a new search, or a Lua error. Result:
+- **IS-57. The first creature tooltip after `/reload`, A/B (PL-IS-14, ItemSearch#14).** A: disable Item
+  Search (`/is disable` or the AddOns list), `/reload`, wait 20 s, hover a creature with many drops (7451,
+  7455 or 7458) → note whether one stutter follows the first tooltip. B: enable it, `/is debug on`,
+  `/reload`, wait 20 s (an idle `creature prewarm` line follows the `index build:` line), hover the same
+  creature → the `creature hover` line ends with `first block: item info N reads M asks, Show and layout
+  X ms`, and a line `first creature block: the next frame began N ms after the hover returned` follows.
+  Hover a second creature, then the first again → the return hover's `lines` part is near 0 ms. Record
+  both stutters (A and B) and the next-frame figure: a stutter in A as large as in B is not Item Search's.
+  Failure: no first-block parts or next-frame line, a long frame only in B, or a Lua error. Result:
+- **IS-58. The section icon browser's title (PL-IS-14, the window-titles run's owed follow-up).**
+  `/is config` → Contents → click any Section icons chooser → the icon browser's title bar reads "Item
+  Search", not "Ka0s Item Search". Failure: the branded title, or a Lua error. Result:
+- **IS-59. Switched off, another addon's load builds nothing (PL-R-ItemSearch review).** In Item
+  Search's settings turn off both the tooltip block and the window, `/is debug on`, `/reload`, then open
+  TradeCraft's Recipe tree (it loads ForeverDB) and wait 20 s → no `index build:` or `item-name index:`
+  line from Item Search. Turn the window back on and wait 20 s → the `index build:` line, then one
+  `item-name index:` line. Failure: an index line while switched off, none after the switch, or a Lua
+  error. Result:
+- **IS-60. Item Search's own Full load is named (PL-R-ItemSearch review).** `/is debug on`, `/reload`,
+  open the window (`fullDB` at "window") → a `ForeverDB_Full load: N ms, heap +X MB` line and a
+  `ForeverDB_Full loaded: X MB, N ms` line, and no "already loaded by another addon" line. Failure: the
+  "another addon" line for Item Search's own load, no cost line, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -1115,6 +1178,11 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-59 .. IS-60 | PL-R-ItemSearch review fixes (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): no after-load work while switched off, Item Search's own Full load named | not yet run in the client |
+| IS-58 | PL-IS-14, the section icon browser's bare title (Ka0sAddonsCommonTasks docs/2026-12-18-WINDOW_TITLES, follow-up 3) | the title bar is not yet seen in the client |
+| IS-57 | PL-IS-14, the first creature tooltip's long frame named and cut (ItemSearch#14, 2026-12-20) | the A/B against a disabled Item Search, the first block's parts and the next-frame line are not yet run in the client |
+| IS-51 .. IS-56 | PL-R-ItemSearch, the PERF_LOADS_WINDOWS run (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): ForeverDB on the shared scheduler, the name warm, 5 ms badge steps, the Related read, the unfold search, view-only repaints | not yet run in the client |
+| IS-50 | PL-R-ItemSearch, the search box's clear mark replacing the Clear button (LibKa0s#148, Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20) | the "x", its tooltip, the click, the emptied box and the unchanged search delay are not yet run in the client |
 | WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |

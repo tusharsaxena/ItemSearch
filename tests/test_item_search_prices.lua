@@ -48,7 +48,7 @@ local function enabled(opts)
     end }
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-        NS.ItemSearch.Ask()   -- a feature's first ask loads ForeverDB (clients-§11)
+        NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     end
     return NS, m, fake, tdp
 end
@@ -266,8 +266,8 @@ end)
 
 -- ── ForeverDB_Full ──────────────────────────────────────────────────────────────────────────
 
-test("item search prices: the window's first open loads ForeverDB_Full once, empties the caches and the footer says Full", function()
-    local NS, _, fake = enabled({ full = "present" })
+test("item search prices: the window's first open loads ForeverDB_Full once, on a later frame, empties the caches and the footer says Full", function()
+    local NS, m, fake = enabled({ full = "present" })
     local IS = NS.ItemSearch
     local forgot, statics = 0, 0
     local forget, static = IS.ForgetSpots, IS.Static
@@ -278,7 +278,10 @@ test("item search prices: the window's first open loads ForeverDB_Full once, emp
     -- red under: Full loaded at login, or from the tooltip (its perf ceilings)
     assertEqual(fake.fullLoads, 0, "nothing loads Full before the window opens")
     NS.ItemSearchWindow.Open()
-    assertEqual(fake.fullLoads, 1, "the window's first open")
+    -- red under: Full's 80 MB load stacked in the open's own frame (performance-§14)
+    assertEqual(fake.fullLoads, 0, "never in the open's frame")
+    m.advance(0)
+    assertEqual(fake.fullLoads, 1, "the window's first open, the scheduler's next frame")
     assertTrue(forgot >= 1, "the spot memo emptied")
     IS.Get(IDS.blade)
     assertTrue(statics >= 2, "the static facts read again")
@@ -286,6 +289,7 @@ test("item search prices: the window's first open loads ForeverDB_Full once, emp
     local spots = NS.ForeverDB.Spots("npc", IDS.vendor)
     assertTrue(spots ~= nil and spots[IDS.mapA] ~= nil, "Full's spot")
     NS.ItemSearchWindow.Close(); NS.ItemSearchWindow.Open()
+    m.advance(0)
     assertEqual(fake.fullLoads, 1, "once a session")
     assertTrue(NS.ItemSearchView.FooterText("loaded", "1.2", true):find("· Full", 1, true) ~= nil)
     assertEqual(NS.ItemSearchView.FooterText("loaded", "1.2", false), "ForeverDB 1.2 · loaded")
@@ -297,15 +301,19 @@ test("item search prices: in combat the load waits for combat's end; Never and a
     local NS, m, fake = enabled({ full = "present" })
     m.InCombatLockdown = function() return true end
     NS.ItemSearchWindow.Open()
+    m.advance(0)
     assertEqual(fake.fullLoads, 0, "not in combat")
     assertTrue(NS.ItemSearch.FullState().waitingForCombat)
     m.InCombatLockdown = function() return false end
-    m.fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(fake.fullLoads, 1, "combat over: it loads")
+    m.fireLoadEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(fake.fullLoads, 0, "never in the regen frame")
+    m.advance(0)
+    assertEqual(fake.fullLoads, 1, "combat over: it loads on a later frame")
 
     local NS2, _, fake2 = enabled({ full = "present" })
     NS2.SchemaRuntime.Set("fullDB", "never")
     NS2.ItemSearchWindow.Open()
+    m.advance(0)
     -- red under: no setting (the owner's "make it a setting")
     assertEqual(fake2.fullLoads, 0, "Never")
 
@@ -315,22 +323,30 @@ test("item search prices: in combat the load waits for combat's end; Never and a
     assertTrue(NS3.SchemaRuntime.FindRow("fullDB").disabledIf(), "the row is disabled without Full")
 end)
 
-test("item search prices: the window's first open loads the base, and Full follows the frame after", function()
+test("item search prices: an open before the idle moment asks for the base, then Full, each on a frame of its own", function()
     local NS, m, fake = enabled({ full = "present", load = false })
-    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
-    m.advance(10)
-    assertEqual(fake.loads, 0, "login loads nothing (clients-§11)")
+    local loadsAt, fullAt = {}, {}
+    local loadAddOn = m.C_AddOns.LoadAddOn
+    m.C_AddOns.LoadAddOn = function(name)
+        if name == "ForeverDB" then loadsAt[#loadsAt + 1] = m.GetTime() end
+        if name == "ForeverDB_Full" then fullAt[#fullAt + 1] = m.GetTime() end
+        return loadAddOn(name)
+    end
     NS.ItemSearchWindow.Open()
-    -- red under: LoadFull called before the base (it would load the base itself, out of turn), or
-    -- both in the open's own frame
-    assertEqual(fake.loads, 1, "the open is the window's first ask"); assertEqual(fake.fullLoads, 0)
-    m.advance(0.1)
-    assertEqual(fake.fullLoads, 1, "the frame after the base's load")
+    -- red under: the base's 12 MB load (or Full's) in the open's own frame
+    assertEqual(fake.loads, 0, "not in the open's frame"); assertEqual(fake.fullLoads, 0)
+    assertEqual(NS.ItemSearchWindow.Frame().notice:GetText(), NS.L["ForeverDB: loading…"], "the partial state meanwhile")
+    m.advance(0)
+    assertEqual(fake.loads, 1, "the scheduler's next frame"); assertEqual(fake.fullLoads, 1, "then Full")
+    -- red under: Full in the base's frame (LoadFull before the base, or the two stacked)
+    assertTrue(fullAt[1] > loadsAt[1], "Full on a later frame than the base")
+    assertFalse(NS.ItemSearchWindow.Frame().notice:IsShown(), "loaded: the notice goes")
 end)
 
 test("item search prices: the diagnostics name ForeverDB_Full's state and its cost", function()
-    local NS = enabled({ full = "present" })
+    local NS, m = enabled({ full = "present" })
     NS.ItemSearchWindow.Open()
+    m.advance(0)
     local lines = {}
     local out = { add = function(_, _, fmt, ...)
         local args = { ... }
@@ -386,9 +402,10 @@ test("item search prices: a window opened for test mode and closed asks for no F
     m.__fireTimers(); m.__fireTimers()
     assertEqual(fake.loads, 1, "the hover's ask loads the base")
     -- red under: the window's close leaving full.asked set (no IS.UnwantFull) while modules/ItemSearch.lua's
-    -- TryLoad schedules TryFull with no window open (a tooltip hover then loads ForeverDB_Full)
+    -- the after-load work asks TryFull with no window open (a tooltip hover then loads ForeverDB_Full)
     assertEqual(fake.fullLoads, 0, "a tooltip hover never loads Full")
     NS.ItemSearchWindow.Open()
+    m.advance(0)
     assertEqual(fake.fullLoads, 1, "the window's open does")
 end)
 
@@ -401,6 +418,9 @@ test("item search prices: ForeverDB_Full loaded by another addon is noticed at o
     local gen = IS.SpotsGeneration()
     m.C_AddOns.LoadAddOn("ForeverDB_Full")   -- another addon (TradeCraft's Recipe tree) loads it
     m.fireEvent("ADDON_LOADED", "ForeverDB_Full")
+    -- red under: the reset (and its repaint) run inside the other addon's load frame
+    assertTrue(IS.Kept(IDS.blade) ~= nil, "not in the load's frame")
+    m.advance(0)
     -- red under: no ADDON_LOADED row in modules/ItemSearch.lua (TryFull returns on fullDB=never, or
     -- on no window ask, before it can see FullStatus() == "loaded")
     assertNil(IS.Kept(IDS.blade), "the per-item cache emptied")
@@ -411,12 +431,38 @@ test("item search prices: ForeverDB_Full loaded by another addon is noticed at o
     assertEqual(fake.fullLoads, 1)
 end)
 
+test("item search prices: Item Search's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)", function()
+    local NS, m, fake = enabled({ full = "present" })
+    local loadAddOn = m.C_AddOns.LoadAddOn
+    -- the client fires ADDON_LOADED inside LoadAddOn, before the scheduler's own tell timer
+    m.C_AddOns.LoadAddOn = function(name)
+        local ok, reason = loadAddOn(name)
+        if ok then m.fireEvent("ADDON_LOADED", name) end
+        return ok, reason
+    end
+    local lines, real = {}, NS.Debug
+    NS.Debug = function(cat, fmt, ...)
+        if cat == "SEARCH" then lines[#lines + 1] = fmt:format(...) end
+        return real(cat, fmt, ...)
+    end
+    NS.ItemSearchWindow.Open()
+    for _ = 1, 10 do m.__fireTimers() end
+    NS.Debug = real
+    assertEqual(fake.fullLoads, 1, "precondition: Full loaded")
+    local text = table.concat(lines, "\n")
+    -- red under: the ADDON_LOADED("ForeverDB_Full") handler's NoticeFull running before fullLanded
+    -- (onFull(false): "already loaded by another addon", no cost line)
+    assertTrue(text:find("already loaded by another addon", 1, true) == nil, text)
+    assertTrue(text:find("ForeverDB_Full loaded:", 1, true) ~= nil, text)
+end)
+
 test("item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)", function()
-    local NS, _, fake = enabled({ full = "present", fullLoaded = true, load = false })
+    local NS, m, fake = enabled({ full = "present", fullLoaded = true, load = false })
     local IS = NS.ItemSearch
     assertFalse(IS.FullState().ok)
     IS.Ask()
-    -- red under: TryLoad not reading FullStatus() after the base's load (only the window's ask did)
+    m.advance(0)
+    -- red under: the after-load work not reading FullStatus() after the base's load (only the window's ask did)
     assertTrue(IS.FullState().ok, "the base's load noticed Full")
     assertEqual(fake.fullLoads, 0, "and loaded nothing itself")
 end)

@@ -198,6 +198,9 @@ modules\ItemSearchGroups.lua
 # LOAD-BEARING: takes NS.ItemSearchBrowse, NS.NPCSearchPane, NS.NPCSearchCells (above), NS.Constants and
 # NS.L at load; the back and forward marks and the creature and quest pane. NS.NPCSearch is read at call time.
 modules\ItemSearchSubject.lua
+# LOAD-BEARING: publishes NS.ItemSearchWindowSearch (the window's search: the box's text, the debounce, the
+# matches), which modules\ItemSearchWindow.lua (below) takes at load; NS.ItemSearchWindow is read at call time.
+modules\ItemSearchWindowSearch.lua
 # LOAD-BEARING: takes the window's pure halves and its grid and the four files (above) at load; publishes
 # NS.ItemSearchWindow and appends a NS.STAND_DOWN step.
 modules\ItemSearchWindow.lua

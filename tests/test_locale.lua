@@ -10,7 +10,7 @@
 -- keys are reached dynamically (tables of labels read through `L[label]`), but a key whose text
 -- appears nowhere is read by nothing. The library is a reader too: LibKa0s-Verdict-1.0 and its
 -- settings section label the verdict and the Comparison page through the host's L (B2/B3), so the
--- vendored library's files (libs/LibKa0s/LibKa0s.xml, in XML order) count for that direction.
+-- vendored library's files (libs/LibKa0s/LibKa0s.xml and LibKa0sForever.xml, in XML order) count for that direction.
 --
 -- red under: delete any one entry from locales/enUS.lua; or leave an entry behind after its last
 -- reader goes; or write one key twice; or add a second enUS file to the TOC without a topic-file
@@ -135,7 +135,7 @@ end)
 test("locale: every enUS key is still read by the addon's or the library's files", function()
     local parts = {}
     local readers = addonFiles()
-    for _, rel in ipairs(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml")) do readers[#readers + 1] = rel end
+    for _, rel in ipairs(Loader.libKa0sFiles()) do readers[#readers + 1] = rel end
     for _, rel in ipairs(readers) do
         local f = assert(io.open(rel, "r"))
         parts[#parts + 1] = f:read("*a")

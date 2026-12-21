@@ -81,7 +81,7 @@ if not lib then
         "SessionCheckbox", "RefreshAllPanels", "RestoreDefaults", "PatchAlwaysShowScrollbar",
         "SetRenderer", "SetChromeHeight", "TabStrip", "PageHeader", "RenderTabbedSchema",
         "ChoiceGrid", "IdInput", "IdList", "SelectTab", "NavRail", "LabelFont", "HideSkinPicker",
-        "RefreshScalars", "SideTabs", "ForgetTabs",
+        "RefreshScalars", "SideTabs", "ForgetTabs", "KeepProbe",
     }) do
         H[name] = function() end
     end

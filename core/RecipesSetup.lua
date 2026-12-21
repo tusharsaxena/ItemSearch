@@ -24,4 +24,10 @@ NS.Recipes = R or {
     ByMade     = empty,
     GatherNode = none,
     Count      = function() return 0 end,
+    -- Recipes 3 (LibKa0s v1.138.0, version-3.2.1-docs.md): the stepped build. With no library there
+    -- is no data file, so the build is done ("true, nil", as the library answers with no table) and
+    -- there is no stepper to start.
+    IndexStep     = function() return true, nil end,
+    IndexReady    = function() return true, nil end,
+    StartIndexing = none,
 }

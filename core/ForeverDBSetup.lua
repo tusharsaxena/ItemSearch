@@ -77,4 +77,9 @@ NS.ForeverDB = FDB or {
     LoadMoment     = function(full) return full and "never" or "use" end,
     LoadStats      = function() return { requests = {}, fullRequests = {}, loaded = false, fullLoaded = false } end,
     LoadLine       = function() return "ForeverDB load: nothing asked, nothing loaded" end,
+    -- LibKa0s v1.138.0 (ForeverDB 10.3.2, version-10.3.2-docs.md, Degradation): IndexReady answers
+    -- ForeverDB's reason; WithdrawLoad and ItemSourceCounts answer nil, as every other member.
+    WithdrawLoad     = none,
+    IndexReady       = function() return false, "missing" end,
+    ItemSourceCounts = none,
 }

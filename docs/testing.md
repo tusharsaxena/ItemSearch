@@ -13,8 +13,9 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 78, from LibKa0s v1.137.0; never edited; a kit problem is fixed
-upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (kit revision 81, from LibKa0s v1.138.0; never edited; a kit problem is fixed
+upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s and then `LibKa0sForever.xml`'s files
+(`Loader.libKa0sFiles`) and the TOC's
 files into one shared mocked environment (over `tests/wow_mock.lua`, a thin extender of the kit's base
 mock), runs `OnInitialize`, and declares every suite: the addon's own under `tests/` and the kit's
 (`test_diagnostics_contract`, `test_eol`, `test_prose`, `test_layout_cap`, `test_lizard_sighted`,

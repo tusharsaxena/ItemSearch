@@ -51,9 +51,18 @@
 -- re-measured and itemShowColdMany added the same way at the review (PL-R-ItemSearch, 2026-12-20).
 -- Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows, fdbLoads,
 -- widgets, lines, steps) take the 2% rounded down, so a small count is held exactly.
+-- Re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-ItemSearch, 2026-12-22; five runs, the same
+-- figures each time), the library's changes and no host change:
+--   isLoadFrame1, tipHoverLoadFrame  a load waiter is now a `{ host, fn }` table (ForeverDBLoad 2, #155)
+--   foldDown, unfoldPendingSearch    the header title's bounding on a fold (#140: WidgetsHeader 8,
+--                                    SkinPaintTitle 1)
+--   reportDiagnostics                one more index line: IndexStatus names `itemNames` (ForeverDB 10.3.2)
+--   npcIndexStep                     the item-name index over the 30,000 names now builds in the stepped
+--                                    run, first (#156): 48 steps where it was 1, its bytes and API calls
+--                                    with it; its largest step stays under the step budget
 local CEIL = {
     isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
-    isLoadFrame1             = { bytes = 2300, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
+    isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
     isLandedFrame            = { bytes = 9000, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
     isFullLoadFrame          = { bytes = 5000, api = 20, frames = 0, rows = 0, fdbLoads = 1 },
     isRepaint                = { bytes = 92200, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
@@ -64,8 +73,8 @@ local CEIL = {
     matchSort                = { bytes = 151500, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
     groupFold                = { bytes = 151400, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
     searchClearMark          = { bytes = 93000, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
-    foldDown                 = { bytes = 1900, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
-    unfoldPendingSearch      = { bytes = 3900, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
+    foldDown                 = { bytes = 2500, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
+    unfoldPendingSearch      = { bytes = 4200, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
     unfoldSearchFrame        = { bytes = 735000, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
     itemShowCold             = { bytes = 108400, api = 77, frames = 0, rows = 5, fdbLoads = 0 },
     itemShowColdMany         = { bytes = 6257900, api = 1284, frames = 86, rows = 28, fdbLoads = 0 },
@@ -99,7 +108,7 @@ local CEIL = {
     historyBack              = { bytes = 924500, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
     historyForward           = { bytes = 921300, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
-    reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 49 },
+    reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 50 },
     reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
@@ -108,10 +117,10 @@ local CEIL = {
     settingsWaypointsTab     = { bytes = 667400, api = 6, frames = 0, widgets = 64 },
     settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
-    npcIndexStep             = { bytes = 31400, api = 29, frames = 0, rows = 0, fdbLoads = 0, steps = 1 },
+    npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
-    tipHoverLoadFrame        = { bytes = 1400, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
+    tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 788900, api = 465, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverWarm             = { bytes = 4700, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
@@ -216,11 +225,16 @@ return function()
     B:frame("isLoadFrame1", function() m.__fireTimers() end, spec("isLoadFrame1", { counters = k }))
     B:frame("isLandedFrame", function() m.__fireTimers() end, spec("isLandedFrame", { counters = k }))
     B:frame("isFullLoadFrame", function() m.__fireTimers() end, spec("isFullLoadFrame", { counters = k }))
-    -- The creature indexes' steps, then the item-name index over the 30,000 names in a frame of its own
-    -- once they are done (the audit's row 6, 45 ms offline: one library pass with no stepped form, a
-    -- recorded deviation in docs/performance.md until LibKa0s steps it; unmeasured here, since the
-    -- runner has no expected-over mark), and every other follow-up.
+    -- The stepped indexes, the item-name index over the 30,000 names among them (from LibKa0s v1.138.0,
+    -- ForeverDB 10.3.2, LibKa0s#156, it is stepped and built first, and once the host steps SearchItems
+    -- never builds it: IndexReady("itemNames")), and every other follow-up, frame by frame until the
+    -- item names are ready, so the search checks below measure a search and not an empty index.
     for _ = 1, 40 do m.__fireTimers() end
+    for _ = 1, 400 do
+        if NS.ForeverDB.IndexReady("itemNames") then break end
+        m.__fireTimers()
+    end
+    assert(NS.ForeverDB.IndexReady("itemNames"), "perf budgets: the item-name index never became ready")
     W.ShowItem(IDS.blade)
     rawset(f.grid.scroll, "GetHeight", function() return SEEN end)
     B:repaint("isRepaint", function() W.Refresh() end, spec("isRepaint", { iters = 10, counters = k }))

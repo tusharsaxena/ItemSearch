@@ -573,6 +573,26 @@ whose `ItemSources` now reads each vendor's limit from `vlim` and adds `stack` a
 `vendorInfo` row. COLD's ceiling moves to 26514 (the largest run plus 24). WARM and the other
 scenarios did not move.
 
+### The LibKa0s v1.138.0 re-vendor (IR-RV-ItemSearch, 2026-12-22)
+
+No Item Search code changed; every figure below is the library's, the same over five runs.
+
+- **The item-name index is stepped** (ForeverDBCreatures 3, LibKa0s#156). `itemNames` joins the stepped
+  build, first, and once a host steps `SearchItems` never builds it on first use: before it is built a
+  name search answers nothing and `IndexReady("itemNames")` answers `false, "pending"`. The suites and
+  `tests/perf_budgets.lua` now wait for the index before they search (the window's "Indexing..." note and
+  its search again once ready are IR-IS-W2 of Ka0sAddonsCommonTasks `docs/2026-12-21-IS_REDESIGN_LK140/`).
+  `npcIndexStep` (the budget check) moves from 1 step to 48, with its bytes (3,564,053) and API calls
+  (5,083), since it now builds the 30,000 invented names too; its largest step stays under the step
+  budget. The table's `npcIndexBuild` and `npcIndexStep` rise to 14217 and 35945 for the same reason
+  (14192.5 and 35920.5 plus 24). `reportDiagnostics` writes 50 lines, one more: `IndexStatus` names
+  `itemNames`.
+- **A load waiter is a table** (ForeverDBLoad 2, LibKa0s#155: `{ host, fn }`, so `WithdrawLoad` can find
+  a host's asks). `isLoadFrame1` moves from 2240 to 4800 bytes and `tipHoverLoadFrame` to 3840; ceilings
+  4900 and 4000.
+- **The header title is bounded** (LibKa0s#140: WidgetsHeader 8, SkinPaintTitle 1). `foldDown` moves to
+  2410 bytes and `unfoldPendingSearch` to 4078; ceilings 2500 and 4200.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
 Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 62 checks through the kit's
@@ -597,7 +617,7 @@ and search figure the other checks hold).
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
 | Wowhead | `wowheadFirstOpen` |
 | Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
-| Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 49 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
+| Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
 | Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
 | Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14) |
 
@@ -718,7 +738,8 @@ and with debug logging on each load the library made writes a `[TIMING]` line wi
 moment (`IS.TimeLoad`). `npcBadgeFill`'s API ceiling moved from 7460 to 7694: the badge pass's frame
 check (`IS.LoadedThisFrame`) now also reads the Stepper's `FrameFree`, one `GetTime` a step.
 
-**Deviation: the item-name index.** SearchItems' name index (LibKa0s-ForeverDB-1.0's `nameIndexFor`, one
+**Deviation: the item-name index** (the library steps it from LibKa0s v1.138.0, see *The LibKa0s v1.138.0
+re-vendor*; this paragraph stands until IR-IS-W2 retires `IS.WarmNames`). SearchItems' name index (LibKa0s-ForeverDB-1.0's `nameIndexFor`, one
 pass over every item name plus a sort) has no stepped form, and Item Search cannot step a library build.
 It now runs in a frame of its own, idle after the load, once the creature indexes' stepper is done, out
 of combat and never in a load's frame (`IS.WarmNames`), so no search pays for it. Over the 30,000

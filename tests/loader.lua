@@ -13,9 +13,9 @@ dofile("tests/client_pin.lua")(Loader)
 
 local ADDON = "ItemSearch"
 
--- Every file of libs/LibKa0s/LibKa0s.xml, in XML order, read from the XML rather than remembered
--- (testing-§9, anti-pattern #48).
-local LIBKA0S = Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml")
+-- Every file of libs/LibKa0s/LibKa0s.xml and then LibKa0sForever.xml (Loader.libKa0sFiles), in XML
+-- order, read from the XML rather than remembered (testing-§9, anti-pattern #48).
+local LIBKA0S = Loader.libKa0sFiles()
 
 -- Mock fields a factory's `opts` may seed before any source loads.
 local MOCK_OPTS = { "inCombat" }

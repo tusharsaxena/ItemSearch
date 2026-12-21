@@ -48,6 +48,9 @@ local function enabled(opts)
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
         NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
+        -- the indexes built, the item names included: from LibKa0s v1.138.0 (ForeverDB 10.3.2) a host
+        -- that steps never has SearchItems build on first use (IndexReady("itemNames"))
+        NS.ForeverDB.PrepareIndexes()
     end
     return NS, m, fake
 end

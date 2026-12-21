@@ -27,7 +27,7 @@ local budgetsOver = dofile("tests/perf_budgets.lua")()
 print("")
 
 local mocks, NS = buildMocks(), {}
-Loader.loadAll(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml"), NS, mocks)
+Loader.loadAll(Loader.libKa0sFiles(), NS, mocks)
 Loader.loadAll(Loader.tocFiles("ItemSearch.toc"), NS, mocks)
 NS.addon:OnInitialize()
 NS.db.profile.skin.pickerSeen = true
@@ -618,9 +618,15 @@ end
 -- docs/performance.md): ForeverDB minor 8 (LibKa0s#146) reads each vendor's limit from `vlim` and adds
 -- `stack` and `restock` to every `vendorInfo` row, on every cold hover's ItemSources (+317, the library's):
 --   itemSearchTipCold  26514 = 26489.6 + 24
+-- Raised by the LibKa0s v1.138.0 re-vendor (IR-RV-ItemSearch, 2026-12-22; reason in
+-- docs/performance.md): ForeverDBCreatures 3 (LibKa0s#156) builds the item-name index (`itemNames`)
+-- in PrepareIndexes and in the stepped run, first, so both index builds now index the fixture's item
+-- names too (the same figure over five runs):
+--   npcIndexBuild      14217 = 14192.5 + 24
+--   npcIndexStep       35945 = 35920.5 + 24
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26514, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 12425, npcIndexStep = 31321,
+    npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 14217, npcIndexStep = 35945,
     npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 72200 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

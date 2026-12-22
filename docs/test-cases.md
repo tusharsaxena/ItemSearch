@@ -503,7 +503,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (57)
+### test_item_search_window.lua (58)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -545,6 +545,7 @@ Total.
 - item search waypoints: a TomTom global without the TomTom folder loaded is not TomTom (LibKa0s#141)
 - item search window: Chat only names the place in the library's one line and draws no arrow (LibKa0s#141)
 - item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's
+- item search window: TomTom refusing the point falls to Item Search's arrow, else to chat
 - item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom
 - item search window: a pin is a dim map pin, lit on its row's hover, and its tooltip names the arrow
 - item search window: a stand-down takes Item Search's arrow down
@@ -563,7 +564,7 @@ Total.
 - item search window: a view-only change leaves the matches list unpainted; the sorted groups are kept
 - item search window: the header's and the matches' item icons are cropped by the library's ICON_CROP (skinning-§11, IR-IS-ADOPT)
 
-### test_item_search_browse.lua (17)
+### test_item_search_browse.lua (19)
 
 - browse history: a push drops the forward, a repeat is not pushed, back and forward walk it
 - browse history: it keeps 50 subjects, the oldest dropped first
@@ -573,9 +574,11 @@ Total.
 - browse window: tabs under the box count each group; the list shows the open tab's matches alone
 - browse window: a new query keeps the open tab while it has rows, else the first with rows; an empty tab is dimmed and still opens
 - browse window: a keystroke searches the open tab alone; the other tabs follow, a frame each
+- browse window: a keystroke drops the last query's later tab searches; the new query picks its own tab
 - browse window: each tab sorts on its own; the Matches mark sorts the open tab
 - browse window: Enter shows the first row of the open tab, the tab a new query picks
 - browse window: a search typed while the item-name index builds says Indexing, and runs again once it is ready
+- browse window: an index ready while the window is closed searches on the next open, never hidden
 - browse window: the Search finds switches leave a tab out
 - browse window: a creature match shows the creature pane; back and forward walk the history
 - browse window: a quest shows the quest pane, its title in the in-log color while it is in your log
@@ -778,12 +781,13 @@ Total.
 - head icons: Contents draws Section icons, one icon chooser per section; the page's Defaults resets the picks
 - head icons: the addon's stand-down stands the icon browser down until the stand-up
 
-### test_item_search_panel.lua (17)
+### test_item_search_panel.lua (18)
 
 - verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
 - verdict panel: shown when the item is only in your bank (the client's cached count, bank closed)
 - verdict panel: shown when you hold none, You have 0 (R7, IR-IS-W3); hidden with no item and on a quest
 - verdict panel: on a creature it judges the top drop, then the clicked Drops row, which stays selected
+- verdict panel: a creature's drop is judged from the badge facts, never IS.Get's full build
 - verdict panel: a creature with no drops shows no panel
 - verdict panel: its lines are the verdict module's breakdown, in order, adding up to the score
 - verdict panel: + points green, - points red, the word's line in plain words, then How sure (R5-DW-04..06, R6-DW-08)
@@ -1103,8 +1107,8 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 57 |
-| test_item_search_browse.lua | 17 |
+| test_item_search_window.lua | 58 |
+| test_item_search_browse.lua | 19 |
 | test_npc_search_pane.lua | 14 |
 | test_debug_timing.lua | 6 |
 | test_npc_search_step.lua | 11 |
@@ -1119,7 +1123,7 @@ Total.
 | test_item_search_grip_lock.lua | 8 |
 | test_item_search_fade.lua | 7 |
 | test_item_search_head_icons.lua | 6 |
-| test_item_search_panel.lua | 17 |
+| test_item_search_panel.lua | 18 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 25 |
 | test_npc_search_settings.lua | 12 |
@@ -1145,4 +1149,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **863** |
+| **Total** | **867** |

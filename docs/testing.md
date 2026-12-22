@@ -21,6 +21,8 @@ mock), runs `OnInitialize`, and declares every suite: the addon's own under `tes
 (`test_diagnostics_contract`, `test_eol`, `test_prose`, `test_layout_cap`, `test_lizard_sighted`,
 `test_skin_values`, `test_skin_switch`, `test_client_globals`, and `test_toc_paths` since kit revision
 68: every `core\`, `modules\` or `settings\` path a TOC comment names must exist) by directory.
+`test_prose`'s per-file, per-word waivers live in `tests/prose_waivers.lua`, each with its reason (today
+only the quest-objective count field the client names, IR-IS-T2).
 
 **Two environments.** The scaffold's suites (load order, schema, database, bus, skin setup, slash,
 window chrome, launcher, keybinds, perf, parity, disabled, diagnostics) read the shared one (`T.NS`, `T.mocks`). The Item Search suites, moved

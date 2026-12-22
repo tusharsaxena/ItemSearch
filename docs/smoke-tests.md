@@ -538,6 +538,12 @@ free number in its theme, and a retired number is never reused.
   open the window (`fullDB` at "window") → a `ForeverDB_Full load: N ms, heap +X MB` line and a
   `ForeverDB_Full loaded: X MB, N ms` line, and no "already loaded by another addon" line. Failure: the
   "another addon" line for Item Search's own load, no cost line, or a Lua error. Result:
+- **IS-61. The window's new size (IR-IS-W1, R9).** With no saved size (a new profile made in
+  Profiles; Reset position keeps the size), open the window → it opens at 1180 x 680 with the left pane 260
+  wide; drag the corner grip inward as far as it goes → it stops at 900 x 520 and the tables reflow.
+  A profile that saved a size between the minimum and 1180 x 680 (for example 1000 x 600) opens at that
+  size, not grown. Failure: the old 980 x 600 default, a floor of 760 x 440, a saved size grown to the
+  default, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -1305,6 +1311,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| IS-61 | IR-IS-W1, the window's default 1180 x 680, minimum 900 x 520 and 260 px left pane (ruling R9, spec §3.1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the new default on a fresh profile, the grip's new floor and a smaller saved size kept are not yet run in the client |
 | NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |
 | NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |
 | NS-TIP-2, NS-TIP-4, NS-TIP-12, NS-TIP-17 .. NS-TIP-19 | IR-IS-T3, item icons with the verdict edge on Top drops and Still need, no quest mark on drops and no check on Still need (ruling R4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the hung icons, their crop and 1 px edge in each verdict's tone, the neutral edge with the badge off, and the icons on a held, switched and rescaled tooltip are not yet run in the client |

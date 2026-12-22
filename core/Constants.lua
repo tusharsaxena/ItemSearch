@@ -277,8 +277,8 @@ C.ITEM_SEARCH = {
     -- unless creatures.worldDrops or the Drops tab's filter shows them (NS.NPCSearch.IsWorldDrop).
     DROP_FLOOR = 0.001,
     WINDOW = {
-        NAME = "ItemSearchWindow", WIDTH = 980, HEIGHT = 600, MIN_W = 760, MIN_H = 440,
-        LEFT_W = 250, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,
+        NAME = "ItemSearchWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
+        LEFT_W = 260, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,
     },
 }
 

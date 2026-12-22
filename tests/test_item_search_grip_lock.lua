@@ -136,7 +136,7 @@ test("item search grip lock: a window first built locked has no grip", function(
     local f = W.Frame()
     -- red under: the pre-R8B window (the build showed the grip)
     assertFalse(f.resizeGrip:IsShown(), "built locked: no grip")
-    assertEqual(f:GetWidth(), 980, "the size is the saved one")
+    assertEqual(f:GetWidth(), 1180, "the size is the saved one")
 end)
 
 -- docs/test-sim/2026-12-16 TS-2: test mode turned on over a folded window expands it through

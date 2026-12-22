@@ -296,7 +296,7 @@ test("item search window: the title is the short brand, the footer ForeverDB alo
     assertEqual(moved, 1, "unlocked: it moves by its title bar")
 end)
 
-test("item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size", function()
+test("item search window: it opens at 1180 x 680, resizes from the corner down to 900 x 520, and keeps its size", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.Open()
@@ -305,8 +305,9 @@ test("item search window: it opens at 980 x 600, resizes from the corner down to
     assertTrue(f.resizeGrip ~= nil, "a resize grip")
     assertTrue(f:IsResizable())
     local minW, minH = f:GetResizeBounds()
-    assertEqual(minW, 760); assertEqual(minH, 440)
-    assertEqual(f:GetWidth(), 980); assertEqual(f:GetHeight(), 600)
+    -- red under: the pre-R9 980 x 600 window with a 760 x 440 floor (IR-IS-W1)
+    assertEqual(minW, 900); assertEqual(minH, 520)
+    assertEqual(f:GetWidth(), 1180); assertEqual(f:GetHeight(), 680)
     f.resizeGrip:__fire("OnMouseDown", "LeftButton")
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", nil, "BOTTOMLEFT", 120, 640)
@@ -318,6 +319,23 @@ test("item search window: it opens at 980 x 600, resizes from the corner down to
     f:SetSize(500, 300)
     W.ApplySettings()
     assertEqual(f:GetWidth(), 1200, "the saved size comes back")
+end)
+
+test("item search window: a saved size under the new default is kept; only the minimum clamps (R9)", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    local K = NS.Constants.ITEM_SEARCH.WINDOW
+    assertEqual(K.LEFT_W, 260, "the left pane is 260 wide")
+    NS.db.profile.window.size = { 1000, 600 }
+    W.Open()
+    local f = W.Frame()
+    -- red under: a saved size grown to the new 1180 x 680 default
+    assertEqual(f:GetWidth(), 1000, "a saved width under the default is not grown")
+    assertEqual(f:GetHeight(), 600, "a saved height under the default is not grown")
+    NS.db.profile.window.size = { 800, 480 }
+    W.ApplySettings()
+    assertEqual(f:GetWidth(), 900, "a saved width under the minimum clamps")
+    assertEqual(f:GetHeight(), 520, "a saved height under the minimum clamps")
 end)
 
 test("item search window: a wider window gives the tables' flex columns the room", function()

@@ -270,19 +270,19 @@ test("verdict panel: the Matches list keeps its 5 rows; the panel takes every ot
     -- red under (the owner: "Resizing the window vertically should resize the verdict panel not the
     -- matches panel"): the panel held at 8 lines and the Matches list taking the rest
     assertEqual(PANEL.LINES, nil, "no line count holds the panel")
-    -- the default 600 tall window: the Matches list MIN_ROWS rows, the panel the rest
-    assertEqual(P.Height(f, rowH), column(600) - PANEL.MIN_ROWS * rowH - PANEL.GAP)
+    -- the default 680 tall window: the Matches list MIN_ROWS rows, the panel the rest
+    assertEqual(P.Height(f, rowH), column(680) - PANEL.MIN_ROWS * rowH - PANEL.GAP)
     assertEqual(f.verdict:GetHeight(), P.Height(f, rowH))
     -- taller: every added pixel is the panel's, the Matches list's height unchanged
-    f:SetSize(980, 800)
+    f:SetSize(1180, 800)
     assertEqual(P.Height(f, rowH), column(800) - PANEL.MIN_ROWS * rowH - PANEL.GAP)
     assertEqual(column(800) - P.Height(f, rowH) - PANEL.GAP, PANEL.MIN_ROWS * rowH, "the Matches list stays MIN_ROWS rows")
     W.Refresh()
     assertEqual(f.verdict:GetHeight(), P.Height(f, rowH), "a repaint lays the panel out at the new height")
     -- a short window with tall rows: the Matches list still keeps MIN_ROWS rows, the panel shrinks
-    f:SetSize(760, 440)
+    f:SetSize(900, 520)
     local h = P.Height(f, 30)
-    assertEqual(column(440) - h - PANEL.GAP, PANEL.MIN_ROWS * 30, "five 30 px rows of matches kept")
+    assertEqual(column(520) - h - PANEL.GAP, PANEL.MIN_ROWS * 30, "five 30 px rows of matches kept")
     assertTrue(h >= top + 30, "down to its header, the badge and one line at least")
     -- rows so tall that both cannot fit: the panel keeps its header, the badge and one line
     assertEqual(P.Height(f, 60), top + 60)

@@ -33,9 +33,11 @@ local _, NS = ...
 --   * Top drops, in creatures.order (chance by default; the order word on the heading's right), the
 --     creature's own drops unless creatures.worldDrops is on (ItemSearch#13: a drop with no chance or one
 --     under 0.1% that no quest wants is a world drop, left out of Top drops): the
---     verdict badge's glyph, a quest mark on a quest drop (orange `!` when its quest is in your log,
---     the row orange too and "for <quest> (in your log)" under it), the name in its quality color;
---   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), a green check; the
+--     item's own icon (IR-IS-T3, R4; NS.ItemSearchTipIcons), its 1 px edge in the verdict's tone
+--     (neutral with the badge off), no quest mark (a drop for a quest in your log is orange, with
+--     "for <quest> (in your log)" under it), the name in its quality color;
+--   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), the item's icon
+--     edged in Keep's tone, no check mark (it read as a completed quest's); the
 --     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
 --     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
 --   * Worth per kill: drops (chance x sell price) plus money's average, with the two parts under it;
@@ -187,15 +189,22 @@ local function questLines(f, o, _, out, me)
     P.more(out, rest)
 end
 
-local function dropLine(out, d)
-    local mark = ""
-    if d.forQuest then mark = markOf(d.forQuest.status or "log") .. " "
-    elseif d.questDrop then mark = markOf(d.questStatus) .. " " end
+-- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with its
+-- edge in `iconTone` (NS.ItemSearchTipIcons), then the name; the chance on the right.
+local function itemRow(out, d, name, tone, iconTone)
+    P.add(out, name, tone, IS.Percent(d.chance) or P.unknownRate, d.chance and tone or "muted")
+    local line = out[#out]
+    line.icon, line.iconTone = NS.ItemSearchTipIcons.Icon(d.id), iconTone
+end
+
+-- A drop row (IR-IS-T3, R4): the item's icon edged in its verdict's tone (neutral with the badge off),
+-- no quest mark (a quest drop in your log says so on its "for <quest>" line), the name in its quality
+-- color, or orange for an in-log quest's drop.
+local function dropLine(out, d, o)
     local name = itemName(d)
     if not d.forQuest then name = qualityName(name, d.quality) end
     local tone = d.forQuest and "inLog" or "plain"
-    P.add(out, P.bullet() .. NT.BadgeGlyph(d.badge) .. mark .. name, tone,
-        IS.Percent(d.chance) or P.unknownRate, d.chance and tone or "muted")
+    itemRow(out, d, name, tone, NS.ItemSearchTipIcons.ToneOf(o.badge and d.badge or nil))
     if d.forQuest then
         P.add(out, SUB .. L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog")
     end
@@ -206,7 +215,7 @@ local function dropsLines(f, o, co, out)
     if #rows == 0 then return end
     heading(out, L["Top drops"], "drops", o, ORDER_WORD[co.order] or ORDER_WORD.chance, "muted")
     local shown, rest = P.capped(rows, o.rows)
-    for i = 1, shown do dropLine(out, rows[i]) end
+    for i = 1, shown do dropLine(out, rows[i], o) end
     P.more(out, rest)
 end
 
@@ -217,8 +226,9 @@ local function stillNeedLines(f, o, _, out)
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do
         local d = rows[i]
-        P.add(out, P.bullet() .. IST.QuestMark("done") .. " " .. qualityName(itemName(d), d.quality), "plain",
-            IS.Percent(d.chance) or P.unknownRate, d.chance and "plain" or "muted")
+        -- a collectible you lack: Keep's edge (neutral with the badge off), no check mark (IR-IS-T3, R4)
+        local edge = o.badge and C.ITEM_SEARCH.BADGE.TONE.keep or C.ITEM_SEARCH.TIP_ICON.NEUTRAL
+        itemRow(out, d, qualityName(itemName(d), d.quality), "plain", edge)
     end
     P.more(out, rest)
 end

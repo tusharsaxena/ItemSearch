@@ -1167,16 +1167,23 @@ function IST.RepaintFonts()
 end
 
 -- One line onto `tip`: its text (a badge line with its pill's room reserved), drawn at its role's
--- size, and the separator, the badge or a crafting column claimed for it. `p` carries the pass's
--- state: the badge `bt`, whether a rule was claimed `rule`, the columns `ct`, the columns claimed so
--- far `k`, the item `key`, the sizes (NS.ItemSearchTipFonts.Sizes) and the tooltip's font record `rec`
--- (IST.RepaintFonts'; its key nil for a paint with no item).
+-- size, and the separator, the badge, an item icon (IR-IS-T3) or a crafting column claimed for it.
+-- `p` carries the pass's state: the badge `bt`, whether a rule was claimed `rule`, the columns `ct`,
+-- the columns claimed so far `k`, the item icons claimed `ik`, the item `key`, the sizes
+-- (NS.ItemSearchTipFonts.Sizes) and the tooltip's font record `rec` (IST.RepaintFonts'; its key nil
+-- for a paint with no item).
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
     local n
     if line.badge and p.bt then
         n = addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
         claimBadge(tip, p.bt, n)
+    elseif line.icon then
+        -- a creature row's item icon (IR-IS-T3): the text after its room, the icon hung on the line
+        local ISTI, size = NS.ItemSearchTipIcons, NS.ItemSearchTipIcons.Size(p.sizes.body)
+        n = addTo(tip, line, ISTI.Spaced(line, size))
+        p.ik = p.ik + 1
+        ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, size)
     else
         n = addTo(tip, line)
     end
@@ -1206,10 +1213,11 @@ local pass = {}
 function IST.Paint(tip, lines, filling, key)
     if not block then return end
     local p = pass
-    p.bt, p.rule, p.ct, p.k, p.key, p.sizes = nil, false, nil, 0, key, F.Sizes()
+    p.bt, p.rule, p.ct, p.k, p.ik, p.key, p.sizes = nil, false, nil, 0, 0, key, F.Sizes()
     p.rec = drawRecord(tip, key)
     for _, line in ipairs(lines) do paintLine(tip, line, p) end
     settleColumns(tip, p.k)
+    NS.ItemSearchTipIcons.Settle(tip, p.ik)
     if not p.rule then block:Separator(tip, nil) end
     if not p.bt and badges[tip] then badges[tip].frame:Hide() end
     if not filling and type(tip.IsShown) == "function" and tip:IsShown() and type(tip.Show) == "function" then

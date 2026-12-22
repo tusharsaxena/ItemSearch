@@ -554,7 +554,7 @@ creature a quest in your log names.
   section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result:
 - **NS-TIP-2. Quests in your log (orange).** With a quest in your log that needs a kill or a drop of
   the hovered creature → its row first, in orange with the game's `?` (IR-IS-T1, R1), and on the right
-  the objective's progress from the quest log, "kill 4/8" or "loot 3/10" (IR-IS-T2, R2; NS-TIP-15); the drop that quest needs heads Top drops, orange, its `?` too, with "for <quest>
+  the objective's progress from the quest log, "kill 4/8" or "loot 3/10" (IR-IS-T2, R2; NS-TIP-15); the drop that quest needs heads Top drops, orange, after its item icon (no quest mark since IR-IS-T3), with "for <quest>
   (in your log)" under it. Turn the quest in and hover again → the row is no longer orange (a done
   quest is left out while Hide completed quests is on). Failure: an in-log quest not first or not
   orange, or the drop not marked. Result:
@@ -562,10 +562,11 @@ creature a quest in your log names.
   · level N" (the verb `kill`, `loot`, `starts` or `ends`, IR-IS-T2); the other faction's, race's and class's quests are absent; a creature that takes cloth
   turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
   character (or the reverse), or each turn-in on its own row. Result:
-- **NS-TIP-4. The badge glyph on drops.** Each shown drop row starts with the Keep / Hold / Auction /
-  Vendor / Toss icon in its color (the item tooltip's badge, as a glyph), then the name in its quality
-  color. Switch Show the badge off → the glyphs go. Failure: a glyph on a row past the first 3, or a
-  glyph that disagrees with that item's own tooltip badge. Result:
+- **NS-TIP-4. The verdict on drops (since IR-IS-T3, the icon's edge; NS-TIP-17).** Each shown drop
+  row's item icon has its edge in the Keep / Hold / Auction / Vendor / Toss color (the item tooltip's
+  badge), then the name in its quality color; no glyph of its own. Switch Show the badge off → the
+  icons stay, their edges neutral gray. Failure: an edge that disagrees with that item's own tooltip
+  badge, or the icons gone with the badge off. Result:
 - **NS-TIP-5. The first hover after login.** Log in, open nothing, hover a creature → no block (and no
   hitch); hover it again a moment later → the block shows (ForeverDB loaded and the creature indexes
   built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result:
@@ -598,7 +599,7 @@ creature a quest in your log names.
 - **NS-TIP-12. A quest ready to turn in (IR-IS-T1, R1).** Finish a kill or drop quest's objectives,
   keep it in your log, and hover its creature → the quest row still first and orange, with the green
   `?` (the game's turn-in mark) and "kill · turn in" or "loot · turn in" on the right in green;
-  its drop in Top drops carries the green `?` too. Failure: the gray `?`, an orange `!`, or "in your
+  its drop in Top drops carries its item icon, no `?` (IR-IS-T3). Failure: the gray `?`, an orange `!`, or "in your
   log" on a quest ready to hand in. Result:
 - **NS-TIP-13. A quest too low for you (IR-IS-T1, R1).** On a character below a quest's minimum
   level, hover a creature that quest names → the quest row has the dim (gray) `!` and "<why> · from
@@ -629,6 +630,27 @@ creature a quest in your log names.
   objective's item), `starts` (it gives the quest) or `ends` (it takes it in), then " · level N", or
   " · from level N" in gray while the quest is above your level. Failure: the old words "its drop" or
   "gives", or a raw `%s`/`%d`. Result:
+- **NS-TIP-17. Item icons on Top drops (IR-IS-T3, R4).** With Show the badge on, hover a creature with
+  drops → each Top drops row starts with the item's own icon, a little in from the tooltip's left, as
+  tall as the line, its art cropped (no gray built-in border inside it), with a 1 px edge in the item's
+  verdict color: green Keep, yellow Hold, amber Vendor, blue Auction, red Toss (compare each with that
+  item's own tooltip badge), then the name a small gap after it, every name starting at the same x; no
+  `!`, `?` or verdict glyph before the name. A drop for a quest in your log is orange, with "for
+  <quest> (in your log)" under it. An item the client has no icon for shows the question-mark glyph,
+  whole. Failure: an icon off its line or overlapping the name, a blurred or 2 px edge, an edge that
+  disagrees with the badge, or a quest mark on a drop row. Result:
+- **NS-TIP-18. Item icons on Still need, no check (IR-IS-T3, R4).** On a character with a crafting
+  profession, hover a creature that drops a recipe you lack (NS-WD-8's) → each Still need row starts with
+  the item's icon edged in Keep's green, then the name and its chance; no green check (it read as a
+  completed quest's). Switch Show the badge off → the icons stay, edged neutral gray. Failure: a check
+  mark, a missing icon, or a non-green edge with the badge on. Result:
+- **NS-TIP-19. The icons follow the tooltip (IR-IS-T3).** Hover a creature with 3 drops, then one with
+  1, then an item, a player and the first creature again; hold one for ten seconds while its health
+  changes; change the UI scale (System → Graphics → UI Scale) and hover again → each icon sits on its
+  row, none left behind on another tooltip or past the rows shown, no flicker on a held tooltip, and
+  the edge still one crisp pixel after the scale change. With `/is debug on`, the session's first
+  creature hover's `[TIMING]` line shows no hitch beyond NS-TIP-5's. Failure: a stray icon, a blink,
+  or an edge that smears or vanishes. Result:
 
 ## NPC Search window
 
@@ -1239,6 +1261,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| NS-TIP-2, NS-TIP-4, NS-TIP-12, NS-TIP-17 .. NS-TIP-19 | IR-IS-T3, item icons with the verdict edge on Top drops and Still need, no quest mark on drops and no check on Still need (ruling R4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the hung icons, their crop and 1 px edge in each verdict's tone, the neutral edge with the badge off, and the icons on a held, switched and rescaled tooltip are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11, NS-TIP-12, NS-TIP-15, NS-TIP-16 | IR-IS-T2, the creature block's short verbs and quest-log progress (`Compat.QuestObjectives`; rulings R2 and R3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the verbs, "loot 3/10" and "kill 4/8 · loot 3/10", the green finished objective and the rung that answers on WoW Forever (IS-7's open probe) are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11 .. NS-TIP-14 | IR-IS-T1, the creature block's quest marks in the game's convention (ruling R1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the `?` in your log, the green `?` and "turn in", the yellow and dim `!` with "from level N", and the check are not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |

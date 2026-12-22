@@ -593,9 +593,28 @@ No Item Search code changed; every figure below is the library's, the same over 
 - **The header title is bounded** (LibKa0s#140: WidgetsHeader 8, SkinPaintTitle 1). `foldDown` moves to
   2410 bytes and `unfoldPendingSearch` to 4078; ceilings 2500 and 4200.
 
+### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
+
+Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4). The
+edge cannot be inline markup, so each icon is a small frame of the tooltip's own that the shared
+TooltipBlock hangs on its line (`block:Hang`), kept per tooltip and reused, its size, inset, tone and
+art set again only when they moved (`modules/ItemSearchTipIcons.lua`). The hang approach is within the
+tooltip budget, so the spec's fallback (a tinted square glyph after the name) was not needed:
+
+- `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (added): the 200-drop creature with
+  the badge on and every drop past the top rows a collectible you lack, so a hover draws 3 Top drops and
+  3 Still need rows and hangs six icons. The first block on a fresh tooltip makes the six frames (11 to
+  13 ms offline, against the 16 ms frame budget, most of it the creature's first facts); a cold hover
+  5 ms and a warm one 0.6 ms (7,663 bytes, 2 API calls).
+- `npcHoverCold` makes its three icon frames on the tooltip's first block (frames 0 to 3) and allocates
+  833,441 bytes (788,900 before); `npcHoverWarm` 5,023 bytes (about 4,600): each refill's clear marks the
+  hung icons' record stale and arms the block's next-frame sweep, as the item block's badge does. The
+  table's `npcTipCold` and `npcTipWarm` rise to 9252 and 7161 for the same reason (9227.8 and 7136.7
+  plus 24).
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 62 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 65 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -619,7 +638,7 @@ and search figure the other checks hold).
 | Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
 | Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
 | Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
-| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14) |
+| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3) |
 
 Recorded for step 3 of the run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`): the
 second frame after the first open's load builds the item-name index over the 30,000 names in one frame,

@@ -150,6 +150,11 @@ C.ITEM_SEARCH = {
     DASH_HEIGHT = 3,
     -- The quest marks' size in pixels, GLYPH_SIZE's, so a mark and a glyph read as one family.
     MARK_SIZE   = 14,
+    -- The creature tooltip's item icons on Top drops and Still need (IR-IS-T3, R4): a hung frame
+    -- INDENT units in from the line's left, PAD units taller than the body text (the line's height),
+    -- GAP units before the name; its 1 px edge in the verdict's tone (BADGE.TONE), NEUTRAL with the
+    -- badge off or no verdict. FALLBACK is the media icon an item with no icon of its own draws.
+    TIP_ICON    = { INDENT = 6, PAD = 2, GAP = 4, NEUTRAL = "muted", FALLBACK = "gi:help" },
     -- The tooltip's Crafting rows as a table: the profession in a column of its own at the right, as
     -- wide as the longest profession name shown at CHAR units a character for tooltip text of BASE
     -- points, scaled by the column font's size now, GAP more between it and the skill levels.

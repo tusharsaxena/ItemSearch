@@ -324,8 +324,9 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     -- red under: the in-log quest marked with the orange `!` (the old inLog mark) rather than the `?`
     assertTrue(raw[2 + quests]:find(IST.QuestMark("log"), 1, true) ~= nil, "the in-log `?`: " .. raw[2 + quests])
     local drops = find(b, "Top drops")
-    assertEqual(b[drops + 1], "  · # Invented Fang | 60%", "the in-log quest's drop first, marked")
-    assertTrue(raw[2 + drops]:find(IST.QuestMark("log"), 1, true) ~= nil, "the drop's `?` too: " .. raw[2 + drops])
+    -- the drop row starts with its item icon's room, no quest mark (IR-IS-T3, R4): its sub-line names the quest
+    assertEqual(b[drops + 1], "#Invented Fang | 60%", "the in-log quest's drop first")
+    assertNil(raw[2 + drops]:find(IST.QuestMark("log"), 1, true), "no `?` on the drop: " .. raw[2 + drops])
     assertEqual(b[drops + 2], "      for Fixture Fangs (in your log)")
     local r, g, bl = NS.SkinColor("is.inLog")
     local line = tip.__lines[1 + quests + 1]
@@ -424,7 +425,7 @@ test("npc tip: a quest ready to turn in is the green `?` with \"turn in\" (IR-IS
     -- red under: the right side drawn in the in-log tone rather than green
     assertEqual(kept and kept.rightTone, "good")
     local drops = find(b, "Top drops")
-    assertTrue(tdp.texts(tip)[2 + drops]:find(IST.QuestMark("ready"), 1, true) ~= nil, "the drop's green `?`")
+    assertNil(tdp.texts(tip)[2 + drops]:find(IST.QuestMark("ready"), 1, true), "the drop: its icon, no mark (IR-IS-T3)")
 end)
 
 test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from level N\" (IR-IS-T1, R1)", function()
@@ -437,7 +438,7 @@ test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from leve
     -- red under: a quest you can pick up marked with the gray `?` (the old "log" mark)
     assertTrue(raw:find(IST.QuestMark("can"), 1, true) ~= nil, "the yellow `!`: " .. raw)
     local drops = find(b, "Top drops")
-    assertTrue(tdp.texts(tip)[2 + drops]:find(IST.QuestMark("can"), 1, true) ~= nil, "the drop's `!`")
+    assertNil(tdp.texts(tip)[2 + drops]:find(IST.QuestMark("can"), 1, true), "the drop: its icon, no mark (IR-IS-T3)")
     -- too low: the quest's minimum level (25) is above yours
     m.__context.level = 20
     raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
@@ -457,15 +458,145 @@ test("npc tip: a completed quest is the green check, shown only with Hide comple
     assertTrue(raw ~= nil and raw:find(IST.QuestMark("done"), 1, true) ~= nil, "the green check: " .. tostring(raw))
 end)
 
-test("npc tip: the verdict badge's glyph on the shown drops", function()
-    local NS, _, tdp = enabled({ badge = true })
+-- ── the item icons on Top drops and Still need (IR-IS-T3, ruling R4) ───────────────────────────
+
+-- The icon slots hung on `tip` and shown now, in order.
+local function shownIcons(NS, tip)
+    local out = {}
+    for _, s in ipairs(NS.ItemSearchTipIcons.Of(tip) or {}) do
+        if s.frame:IsShown() then out[#out + 1] = s end
+    end
+    return out
+end
+
+local function edgeOf(s)
+    local v = s.edge.__vertex or {}
+    return table.concat({ v[1], v[2], v[3] }, ",")
+end
+
+local function toneRGB(NS, tone)
+    return table.concat({ NS.ItemSearchTip.Parts.rgb(tone) }, ",")
+end
+
+test("npc tip: each drop row starts with its item icon, cropped 0.08, edged in its verdict's tone (IR-IS-T3, R4)", function()
+    local NS, m, tdp = enabled({ badge = true })
+    m.itemIcons[IDS.tonic] = 135001
+    -- each drop's verdict, its look named (the verdict engine's answers are the badge suites')
+    local NB, AU = NS.NPCSearchBadges, NS.ItemSearchAuction
+    local badge, look = NB.Badge, AU.Look
+    local LOOK = { [IDS.fang] = "auction", [IDS.tonic] = "toss" }
+    NB.Badge = function(id) return LOOK[id] and { look = LOOK[id] } or nil end
+    AU.Look = function(v) return v.look or look(v) end
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    -- red under: the bullet, the verdict glyph and a quest mark before the name (the old row)
+    assertEqual(b[drops + 1], "#Invented Fang | 60%", "the icon's room, then the name")
+    local icons = shownIcons(NS, tip)
+    assertEqual(#icons, 2, "one hung icon a drop row")
+    assertEqual(icons[1].icon, 134400); assertEqual(icons[2].icon, 135001)
+    -- the art cropped by the library's ICON_CROP, never a hand-written inset (skinning-§11)
+    assertEqual(table.concat(icons[2].art.__coords, ","), "0.08,0.92,0.08,0.92")
+    -- the edge in the verdict's tone (C.ITEM_SEARCH.BADGE.TONE): Auction blue, Toss red
+    local TONE = NS.Constants.ITEM_SEARCH.BADGE.TONE
+    assertEqual(icons[1].tone, TONE.auction); assertEqual(icons[2].tone, TONE.toss)
+    assertEqual(edgeOf(icons[1]), toneRGB(NS, "auction"))
+    assertEqual(edgeOf(icons[2]), toneRGB(NS, "bad"))
+    -- every look's tone: Keep green, Hold yellow, Vendor amber, Auction blue, Toss red; none neutral
+    local ISTI = NS.ItemSearchTipIcons
+    for key, tone in pairs(TONE) do assertEqual(ISTI.ToneOf({ look = key }), tone, key) end
+    assertEqual(ISTI.ToneOf(nil), NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL)
+    NB.Badge, AU.Look = badge, look
+    -- hung on its line, INDENT units in from its left font string, the line's height (body + PAD)
+    local point, rel, _, x = icons[1].frame:GetPoint(1)
+    assertEqual(point, "LEFT"); assertEqual(x, NS.Constants.ITEM_SEARCH.TIP_ICON.INDENT)
+    assertTrue(rel ~= nil, "anchored to its line's font string")
+    assertEqual(icons[1].size, NS.ItemSearchTipFonts.Sizes().body + NS.Constants.ITEM_SEARCH.TIP_ICON.PAD)
+    assertEqual(NS.NPCSearchTip.BadgeGlyph(nil), "", "the window's glyph helper stays")
+end)
+
+test("npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)", function()
+    local NS, _, tdp = enabled({ badge = false })
     local tip = tdp.tooltip("GameTooltip")
     hover(tdp, tip, IDS.stalker)
-    local raw = tdp.texts(tip)
-    local drops = find(block(tdp, tip), "Top drops") + 1
-    -- the bullet, then the glyph escape, before the name
-    assertTrue(raw[drops + 1]:find("·|r |T", 1, true) ~= nil, raw[drops + 1])
-    assertEqual(NS.NPCSearchTip.BadgeGlyph(nil), "")
+    local icons = shownIcons(NS, tip)
+    assertEqual(#icons, 2)
+    local neutral = NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL
+    -- red under: the icon left out, or edged in a verdict's tone the badge setting switched off
+    for _, s in ipairs(icons) do
+        assertEqual(s.tone, neutral)
+        assertEqual(edgeOf(s), toneRGB(NS, neutral))
+    end
+end)
+
+test("npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)", function()
+    local NS, m, tdp = enabled()
+    local reads, read = 0, m.C_Item.GetItemIconByID
+    m.C_Item.GetItemIconByID = function(id)
+        reads = reads + 1
+        if id == IDS.tonic then return nil end
+        return read(id)
+    end
+    local tip = tdp.tooltip("GameTooltip")
+    hover(tdp, tip, IDS.stalker)
+    local icons = shownIcons(NS, tip)
+    local fallback = NS.Icon(NS.Constants.ITEM_SEARCH.TIP_ICON.FALLBACK)
+    assertTrue(fallback ~= nil, "the media fallback resolves")
+    assertEqual(icons[2].icon, fallback)
+    -- a Ka0s media glyph is never cropped (spec §1.2)
+    assertEqual(table.concat(icons[2].art.__coords, ","), "0,1,0,1")
+    local after = reads
+    NS.NPCSearch.Invalidate()
+    hover(tdp, tip, IDS.stalker)
+    -- red under: the client asked for the fang's icon on every build of the lines
+    assertEqual(reads - after, 1, "only the item with no icon is asked again")
+end)
+
+test("npc tip: fewer drop rows hide the icons past them at once; a warm refill sets nothing again (IR-IS-T3)", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    hover(tdp, tip, IDS.stalker)
+    assertEqual(#shownIcons(NS, tip), 2)
+    local s = NS.ItemSearchTipIcons.Of(tip)[1]
+    local sets, set = 0, s.art.SetTexture
+    s.art.SetTexture = function(...) sets = sets + 1; return set(...) end
+    hover(tdp, tip, IDS.stalker)
+    -- red under: the art set again on a refill of the same creature
+    assertEqual(sets, 0)
+    NS.db.profile.tooltip.rows = 1
+    hover(tdp, tip, IDS.stalker)
+    assertEqual(#shownIcons(NS, tip), 1, "the second slot hidden in the paint")
+end)
+
+test("npc tip: Still need rows carry the item icon in Keep's tone and no check mark (IR-IS-T3, R4)", function()
+    local NS, _, tdp = enabled()
+    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
+    local co = NT.Options()
+    for k in pairs(co.sections) do co.sections[k] = k == "stillNeed" end
+    local facts = { stillNeed = { { id = IDS.tonic, name = "Invented Tonic", quality = 2, chance = 0.0004 },
+        { id = IDS.pelt, name = "Invented Pelt", quality = 1 } } }
+    local o = IST.Options()
+    o.badge = true
+    local lines = NT.Lines(facts, o, co, nil, { level = 30 })
+    local rows = {}
+    for _, l in ipairs(lines) do if l.icon then rows[#rows + 1] = l end end
+    assertEqual(#rows, 2, "an icon a row")
+    for _, l in ipairs(rows) do
+        -- red under: the green check (it read as a completed quest's) before the name
+        assertNil(tostring(l.text):find(IST.QuestMark("done"), 1, true), l.text)
+        assertEqual(l.iconTone, NS.Constants.ITEM_SEARCH.BADGE.TONE.keep)
+    end
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.hide(tip)
+    IST.Paint(tip, lines, false, nil)
+    local icons = shownIcons(NS, tip)
+    assertEqual(#icons, 2)
+    assertEqual(edgeOf(icons[1]), toneRGB(NS, "good"))
+    o.badge = false
+    lines = NT.Lines(facts, o, co, nil, { level = 30 })
+    for _, l in ipairs(lines) do
+        if l.icon then assertEqual(l.iconTone, NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL, "the badge off: neutral") end
+    end
 end)
 
 test("npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again", function()

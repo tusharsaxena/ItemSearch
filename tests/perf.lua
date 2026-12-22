@@ -624,9 +624,14 @@ end
 -- names too (the same figure over five runs):
 --   npcIndexBuild      14217 = 14192.5 + 24
 --   npcIndexStep       35945 = 35920.5 + 24
+-- Raised by the creature tooltip's item icons (IR-IS-T3, 2026-12-22; reason in docs/performance.md):
+-- the drop rows' icons are frames the shared block hangs, so each refill's clear marks their record
+-- stale and arms the block's next-frame sweep, as the item block's badge does:
+--   npcTipCold          9252 =  9227.8 + 24 (the largest of five runs; 9203.9 to 9227.8)
+--   npcTipWarm          7161 =  7136.7 + 24
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26514, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 9008, npcTipWarm = 6873, npcIndexBuild = 14217, npcIndexStep = 35945,
+    npcTipCold = 9252, npcTipWarm = 7161, npcIndexBuild = 14217, npcIndexStep = 35945,
     npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 72200 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

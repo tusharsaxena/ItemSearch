@@ -38,7 +38,9 @@
 --   Reports     `/is diagnostics` (walks the saved variables) and `/is list` (every setting, in chat)
 --   Test mode   its start and its end (`/is test`; Item Search ships no simulator)
 --   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1); a
---               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14)
+--               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14);
+--               a hover with 3 Top drops and 3 Still need rows and their hung item icons, its first
+--               block, cold and warm (IR-IS-T3)
 --   Stepped     the creature index build (PrepareIndexesStep), the badges for the rows in view and
 --               the Badge sort's fill (W16), each on a clock that reads 0.05 ms more at every
 --               debugprofilestop call, so the step count is the same on every run
@@ -60,6 +62,12 @@
 --   npcIndexStep                     the item-name index over the 30,000 names now builds in the stepped
 --                                    run, first (#156): 48 steps where it was 1, its bytes and API calls
 --                                    with it; its largest step stays under the step budget
+-- Moved by the creature tooltip's item icons (IR-IS-T3, 2026-12-22; three runs, the same figures each
+-- time; reason in docs/performance.md):
+--   npcHoverCold       the session's first block on the tooltip makes its three icon frames (frames 3;
+--                      later hovers reuse them) and the hung icons' record
+--   npcHoverWarm       each refill's clear marks the hung icons stale and arms the block's sweep
+--   npcHoverIcons*     added: a hover with 3 Top drops and 3 Still need rows, the badge on
 local CEIL = {
     isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -121,8 +129,11 @@ local CEIL = {
     npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
-    npcHoverCold             = { bytes = 788900, api = 465, frames = 0, rows = 0, fdbLoads = 0 },
-    npcHoverWarm             = { bytes = 4700, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverCold             = { bytes = 850200, api = 465, frames = 3, rows = 0, fdbLoads = 0 },
+    npcHoverWarm             = { bytes = 5200, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverIconsFirst       = { bytes = 4096700, api = 291, frames = 6, rows = 0, fdbLoads = 0 },
+    npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverIconsWarm        = { bytes = 7900, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
@@ -456,6 +467,31 @@ return function()
             counters = k3, setup = function() NS3.ItemSearch.Invalidate(); m3.__fireTimers() end }))
         B:frame("npcHoverWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverWarm", { iters = 10,
             counters = k3 }))
+    end
+
+    -- ── the creature tooltip's item icons: 3 Top drops and 3 Still need rows (IR-IS-T3, R4) ──────
+    -- The badge on (each edge in its verdict's tone) and every drop past the top rows judged a
+    -- collectible you lack (the verdict engine's PeekJudge answered newCollect: the fixture's invented
+    -- trinkets are no recipe, pet, mount or toy), so the hover hangs six icon frames. FIRST is a fresh
+    -- tooltip's first block (the six frames made); COLD and WARM as above.
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS6, m6, _, k6 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end)
+        NS6.db.profile.tooltip.badge = true
+        NS6.ItemSearchVerdict.PeekJudge = function() return { collect = true, verdict = "newCollect" } end
+        NS6.ForeverDB.Available()
+        assert(NS6.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
+        local tip
+        B:frame("npcHoverIconsFirst", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsFirst", { iters = 1,
+            counters = k6, setup = function() tip = tdp.tooltip("GameTooltip") end }))
+        local icons = NS6.ItemSearchTipIcons.Of(tip)
+        assert(icons and #icons == 6, "perf budgets: the 3+3 hover hung " .. tostring(icons and #icons) .. " icons, not 6")
+        B:frame("npcHoverIconsCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsCold", { iters = 5,
+            counters = k6, setup = function() NS6.ItemSearch.Invalidate(); m6.__fireTimers() end }))
+        B:frame("npcHoverIconsWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsWarm", { iters = 10,
+            counters = k6 }))
     end
 
     -- ── the audit's row 12 (F7): a cold show of an item WIDE_SOURCES invented creatures drop ─────────

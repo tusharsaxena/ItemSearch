@@ -144,6 +144,10 @@ modules\ItemSearchTipBadge.lua
 # NS.ItemSearchHeadIcons (each section heading's icon, IS-7), read at call time by modules\ItemSearchTip.lua,
 # modules\ItemSearchWindow.lua and settings\ItemSearchPage.lua.
 modules\ItemSearchHeadIcons.lua
+# LOAD-BEARING: takes NS.Constants (C.ITEM_SEARCH.TIP_ICON, BADGE.TONE) at load and publishes
+# NS.ItemSearchTipIcons (the creature tooltip's hung item icons, IR-IS-T3), read at call time by
+# modules\ItemSearchTip.lua and modules\NPCSearchTip.lua (below).
+modules\ItemSearchTipIcons.lua
 # LOAD-BEARING: takes NS.ItemSearch (above), NS.ItemSearchTipFonts and NS.ItemSearchTipBadge (above), NS.Constants,
 # NS.L and NS.Compat at load; the item tooltip block, whose post call core\ItemSearch.lua's OnEnable
 # installs.

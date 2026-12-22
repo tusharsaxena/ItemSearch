@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-869%2F869_passing-green)
+![Tests](https://img.shields.io/badge/Tests-870%2F870_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -111,7 +111,8 @@ sells, trains or skins into. Press the Item Search key over a creature, or type 
 name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
 into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows the item's icon and
 name, its chance, the quest it is for, its verdict and its Value: what it adds to a kill on average,
-its chance times the better of its vendor and Auctionator prices. Hover a Value to see both prices.
+its chance times its vendor price, or its auction price after the cut and the deposit when its
+verdict says Auction. Hover a Value to see both prices.
 A creature lists its own drops: the ones
 with a chance of 0.1% or more, and every quest drop. The world drops that ForeverDB gives every creature
 of a level band (no chance, or under 0.1%) stay hidden until you turn on the Drops tab's World drops

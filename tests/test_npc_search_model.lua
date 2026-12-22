@@ -230,6 +230,28 @@ test("npc glue: a Prices tab change prices the kept worth again at once (FU-IS-W
     assertTrue(long ~= margin, "a length change moves the stamp"); assertEqual(long.worth.drops, 540)
 end)
 
+-- The Prices tab's settings are the profile's (defaults/Profile.lua `auction.*`): a profile switch, copy
+-- or reset changes them as a row's change does, with no row reaction running (FU-IS-REV).
+test("npc glue: a profile switch or reset prices the kept worth again under the new profile's rule (FU-IS-REV, C4)", function()
+    local NS = loaded({ auction = { [IDS.tonic] = 2000 } })
+    local NPC, db = NS.NPCSearch, NS.db
+    local home = db:GetCurrentProfile()
+    db:SetProfile("NoAuction")
+    db:CopyProfile(home)   -- the same settings but the one below
+    db.profile.auction.enabled = false   -- written straight to the store: no row reaction
+    db:SetProfile(home)
+    local s = NPC.Static(IDS.stalker)
+    assertEqual(s.worth.drops, 1080, "the comparison on: the tonic at its auction net")
+    db:SetProfile("NoAuction")
+    local off = NPC.Static(IDS.stalker)
+    -- red under: the kept creature priced under the old profile's rule until the house next closed
+    assertTrue(off ~= s, "a new table under the new profile's rule")
+    assertEqual(off.worth.drops, 5, "the comparison off in this profile: vendor prices alone")
+    db:ResetProfile()   -- the defaults: the comparison on again
+    local reset = NPC.Static(IDS.stalker)
+    assertTrue(reset ~= off and reset.worth.best, "a reset prices it again, at the auction net")
+end)
+
 test("npc glue: without Auctionator the house closing keeps the static facts", function()
     local NS, m = loaded()
     local NPC = NS.NPCSearch

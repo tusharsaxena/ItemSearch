@@ -149,7 +149,7 @@ Total.
 - item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
 - item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
 
-### test_npc_search_model.lua (36)
+### test_npc_search_model.lua (37)
 
 - npc model: the rank word, a rare's rank over the npc row's
 - npc model: the classic skinning rule, floored at 1
@@ -161,6 +161,7 @@ Total.
 - npc model: a drop counts at its auction net only when the verdict's rule says Auction (FU-IS-WORTH, C4)
 - npc glue: the kept static facts price drops at their auction net, worked out again once the house closes (R5, IR-IS-T4)
 - npc glue: a Prices tab change prices the kept worth again at once (FU-IS-WORTH, C4)
+- npc glue: a profile switch or reset prices the kept worth again under the new profile's rule (FU-IS-REV, C4)
 - npc glue: without Auctionator the house closing keeps the static facts
 - npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members
 - npc model: a lookup refused in combat leaves the static facts partial
@@ -1093,7 +1094,7 @@ Total.
 | test_item_search.lua | 44 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
-| test_npc_search_model.lua | 36 |
+| test_npc_search_model.lua | 37 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
 | test_item_search_prices.lua | 21 |
@@ -1151,4 +1152,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **869** |
+| **Total** | **870** |

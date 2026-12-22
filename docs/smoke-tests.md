@@ -834,8 +834,8 @@ one-line summaries.
   kill column, with or without Auctionator loaded. Hover a Value → a tooltip titled Value lists
   Vendor, then Auction "~<net>" (the auction price after the cut and deposit) when Compare with
   Auctionator prices is on and Auctionator knows a price, then Chance and Per kill (the cell's own
-  figure); without an auction price, or with the comparison off, it has no Auction line. Click a Value cell → the row selects as
-  a click anywhere on it does; click it again → the item opens. Sort by Value → highest first. Drag
+  figure); without an auction price, or with the comparison off, it has no Auction line. Click a Value cell → the item opens at once, as a
+  click anywhere on the row does (NS-WIN-24). Sort by Value → highest first. Drag
   the window to its 900 px minimum → the Item and Quest columns keep their names readable and nothing
   runs past the right edge. Failure: a Vendor or Auction column, the pin first, no icon or an
   uncropped one, a Value hover with the wrong figures, a click on Value that does nothing, or a Lua
@@ -1483,6 +1483,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-WIN-21 | FU-IS-REV, the review of the IR follow-ups (Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22): its click step still read R7's select-then-open after FU-IS-PANE made a Drops row open its item on the first click | NS-WIN-21's click step was reworded, so any earlier result is cleared; the one-click open from a Value cell is not yet run in the client |
 | NS-TIP-25, NS-TIP-17 | FU-IS-GAP, a 4 px gap between each Top drops and Still need icon and its name, the "for <quest>" line under the name (the owner's note F1, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22) | the gap, the sub-line's alignment and both at another body size are not yet run in the client; NS-TIP-17's "small gap" should now be visible |
 | NS-WIN-26, NS-WIN-27, NS-WIN-19, NS-WIN-20, NS-WIN-24, NS-WIN-3 | FU-IS-PANE, the left pane split 60% Matches and 40% verdict, the verdict for an item on the Items tab alone, a Drops row's click opening its item (the owner's notes F2 and F3, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22) | NS-WIN-19, NS-WIN-20, NS-WIN-24 and NS-WIN-3 were reworded from R7's verdict on a creature's drop, so any earlier result is cleared; the split at every height and during a drag, the panel hiding on the NPCs and Quests tabs, a creature and a quest, and the one-click drop are not yet run in the client |
 | NS-WIN-23 .. NS-WIN-25, NS-WIN-22, NS-WIN-20 | IR-IS-REV, the review fixes of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the worth ahead of the zone in the creature's facts line, the Drops Item header's words, a keystroke dropping the last query's later tab searches, an index finished while the window was closed searched on the next open, a creature's drop judged from the badge facts | NS-WIN-22's facts line order changed; the worth at 900 px, the header tip, the reopen after the index and the typed-over pick are not yet run in the client; NS-WIN-20's breakdown should read as before |

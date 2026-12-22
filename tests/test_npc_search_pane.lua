@@ -290,7 +290,7 @@ test("npc pane: the Auction column shows only with Auctionator loaded", function
     assertFalse(NS.NPCSearchTabs.auction, "its setting off")
 end)
 
-test("npc pane: row clicks open items, creatures and quests through the history", function()
+test("npc pane: row clicks open items (a drop on its second click), creatures and quests through the history", function()
     local NS, m = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     W.ShowCreature(IDS.gnoll)
@@ -300,8 +300,12 @@ test("npc pane: row clicks open items, creatures and quests through the history"
     assertEqual(W.Subject().kind, "npc", "a shift-click links, it does not open")
     m.shift = false
     drop:__fire("OnClick", "LeftButton")
+    -- the first click selects the drop for the verdict panel and stays on the creature (R7, IR-IS-W3)
+    assertEqual(W.Subject().kind, "npc", "a first click selects the drop")
+    assertEqual(W.VerdictItem(), IDS.blade)
+    drop:__fire("OnClick", "LeftButton")
     -- red under: a drop row whose click does nothing
-    assertEqual(W.ShownItem(), IDS.blade)
+    assertEqual(W.ShownItem(), IDS.blade, "the selected drop clicked again opens it")
     W.Back()
     NP.SelectTab("npcQuests")
     local quest = rowWith(NP.TableRows(), "questID", IDS.errand)

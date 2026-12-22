@@ -1,7 +1,8 @@
 -- tests/test_item_search_panel.lua — the Item Search window's verdict panel (round 4 addendum A1,
--- R4-DW-11; modules/ItemSearchVerdictPanel.lua): shown under Matches while this character holds the
--- item shown (bags, or the bank alone through the client's cached count), hidden otherwise with the
--- Matches list back at the footer; the tooltip's badge from the one builder; the score's breakdown
+-- R4-DW-11; modules/ItemSearchVerdictPanel.lua): shown under Matches for every item shown, held or not
+-- ("You have N" from the bags and the bank through the client's cached count, 0 included; R7, IR-IS-W3),
+-- on a creature for its top drop or the Drops row clicked, hidden on a quest or with nothing shown, the
+-- Matches list then back at the footer; the tooltip's badge from the one builder; the score's breakdown
 -- (NS.ItemSearchVerdict.Breakdown's lines, a total, the word's line) drawn as the verdict module
 -- gives it; a bag change repainting it, throttled; and the panel giving way to the Matches list's
 -- five rows in a short window. Every ForeverDB value is the kit fake's invented data
@@ -88,13 +89,20 @@ test("verdict panel: shown when the item is only in your bank (the client's cach
     assertEqual(f.verdict.head.note:GetText(), "You have 3")
 end)
 
-test("verdict panel: hidden when you hold none, the Matches list down to the footer", function()
+test("verdict panel: shown when you hold none, You have 0 (R7, IR-IS-W3); hidden with no item and on a quest", function()
     local NS = enabled()
     local W, P = NS.ItemSearchWindow, NS.ItemSearchVerdictPanel
     W.ShowItem(IDS.blade)
     local f = W.Frame()
-    -- red under: a panel for every item shown
-    assertFalse(f.verdict:IsShown(), "not held: hidden")
+    -- red under: the panel gated on holding the item (hidden for one you hold none of)
+    assertTrue(f.verdict:IsShown(), "not held: shown all the same")
+    assertEqual(f.verdict.head.title:GetText(), "Verdict", "item mode: the plain title")
+    assertEqual(f.verdict.head.note:GetText(), "You have 0")
+    assertTrue(#P.Lines(f) >= 2, "the breakdown's lines")
+    assertTrue(pointOf(f.matchScroll, "BOTTOMLEFT")[2] == f.verdict, "the Matches list ends above the panel")
+    -- a quest shown: no item to judge, the panel hides and the Matches list takes the full height
+    W.ShowQuest(IDS.errand)
+    assertFalse(f.verdict:IsShown(), "quest mode: hidden")
     assertEqual(#P.Lines(f), 0)
     local bottom = pointOf(f.matchScroll, "BOTTOMLEFT")
     assertTrue(bottom[2] == f, "the Matches list takes the full height")
@@ -102,6 +110,66 @@ test("verdict panel: hidden when you hold none, the Matches list down to the foo
     W.Open()
     W.Clear()
     assertFalse(f.verdict:IsShown(), "no item shown: hidden")
+end)
+
+-- R7 (IR-IS-W3): on a creature the panel judges one of its drops: the top drop (the best chance) until a
+-- Drops row is clicked, then that row's item; the click selects the row (its highlight) and stays on the
+-- creature; a click on the selected row opens its item.
+test("verdict panel: on a creature it judges the top drop, then the clicked Drops row, which stays selected", function()
+    local NS, m = enabled()
+    local W, NP, IS = NS.ItemSearchWindow, NS.NPCSearchPane, NS.ItemSearch
+    NS.NPCSearch.Prepare()
+    W.ShowCreature(IDS.gnoll)
+    local f = W.Frame()
+    -- red under: the panel gated on an item subject (never shown on a creature)
+    assertTrue(f.verdict:IsShown(), "a creature: shown")
+    assertEqual(W.VerdictItem(), IDS.fang, "the top drop (the gnoll's best chance) until a row is clicked")
+    assertEqual(f.verdict._item, IDS.fang)
+    assertEqual(f.verdict.head.title:GetText(), "Verdict · " .. IS.Get(IDS.fang).item.name)
+    assertEqual(f.verdict.head.note:GetText(), "You have 0")
+    local function row(id)
+        for _, r in ipairs(NP.TableRows()) do if r._row and r._row.itemID == id then return r end end
+    end
+    assertFalse(row(IDS.fang).isSelected == true, "no row selected before a click")
+    row(IDS.blade):__fire("OnClick", "LeftButton")
+    assertEqual(W.Subject().kind, "npc", "a Drops row's click stays on the creature")
+    assertEqual(W.VerdictItem(), IDS.blade, "the verdict follows the clicked row")
+    assertEqual(f.verdict._item, IDS.blade)
+    assertEqual(f.verdict.head.title:GetText(), "Verdict · " .. IS.Get(IDS.blade).item.name)
+    assertTrue(row(IDS.blade).isSelected == true and row(IDS.blade).selected:IsShown(), "the clicked row's highlight")
+    assertFalse(row(IDS.fang).isSelected == true, "only the clicked row")
+    -- a sort keeps the selection (a view-only repaint)
+    NP.SortBy("npcDrops", "quality")
+    assertEqual(W.VerdictItem(), IDS.blade)
+    assertTrue(row(IDS.blade).isSelected == true, "kept across a sort")
+    -- a shift-click links, it neither selects nor opens
+    m.shift = true
+    row(IDS.ore):__fire("OnClick", "LeftButton")
+    m.shift = false
+    assertEqual(W.VerdictItem(), IDS.blade, "a shift-click does not select")
+    -- the selected row clicked again opens its item
+    row(IDS.blade):__fire("OnClick", "LeftButton")
+    assertEqual(W.Subject().kind, "item"); assertEqual(W.ShownItem(), IDS.blade)
+    assertEqual(f.verdict.head.title:GetText(), "Verdict", "item mode again")
+    -- back to the creature: its selection is kept for the session's view of it
+    W.Back()
+    assertEqual(W.VerdictItem(), IDS.blade, "back on the creature, the clicked row still judged")
+    -- another creature starts at its own top drop, and forgets the gnoll's click
+    W.ShowCreature(IDS.stalker)
+    local top = W.VerdictItem()
+    assertTrue(top == IDS.fang or top == IDS.tonic, "the stalker's top drop")
+    W.ShowCreature(IDS.gnoll)
+    assertEqual(W.VerdictItem(), IDS.fang, "a new show of the gnoll starts at its top drop")
+end)
+
+test("verdict panel: a creature with no drops shows no panel", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    NS.NPCSearch.Prepare()
+    W.ShowCreature(IDS.mentor)
+    local f = W.Frame()
+    assertEqual(W.VerdictItem(), nil)
+    assertFalse(f.verdict:IsShown(), "no drop to judge: hidden")
 end)
 
 test("verdict panel: its lines are the verdict module's breakdown, in order, adding up to the score", function()
@@ -223,7 +291,7 @@ test("verdict panel: the tooltip's pill, the panel's pill and its (?) are one si
     assertEqual(tl[5], B.HEIGHT / 2, "the panel's pill is HEIGHT tall")
 end)
 
-test("verdict panel: a bag change for the item repaints it, throttled, and its hiding restores the Matches height", function()
+test("verdict panel: a bag change for the item repaints it, throttled, down to You have 0", function()
     local NS, m, held = enabled()
     local W = NS.ItemSearchWindow
     held[IDS.blade] = { 2, 0 }
@@ -241,18 +309,19 @@ test("verdict panel: a bag change for the item repaints it, throttled, and its h
     held[IDS.blade] = nil
     m.__fire("BAG_UPDATE_DELAYED")
     m.advance(NS.Constants.ITEM_SEARCH.PANEL.THROTTLE + 0.01)
-    assertFalse(f.verdict:IsShown(), "sold: hidden")
-    assertTrue(pointOf(f.matchScroll, "BOTTOMLEFT")[2] == f, "the Matches list's full height restored")
-    -- the bank alone: PLAYERBANKSLOTS_CHANGED brings it back
+    assertTrue(f.verdict:IsShown(), "sold: still shown (R7)")
+    assertEqual(f.verdict.head.note:GetText(), "You have 0", "sold: You have 0")
+    assertTrue(pointOf(f.matchScroll, "BOTTOMLEFT")[2] == f.verdict, "the Matches list still ends above it")
+    -- the bank alone: PLAYERBANKSLOTS_CHANGED repaints it
     held[IDS.blade] = { 0, 1 }
     m.__fire("PLAYERBANKSLOTS_CHANGED")
     m.advance(NS.Constants.ITEM_SEARCH.PANEL.THROTTLE + 0.01)
-    assertTrue(f.verdict:IsShown(), "banked: shown again")
+    assertEqual(f.verdict.head.note:GetText(), "You have 1", "banked: repainted")
     W.Close()
     held[IDS.blade] = nil
     m.__fire("BAG_UPDATE_DELAYED")
     m.advance(NS.Constants.ITEM_SEARCH.PANEL.THROTTLE + 0.01)
-    assertTrue(f.verdict:IsShown(), "a closed window is not repainted")
+    assertEqual(f.verdict.head.note:GetText(), "You have 1", "a closed window is not repainted")
 end)
 
 test("verdict panel: the Matches list keeps its 5 rows; the panel takes every other pixel, so a resize moves the panel alone (R6-DW-05)", function()
@@ -340,7 +409,7 @@ test("verdict panel: an item you only wear is not held; one worn, one in the bag
     assertEqual(select(2, NS.Compat.ItemCount(IDS.blade)), 0, "worn alone: none held")
     W.ShowItem(IDS.blade)
     local f = W.Frame()
-    assertFalse(f.verdict:IsShown(), "worn alone: hidden")
+    assertEqual(f.verdict.head.note:GetText(), "You have 0", "worn alone: none held")
     held[IDS.blade] = { 1, 2, 1 }
     local bags, total = NS.Compat.ItemCount(IDS.blade)
     assertEqual(bags, 1); assertEqual(total, 3)

@@ -720,6 +720,7 @@ L["Vendor price"] = true
 L["Vendor:"] = true
 L["Vendor: %s"] = true
 L["Verdict"] = true
+L["Verdict · %s"] = true
 L["Versatility"] = true
 L["Wands"] = true
 L["Warglaives"] = true

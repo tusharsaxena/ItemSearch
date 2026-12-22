@@ -241,7 +241,33 @@ local function onRowClick(row)
         if row._quest and row._openQuest then row._openQuest(row._quest) end
         return
     end
-    if Compat.ShiftDown() then ISG.LinkItem(id) elseif row._open then row._open(id) end
+    if Compat.ShiftDown() then return ISG.LinkItem(id) end
+    -- a table that selects (a creature's Drops, R7): the first click selects the row, the selected
+    -- row's click opens its item
+    if row._select and not row.isSelected then return row._select(row._row) end
+    if row._open then row._open(id) end
+end
+
+-- The selected look (a table row's and a match row's): a wash and a left edge in the selection color
+-- (NS.SelectedColor: Ka0s Default's gold in every skin, the 2026-11-24 ruling, W5).
+local function paintSelected(row)
+    local r, g, b = NS.SelectedColor()
+    if r then
+        row.selected:SetColorTexture(r, g, b, ISG.SEL_ALPHA)
+        row.edge:SetColorTexture(r, g, b)
+    end
+end
+
+local function selectedLook(row)
+    row.selected = row:CreateTexture(nil, "BACKGROUND")
+    row.selected:SetAllPoints(row)
+    row.selected:Hide()
+    row.edge = row:CreateTexture(nil, "ARTWORK")
+    row.edge:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    row.edge:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+    row.edge:SetWidth(ISG.SEL_EDGE)
+    row.edge:Hide()
+    NS.SkinPaint(row, paintSelected)
 end
 
 -- THE PIN (Item Search feedback spec §6, W11): a map-pin icon (Phosphor `map-pin`), dim at rest
@@ -303,6 +329,7 @@ function ISG.NewRow(parent)
     row.stripe = row:CreateTexture(nil, "BACKGROUND")
     row.stripe:SetAllPoints(row)
     NS.SkinPaint(row.stripe, function(t) t:SetColorTexture(NS.SkinColor("list.stripe")) end)
+    selectedLook(row)
     row.cells = {}
     for i = 1, ISG.CELLS do row.cells[i] = { text = cellText(row) } end
     row.barBack = row:CreateTexture(nil, "ARTWORK")
@@ -414,13 +441,19 @@ end
 
 --- Paint one table row: `r` (an ISC row) across `cols` laid out as `layout`, `i` its place (the
 --- stripe on every other one). `opts`: { barColor() -> r, g, b, canPin(spot), questMark(status),
---- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID) }: a row with an
---- `npcID` (a creature source) opens that creature on a click, one with a `questID` that quest.
+--- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID), onSelect(r),
+--- isSelected(r) }: a row with an `npcID` (a creature source) opens that creature on a click, one with a
+--- `questID` that quest. With `onSelect` (a creature's Drops, R7) an item row's first click selects it
+--- (the selected look while `isSelected(r)`), and the selected row's click opens its item.
 function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     blank(row)
     row.stripe:SetShown(i % 2 == 0)
+    local sel = opts.isSelected ~= nil and opts.isSelected(r) == true
+    row.selected:SetShown(sel)
+    row.edge:SetShown(sel)
+    row.isSelected = sel
     row._tip, row._item, row._row = r.tip, r.itemID, r
-    row._pin, row._open = opts.onPin, opts.onOpen
+    row._pin, row._open, row._select = opts.onPin, opts.onOpen, opts.onSelect
     row._npc, row._openNPC = r.npcID, opts.onOpenNPC
     row._quest, row._openQuest = r.questID, opts.onOpenQuest
     local n = 0
@@ -734,14 +767,6 @@ end
 
 -- ── a match row ─────────────────────────────────────────────────────────────────────────────
 
-local function paintSelected(row)
-    local r, g, b = NS.SelectedColor()
-    if r then
-        row.selected:SetColorTexture(r, g, b, ISG.SEL_ALPHA)
-        row.edge:SetColorTexture(r, g, b)
-    end
-end
-
 --- One pooled match row (the left pane's list): icon, name, id, the stripe, the selected look, the
 --- item's game tooltip on hover and a shift-click that links it. `open(id)` is the plain click's.
 --- @param parent table
@@ -753,13 +778,7 @@ function ISG.MatchRow(parent, open)
     row.stripe = row:CreateTexture(nil, "BACKGROUND")
     row.stripe:SetAllPoints(row)
     NS.SkinPaint(row.stripe, function(t) t:SetColorTexture(NS.SkinColor("list.stripe")) end)
-    row.selected = row:CreateTexture(nil, "BACKGROUND")
-    row.selected:SetAllPoints(row)
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-    row.edge:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
-    row.edge:SetWidth(ISG.SEL_EDGE)
-    NS.SkinPaint(row, paintSelected)
+    selectedLook(row)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
     row.cells = { name = { text = cellText(row) }, id = { text = cellText(row) } }

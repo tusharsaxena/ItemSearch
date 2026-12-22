@@ -636,10 +636,15 @@ end
 -- runs read 9082.4 and 7136.7:
 --   npcTipCold         11111 = 11086.3 + 24 (the largest of six runs; 11080.3 to 11086.3)
 --   npcTipWarm          8809 =  8784.7 + 24
+-- Raised by the verdict panel on a creature's drop (IR-IS-W3, R7, 2026-12-22; reason in
+-- docs/performance.md): each creature show now works out the panel's breakdown of its top drop and
+-- paints its lines (71,560 before, 76,503.8 to 76,575.8 over five runs after); its ceiling the largest
+-- plus some 2%:
+--   npcWindowShowRelated 78100
 -- ---------------------------------------------------------------------------------------------
 local CEILINGS = { itemSearchTipCold = 26514, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
     npcTipCold = 11111, npcTipWarm = 8809, npcIndexBuild = 14217, npcIndexStep = 35945,
-    npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 72200 }
+    npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 78100 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")

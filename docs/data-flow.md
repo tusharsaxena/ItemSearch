@@ -56,8 +56,9 @@ QUEST_LOG_UPDATE ──► NPC Search's quest-log set marked stale; read once on
                SearchItems, SearchNPCs or SearchQuests, each behind its switch ──► its matches
                ──► the other tabs' searches a frame each ──► their counts (Items n | NPCs n | Quests n)
                ──► "Indexing…" while the tab's index builds; the stepper searches again once it is ready
-    a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel if you hold it
+    a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel, held or not (R7)
     a creature ──► NPC.Get + NPC.RelatedOf ──► NPCSearchCells' rows per tab ──► NPCSearchPane's tabs
+               ──► the verdict panel on its top drop, or the Drops row clicked (NP.VerdictItem, R7)
     a quest ──► NPC.Quest ──► the quest view's tabs (Start and end, Objectives, Rewards)
     every show (a match, a row's click, /is npc, the key over a creature) ──► pushed on the session
                 history; the back and forward marks walk it (50 subjects)

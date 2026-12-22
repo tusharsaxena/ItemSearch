@@ -1084,15 +1084,16 @@ local function leftCurrent(m)
     return same
 end
 
+-- The verdict panel paints after the right pane (R7): on a creature it judges a drop of that pane's build.
 local function paint(reuse)
     paintTitle()
     local m = NS.Rows.Metrics()
-    VP().Paint(frame, shownItem, m)
     SP.PaintNav(frame, HIST.CanBack(history), HIST.CanForward(history))
+    paintDetail(m, reuse)
+    VP().Paint(frame, ISW.VerdictItem(), m)
     NS.Timing.Sub("panel")   -- a window show's paint parts (NS-DBG-2; nothing outside a show)
     if not (leftCurrent(m) and reuse) then paintLeft(m) end
     NS.Timing.Sub("matches")
-    paintDetail(m, reuse)
     paintFooter()
     NS.Timing.Sub("footer")
 end
@@ -1244,6 +1245,14 @@ end
 --- The item the detail pane shows, or nil.
 --- @return number|nil
 function ISW.ShownItem() return shownItem end
+
+--- The item the verdict panel judges (R7, IR-IS-W3): the item shown; on a creature the Drops row
+--- clicked, else its top drop (NS.NPCSearchPane.VerdictItem); nil on a quest or with nothing shown.
+--- @return number|nil
+function ISW.VerdictItem()
+    if shownItem then return shownItem end
+    return NS.NPCSearchPane.VerdictItem(subject)
+end
 
 --- A pin's click: set a waypoint at `spot` through NS.ItemSearchWaypoint (TomTom's, or Drop
 --- Watcher's arrow; Item Search feedback spec §6), and say so in chat. Answers the method used, or nil.

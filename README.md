@@ -83,8 +83,9 @@ right-click menu open the window too, and `/is search linen` (or an item id, as 
 In the window, search by name or item id, then move between the Drops from, Gathered from, Sold by, Quests, Crafting and Skinned from tabs. Each one is a
 table you can sort by any column, filter and reset. The map pin on a row sets a waypoint: TomTom's
 arrow when TomTom is installed, Item Search's own when it isn't. Settings → Item Search → Waypoints
-lets you choose and sets how Item Search's arrow looks. When you hold the item, the
-bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
+lets you choose and sets how Item Search's arrow looks. The bottom of the left column shows the
+item's badge again with its reasons spelled out and how many you have, held or not. On a creature it
+judges the top drop until you click a row on its Drops tab; click the selected row again to open that item. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
 holds it in place and hides the corner grip until you unlock it, and the minimize mark beside it folds the window to its title bar and back. It
 remembers its size, its spot, the tab you were on and whether it was folded. The window fades in when

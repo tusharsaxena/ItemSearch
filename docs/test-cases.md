@@ -146,14 +146,18 @@ Total.
 - item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
 - item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
 
-### test_npc_search_model.lua (31)
+### test_npc_search_model.lua (35)
 
 - npc model: the rank word, a rare's rank over the npc row's
 - npc model: the classic skinning rule, floored at 1
 - npc model: spawn counts per map, bad entries skipped
 - npc model: worth per kill sums chance x sell price plus the money average
+- npc model: worth per kill keeps the vendor-only sum and says when an auction price won (R5, IR-IS-T4)
 - npc model: a rare's static facts: header, rank word, spawns from rarenpc, money, drops, skins
 - npc model: the client's sell price comes before iprice's
+- npc model: a drop counts at the best of its vendor and auction prices (R5, IR-IS-T4)
+- npc glue: the kept static facts price drops at Auctionator's, worked out again once the house closes (R5, IR-IS-T4)
+- npc glue: without Auctionator the house closing keeps the static facts
 - npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members
 - npc model: a lookup refused in combat leaves the static facts partial
 - npc model: quests leave out gone, unobtainable and other side's, and say why
@@ -324,12 +328,13 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (27)
+### test_npc_search_tip.lua (36)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
 - npc tip compat: the modifier setting's key: always, Shift, Ctrl, Alt
 - npc tip: a rare's hover draws the label with its facts and its sections in the spec's order
+- npc tip: worth per kill counts a drop at its auction price when that beats the vendor's (R5, IR-IS-T4)
 - npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show
 - npc tip: the first creature hover loads ForeverDB the next frame; the indexes build the frame after; then the block
 - npc tip: the indexes are never built in combat; the hover after it builds them
@@ -347,7 +352,11 @@ Total.
 - npc tip: a quest ready to turn in is the green `?` with "turn in" (IR-IS-T1, R1)
 - npc tip: a quest not picked up is the `!`; too low the dim `!` "from level N" (IR-IS-T1, R1)
 - npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)
-- npc tip: the verdict badge's glyph on the shown drops
+- npc tip: each drop row starts with its item icon, cropped 0.08, edged in its verdict's tone (IR-IS-T3, R4)
+- npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)
+- npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)
+- npc tip: fewer drop rows hide the icons past them at once; a warm refill sets nothing again (IR-IS-T3)
+- npc tip: Still need rows carry the item icon in Keep's tone and no check mark (IR-IS-T3, R4)
 - npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again
 - npc tip: the options read the defaults, and an unknown order or modifier falls back
 - npc tip: a vendor's stock and a trainer's counts
@@ -489,7 +498,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (52)
+### test_item_search_window.lua (53)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -504,7 +513,8 @@ Total.
 - item search window: ForeverDB installed but not loading: the matches note agrees with the notice
 - item search window: the first open loads ForeverDB; opened in combat, a search says loading until combat's end
 - item search window: the title is the short brand, the footer ForeverDB alone, and the lock holds the title-bar drag
-- item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size
+- item search window: it opens at 1180 x 680, resizes from the corner down to 900 x 520, and keeps its size
+- item search window: a saved size under the new default is kept; only the minimum clamps (R9)
 - item search window: a wider window gives the tables' flex columns the room
 - item search window: every text takes the table font and the one row height
 - item search window: recent searches are gone: no list and no store
@@ -573,7 +583,7 @@ Total.
 - npc words: the creature's line with its reaction and zone, the quest's with faction and status
 - npc pane: a creature's tabs, each only with rows; the Drops tab in chance order with its sorts and filters
 - npc pane: the Auction column shows only with Auctionator loaded
-- npc pane: row clicks open items, creatures and quests through the history
+- npc pane: row clicks open items (a drop on its second click), creatures and quests through the history
 - npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item
 - npc pane: the header's worth with its money range, the Nearest spawn button, the con color
 - npc pane: while the creature indexes still build, the header says ForeverDB is being read
@@ -753,16 +763,18 @@ Total.
 - head icons: Contents draws Section icons, one icon chooser per section; the page's Defaults resets the picks
 - head icons: the addon's stand-down stands the icon browser down until the stand-up
 
-### test_item_search_panel.lua (15)
+### test_item_search_panel.lua (17)
 
 - verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
 - verdict panel: shown when the item is only in your bank (the client's cached count, bank closed)
-- verdict panel: hidden when you hold none, the Matches list down to the footer
+- verdict panel: shown when you hold none, You have 0 (R7, IR-IS-W3); hidden with no item and on a quest
+- verdict panel: on a creature it judges the top drop, then the clicked Drops row, which stays selected
+- verdict panel: a creature with no drops shows no panel
 - verdict panel: its lines are the verdict module's breakdown, in order, adding up to the score
 - verdict panel: + points green, - points red, the word's line in plain words, then How sure (R5-DW-04..06, R6-DW-08)
 - verdict panel: a (?) beside the badge explains the score from the scorer's own numbers (R5-DW-07)
 - verdict panel: the tooltip's pill, the panel's pill and its (?) are one size, within a tooltip line (R6-DW-02)
-- verdict panel: a bag change for the item repaints it, throttled, and its hiding restores the Matches height
+- verdict panel: a bag change for the item repaints it, throttled, down to You have 0
 - verdict panel: the Matches list keeps its 5 rows; the panel takes every other pixel, so a resize moves the panel alone (R6-DW-05)
 - verdict panel: a corner drag re-lays it without working the breakdown out again
 - verdict panel: while the item's info is still loading it is worked out again on its own, four times at most
@@ -1057,7 +1069,7 @@ Total.
 | test_item_search.lua | 43 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
-| test_npc_search_model.lua | 31 |
+| test_npc_search_model.lua | 35 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
 | test_item_search_prices.lua | 19 |
@@ -1065,7 +1077,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 27 |
+| test_npc_search_tip.lua | 36 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1073,7 +1085,7 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 52 |
+| test_item_search_window.lua | 53 |
 | test_item_search_browse.lua | 17 |
 | test_npc_search_pane.lua | 13 |
 | test_debug_timing.lua | 6 |
@@ -1089,7 +1101,7 @@ Total.
 | test_item_search_grip_lock.lua | 8 |
 | test_item_search_fade.lua | 7 |
 | test_item_search_head_icons.lua | 6 |
-| test_item_search_panel.lua | 15 |
+| test_item_search_panel.lua | 17 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 22 |
 | test_npc_search_settings.lua | 12 |
@@ -1115,4 +1127,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **829** |
+| **Total** | **845** |

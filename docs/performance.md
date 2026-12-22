@@ -644,6 +644,24 @@ repaint the strip as the counts move (API 76 and 177); `itemTab_vendors` reads 7
 call. `groupFold` went with the fold-away groups; `searchTabSwitch`, `searchKeystroke` and
 `searchTabLater` were added.
 
+### The verdict panel for every item and a creature's drop (IR-IS-W3, 2026-12-22)
+
+The window's verdict panel (ruling R7, spec §3.3) now shows for every item shown, held or not, and on a
+creature for its top drop or the Drops row clicked, so a show, a tab, a sort, a filter or a reset of an
+item or creature works out (from its kept breakdown when fresh) and paints the panel where it used to
+hide it for an item the fixture's character holds none of. A creature's drop is judged through the same
+breakdown as an item's (one engine entry, the badges' none), and its uncached item is asked for through
+the badges' once-a-show record (`NS.NPCSearchBadges.Ask`), so no item is asked for twice. Every frame
+stays under 2 ms against its 16 ms budget (`itemShowColdMany` 12 ms, as before).
+
+Ceilings moved (three runs, the same figures each time): the item scenarios' bytes rise 1 to 10%
+(`itemShowCold` 117,535 and 82 API calls, `itemShowWarm` 104,959 and 76, `itemShowColdMany` 6,662,788
+and 1,377, the six item tabs, sort, filter and reset 56 to 79 KB) and the window repaints' (`isRepaint`,
+`isReopen`, `isApplySettings`, `searchTabSwitch`) about 2%; the creature scenarios' about 1 to 4%
+(`npcShowCold` 1,626,247, `npcShowWarm` 989,799 and 350, `npcRelatedRead` 59,100 and 30, the tabs, sort
+and filter). In `tests/perf.lua`'s table `npcWindowShowRelated` rises from 71,560 to 76,575.8 bytes a
+show, its ceiling 78,100.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
 Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 68 checks through the kit's

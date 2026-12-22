@@ -727,9 +727,26 @@ one-line summaries.
   no key pressed. Note the frame cost of a keystroke in `/is perf` (it should stay at or under
   16 ms). Failure: "No item by that name." for an item that exists, matches that never come without
   typing again, or a keystroke frame over 16 ms. Result:
+- **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7).** Search `linen cloth`
+  on a character with none in the bags or the bank and click it → under Matches the panel shows,
+  headed "Verdict" with "You have 0", the badge and its breakdown; the Matches list keeps its five
+  rows above it. Buy or loot one → within a moment the note reads "You have 1"; sell it → "You have
+  0" again, and the panel stays. Click a quest row → the panel hides and Matches runs to the footer.
+  Failure: no panel for an item you hold none of, a panel left on a quest, or a Lua error. Result:
+- **NS-WIN-20. The verdict panel on a creature's drop (IR-IS-W3, R7).** Show a creature with
+  several drops (Ctrl-Alt-S over one, or click it in NPCs) → the panel shows the top drop (the best
+  chance), headed "Verdict · <its name>", with "You have N". Click another row on the Drops tab →
+  the row wears the selection (the gold wash and left edge), the creature stays shown and the panel
+  judges that drop. Sort the tab or switch tabs and back → the same row is still selected. Click the
+  selected row again → that item opens in the right pane (the panel headed plain "Verdict"); Back →
+  the creature, the same drop still selected. Shift-click a drop → it links in chat and selects
+  nothing. Show another creature → its own top drop. A creature with no drops (a trainer) shows no
+  panel. Failure: a click that leaves the creature on its first press, a selection that moves to
+  another row, a panel judging an item the creature does not drop, or a Lua error. Result:
 - **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
   creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
-  creature's tabs (NS-WIN-9); the item header, its tabs and the verdict panel are gone, and the row wears the selection.
+  creature's tabs (NS-WIN-9); the item header and its tabs are gone, the verdict panel judges the creature's top drop
+  (NS-WIN-20), and the row wears the selection.
   Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
   item parts left on screen, an empty pane, or a Lua error. Result:
 - **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
@@ -1328,6 +1345,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | NS-WIN-1, NS-WIN-2, NS-WIN-17, NS-WIN-18 | IR-IS-W2, the search tabs (Items, NPCs, Quests) under the box, one tab's search a keystroke, Enter on the open tab and "Indexing…" (ruling R6, LibKa0s#156, spec §3.2, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | NS-WIN-1 and NS-WIN-2 were rewritten from the fold-away groups, so any earlier result is cleared; the tabs, their counts and dimming, the pick, the session's tab, Enter and the Indexing note are not yet run in the client |
+| NS-WIN-19, NS-WIN-20 | IR-IS-W3, the verdict panel for every item shown, held or not, and on a creature for its top drop or the Drops row clicked (ruling R7, spec §3.3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22); NS-WIN-3 now expects the panel on a creature | the panel for an item you hold none of, "You have 0", the quest pane hiding it, the drop row's selection, the second click opening the item and the kept selection are not yet run in the client |
 | IS-61 | IR-IS-W1, the window's default 1180 x 680, minimum 900 x 520 and 260 px left pane (ruling R9, spec §3.1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the new default on a fresh profile, the grip's new floor and a smaller saved size kept are not yet run in the client |
 | NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |
 | NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |

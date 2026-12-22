@@ -137,6 +137,11 @@
 -- Added by the review fixes (IR-IS-REV, 2026-12-22; three runs, the same figures each time): the cold
 -- creature hover with Auctionator loaded, every counted drop priced through its API v1 (R5):
 --   npcHoverColdAuction                 858,432 bytes, 475 API calls, 3.4 to 4.2 ms (the cold hover's 836,810)
+-- Moved by the gap under a section heading (FU-IS-HEADGAP, 2026-12-23; three runs, the same figures each
+-- time; reason in docs/performance.md): every heading is followed by a gap line, a line more a section,
+-- which a warm refill writes at the same cost as any row (the double's line record; nothing new kept):
+--   npcHoverWarm                      bytes 5,471 (5,023 before)
+--   npcHoverIconsWarm                 bytes 8,767 (8,127 before)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -204,11 +209,11 @@ local CEIL = {
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 850200, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
-    npcHoverWarm             = { bytes = 5200, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverWarm             = { bytes = 5600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverColdAuction      = { bytes = 875700, api = 485, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
     npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
-    npcHoverIconsWarm        = { bytes = 8300, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverIconsWarm        = { bytes = 8950, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400

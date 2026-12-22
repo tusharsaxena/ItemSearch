@@ -187,6 +187,12 @@ C.ITEM_SEARCH = {
     -- The tooltip block's text size settings' range, in points (tooltip.labelSize, headingSize and
     -- bodySize; modules/ItemSearchTipFonts.lua): MIN to MAX, whole points.
     TIP_FONT    = { MIN = 8, MAX = 20 },
+    -- The gap under a section heading in both tooltip blocks (FU-IS-HEADGAP, the owner 2026-12-23): a
+    -- tooltip line has no padding of its own, so a heading is followed by a spacer line of " " drawn
+    -- at this size in points (ItemSearchTipFonts' `gap` size), under any text size. The client lays
+    -- its lines 2 units apart, so the spacer adds its own 2 units of line spacing and a line about
+    -- 1 unit tall: about 3 px more between the heading and its first row (at UI scale 1).
+    TIP_HEAD_GAP = 1,
     -- The window's verdict panel (modules/ItemSearchVerdictPanel.lua): SPLIT of the left column under
     -- the search tabs, the Matches list above it the rest (FU-IS-PANE, modules/ItemSearchPaneSplit.lua),
     -- GAP between its parts, a bag, bank or verdict change repainting it at most once each THROTTLE

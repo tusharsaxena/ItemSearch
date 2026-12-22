@@ -11,6 +11,8 @@ local _, NS = ...
 --   * a line in a library role a step under the body (IR-IS-T5, LibKa0s#142: "and N more", the note
 --     role, and the key hint, the hint roles)  the body size plus TooltipBlock's SIZES.small (-1),
 --     never under C.ITEM_SEARCH.TIP_FONT.MIN
+--   * the gap line under a section heading (FU-IS-HEADGAP)  C.ITEM_SEARCH.TIP_HEAD_GAP (1), never a
+--     setting: about 3 px with the client's line spacing
 -- The separator's spacer line keeps its own font. A line's left font string, and its right one when
 -- the line has a right side, take the size. The crafting rows' profession column, font strings of
 -- the block's own, take the body size too (ISTF.SizeOwn).
@@ -56,13 +58,15 @@ end
 
 local sizes = {}
 
---- The block's text sizes, read now: `{ label, heading, body, small }`, each in points, clamped to
---- C.ITEM_SEARCH.TIP_FONT's MIN..MAX; `small` is the body's plus the library's small step (IR-IS-T5).
+--- The block's text sizes, read now: `{ label, heading, body, small, gap }`, each in points, clamped to
+--- C.ITEM_SEARCH.TIP_FONT's MIN..MAX; `small` is the body's plus the library's small step (IR-IS-T5);
+--- `gap` the heading gap line's, C.ITEM_SEARCH.TIP_HEAD_GAP (FU-IS-HEADGAP), under MIN on purpose.
 --- ONE TABLE, REFILLED: read within the call, never kept.
 --- @return table
 function ISTF.Sizes()
     sizes.label, sizes.heading, sizes.body = sizeOf("labelSize"), sizeOf("headingSize"), sizeOf("bodySize")
     sizes.small = math.max(C.ITEM_SEARCH.TIP_FONT.MIN, sizes.body + SMALL_STEP)
+    sizes.gap = C.ITEM_SEARCH.TIP_HEAD_GAP
     return sizes
 end
 
@@ -95,12 +99,13 @@ end
 -- ── the roles ──────────────────────────────────────────────────────────────────────────────
 
 --- The size a block line is drawn in: "label", "heading", "small" (a library note or hint role,
---- IR-IS-T5) or "body" (ISTF.Sizes' keys); nil for the separator's spacer and a section rule's (their
+--- IR-IS-T5), "gap" (the gap line under a heading, FU-IS-HEADGAP) or "body" (ISTF.Sizes' keys); nil for the separator's spacer and a section rule's (their
 --- font is left as it is).
 --- @param line table IST.Lines' line
 --- @return string|nil
 function ISTF.Role(line)
     if line.rule or line.sectionRule then return nil end
+    if line.headGap then return "gap" end
     if line.label then return "label" end
     if line.heading then return "heading" end
     if SMALL_ROLE[line.role] then return "small" end

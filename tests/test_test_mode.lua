@@ -529,7 +529,7 @@ test("test mode: a canned quest item tied to no quest reads Quest item (quest un
     local b = blockTexts(NS, id)
     local at = indexOf(b, L["Quests"])
     assertTrue(at ~= nil, "the block's Quests heading: " .. table.concat(b, " / "))
-    assertEqual(b[at + 1], "  · " .. L["Quest item (quest unknown)"])
+    assertEqual(b[at + 2], "  · " .. L["Quest item (quest unknown)"])   -- under the heading's gap (FU-IS-HEADGAP)
     assertTrue(indexOf(b, L["Drops from"]) < at, "a section above Quests, as the live item has")
     W.ShowItem(id)
     W.SelectTab("quests")

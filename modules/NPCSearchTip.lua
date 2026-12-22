@@ -59,7 +59,8 @@ local _, NS = ...
 -- color, a dim qualifier, an item's quality color in its name). The label line is the addon's own,
 -- not a role. The sizes stay the block's settings (label, heading, body), a note and the hint a step
 -- under the body (NS.ItemSearchTipFonts). With the Separator line setting on, a rule (block:Rule) lies
--- on a spacer line between every two sections, the separator above the label as before.
+-- on a spacer line between every two sections, the separator above the label as before. Under every
+-- heading with rows a gap line (P.gap, C.ITEM_SEARCH.TIP_HEAD_GAP points; FU-IS-HEADGAP).
 --
 -- THE LINES ARE KEPT per tooltip (NS.NPCSearchTipCache, modules/NPCSearchTipCache.lua), so a refill
 -- of a held creature paints the kept lines without NPC.Live or NT.Lines.
@@ -136,11 +137,11 @@ end
 -- ── the sections ────────────────────────────────────────────────────────────────────────────
 
 -- A section's heading (the library's heading role, through P.heading), with a rule on a spacer line
--- above it when a section is already written and the separator setting is on (IR-IS-T5, LibKa0s#142).
+-- above it when a section is already written and the separator setting is on (IR-IS-T5, LibKa0s#142),
+-- and the item block's gap line under it (P.heading, FU-IS-HEADGAP).
 local function heading(out, text, key, o, right, rightTone)
     if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
-    P.heading(out, text, HEAD_ICON[key] or key, o)
-    local line = out[#out]
+    local line = P.heading(out, text, HEAD_ICON[key] or key, o)
     line.right, line.rightTone = right, rightTone
 end
 
@@ -271,6 +272,7 @@ local function worthLines(f, o, _, out)
     add(out, L["Worth per kill"], nil, Compat.CoinText(w.total), nil, "heading")
     out[#out].heading = true
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then
+        P.gap(out)   -- the gap under a heading with lines under it (FU-IS-HEADGAP); none under a lone total
         -- an auction net counted for a drop (FU-IS-WORTH): the sum takes auction prices in, and says so
         local word = w.best and L["in drops (with auction)"] or L["in drops"]
         add(out, P.indent .. word, nil, Compat.CoinText(w.drops), nil, "subrow")

@@ -477,15 +477,16 @@ test("item search sources: the tooltip's Gathered from section, after Drops from
     local text = {}
     for i, l in ipairs(lines) do text[i] = plain(l.text) .. (l.right and (" | " .. l.right) or "") end
     assertEqual(text[2], "Gathered from")
+    assertEqual(text[3], " ", "the gap under the heading (FU-IS-HEADGAP)")
     local herb = NS.Constants.TONE.profHerbalism
     local herbText = NS.Colored("Herbalism", herb.r, herb.g, herb.b)
-    assertTrue(text[3]:find("  · Peacebloom | " .. herbText .. " ", 1, true) == 1, "the profession in its own tone: " .. text[3])
-    assertTrue(text[3]:find("· 100%", 1, true) ~= nil, "the chance on the right")
-    assertEqual(text[4], "  · and 1 more", "capped at one row")
+    assertTrue(text[4]:find("  · Peacebloom | " .. herbText .. " ", 1, true) == 1, "the profession in its own tone: " .. text[4])
+    assertTrue(text[4]:find("· 100%", 1, true) ~= nil, "the chance on the right")
+    assertEqual(text[5], "  · and 1 more", "capped at one row")
     o.rows = 2
     lines = IST.Lines(facts, o, nil, { ranks = {} })
     local fish = NS.Constants.TONE.profFishing
-    assertEqual(lines[4].right, NS.Colored("Fishing", fish.r, fish.g, fish.b) .. " · 85%", "fishing: no skill")
+    assertEqual(lines[5].right, NS.Colored("Fishing", fish.r, fish.g, fish.b) .. " · 85%", "fishing: no skill")
     o.sections = { gathered = false }
     assertEqual(#IST.Lines(facts, o, nil, {}), 0, "the section switched off")
 end)

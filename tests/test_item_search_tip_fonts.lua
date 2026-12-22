@@ -83,7 +83,10 @@ test("item search tip: each line is drawn at its role's size: label 14, headings
     assertEqual(sizeOf(m, drops), 12, "a heading"); assertEqual(sizeOf(m, sold), 12, "every heading")
     assertEqual(sizeOf(m, quests), 12, "the Quests heading (IS-9: the blade's reward quest)")
     for n = 4, #tip.__lines do
-        if n ~= drops and n ~= sold and n ~= quests then
+        if n == drops + 1 or n == sold + 1 or n == quests + 1 then
+            -- the gap line under a heading (FU-IS-HEADGAP), at its own size
+            assertEqual(sizeOf(m, n), NS.Constants.ITEM_SEARCH.TIP_HEAD_GAP, "the gap under a heading")
+        elseif n ~= drops and n ~= sold and n ~= quests then
             -- "and N more" in the library's note role, a step under the body (IR-IS-T5, LibKa0s#142)
             local want = tostring(tip.__lines[n].text):find("more$") and 10 or 11
             assertEqual(sizeOf(m, n), want, "a body line: " .. tostring(tip.__lines[n].text))
@@ -249,4 +252,51 @@ test("item search tip: a line drawn in a role font keeps the tooltip font's shad
         end
     end
     assertTrue(checked >= 1, "some block line is drawn in a role font")
+end)
+
+-- ── the gap under a section heading (FU-IS-HEADGAP, the owner 2026-12-23) ─────────────────────
+
+test("item search tip gap: a gap line under every section heading in TIP_HEAD_GAP points, the rows after it (FU-IS-HEADGAP)", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local C = NS.Constants
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    for _, h in ipairs({ "Drops from", "Sold by", "Quests" }) do
+        local n = lineOf(tip, h)
+        assertTrue(n ~= nil, h)
+        -- red under: the first row flush under its heading
+        assertEqual(tip.__lines[n + 1].text, " ", "a gap line under " .. h)
+        assertEqual(sizeOf(m, n + 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "drawn at the gap's size under " .. h)
+        assertTrue(tip.__lines[n + 1].right == nil, "no right side on the gap")
+        local after = tip.__lines[n + 2]
+        assertTrue(after ~= nil and after.text ~= " ", "a row after the gap under " .. h)
+        assertTrue(sizeOf(m, n + 2) == 11 or sizeOf(m, n + 2) == 10, "the row at the body (or note) size")
+    end
+    -- a size row's write repaints the rows; the gap keeps its size
+    local drops = lineOf(tip, "Drops from")
+    NS.SchemaRuntime.Set("tooltip.bodySize", 13)
+    assertEqual(sizeOf(m, drops + 2), 13, "the row follows")
+    assertEqual(sizeOf(m, drops + 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "the gap stays")
+end)
+
+test("item search tip gap: one gap a drawn heading; a section switched off leaves none behind (FU-IS-HEADGAP)", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local function gaps()
+        local heads, gapLines = 0, 0
+        for n, line in ipairs(tip.__lines) do
+            local t = tostring(line.text):gsub("^|T[^|]*|t ", "")
+            if t == "Drops from" or t == "Sold by" or t == "Quests" then heads = heads + 1 end
+            -- the separator's spacer (line 2) is no gap
+            if n > 2 and line.text == " " then gapLines = gapLines + 1 end
+        end
+        return heads, gapLines
+    end
+    tdp.show(tip, IDS.blade)
+    local heads, gapLines = gaps()
+    assertEqual(heads, 3); assertEqual(gapLines, 3, "a gap a heading")
+    tipSettings(NS).sections = { drops = true, vendors = false, quests = false }
+    tdp.hide(tip); tdp.show(tip, IDS.blade)
+    heads, gapLines = gaps()
+    assertEqual(heads, 1); assertEqual(gapLines, 1, "the switched-off sections leave no gap")
 end)

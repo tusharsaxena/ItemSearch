@@ -637,6 +637,22 @@ so their ceilings rise to 11,111 and 8,809. In the frame budgets, `npcHoverCold`
 470 and 285 to 296; ceilings 480 and 302), and `npcHoverIconsWarm` claims them again on each refill
 (7,663 to 8,127 bytes; ceiling 8,300). Every frame stays far under its 16 ms budget.
 
+### The gap under a section heading (FU-IS-HEADGAP, 2026-12-23)
+
+Both tooltip blocks put a small gap under every section heading (the owner, 2026-12-23). A tooltip line
+has no padding, so the gap is a line of its own: `" "` drawn at `C.ITEM_SEARCH.TIP_HEAD_GAP` (1 point)
+through the block's `gap` role font. It is kept with the lines (the lines caches), and it is written
+and sized as any row is, so a warm hover keeps nothing new. Measured with the collector stopped, one
+paint of the blade's block allocates 7,280 bytes with its three gaps, 6,064 without, and 7,280 with
+three plain rows in their place: a gap line costs exactly a row (the tooltip double's line record).
+The ceilings move with the extra lines (three runs, the same figures each time): in `tests/perf.lua`'s
+table `itemSearchTipCold` 28,268.3, `itemSearchTipWarm` 9,739.6, `npcTipCold` 12,743.2 and `npcTipWarm`
+10,064.8 bytes (ceilings 28,293, 9,764, 12,768 and 10,089); in the frame budgets `npcHoverWarm` 5,471
+(5,023 before; ceiling 5,600) and `npcHoverIconsWarm` 8,767 (8,127; ceiling 8,950). The cold frames
+stay under their ceilings (`npcHoverCold` 848,115, `npcHoverIconsCold` 739,811, `npcHoverIconsFirst`
+4,046,960 bytes); the cold frames' API calls rise by one (`npcHoverCold` 471, `npcHoverColdAuction` 476,
+`npcHoverIconsFirst` 297), each under its ceiling, and the warm ones stay at 2. Every frame stays far under its 16 ms budget.
+
 ### The search tabs (IR-IS-W2, 2026-12-22)
 
 The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the

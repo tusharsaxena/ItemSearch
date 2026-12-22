@@ -59,7 +59,8 @@ local _, NS = ...
 --     gold, then, below a High confidence, the fix, muted ("Open your profession window to rank
 --     recipes");
 --   * the switched-on sections in the settings' order (IST.ORDER by default), each a heading in
---     the library's heading role (gtip.title, IR-IS-T5), unbulleted, and its rows, an empty section left out. Every
+--     the library's heading role (gtip.title, IR-IS-T5), unbulleted, a gap line under it (FU-IS-HEADGAP),
+--     and its rows, an empty section left out. Every
 --     row, "and N more" and the "+N ..." count lines included, starts with the badge reasons' bullet,
 --     "  · " with the dot in muted gold (the owner, 2026-11-28); a quest's mark and a recipe's glyph
 --     come after the bullet. Every section's rows
@@ -581,12 +582,25 @@ local function add(out, text, tone, right, rightTone, role)
     out[#out + 1] = line
 end
 
+-- The gap under a heading (FU-IS-HEADGAP, the owner 2026-12-23: "a minor gap below sub section
+-- headers"): a tooltip line has no padding, so the gap is a spacer line of its own, " " drawn at
+-- C.ITEM_SEARCH.TIP_HEAD_GAP points (NS.ItemSearchTipFonts' `gap` size): about 3 px with the
+-- client's line spacing. No role, no right side, nothing hung on it; IST.Paint claims by line index,
+-- so every icon, column and rule after it follows its own line.
+local function gap(out)
+    out[#out + 1] = { text = " ", headGap = true }
+end
+
 -- A section's heading (Drops from, Crafting, ...): its icon (the player's pick or the shipped one,
 -- NS.ItemSearchHeadIcons; IS-7), then the text, unbulleted, in the library's heading role (gtip.title,
--- IR-IS-T5), drawn at the heading size (IST.Paint, NS.ItemSearchTipFonts).
+-- IR-IS-T5), drawn at the heading size (IST.Paint, NS.ItemSearchTipFonts), then the gap under it.
+-- Every caller writes a row after it. Answers the heading's line (out[#out] is the gap).
 local function heading(out, text, key, o)
     add(out, NS.ItemSearchHeadIcons.Title(key, text, o.icons, o.iconColors), nil, nil, nil, "heading")
-    out[#out].heading = true
+    local line = out[#out]
+    line.heading = true
+    gap(out)
+    return line
 end
 
 local function levelRange(s)
@@ -848,7 +862,7 @@ end
 
 -- The line helpers the creature block (modules/NPCSearchTip.lua, ItemSearch#10) writes with, so both
 -- blocks share one bullet, heading, cap and "and N more" (and their memos, emptied on a skin switch).
-IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, indent = INDENT, add = add, heading = heading,
+IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, indent = INDENT, add = add, heading = heading, gap = gap,
     more = more, hint = hint, capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
 
 local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendorLines, quests = questLines, crafting = craftingLines,

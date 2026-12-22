@@ -1,0 +1,9 @@
+FU-IS-REV review of feat/2026-12-22-ir-followups (FU-RV-ItemSearch, FU-IS-PANE, FU-IS-GAP, FU-IS-WORTH).
+Lenses: plan completeness (items.tsv vs git), correctness (cache keys vs profile lifecycle), docs/smoke drift.
+1. ItemSearchWindowSearch.lua:231 FU-IS-TYPE (F4) not on branch - CONFIRMED, NOT FIXED: headless repro through the real path (library box debounce 0 -> SetQuery -> 0.25 s -> runSearch -> RefreshMatches; lazy load, stepped indexes, subject/tab variants) always drew the rows; no failing regression test possible; needs its own item + owner in-game repro.
+2. core/ItemSearch.lua:171 profile switch keeps old auction-rule worths - CONFIRMED, FIXED: reloadProfile calls IAU.Restamp; test 'a profile switch or reset prices the kept worth again' red before, green after.
+3. ItemSearchWindow.lua:1 FU-IS-TYPE missing (duplicate of 1) - CONFIRMED, NOT FIXED (see 1).
+4. README.md:114 old 'better of vendor and Auctionator' rule - CONFIRMED, FIXED (vendor, or auction net when the verdict says Auction).
+5. docs/smoke-tests.md NS-WIN-21 select-then-open click - CONFIRMED, FIXED (opens at once, pending sign-off row, Result blank).
+6. settings/ItemSearchRows.lua:117 only Prices rows restamp (duplicate of 2) - CONFIRMED, FIXED by 2.
+Gate: forever suite 870 passed / 0 failed / 1 skipped (serial and --jobs auto), luacheck 0/0, tests/perf.lua exit 0, line cap green.

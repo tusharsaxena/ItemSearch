@@ -4,16 +4,16 @@ local addonName, NS = ...
 -- page and takes these.
 --
 --   Settings.ItemSearchPage.SectionOrder  Section order's afterSubgroup: the section order as a drag
---                                         list (LibKa0s-Widgets-1.0 ReorderList, the widget set's
---                                         reorder control, options-ui-§18), a row per section in
---                                         the stored order. A drop writes the whole order through
---                                         the seam (`tooltip.order`, a map row).
+--                                         list (LibKa0s-Widgets-1.0 ReorderPool, the widget set's
+--                                         pooled reorder control, options-ui-§18; LibKa0s#161), a row
+--                                         per section in the stored order. A drop writes the whole
+--                                         order through the seam (`tooltip.order`, a map row).
 --   Settings.ItemSearchPage.SectionIcons  Section icons' afterSubgroup (IS-7): one LibKa0s O.IconChooser
 --                                         per section heading, over the `tooltip.icons` and
 --                                         `tooltip.iconColors` map rows (NS.ItemSearchHeadIcons).
---   Settings.ItemSearchPage.Park          the page's beforeClear: stops a drag in flight and hands
---                                         the list's handles and row boxes back (the controller's
---                                         Cancel), then parks the list's host off its placeholder.
+--   Settings.ItemSearchPage.Park          the page's beforeClear: ends a drag in flight (the list's
+--                                         Cancel, which keeps its rows), then parks the list's host
+--                                         off its placeholder.
 --
 -- The page has no Keybindings tab: the Item Search key is set on General > Keybindings (the
 -- settings reorg of 2026-11-29).
@@ -22,8 +22,9 @@ local addonName, NS = ...
 -- Situations' table is (Ka0s Drop Watcher's settings/PageEditors.lua): its rows are raw frames, and a raw frame left on
 -- a released AceGUI container would ride it into whatever AceGUI hands that container to next. The
 -- placeholder's own OnRelease parks it (options-ui-§19, the canonical undo); beforeClear parks it
--- too. The ReorderList controller lives for one render: Park cancels it BEFORE the page clears,
--- because the controller's handles and boxes sit on the host's row frames.
+-- too. THE LIST IS BUILT ONCE with the host (LibKa0s-Widgets-1.0's ReorderPool, LibKa0s#161): it owns
+-- its rows, handles and boxes, made once and bound again on every render (`Refresh`), so nothing is
+-- made per render and nothing rides an AceGUI pool. Park ends a drag in flight and keeps the rows.
 
 local Settings = NS.Settings
 local L        = NS.L
@@ -41,7 +42,7 @@ local function H() return NS.Helpers end
 
 local function widgets()
     local W = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
-    return (W and W.ReorderList) and W or nil
+    return (W and W.ReorderPool) and W or nil
 end
 
 local function labelOf(key)
@@ -90,61 +91,56 @@ local function gutter()
     return (W and W.ROW_BOX and W.ROW_BOX.HANDLE_W) or HANDLE_W_FALLBACK
 end
 
+-- A row's label, made once per pooled row (the list's `create`).
+local function createRow(row)
+    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.label:SetPoint("LEFT", row, "LEFT", gutter() + LABEL_GAP, 0)
+    row.label:SetJustifyH("LEFT")
+end
+
+-- Row `i` names the section the tooltip writes `i`th, in the panel's body color (the list's `bind`);
+-- answers the carried copy's words.
+local function bindRow(row, i)
+    local key = ISP.Order()[i]
+    row.key = key
+    row.label:SetText(labelOf(key))
+    local r, g, b = NS.SkinPanelColor("text.body")
+    if r then row.label:SetTextColor(r, g, b) end
+    return { ghostText = labelOf(key), draggable = true }
+end
+
+-- The host and its one list, built once (ReorderPool, LibKa0s#161): a drop stores the new order and
+-- binds the rows again. `t.rows` is the pool (top to bottom), for the suites.
 local function buildHost(ctx)
     local host = CreateFrame("Frame", nil, ctx.panel)
     host:Hide()
     local t = { host = host, rows = {} }
-    for i = 1, #Settings.ITEM_SEARCH_SECTIONS do
-        local row = CreateFrame("Frame", nil, host)
-        row:SetHeight(ISP.ROW_H)
-        row:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(i - 1) * ISP.STRIDE)
-        row:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, -(i - 1) * ISP.STRIDE)
-        row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        row.label:SetPoint("LEFT", row, "LEFT", gutter() + LABEL_GAP, 0)
-        row.label:SetJustifyH("LEFT")
-        t.rows[i] = row
-    end
+    local W = widgets()
+    if not W then return t end
+    t.list = W.ReorderPool(host, {
+        stride = ISP.STRIDE, rowHeight = ISP.ROW_H, owner = addonName,
+        count = function() return #Settings.ITEM_SEARCH_SECTIONS end,
+        handleIcon = NS.Icon and NS.Icon("move") or nil,
+        handleTooltip = L["Drag to reorder"],
+        create = createRow, bind = bindRow,
+        onMove = function(from, to)
+            if ISP.Move(from, to) then t.list:Refresh() end
+        end,
+    })
+    t.rows = t.list.frames
     return t
 end
 
--- Each row names its section, in the order the tooltip writes them, in the panel's body color.
+-- Bind every row again: the stored order, the skin's colors.
 local function paintRows(t)
-    local order = ISP.Order()
-    for i, row in ipairs(t.rows) do
-        row.key = order[i]
-        row.label:SetText(labelOf(order[i]))
-        local r, g, b = NS.SkinPanelColor("text.body")
-        if r then row.label:SetTextColor(r, g, b) end
-    end
+    if t.list then t.list:Refresh() end
 end
 
--- One controller for this render over the section rows; a drop stores the new order and repaints.
-local function attachList(t)
-    local W = widgets()
-    if not W then return nil end
-    local list = W.ReorderList({
-        stride = ISP.STRIDE, owner = addonName,
-        handleIcon = NS.Icon and NS.Icon("move") or nil,
-        handleTooltip = L["Drag to reorder"],
-        onMove = function(from, to)
-            if ISP.Move(from, to) then paintRows(t) end
-        end,
-    })
-    for _, row in ipairs(t.rows) do
-        list:AddRow(row, { ghostText = labelOf(row.key), height = ISP.ROW_H, draggable = true })
-    end
-    list:Finish(t.host)
-    return list
-end
-
---- Stop this render's drag and give the controller's handles and boxes back, then park the host.
---- The page's beforeClear, and the placeholder's OnRelease (the host's part alone).
+--- End a drag in flight (the list keeps its rows), then park the host. The page's beforeClear, and
+--- the placeholder's OnRelease (the host's part alone).
 --- @param ctx table
 function ISP.Park(ctx)
-    if ctx.isSectionList then
-        ctx.isSectionList:Cancel()
-        ctx.isSectionList = nil
-    end
+    if ctx.isSectionList then ctx.isSectionList:Cancel() end
     local t = ctx.isSectionOrder
     if not t then return end
     t.host:Hide()
@@ -178,7 +174,7 @@ function ISP.SectionOrder(ctx)
     t.host:SetAllPoints(holder.frame)
     t.host:Show()
     paintRows(t)
-    ctx.isSectionList = attachList(t)
+    ctx.isSectionList = t.list
     ctx.refreshers[#ctx.refreshers + 1] = function() paintRows(t) end
 end
 

@@ -122,6 +122,11 @@
 -- creature's Nearest spawn, and one a dimming read on the Waypoints tab's arrow rows:
 --   searchTabSwitch, searchClearMark, itemTab_vendors, npcTab_npcQuests, npcTab_npcWhere,
 --   npcTab_npcSells, settingsWaypointsTab                                       API calls
+-- Moved by the pooled section order list (IR-IS-ADOPT, LibKa0s#161, 2026-12-22; three runs, the same
+-- figures each time; reason in docs/performance.md): the list is built once with its host, so the
+-- Contents tab's first visit makes its own frame too and every later render makes none:
+--   settingsContentsTab                 frames 21 and API calls 38 (the list's frame and its first Refresh)
+--   settingsSectionOrderRepaint         added: a render of the Contents tab, `built` 0 and `binds` 6 exact
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -179,7 +184,8 @@ local CEIL = {
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
-    settingsContentsTab      = { bytes = 1447100, api = 37, frames = 20, widgets = 94 },
+    settingsContentsTab      = { bytes = 1447100, api = 38, frames = 21, widgets = 94 },
+    settingsSectionOrderRepaint = { bytes = 953400, api = 1, frames = 0, widgets = 94, built = 0, binds = 6 },
     settingsWaypointsTab     = { bytes = 667400, api = 29, frames = 0, widgets = 64 },
     settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
@@ -479,6 +485,14 @@ return function()
             spec("settingsItemSearchFirst", { counters = ks }))
         B:transition("settingsContentsTab", tabTo(ctx, "Contents"), spec("settingsContentsTab", { iters = 3,
             counters = ks, setup = tabTo(ctx, "Item tooltip") }))
+        -- The section order's pooled list (ReorderPool, LibKa0s#161): a render of the tab it sits on
+        -- makes no row and binds the six sections again (`built` 0, `binds` 6 exactly).
+        local function pool(field)
+            return function() local l = ctx.isSectionList; return l and l:Stats()[field] or 0 end
+        end
+        B:repaint("settingsSectionOrderRepaint", tabTo(ctx, "Contents"), spec("settingsSectionOrderRepaint",
+            { iters = 3, counters = { api = k.api, frames = k.frames, widgets = ks.widgets,
+                built = pool("built"), binds = pool("binds") } }))
         B:transition("settingsWaypointsTab", tabTo(ctx, "Waypoints"), spec("settingsWaypointsTab", { iters = 3,
             counters = ks, setup = tabTo(ctx, "Contents") }))
         ctx.panel:Hide()

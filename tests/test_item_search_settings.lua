@@ -285,13 +285,20 @@ test("item search settings: the section order is a drag list in the stored order
     -- red under: the list's own plain label beside (or instead of) the subsection heading
     assertEqual(table.concat(found, ","), "Heading", "one Section order heading")
     assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from")
-    assertTrue(ctx.isSectionList ~= nil, "a ReorderList controller for this render")
+    local list = ctx.isSectionList
+    -- red under: a ReorderList controller made afresh each render (LibKa0s#161)
+    assertTrue(list ~= nil and type(list.Stats) == "function", "the library's pooled ReorderPool")
+    assertFalse((list:IsDragging()), "no drag in flight")
+    local built = list:Stats().built
     assertTrue(ISP.Move(1, 3))
     assertEqual(table.concat(NS.GetSetting("tooltip.order"), ","), "gathered,vendors,drops,quests,crafting,skinned")
     assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), "gathered,vendors,drops,quests,crafting,skinned",
         "the tooltip writes the sections in the new order")
     NS.Helpers.RefreshPanel(ctx, true)
     assertEqual(labels(ctx), "Gathered from,Sold by,Drops from,Quests,Crafting,Skinned from", "repainted")
+    assertTrue(ctx.isSectionList == list, "the same list across renders")
+    assertEqual(list:Stats().built, built, "a render makes no row")
+    assertEqual(list:Stats().count, 6)
     -- The page's Defaults puts the default order back.
     NS.Helpers.RestoreDefaults("itemSearch", ctx)
     assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), table.concat(NS.ItemSearchTip.ORDER, ","))
@@ -307,18 +314,20 @@ test("item search settings: Moved is a pure splice, and an index outside the lis
     assertEqual(table.concat(o, ""), "abcd", "the input is not changed")
 end)
 
-test("item search settings: a render parks the list first; its host never rides a released placeholder", function()
+test("item search settings: a render parks the list first; its host never rides a released placeholder; the pooled list is kept", function()
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
     local ctx = openPage(NS, "Contents")
     local host = ctx.isSectionOrder.host
     assertTrue(host:IsShown())
+    local list = ctx.isSectionList
     ISP.Park(ctx)
-    -- red under: a Park that leaves the controller (its handles stay on the rows) or the host
-    assertNil(ctx.isSectionList, "the controller canceled")
+    -- red under: a Park that leaves the host on its placeholder, or a drag left in flight
+    assertFalse((list:IsDragging()), "no drag survives the park")
     assertFalse(host:IsShown()); assertTrue(host:GetParent() == ctx.panel, "parked on the panel")
     NS.Helpers.RefreshPanel(ctx, true)
-    assertTrue(host:IsShown(), "re-hosted on the next render"); assertTrue(ctx.isSectionList ~= nil)
+    assertTrue(host:IsShown(), "re-hosted on the next render")
+    assertTrue(ctx.isSectionList == list, "the pooled list is kept, not rebuilt (LibKa0s#161)")
     assertTrue(ctx.isSectionOrder.host == host, "built once")
 end)
 

@@ -92,6 +92,13 @@
 --   itemSort, itemFilter, itemReset, itemShowColdMany, npcShowCold, npcShowWarm, npcTab_npcDrops,
 --   npcTab_npcQuests, npcTab_npcWhere, npcTab_npcRelated, npcTab_npcSkins, npcRelatedRead, npcSort,
 --   npcFilter
+-- Moved by the creature's Drops columns (IR-IS-W4, R8, 2026-12-22; three runs, the same figures each
+-- time; reason in docs/performance.md): each painted Drops row draws its item's icon (the client's
+-- icon read and LibKa0s-Core's crop, made once per pooled row) and places its Value cell's hover
+-- overlay (made once per pooled row); the Vendor and Auction cells went, so the build allocates less
+-- but each paint calls more:
+--   npcShowCold, npcShowWarm, npcWorldFlip, historyBack, historyForward, npcBadgesInView  API calls
+--   npcTab_npcDrops, npcSort, npcFilter                                         bytes and API calls
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -122,9 +129,9 @@ local CEIL = {
     itemSort                 = { bytes = 58900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemFilter               = { bytes = 57500, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemReset                = { bytes = 60000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    npcShowCold              = { bytes = 1658800, api = 876, frames = 0, rows = 28, fdbLoads = 0 },
-    npcShowWarm              = { bytes = 1009600, api = 357, frames = 0, rows = 28, fdbLoads = 0 },
-    npcTab_npcDrops          = { bytes = 141900, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
+    npcShowCold              = { bytes = 1658800, api = 907, frames = 0, rows = 28, fdbLoads = 0 },
+    npcShowWarm              = { bytes = 1009600, api = 382, frames = 0, rows = 28, fdbLoads = 0 },
+    npcTab_npcDrops          = { bytes = 147600, api = 189, frames = 0, rows = 28, fdbLoads = 0 },
     npcTab_npcQuests         = { bytes = 122000, api = 74, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcWhere          = { bytes = 83400, api = 57, frames = 1, rows = 1, fdbLoads = 0 },
     npcTab_npcRelated        = { bytes = 87000, api = 61, frames = 1, rows = 2, fdbLoads = 0 },
@@ -132,15 +139,15 @@ local CEIL = {
     npcTab_npcTrains         = { bytes = 61700, api = 54, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcSkins          = { bytes = 82300, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
     npcRelatedRead           = { bytes = 60300, api = 31, frames = 0, rows = 0, fdbLoads = 0 },
-    npcSort                  = { bytes = 144100, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
-    npcFilter                = { bytes = 143500, api = 167, frames = 0, rows = 28, fdbLoads = 0 },
-    npcWorldFlip             = { bytes = 920400, api = 193, frames = 0, rows = 28, fdbLoads = 0 },
+    npcSort                  = { bytes = 149700, api = 190, frames = 0, rows = 28, fdbLoads = 0 },
+    npcFilter                = { bytes = 149100, api = 191, frames = 0, rows = 28, fdbLoads = 0 },
+    npcWorldFlip             = { bytes = 920400, api = 218, frames = 0, rows = 28, fdbLoads = 0 },
     questShow                = { bytes = 90800, api = 60, frames = 1, rows = 3, fdbLoads = 0 },
     questTab_questPeople     = { bytes = 43500, api = 50, frames = 0, rows = 3, fdbLoads = 0 },
     questTab_questObjectives = { bytes = 73800, api = 60, frames = 1, rows = 2, fdbLoads = 0 },
     questTab_questRewards    = { bytes = 49500, api = 47, frames = 0, rows = 5, fdbLoads = 0 },
-    historyBack              = { bytes = 924500, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
-    historyForward           = { bytes = 921300, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
+    historyBack              = { bytes = 924500, api = 219, frames = 0, rows = 28, fdbLoads = 0 },
+    historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
     reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 50 },
     reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
@@ -152,7 +159,7 @@ local CEIL = {
     settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
-    npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
+    npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 850200, api = 480, frames = 3, rows = 0, fdbLoads = 0 },

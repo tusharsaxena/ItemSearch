@@ -90,7 +90,7 @@ local function repaintView()
 end
 
 -- The Drops tab's start order (window.dropsSort, the Creatures page): its setting's word as the tab's
--- sort key ("value" is the Per kill column; "chance" is the tab's "best", the Sort mark's Chance).
+-- sort key ("value" is the Value column, key perKill; "chance" is the tab's "best", the Sort mark's Chance).
 NP.DROPS_SORT = { chance = "best", quality = "quality", value = "perKill", quests = "quests" }
 
 --- A tab's start state: TABS' default, the Drops tab in window.dropsSort's order (a column or extra
@@ -378,12 +378,6 @@ local function badgeText(v)
     return NS.NPCSearchTip.BadgeGlyph(v) .. verdictWord(NS.ItemSearchAuction.Look(v))
 end
 
-local function auctionPrice(itemID)
-    if not NT.auction then return nil end
-    local info = Compat.ItemInfoByID(itemID)
-    return Compat.AuctionPrice(type(info) == "table" and info.link or nil, itemID)
-end
-
 --- The player now, for the rows: NS.NPCSearch.Me's (race, class, faction, known spells, quest
 --- states) with NS.ItemSearch.Me's zone, continent and spots.
 --- @return table
@@ -400,7 +394,7 @@ function NP.Context(me, related)
     local loaded = NS.ItemSearch.State() == "loaded"
     return {
         spots = loaded and me.spots or nil, mapName = Compat.MapName, coin = Compat.CoinText,
-        yards = WP().Yards, auction = auctionPrice, badgeText = badgeText,
+        yards = WP().Yards, badgeText = badgeText,
         quest = loaded and NS.NPCSearch.Quest or nil, related = related,
     }
 end
@@ -408,7 +402,6 @@ end
 -- A new build for `subject`: the player and the rows' context read now and kept for the tabs built
 -- later, every tab's count (no row built yet: rowsOf builds a tab's when it is shown, IS13-8).
 local function buildFor(subject, facts)
-    NT.auction = Compat.AuctionatorLoaded() == true and NS.GetSetting("window.auctionColumn") ~= false
     local me = NP.Me()
     local out = { key = subject.kind .. ":" .. subject.id, kind = subject.kind, id = subject.id, facts = facts,
         me = me, rows = {} }

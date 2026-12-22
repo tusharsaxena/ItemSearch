@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 3
+NS.SCHEMA_VERSION = 4
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -29,6 +29,14 @@ local function foldAlso(_, profile)
     end
 end
 
+-- 3 -> 4 (IR-IS-W4, ruling R8): the creature's Drops tab folds Vendor, Auction and Per kill into one
+-- Value column, so the Auction column's switch (`window.auctionColumn`) has nothing left to show or
+-- hide and goes from every stored profile. Idempotent: a profile with no such key is left as it is.
+local function retireAuctionColumn(_, profile)
+    local window = type(profile) == "table" and profile.window
+    if type(window) == "table" then window.auctionColumn = nil end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldAlso },
@@ -38,6 +46,7 @@ local STEPS = {
     -- defaults (defaults/Profile.lua); no stored value moves or changes meaning, so the step is a
     -- no-op that stamps the version.
     { to = 3, run = function() end },
+    { to = 4, perProfile = true, run = retireAuctionColumn },
 }
 
 function NS:InitDB()

@@ -15,8 +15,8 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..60 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
 | NS-TIP-1..21 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5) |
-| NS-WIN-1..16 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5) |
-| NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
+| NS-WIN-1..21 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5) |
+| NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
@@ -727,6 +727,19 @@ one-line summaries.
   no key pressed. Note the frame cost of a keystroke in `/is perf` (it should stay at or under
   16 ms). Failure: "No item by that name." for an item that exists, matches that never come without
   typing again, or a keystroke frame over 16 ms. Result:
+- **NS-WIN-21. The Drops tab's columns and its Value (IR-IS-W4, R8).** At the default 1180 px width,
+  show a creature with many drops (Kurzen Jungle Fighter, 937) → the Drops tab's columns read Item,
+  Chance, Quest, Verdict, Value and the pin, the pin last (at the right edge). Each Item cell starts
+  with the item's own icon, cropped (no gray border), its name after it; the Item column is wider than
+  Quest (about 3 to 2) and long names fit far better than before. There is no Vendor, Auction or Per
+  kill column, with or without Auctionator loaded. Hover a Value → a tooltip titled Value lists
+  Vendor, then Auction when Auctionator knows a price, then Chance and Per kill (the cell's own
+  figure); without an auction price it has no Auction line. Click a Value cell → the row selects as
+  a click anywhere on it does; click it again → the item opens. Sort by Value → highest first. Drag
+  the window to its 900 px minimum → the Item and Quest columns keep their names readable and nothing
+  runs past the right edge. Failure: a Vendor or Auction column, the pin first, no icon or an
+  uncropped one, a Value hover with the wrong figures, a click on Value that does nothing, or a Lua
+  error. Result:
 - **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7).** Search `linen cloth`
   on a character with none in the bags or the bank and click it → under Matches the panel shows,
   headed "Verdict" with "You have 0", the badge and its breakdown; the Matches list keeps its five
@@ -788,13 +801,12 @@ one-line summaries.
   a quest wants it), Where, Related; a vendor → Sells; a trainer → Trains; a skinnable beast →
   Skinned into. No empty tab shows. Click Skinned into, then show another skinnable beast → it opens
   on Skinned into. Failure: an empty tab, or a missing one with rows. Result:
-- **NS-WIN-12. Drops: sorts, filters, Auction.** On a creature's Drops tab the header says "sorted:
-  Chance"; the quest drops for quests in your log sit first, their Quest cell orange. The Sort mark
-  offers Chance, the columns, Quality and Quests first; Quality puts the best quality first. Filter →
-  Quest drops only leaves the quest drops; Hide gray drops the gray ones; Reset puts it back. With
-  Auctionator loaded, an Auction column shows its last prices; without it, no Auction column. Each
-  row's Badge is the item tooltip's verdict. Failure: a missing column, a filter that changes nothing.
-  Result:
+- **NS-WIN-12. Drops: sorts, filters, Verdict (columns IR-IS-W4).** On a creature's Drops tab the
+  header says "sorted: Chance"; the quest drops for quests in your log sit first, their Quest cell
+  orange. The Sort mark offers Chance, the columns, Quality and Quests first; Quality puts the best
+  quality first. Filter → Quest drops only leaves the quest drops; Hide gray drops the gray ones; Reset
+  puts it back. Each row's Verdict is the item tooltip's verdict. Failure: a missing column, a filter
+  that changes nothing. Result:
 - **NS-WIN-13. Quests, Where, Related, Sells, Trains.** Quests: each quest's mark, level, why this
   creature (Kill it, Drops <item>, Gives it, Takes it in), its giver and For you (In your log,
   Available, Too high, Completed; the cloth turn-ins grouped as "N repeatables"); Filter → Other
@@ -816,9 +828,9 @@ one-line summaries.
   Auctionator loaded, show NS-TIP-20's creature → the header's Worth per kill matches its tooltip;
   hover it → "Drops (vendor)", then "Drops (best)" (the higher), then Money, the range and Kills
   recorded, and the hint names the best of the vendor and auction prices. On the Drops tab, an
-  auction-priced drop's Per kill is its chance times its Auction price, not its Vendor price, and the
-  Per kill sort follows it; the column's header tooltip names the best of the two prices. Without
-  Auctionator the hover shows "Drops (vendor)" and Money only. Failure: Per kill at the vendor's price
+  auction-priced drop's Value is its chance times its Auction price, not its Vendor price, and the
+  Value sort follows it; the column's header tooltip names the best of the two prices. Without
+  Auctionator the hover shows "Drops (vendor)" and Money only. Failure: Value at the vendor's price
   over a higher auction price, or "Drops (best)" with no auction price counted. Result:
 
 ## NPC Search settings and slash
@@ -830,7 +842,7 @@ NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is np
   unheaded; Display: Show it, Top drops order), Contents (Sections shown: eight switches and Hide gray
   drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
   one row), Item Search window (Search finds: Items, Creatures, Quests; Drops table: Drops table starts
-  sorted by, Show the Auction column with Auctionator). Hover each row → its tooltip. Failure: a row
+  sorted by; no Auction column switch since IR-IS-W4). Hover each row → its tooltip. Failure: a row
   on the wrong tab, a missing tooltip, or a Lua error. Result:
 - **NS-SET-2. The switches and Show it.** Untick Add Item Search to creature tooltips → hover a creature:
   no block, and every other General and Contents row dims. Tick it; set Show it to While holding Shift
@@ -850,10 +862,10 @@ NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is np
 - **NS-SET-5. Search finds.** Type `kurzen` in the window: untick Items → no item listed, the
   creatures and quests stay; untick Creatures → the Creatures group goes at once; untick Quests → the
   Quests group goes. Failure: a group that stays listed, or a search that needs retyping. Result:
-- **NS-SET-6. Drops table.** Set Drops table starts sorted by to Per kill → open a creature: its Drops
-  tab says "sorted: Per kill, high to low"; sort by Quality, then press Reset → Per kill again. With
-  Auctionator loaded untick Show the Auction column ... → the Auction column goes; tick → it is back.
-  Failure: a start order that ignores the setting, or a Reset to another order. Result:
+- **NS-SET-6. Drops table.** Set Drops table starts sorted by to Value → open a creature: its Drops
+  tab says "sorted: Value, high to low"; sort by Quality, then press Reset → Value again. A profile
+  that had Show the Auction column off before IR-IS-W4 loads with no error and no such row. Failure: a
+  start order that ignores the setting, or a Reset to another order. Result:
 - **NS-SET-7. `/is npc`.** `/is help` lists `npc`. `/is npc kurzen jungle fighter` → the window opens on
   that creature with the search listed on the left; `/is npc 937` → that creature by id; `/is npc` →
   the window opens. With the window switched off → one chat line saying it is switched off. Failure:
@@ -1152,10 +1164,10 @@ build may move them a little.
   cold line's `collect(Judge)` part shows again. Failure: a `collect(Judge)` part with the section off,
   no Still need with it on, or a Lua error. Result:
 - **NS-WD-13. A profile switch takes the new Drops sort (IS13-R2).** In profile A set Settings → Creatures
-  → Item Search window → Drops table starts sorted by to Per kill, and Show world drops on; in profile B set it
-  to Quality, and Show world drops off. In A, open 7448 (sorted by Per kill, `Drops 505`). With the window
+  → Item Search window → Drops table starts sorted by to Value, and Show world drops on; in profile B set it
+  to Quality, and Show world drops off. In A, open 7448 (sorted by Value, `Drops 505`). With the window
   open, switch to B → the Drops tab is sorted by Quality, reads `Drops 11`, World drops is unchecked, and
-  the header shows no Reset mark. Switch back to A → Per kill, `Drops 505`, no Reset. Failure: the old
+  the header shows no Reset mark. Switch back to A → Value, `Drops 505`, no Reset. Failure: the old
   profile's sort kept, a Reset mark showing right after the switch, or a Lua error. Result:
 - **NS-WD-14. The filter tooltip on a creature with nothing hidden (IS13-R2).** Show world drops off, open
   a creature with no world drop (as NS-WD-11: its funnel is plain) and hover the Drops tab's funnel → the
@@ -1345,6 +1357,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
 | NS-WIN-1, NS-WIN-2, NS-WIN-17, NS-WIN-18 | IR-IS-W2, the search tabs (Items, NPCs, Quests) under the box, one tab's search a keystroke, Enter on the open tab and "Indexing…" (ruling R6, LibKa0s#156, spec §3.2, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | NS-WIN-1 and NS-WIN-2 were rewritten from the fold-away groups, so any earlier result is cleared; the tabs, their counts and dimming, the pick, the session's tab, Enter and the Indexing note are not yet run in the client |
+| NS-WIN-21, NS-WIN-12, NS-WIN-16, NS-SET-1, NS-SET-6, NS-WD-13 | IR-IS-W4, the creature's Drops tab as Item (with its icon, flex weight 3), Chance 120, Quest (flex weight 2), Verdict 76, Value 84 and the pin last; Vendor, Auction and Per kill folded into Value with its hover; the Auction column's switch retired by schema step 4 (ruling R8, spec §3.4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | NS-WIN-12, NS-WIN-16, NS-SET-1, NS-SET-6 and NS-WD-13 were reworded from the Auction and Per kill columns, so any earlier result is cleared; the new columns, the icons, the Value hover and click, the widths at 900 px and the retired switch are not yet run in the client |
 | NS-WIN-19, NS-WIN-20 | IR-IS-W3, the verdict panel for every item shown, held or not, and on a creature for its top drop or the Drops row clicked (ruling R7, spec §3.3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22); NS-WIN-3 now expects the panel on a creature | the panel for an item you hold none of, "You have 0", the quest pane hiding it, the drop row's selection, the second click opening the item and the kept selection are not yet run in the client |
 | IS-61 | IR-IS-W1, the window's default 1180 x 680, minimum 900 x 520 and 260 px left pane (ruling R9, spec §3.1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the new default on a fresh profile, the grip's new floor and a smaller saved size kept are not yet run in the client |
 | NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |

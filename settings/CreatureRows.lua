@@ -146,13 +146,10 @@ local function window()
         L["The search box lists the quests whose title matches, or the quest with that id, under Quests."] .. needs, finds)
     local drops = M.with(finds, { subgroup = L["Drops table"], onChange = repaintSearchWindow })
     M.pick("window.dropsSort", W.dropsSort, M.choices({
-        "chance", L["Chance"], "quality", L["Quality"], "value", L["Per kill"], "quests", L["Quests first"],
+        "chance", L["Chance"], "quality", L["Quality"], "value", L["Value"], "quests", L["Quests first"],
     }), L["Drops table starts sorted by"],
         L["The order a creature's Drops tab starts in each session; a column's title or the Sort mark changes it while you look, and Reset puts this one back."]
             .. needs, M.with(drops, { onChange = restartDrops }))
-    M.bool("window.auctionColumn", W.auctionColumn, L["Show the Auction column with Auctionator"],
-        L["Add an Auction column to a creature's Drops tab with the price Auctionator last saw for each item. Needs the Auctionator addon: while it is not loaded the column is not drawn."]
-            .. needs, drops)
 end
 
 NS.SchemaRuntime.AddRows(M.Collect(function()

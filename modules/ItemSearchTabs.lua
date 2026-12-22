@@ -390,36 +390,47 @@ end
 
 -- ── the layout ──────────────────────────────────────────────────────────────────────────────
 
--- The fixed columns' width and the flex columns' count.
+-- A flex column's weight (`col(..., "flex", { weight = 3 })`, IR-IS-W4): 1 when it names none.
+local function weightOf(c) return type(c.weight) == "number" and c.weight > 0 and c.weight or 1 end
+
+-- The fixed columns' width, the flex columns' summed weight and the lightest flex column's weight.
 local function measure(cols)
-    local fixed, flex = 0, 0
+    local fixed, flex, least = 0, 0, nil
     for _, c in ipairs(cols) do
-        if c.flex then flex = flex + 1 else fixed = fixed + c.w end
+        if c.flex then
+            local wt = weightOf(c)
+            flex = flex + wt
+            least = least and math.min(least, wt) or wt
+        else
+            fixed = fixed + c.w
+        end
     end
-    return fixed, flex
+    return fixed, flex, least or 1
 end
 
 --- Lay `cols` across `width`: `{ [key] = { x, w } }`, from x = TABS.INSET across
---- `width - 2 * TABS.INSET`. Fixed columns keep their width and the flex ones share the rest,
---- TABS.GAP apart; when that leaves a flex column under TABS.FLEX_MIN, the fixed columns are scaled
---- down until it does not.
+--- `width - 2 * TABS.INSET`. Fixed columns keep their width and the flex ones share the rest in
+--- proportion to their weights (`weight`, 1 by default; NPC Drops' Item 3 and Quest 2, spec §3.4),
+--- TABS.GAP apart; when that leaves the lightest flex column under TABS.FLEX_MIN, the fixed columns
+--- are scaled down (to half at most) until it does not, and no flex column is drawn under it.
 --- @param cols table a tab's columns
 --- @param width number the table's whole width
 --- @return table
 function TABS.Layout(cols, width)
     width = width - 2 * TABS.INSET
-    local fixed, flex = measure(cols)
+    local fixed, flex, least = measure(cols)
     local gaps = TABS.GAP * math.max(0, #cols - 1)
     local room = width - gaps - fixed
+    local need = flex > 0 and TABS.FLEX_MIN * flex / least or 0   -- the room that keeps the lightest at FLEX_MIN
     local scale = 1
-    if flex > 0 and room < flex * TABS.FLEX_MIN and fixed > 0 then
-        scale = math.max(0.5, (width - gaps - flex * TABS.FLEX_MIN) / fixed)
+    if flex > 0 and room < need and fixed > 0 then
+        scale = math.max(0.5, (width - gaps - need) / fixed)
         room = width - gaps - fixed * scale
     end
-    local share = flex > 0 and math.max(TABS.FLEX_MIN, floor(room / flex)) or 0
+    local unit = flex > 0 and room / flex or 0
     local out, x = {}, TABS.INSET
     for _, c in ipairs(cols) do
-        local w = c.flex and share or floor(c.w * scale)
+        local w = c.flex and math.max(TABS.FLEX_MIN, floor(unit * weightOf(c))) or floor(c.w * scale)
         out[c.key] = { x = x, w = w }
         x = x + w + TABS.GAP
     end

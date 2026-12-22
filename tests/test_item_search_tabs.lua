@@ -87,6 +87,26 @@ test("item search tabs: fixed columns keep their width, the flex ones share the 
     assertTrue(narrow.skill.w < 130, "the fixed columns gave up room")
 end)
 
+test("item search tabs: a flex column's weight shares the room in proportion, 1 by default (IR-IS-W4)", function()
+    local NS = T.newAddon()
+    local TABS = NS.ItemSearchTabs
+    local cols = {
+        { key = "a", flex = true, weight = 3 }, { key = "fix", w = 100 }, { key = "b", flex = true, weight = 2 },
+        { key = "c", flex = true },
+    }
+    -- room = 1012 - 12 (inset) - 18 (gaps) - 100 = 882, six weight units of 147 each
+    local lay = TABS.Layout(cols, 1012)
+    -- red under: every flex column the same width whatever its weight
+    assertEqual(lay.a.w, 441); assertEqual(lay.b.w, 294); assertEqual(lay.c.w, 147, "no weight counts 1")
+    assertEqual(lay.fix.w, 100, "a fixed column keeps its width")
+    assertEqual(lay.c.x, lay.b.x + lay.b.w + TABS.GAP, "laid left to right, GAP apart")
+    -- narrow: the lightest flex column keeps FLEX_MIN and the fixed column gives up room first
+    local narrow = TABS.Layout(cols, 500)
+    assertTrue(narrow.c.w >= TABS.FLEX_MIN, "the lightest flex column keeps its least width")
+    assertTrue(narrow.fix.w < 100, "the fixed column gave up room")
+    assertTrue(narrow.a.w > narrow.b.w and narrow.b.w > narrow.c.w, "still in weight order")
+end)
+
 test("item search tabs: the columns start TABS.INSET in and end TABS.INSET short; glyphs and marks are centered", function()
     local NS = T.newAddon()
     local TABS = NS.ItemSearchTabs

@@ -121,10 +121,12 @@ NPC Search's rows (schema v3, 2026-12-18): the creature block's `creatures.*` (i
 `tooltip.enabled`; the modifier, always / Shift / Ctrl / Alt; the top drops order; Hide gray drops;
 Show world drops (`creatures.worldDrops`, ItemSearch#13: the block's and the window's Drops tab's default);
 leave out other factions', races' and classes' quests; group repeatable turn-ins; one switch per
-section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort` and
-`.auctionColumn`, on the Creatures page. Rows per section stays the item block's `tooltip.rows`. The
-v2 → v3 step is a no-op that stamps the version: the rows arrive with their defaults and no stored
-value moves.
+section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests` and `.dropsSort`, on the
+Creatures page. Rows per section stays the item block's `tooltip.rows`. The v2 → v3 step is a no-op
+that stamps the version: the rows arrive with their defaults and no stored value moves. The v3 → v4
+step (IR-IS-W4, ruling R8) removes `window.auctionColumn` from every stored profile: the Drops tab's
+Vendor, Auction and Per kill columns folded into one Value column, so the Auction column's switch went
+with its row.
 
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size`, `.tab` and
 `.minimized` (owner `modules/ItemSearchWindow.lua`; `minimized` is the window folded to its title bar by
@@ -314,7 +316,7 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
 - *The show.* The window's creature view (`NP.CreatureFacts`) works out at most
   `C.ITEM_SEARCH.BADGE_STEP.FIRST` (20) badges in its own frame, and none once `SHOW_BUDGET` (8) ms of
   them are spent on the real clock (`NPC.Me`'s `badgeBudget`); it reads the kept ones past them and
-  marks the rest `badgePending` (a muted `...` in the Badge column, no sort key, so the Badge sort puts
+  marks the rest `badgePending` (a muted `...` in the Verdict column, no sort key, so the Verdict sort puts
   them last).
 - *The pass, for the rows in view only.* Each paint of the Drops tab's rows in view, a scroll's
   included (the grid's `onView`), hands the pending drops on screen, in the view's order, to the pass

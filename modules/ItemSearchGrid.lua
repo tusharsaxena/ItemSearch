@@ -33,6 +33,14 @@ local addonName, NS = ...
 -- chat (NS.ItemSearchGrid.LinkItem). The pin column's button, a dim map pin lit on its row's hover,
 -- sets the waypoint (TomTom's or Item Search's arrow, modules/ItemSearchWaypoint.lua).
 --
+-- A CELL'S ICON AND A CELL'S HOVER (IR-IS-W4, spec §3.4 of Ka0sAddonsCommonTasks
+-- docs/2026-12-21-IS_REDESIGN_LK140). A text cell with `iconItem` draws that item's icon (the client's,
+-- read at paint, so a build of hundreds of rows reads none) at the cell's left, cropped 0.08 through
+-- LibKa0s-Core's SetIcon (skinning-§11), the text after it. A row with `cellTips` (a column key to a
+-- `{ title, rows, hints }` tip, or to a function of the row answering one) gets a pooled overlay
+-- over each such cell with that tip under the Ka0s rules; its click is the row's click, so a select
+-- or an open behaves the same over it.
+--
 -- THE MATCH ROW (spec §5.2): the icon, the name in its quality color and the id dim at the right;
 -- the stripe, the hover wash, and the selected look on the item the right pane shows: a wash and a
 -- left edge in the selection color (NS.SelectedColor: Ka0s Default's gold in every skin, the
@@ -46,6 +54,7 @@ local L    = NS.L
 
 local Compat = NS.Compat
 local K = C.WINDOW
+local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 
 ISG.HEADER_H = 22
 ISG.CELLS = 8          -- a row's most text cells (Quests has eight columns)
@@ -57,6 +66,7 @@ ISG.NOTE_GAP = 6             -- the note's gap left of the leftmost shown mark
 ISG.HEADER_BG, ISG.HEADER_TEXT = "list.header.bg", "list.header.text"
 ISG.ARROW_HINT_ALPHA = 0.5   -- the next-sort triangle's alpha on a hovered label that is not the sort
 ISG.ARROW_SIZE = 10          -- the triangle's size when the label's line height is not measured yet
+ISG.ICON_GAP = 4             -- a cell icon's gap before its text
 
 local function TM() return NS.TipMarks end
 
@@ -215,12 +225,18 @@ end
 
 -- ── a table row ─────────────────────────────────────────────────────────────────────────────
 
-local function rowTip(row)
-    local tip = row._tip
-    if type(tip) ~= "table" or tip.item then return end
+-- A `{ title, rows, hints }` tip as the tooltip's lines (title, label and value rows, dim hints).
+local function tipLines(tip)
     local out = { tip.title or "" }
     for _, r in ipairs(tip.rows or {}) do out[#out + 1] = TM().Row(r[1], r[2]) end
     for _, h in ipairs(tip.hints or {}) do out[#out + 1] = TM().Hint(h) end
+    return out
+end
+
+local function rowTip(row)
+    local tip = row._tip
+    if type(tip) ~= "table" or tip.item then return end
+    local out = tipLines(tip)
     if row._npc and row._openNPC then out[#out + 1] = TM().Hint(L["Click: show this creature"]) end
     if row._quest and row._openQuest then out[#out + 1] = TM().Hint(L["Click: show this quest"]) end
     return unpack(out)
@@ -307,6 +323,27 @@ local function newPin(row)
     return pin
 end
 
+-- A cell hover's lines: the painted row's `cellTips[key]`, a tip or a function of the row answering one.
+local function hoverTip(row, key)
+    local r = row._row
+    local tip = type(r) == "table" and type(r.cellTips) == "table" and r.cellTips[key] or nil
+    if type(tip) == "function" then tip = tip(r) end
+    if type(tip) ~= "table" then return end
+    return unpack(tipLines(tip))
+end
+
+-- One pooled cell hover of `row` (A CELL'S HOVER): its tip, the row's click, the pin lit as on the row.
+local function newHover(row)
+    local b = CreateFrame("Button", nil, row)
+    b:SetScript("OnClick", function() onRowClick(row) end)
+    NS.Chrome.AttachTooltip(b, function() return hoverTip(row, b.key) end)
+    b:HookScript("OnEnter", function() ISG.PinHot(row, true) end)
+    b:HookScript("OnLeave", function() ISG.PinHot(row, false) end)
+    b:Hide()
+    row.hovers[#row.hovers + 1] = b
+    return b
+end
+
 -- The overlay over a cell that stands for an item (a recipe's Makes): its game tooltip and its link.
 local function newLink(row)
     local b = CreateFrame("Button", nil, row)
@@ -337,6 +374,7 @@ function ISG.NewRow(parent)
     NS.SkinPaint(row.barBack, function(t) t:SetColorTexture(NS.SkinColor("list.stripe")) end)
     row.pin = newPin(row)
     row.link = newLink(row)
+    row.hovers = {}
     NS.Chrome.AttachTooltip(row, function() return rowTip(row) end)
     row:HookScript("OnEnter", onRowEnter)
     row:HookScript("OnEnter", function(self) ISG.PinHot(self, true) end)
@@ -346,12 +384,33 @@ function ISG.NewRow(parent)
     return row
 end
 
-local function place(fs, row, at, h, justify)
+local function placeAt(fs, row, x, w, h, justify)
     fs:ClearAllPoints()
-    fs:SetPoint("LEFT", row, "LEFT", at.x, 0)
-    fs:SetSize(math.max(1, at.w), h)
+    fs:SetPoint("LEFT", row, "LEFT", x, 0)
+    fs:SetSize(math.max(1, w), h)
     fs:SetJustifyH(justify or "LEFT")
     fs:Show()
+end
+
+local function place(fs, row, at, h, justify) placeAt(fs, row, at.x, at.w, h, justify) end
+
+-- A text cell with `iconItem` (A CELL'S ICON): the item's icon at the cell's left, cropped 0.08, made
+-- on the slot's first icon; the text placed after it.
+local function placeIconText(row, slot, at, h, cell, justify)
+    local tex = slot.icon
+    if not tex then
+        tex = row:CreateTexture(nil, "ARTWORK")
+        slot.icon = tex
+    end
+    local size = math.max(8, h - 4)
+    tex:ClearAllPoints()
+    tex:SetPoint("LEFT", row, "LEFT", at.x, 0)
+    tex:SetSize(size, size)
+    local art = Compat.ItemIcon(cell.iconItem) or NS.Icon("gi:help")
+    if Core and Core.SetIcon then Core.SetIcon(tex, art) else tex:SetTexture(art) end
+    tex:Show()
+    local skip = size + ISG.ICON_GAP
+    placeAt(slot.text, row, at.x + skip, at.w - skip, h, justify)
 end
 
 local function paintText(fs, cell)
@@ -403,13 +462,14 @@ function ISG.PlacePin(row, at)
     row.pin:SetPoint("LEFT", row, "LEFT", at.x + math.floor((at.w - C.ITEM_SEARCH.WINDOW.PIN) / 2), 0)
 end
 
--- One cell of a row, by its column's kind.
-local function paintCell(row, fs, c, at, h, r, opts)
+-- One cell of a row, by its column's kind, in text slot `slot` (`{ text, icon }`).
+local function paintCell(row, slot, c, at, h, r, opts)
     local cell = r.cells[c.key]
     if c.kind == "pin" then return paintPin(row, at, r, opts) end
     if cell == nil then return end
+    local fs = slot.text
     if c.kind == "bar" then return paintBar(row, fs, at, h, cell, opts) end
-    place(fs, row, at, h, c.justify)
+    if cell.iconItem ~= nil then placeIconText(row, slot, at, h, cell, c.justify) else place(fs, row, at, h, c.justify) end
     if c.kind == "glyph" then
         fs:SetText(NS.ItemSearchTip.CraftMark(cell.craft))
     elseif c.kind == "mark" then
@@ -422,11 +482,34 @@ local function paintCell(row, fs, c, at, h, r, opts)
 end
 
 local function blank(row)
-    for _, f in ipairs(row.cells) do f.text:Hide() end
+    for _, f in ipairs(row.cells) do
+        f.text:Hide()
+        if f.icon then f.icon:Hide() end
+    end
+    for _, b in ipairs(row.hovers) do b:Hide() end
     row.barBack:Hide()
     row.barFill:Hide()
     row.pin:Hide()
     row.link:Hide()
+end
+
+-- A cell hover over each cell the row has a tip for (A CELL'S HOVER), pooled on the row.
+local function placeHovers(row, cols, layout, r, h)
+    local tips = r.cellTips
+    if type(tips) ~= "table" then return end
+    local used = 0
+    for _, c in ipairs(cols) do
+        local at = layout[c.key]
+        if at and tips[c.key] ~= nil then
+            used = used + 1
+            local b = row.hovers[used] or newHover(row)
+            b.key = c.key
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", row, "LEFT", at.x, 0)
+            b:SetSize(math.max(1, at.w), h)
+            b:Show()
+        end
+    end
 end
 
 local function placeLink(row, layout, r, h)
@@ -460,9 +543,10 @@ function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     for _, c in ipairs(cols) do
         local at = layout[c.key]
         if at and c.kind ~= "pin" then n = n + 1 end
-        if at then paintCell(row, row.cells[math.max(1, n)].text, c, at, h, r, opts) end
+        if at then paintCell(row, row.cells[math.max(1, n)], c, at, h, r, opts) end
     end
     placeLink(row, layout, r, h)
+    placeHovers(row, cols, layout, r, h)
 end
 
 -- ── the table ───────────────────────────────────────────────────────────────────────────────

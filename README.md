@@ -108,7 +108,10 @@ top drops with their badges (a drop one of your quests needs comes first, with t
 the recipes and collectibles you still lack from it, what a kill is worth on average, and what it
 sells, trains or skins into. Press the Item Search key over a creature, or type `/is npc` and a
 name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
-into tabs, and a Nearest spawn button that sets a waypoint. A creature lists its own drops: the ones
+into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows the item's icon and
+name, its chance, the quest it is for, its verdict and its Value: what it adds to a kill on average,
+its chance times the better of its vendor and Auctionator prices. Hover a Value to see both prices.
+A creature lists its own drops: the ones
 with a chance of 0.1% or more, and every quest drop. The world drops that ForeverDB gives every creature
 of a level band (no chance, or under 0.1%) stay hidden until you turn on the Drops tab's World drops
 filter, or Show world drops on Settings → Creatures. The window's search lists items,

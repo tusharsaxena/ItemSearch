@@ -4,12 +4,15 @@ local _, NS = ...
 -- boards NPCWindow and NPCTabs). The item's tabs are modules/ItemSearchTabs.lua's; these are the
 -- same kind of definition, registered in TABS.DEF under keys of their own, so the tabs' view state,
 -- the sorts, the filters, the layout and the grid (modules/ItemSearchGrid.lua) serve both. No client
--- call and no setting read here: the Auction column's `when` reads NT.auction, which the frame edge
--- (modules/NPCSearchPane.lua) sets from whether Auctionator is loaded and its setting.
+-- call and no setting read here.
 --
--- THE CREATURE'S TABS, each present only with rows, in this order: Drops (pin, Item, Chance, Quest,
--- Badge, Vendor, Auction, Per kill; "best" is NPC.LiveDrops' order, the quest drops for your log first
--- and then by chance, so the Sort mark calls it Chance; Quality, Value (the Per kill column) and Quests
+-- THE CREATURE'S TABS, each present only with rows, in this order: Drops (Item with its icon, flex
+-- weight 3; Chance 120; Quest, flex weight 2; Verdict 76; Value 84; the pin last, IR-IS-W4, ruling R8,
+-- spec §3.4 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140: Vendor, Auction and Per kill
+-- folded into Value, a drop's per kill at the best of its vendor and auction prices, whose hover names
+-- both prices, the chance and the sum; the column keys stay `badge` and `perKill`, so the badge pass
+-- and window.dropsSort's "value" are unchanged. "best" is NPC.LiveDrops' order, the quest drops for
+-- your log first and then by chance, so the Sort mark calls it Chance; Quality, Value and Quests
 -- first are the other orders; filters Quest drops only, Hide gray and World drops, ItemSearch#13: off
 -- by default, creatures.worldDrops its default, and the rows it hides are never built, so the tab is
 -- kept with no row while it hides some), Quests (mark, Quest, Level, Why
@@ -27,10 +30,6 @@ local NT   = NS.NPCSearchTabs
 local TABS = NS.ItemSearchTabs
 local L    = NS.L
 
---- Whether the Drops tab draws its Auction column (Auctionator loaded and the column's setting on);
---- the frame edge sets it before each paint.
-NT.auction = false
-
 --- The tabs in order, by subject kind.
 NT.ORDER = {
     npc = { "npcDrops", "npcQuests", "npcWhere", "npcRelated", "npcSells", "npcTrains", "npcSkins" },
@@ -46,21 +45,17 @@ local function col(key, title, w, opts)
 end
 
 local PIN = col("pin", nil, 28, { kind = "pin", sort = false })
-local function auctionShown() return NT.auction == true end
 
 NT.DEF = {
     npcDrops = {
         title = L["Drops"], one = L["item"], many = L["items"], bestLabel = L["Chance"],
         columns = {
+            col("item", L["Item"], "flex", { weight = 3, tip = L["the item; hover it for the item, click it to show the item"] }),
+            col("chance", L["Chance"], 120, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
+            col("quest", L["Quest"], "flex", { weight = 2, tip = L["the quest it is an objective of; orange while that quest is in your log"] }),
+            col("badge", L["Verdict"], 76, { tip = L["the item's verdict for you, as on its tooltip"] }),
+            col("perKill", L["Value"], 84, { first = "desc", tip = L["chance x the best of the vendor and auction prices: what it adds to a kill on average; hover a value for both prices"] }),
             PIN,
-            col("item", L["Item"], "flex", { tip = L["the item; hover it for the item, click it to show the item"] }),
-            col("chance", L["Chance"], 130, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
-            col("quest", L["Quest"], "flex", { tip = L["the quest it is an objective of; orange while that quest is in your log"] }),
-            col("badge", L["Badge"], 80, { tip = L["the item's verdict for you, as on its tooltip"] }),
-            col("vendor", L["Vendor"], 80, { first = "desc", tip = L["what a vendor pays for one"] }),
-            col("auction", L["Auction"], 80, { first = "desc", when = auctionShown,
-                tip = L["the price Auctionator last saw for one"] }),
-            col("perKill", L["Per kill"], 80, { first = "desc", tip = L["chance x the best of the vendor and auction prices: what it adds to a kill on average"] }),
         },
         sorts = {
             col("quality", L["Quality"], nil, { first = "desc" }),

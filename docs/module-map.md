@@ -53,8 +53,8 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/NPCSearchTipCache.lua` | the creature block's lines cache, one entry per tooltip, the twin of the item block's | takes `NS.NPCSearchTip` at load |
 | `modules/ItemSearchView.lua` | the window's pure search and header | before Cells and the window |
 | `modules/ItemSearchCells.lua` | each tab's pure rows | takes the model and the view |
-| `modules/ItemSearchTabs.lua` | the tabs, columns, filters and sorts | before the grid and the window |
-| `modules/ItemSearchGrid.lua` | the section headers (their Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip, the filter's badge and Reset's visibility the strip's own), tables (the virtual rows, NS-FIX-9: only the rows in view and a buffer painted, `ISG.Scrolled` on a scroll or a new height, `ISG.RepaintRows` in place) and match rows | takes the tabs |
+| `modules/ItemSearchTabs.lua` | the tabs, columns, filters and sorts; the layout, flex columns sharing the room by `weight` | before the grid and the window |
+| `modules/ItemSearchGrid.lua` | the section headers (their Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip, the filter's badge and Reset's visibility the strip's own), tables (the virtual rows, NS-FIX-9: only the rows in view and a buffer painted, `ISG.Scrolled` on a scroll or a new height, `ISG.RepaintRows` in place; a cell's item icon and a cell's hover, IR-IS-W4) and match rows | takes the tabs |
 | `modules/ItemSearchVerdictTips.lua` | the verdict panel's line tooltips | conventional |
 | `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel, for the item shown or a creature's top or selected drop (R7); repaints on `GEAR_CHANGED` | takes the verdict and the grid |
 | `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: TomTom or LibKa0s-WaypointArrow-1.0 | before the settings rows, which take it |

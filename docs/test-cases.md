@@ -37,7 +37,7 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (6)
+### test_database.lua (7)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -45,6 +45,7 @@ Total.
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - database: v2 folds the tooltip's old also section into Quests, in every stored profile (IS-9)
 - database: v3 stamps the creature settings' arrival and moves no stored value (NPC Search)
+- database: v4 retires the Drops table's Auction column switch in every stored profile (IR-IS-W4, R8)
 
 ### test_bus.lua (3)
 
@@ -576,13 +577,13 @@ Total.
 
 ### test_npc_search_pane.lua (13)
 
-- npc tabs: extra sorts, a tab's own best label, a column shown only while its `when` holds
+- npc tabs: extra sorts, a tab's own best label; Drops is Item, Chance, Quest, Verdict, Value, pin (R8)
 - npc cells: the nearest spawn by distance, else your zone's, else the busiest map, another continent named
 - npc cells: the creature's rows, each tab in its order with its cells and sort keys
 - npc cells: the quest view's rows, who gives and takes it, its objectives and rewards
 - npc words: the creature's line with its reaction and zone, the quest's with faction and status
 - npc pane: a creature's tabs, each only with rows; the Drops tab in chance order with its sorts and filters
-- npc pane: the Auction column shows only with Auctionator loaded
+- npc pane: one Value column, the same with or without Auctionator; its hover names both prices (R8)
 - npc pane: row clicks open items (a drop on its second click), creatures and quests through the history
 - npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item
 - npc pane: the header's worth with its money range, the Nearest spawn button, the con color
@@ -688,11 +689,12 @@ Total.
 - npc lazy: NP.Kept answers the last build's facts while only one tab is built
 - npc lazy: a quest's view builds the shown tab alone and the rest on selection, with their counts
 
-### test_item_search_tabs.lua (20)
+### test_item_search_tabs.lua (21)
 
 - item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
 - item search tabs: each tab draws exactly the spec's columns, less the two with no client data
 - item search tabs: fixed columns keep their width, the flex ones share the rest, a narrow table scales the fixed
+- item search tabs: a flex column's weight shares the room in proportion, 1 by default (IR-IS-W4)
 - item search tabs: the columns start TABS.INSET in and end TABS.INSET short; glyphs and marks are centered
 - item search tabs: a column's click sorts by it, a second flips it; Best for you is the default
 - item search tabs: the view sorts by a column with unknowns last, ties by the ranking, the World drop row last
@@ -826,7 +828,7 @@ Total.
 - npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default
 - npc settings: Search finds Items off lists no item; Creatures and Quests still list theirs
 - npc settings: the Drops tab starts in window.dropsSort's order, and Reset puts that order back
-- npc settings: Show the Auction column off keeps it off even with Auctionator
+- npc settings: the Drops table's start order offers Value, the per kill column's word (R8)
 - npc settings: /is npc is in the slash table, after search
 - npc settings: /is npc <id> shows that creature, /is npc <name> its first match, with the search listed
 - npc settings: /is npc with the window switched off says so and opens nothing
@@ -1062,7 +1064,7 @@ Total.
 | test_loadorder.lua | 8 |
 | test_schema.lua | 7 |
 | test_locale.lua | 5 |
-| test_database.lua | 6 |
+| test_database.lua | 7 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
@@ -1095,7 +1097,7 @@ Total.
 | test_npc_search_uncached.lua | 6 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_lazy.lua | 7 |
-| test_item_search_tabs.lua | 20 |
+| test_item_search_tabs.lua | 21 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
 | test_item_search_grip_lock.lua | 8 |
@@ -1127,4 +1129,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **845** |
+| **Total** | **847** |

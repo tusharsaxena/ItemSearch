@@ -51,20 +51,22 @@ end
 
 -- ── the tab definitions (pure) ──────────────────────────────────────────────────────────────
 
-test("npc tabs: extra sorts, a tab's own best label, a column shown only while its `when` holds", function()
+test("npc tabs: extra sorts, a tab's own best label; Drops is Item, Chance, Quest, Verdict, Value, pin (R8)", function()
     local NS = T.newAddon()
     local TABS, NT = NS.ItemSearchTabs, NS.NPCSearchTabs
-    NT.auction = false
-    local cols = {}
-    for _, c in ipairs(TABS.Columns("npcDrops")) do cols[#cols + 1] = c.key end
-    -- red under: the Auction column drawn while Auctionator is not loaded
-    assertEqual(table.concat(cols, ","), "pin,item,chance,quest,badge,vendor,perKill")
-    NT.auction = true
-    assertEqual(#TABS.Columns("npcDrops"), 8, "the Auction column with Auctionator")
+    local cols, by = {}, {}
+    for _, c in ipairs(TABS.Columns("npcDrops")) do cols[#cols + 1] = c.key; by[c.key] = c end
+    -- red under: the pin first, or the Vendor and Auction columns still drawn (IR-IS-W4, spec §3.4)
+    assertEqual(table.concat(cols, ","), "item,chance,quest,badge,perKill,pin")
+    assertNil(NT.auction, "no Auction column, so no switch for it")
+    assertEqual(by.item.weight, 3); assertEqual(by.quest.weight, 2)
+    assertEqual(by.chance.w, 120); assertEqual(by.badge.w, 76); assertEqual(by.perKill.w, 84); assertEqual(by.pin.w, 28)
+    assertEqual(by.badge.title, "Verdict"); assertEqual(by.perKill.title, "Value")
+    for _, c in ipairs(TABS.Columns("npcDrops")) do assertNil(c.when, c.key .. ": shown on every client") end
     assertTrue(TABS.Columns("drops") == TABS.DEF.drops.columns, "an item tab's columns are its own table")
     local choices = {}
     for _, ch in ipairs(TABS.SortChoices("npcDrops")) do choices[#choices + 1] = ch.label end
-    assertEqual(table.concat(choices, ","), "Chance,Item,Chance,Quest,Badge,Vendor,Auction,Per kill,Quality,Quests first")
+    assertEqual(table.concat(choices, ","), "Chance,Item,Chance,Quest,Verdict,Value,Quality,Quests first")
     assertEqual(TABS.SortLabel("npcDrops", { col = "best" }), "Chance", "the default order's word")
     assertEqual(TABS.SortLabel("drops", { col = "best" }), "Best for you", "the item tabs keep theirs")
     -- red under: an extra sort that starts low to high
@@ -122,7 +124,7 @@ local function invented()
     local facts = {
         id = 7, npc = { name = "Wolf", minLevel = 10, maxLevel = 12 }, zones = { [1] = 2, [2] = 5 },
         drops = {
-            { id = 101, name = "Pelt", quality = 1, chance = 0.5, sell = 20, perKill = 10, questIDs = { 301 },
+            { id = 101, name = "Pelt", quality = 1, chance = 0.5, sell = 20, auction = 70, perKill = 10, questIDs = { 301 },
               questDrop = true, forQuest = { id = 301, title = "Pelts" }, badge = { verdict = "keep" } },
             { id = 102, name = "Scrap", quality = 0, chance = 0.25, sell = 4, perKill = 1, questIDs = {} },
         },
@@ -144,7 +146,6 @@ local function invented()
     local me = { level = 20, mapID = 2, ranks = { [9] = 75 }, knows = function(id) return id == 403 end }
     local ctx = { coin = function(c) return c .. "c" end, mapName = function(m) return "Map" .. m end,
         spots = function(kind, id) if kind == "npc" and id == 7 then return { [2] = { { x = 0.5, y = 0.5 } } } end end,
-        auction = function(id) if id == 101 then return 70 end end,
         badgeText = function(b) return "*" .. b.verdict end,
         quest = function(id) if id == 301 then return { givers = { { name = "Ann" } } } end end,
         related = { questItems = { { id = 8, name = "Fox", minLevel = 9, itemName = "Pelt", chance = 0.3 } },
@@ -162,11 +163,24 @@ test("npc cells: the creature's rows, each tab in its order with its cells and s
     assertEqual(d.itemID, 101); assertEqual(d.cells.item.text, "Pelt"); assertEqual(d.cells.item.quality, 1)
     -- red under: a drop for a quest in your log drawn like any other
     assertEqual(d.cells.quest.text, "Pelts"); assertEqual(d.cells.quest.tone, "inLog")
-    assertEqual(d.cells.badge.text, "*keep"); assertEqual(d.cells.auction.text, "70c"); assertEqual(d.cells.perKill.text, "10c")
+    assertEqual(d.cells.badge.text, "*keep"); assertEqual(d.cells.perKill.text, "10c")
+    assertNil(d.cells.vendor); assertNil(d.cells.auction, "no Vendor or Auction cell (R8)")
+    assertEqual(d.sort.perKill, 10, "the Value sort: per kill at the best price")
+    assertEqual(d.cells.item.iconItem, 101, "the item's own icon before its name")
     assertEqual(d.cells.chance.pct, "50%"); assertEqual(d.sort.quests, 2, "a drop for your log sorts first")
     assertEqual(d.spot.map, 2, "the pin: the creature's nearest spawn")
     assertEqual(b.npcDrops[2].cells.quest.text, "–"); assertEqual(b.npcDrops[2].sort.quests, 0)
-    assertEqual(b.npcDrops[2].cells.auction.text, "–", "no price known")
+    -- the Value hover: vendor, auction (when known), chance and per kill (R8)
+    local tip = d.cellTips and d.cellTips.perKill and d.cellTips.perKill(d)
+    assertTrue(tip ~= nil, "a hover on the Value cell")
+    assertEqual(tip.title, "Value")
+    local rows = {}
+    for _, r in ipairs(tip.rows) do rows[#rows + 1] = r[1] .. "=" .. r[2] end
+    assertEqual(table.concat(rows, ","), "Vendor=20c,Auction=70c,Chance=50%,Per kill=10c")
+    local scrap = b.npcDrops[2].cellTips.perKill(b.npcDrops[2])
+    rows = {}
+    for _, r in ipairs(scrap.rows) do rows[#rows + 1] = r[1] .. "=" .. r[2] end
+    assertEqual(table.concat(rows, ","), "Vendor=4c,Chance=25%,Per kill=1c", "no auction price known: no Auction row")
     local q = b.npcQuests
     assertEqual(q[1].questID, 301); assertEqual(q[1].cells.mark.mark, "log"); assertEqual(q[1].cells.why.text, "Drops Pelt")
     assertEqual(q[1].cells.giver.text, "Ann"); assertEqual(q[1].cells.status.text, "In your log")
@@ -271,23 +285,43 @@ test("npc pane: a creature's tabs, each only with rows; the Drops tab in chance 
     assertEqual(NP.ShownTab(), "npcSkins", "the tab picked last, kept for the next creature that has it")
 end)
 
-test("npc pane: the Auction column shows only with Auctionator loaded", function()
-    local NS = enabled()
+-- the Value cell's hover overlay on a pooled row, or nil
+local function valueHover(row)
+    for _, h in ipairs(row.hovers or {}) do if h:IsShown() and h.key == "perKill" then return h end end
+end
+
+test("npc pane: one Value column, the same with or without Auctionator; its hover names both prices (R8)", function()
+    local NS, m = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     W.ShowCreature(IDS.gnoll)
-    local labels = {}
-    for _, b in ipairs(W.Frame().subjectPane.grid.labels) do if b:IsShown() then labels[#labels + 1] = b.text:GetText() end end
-    assertEqual(table.concat(labels, ","), "Item,Chance,Quest,Badge,Vendor,Per kill")
+    local function labels()
+        local out = {}
+        for _, b in ipairs(W.Frame().subjectPane.grid.labels) do if b:IsShown() then out[#out + 1] = b.text:GetText() end end
+        return table.concat(out, ",")
+    end
+    -- red under: the Vendor, Auction and Per kill columns (IR-IS-W4, spec §3.4)
+    assertEqual(labels(), "Item,Chance,Quest,Verdict,Value")
+    local row = rowWith(NP.TableRows(), "itemID", IDS.blade)
+    assertTrue(row.cells[1].icon ~= nil and row.cells[1].icon:IsShown(), "the item's icon before its name")
+    local hover = valueHover(row)
+    assertTrue(hover ~= nil, "the Value cell has a hover")
+    local tip = table.concat(NS.Chrome.TooltipOf(hover), "\n")
+    assertTrue(tip:find("Vendor", 1, true) ~= nil and tip:find("Per kill", 1, true) ~= nil, tip)
+    assertTrue(tip:find("Auction", 1, true) == nil, "no auction price known: no Auction line")
     NS.Compat.AuctionatorLoaded = function() return true end
-    NS.Compat.AuctionPrice = function(_, id) if id == IDS.fang then return 4321 end end
+    NS.Compat.AuctionPrice = function(_, id) if id == IDS.blade then return 4321 end end
+    m.fireEvent("AUCTION_HOUSE_CLOSED")   -- the kept facts priced again (R5, IR-IS-T4)
     W.ShowCreature(IDS.kobold)
     W.ShowCreature(IDS.gnoll)
-    -- red under: the column left out while Auctionator is loaded
-    local row = rowWith(NP.TableRows(), "itemID", IDS.fang)
-    assertEqual(row._row.cells.auction.text, "4321c")
-    NS.db.profile.window.auctionColumn = false
-    W.Refresh()
-    assertFalse(NS.NPCSearchTabs.auction, "its setting off")
+    assertEqual(labels(), "Item,Chance,Quest,Verdict,Value", "no Auction column with Auctionator either")
+    row = rowWith(NP.TableRows(), "itemID", IDS.blade)
+    tip = table.concat(NS.Chrome.TooltipOf(valueHover(row)), "\n")
+    assertTrue(tip:find("4321c", 1, true) ~= nil, "the auction price on the Value hover: " .. tip)
+    -- the hover's click is the row's: the first selects the drop (R7)
+    m.shift = false
+    valueHover(row):__fire("OnClick", "LeftButton")
+    assertEqual(W.VerdictItem(), IDS.blade, "a click on the Value cell selects its row")
+    assertEqual(W.Subject().kind, "npc")
 end)
 
 test("npc pane: row clicks open items (a drop on its second click), creatures and quests through the history", function()

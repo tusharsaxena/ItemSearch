@@ -780,7 +780,8 @@ L["by chance"] = true
 L["by quality"] = true
 L["by value"] = true
 L["chance unknown or under %s; a quest drop always shows"] = true
-L["chance x the best of the vendor and auction prices: what it adds to a kill on average"] = true
+L["chance x the best of the vendor and auction prices: what it adds to a kill on average; hover a value for both prices"] = true
+L["Per kill: the chance times the better of the two prices."] = true
 L["chest"] = true
 L["creature"] = true
 L["creatures"] = true
@@ -876,7 +877,6 @@ L["the item; hover it for the item, click it to show the item"] = true
 L["the level it needs"] = true
 L["the level needed to pick it up"] = true
 L["the objective; click it to show it"] = true
-L["the price Auctionator last saw for one"] = true
 L["the profession it belongs to"] = true
 L["the quest it is an objective of; orange while that quest is in your log"] = true
 L["the quest item it drops, and its chance"] = true
@@ -890,7 +890,6 @@ L["unknown command '%s'"] = true
 L["v%s slash commands"] = true
 L["vendor"] = true
 L["vendors"] = true
-L["what a vendor pays for one"] = true
 L["what it costs to learn"] = true
 L["what it makes; hover it for the item"] = true
 L["what it teaches; a recipe's made item on its hover"] = true
@@ -947,8 +946,6 @@ L["The search box lists the quests whose title matches, or the quest with that i
 L["Drops table"] = true
 L["Drops table starts sorted by"] = true
 L["The order a creature's Drops tab starts in each session; a column's title or the Sort mark changes it while you look, and Reset puts this one back."] = true
-L["Show the Auction column with Auctionator"] = true
-L["Add an Auction column to a creature's Drops tab with the price Auctionator last saw for each item. Needs the Auctionator addon: while it is not loaded the column is not drawn."] = true
 L["Reset the Creatures page's settings (the creature tooltip's block, its sections and quests, and what the Item Search window's search finds and how a creature's drops start sorted) to their defaults."] = true
 
 -- The metatable answers the key itself; `true` above only documents the key. Replace each `true`

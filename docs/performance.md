@@ -662,6 +662,22 @@ and 1,377, the six item tabs, sort, filter and reset 56 to 79 KB) and the window
 and filter). In `tests/perf.lua`'s table `npcWindowShowRelated` rises from 71,560 to 76,575.8 bytes a
 show, its ceiling 78,100.
 
+### The creature's Drops columns (IR-IS-W4, 2026-12-22)
+
+The creature's Drops tab (ruling R8, spec §3.4) folds Vendor, Auction and Per kill into one Value
+column, puts the pin last and draws each item's icon before its name. A Drops row's build drops its
+Vendor and Auction cells and the per-row Auctionator read the pane's context used to make (the price is
+the model's, read once into the kept facts since IR-IS-T4); the Value cell's hover is built only when
+hovered (`cellTips`, a shared function of the row), and the icon is read at paint (`iconItem`), so a
+creature of 600 drops reads 28 icons, not 600. Each painted row now places its icon (the client's icon
+read and LibKa0s-Core's crop) and its Value hover overlay (both made once per pooled row), so the
+paints call a little more. Every frame stays under 7 ms against its 16 ms budget.
+
+Ceilings moved (three runs, the same figures each time): API calls for `npcShowCold` 889, `npcShowWarm`
+374, `npcWorldFlip` 213, `historyBack` 214, `historyForward` 217 and `npcBadgesInView` 486; bytes and
+API calls for `npcTab_npcDrops` (144,614 and 185), `npcSort` (146,756 and 186) and `npcFilter` (146,176
+and 187), each plus about 2%.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
 Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 68 checks through the kit's

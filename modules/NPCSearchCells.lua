@@ -12,7 +12,6 @@ local _, NS = ...
 --   mapName(map)         a map's name
 --   coin(copper)         money as text
 --   yards(map, x, y)     how far a map point is from the player, or nil (another continent, no API)
---   auction(itemID)      Auctionator's last price for one, or nil
 --   badgeText(badge)     the verdict badge's glyph and word for a drop
 --   quest(questID)       NS.NPCSearch.Quest's facts (the quest's givers, for the Given by column)
 --   related              NS.NPCSearch.RelatedOf's groups, for the Related tab
@@ -240,21 +239,41 @@ function NC.DropBadge(d, ctx)
     return textCell(badge), LOOK_ORDER[look]
 end
 
+--- The Value cell's hover (IR-IS-W4, ruling R8): the vendor price, the auction price when one is
+--- known (the model's, NPC.LiveDrops' `auction`), the chance and the per kill they make (chance x
+--- the best of the two). `{ title, rows, hints }`, ISG's cell tip shape.
+--- @param d table a NPC.LiveDrops row (`sell`, `auction`, `chance`, `perKill`)
+--- @param ctx table (`coin`)
+--- @return table
+function NC.ValueTip(d, ctx)
+    local rows = { { L["Vendor"], coinText(d.sell, ctx) or DASH } }
+    local auction = num(d.auction)
+    if auction then rows[#rows + 1] = { L["Auction"], coinText(auction, ctx) or DASH } end
+    rows[#rows + 1] = { L["Chance"], NS.ItemSearch.Percent(num(d.chance)) or DASH }
+    rows[#rows + 1] = { L["Per kill"], coinText(d.perKill, ctx) or DASH }
+    return { title = L["Value"], rows = rows, hints = { L["Per kill: the chance times the better of the two prices."] } }
+end
+
+-- A Drops row's cell hovers, built only when hovered (ISG's `cellTips`: a cell key to a tip or to a
+-- function of the row answering one), so a creature with hundreds of drops makes no tip at its build.
+local DROP_TIPS = { perKill = function(r) return NC.ValueTip(r.drop, r.ctx) end }
+
 local function dropRow(d, i, top, byId, nearest, ctx)
     local quest, inLog = dropQuest(d, byId)
-    local auction = num(call(ctx.auction, d.id))
     local badgeCell, badgeKey = NC.DropBadge(d, ctx)
+    local item = itemCell(d.name, d.quality, d.id)
+    item.iconItem = d.id   -- the grid draws the item's icon before its name, read at paint (IR-IS-W4)
     return {
         best = i, id = d.id, itemID = d.id, spot = nearest, questDrop = d.questDrop == true, quality = d.quality,
         worldDrop = d.worldDrop == true,   -- the Drops tab's World drops filter reads it (ItemSearch#13)
-        cells = { item = itemCell(d.name, d.quality, d.id), chance = chanceCell(d.chance, top),
+        cells = { item = item, chance = chanceCell(d.chance, top),
             quest = textCell(quest and quest.title, inLog and "inLog" or "plain"), badge = badgeCell,
-            vendor = textCell(coinText(d.sell, ctx)), auction = textCell(coinText(auction, ctx)),
             perKill = textCell(coinText(d.perKill, ctx)) },
         sort = { item = lower(d.name), chance = num(d.chance), quest = lower(quest and quest.title),
-            badge = badgeKey, vendor = num(d.sell), auction = auction, perKill = num(d.perKill),
+            badge = badgeKey, perKill = num(d.perKill),
             quality = num(d.quality), quests = d.questDrop and (inLog and 2 or 1) or 0 },
         tip = { item = d.id },
+        cellTips = DROP_TIPS, drop = d, ctx = ctx,
     }
 end
 

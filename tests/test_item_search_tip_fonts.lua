@@ -63,7 +63,7 @@ local function sizes(m, tip, from)
     return table.concat(out, ",")
 end
 
-test("item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched", function()
+test("item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, a note 10, the spacer untouched", function()
     local NS, m, tdp = enabled({ badge = true })
     local IST, D = NS.ItemSearchTip, NS.defaults.profile.tooltip
     local base = TDP.LINE_FONT
@@ -84,8 +84,10 @@ test("item search tip: each line is drawn at its role's size: label 14, headings
     assertEqual(sizeOf(m, quests), 12, "the Quests heading (IS-9: the blade's reward quest)")
     for n = 4, #tip.__lines do
         if n ~= drops and n ~= sold and n ~= quests then
-            assertEqual(sizeOf(m, n), 11, "a body line: " .. tostring(tip.__lines[n].text))
-            if tip.__lines[n].right then assertEqual(sizeOf(m, n, "Right"), 11, "and its right side") end
+            -- "and N more" in the library's note role, a step under the body (IR-IS-T5, LibKa0s#142)
+            local want = tostring(tip.__lines[n].text):find("more$") and 10 or 11
+            assertEqual(sizeOf(m, n), want, "a body line: " .. tostring(tip.__lines[n].text))
+            if tip.__lines[n].right then assertEqual(sizeOf(m, n, "Right"), want, "and its right side") end
             assertEqual(select(3, fontOf(m, n)), base.flags, "the line's own flags")
         end
     end

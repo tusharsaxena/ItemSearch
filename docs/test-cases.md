@@ -303,7 +303,7 @@ Total.
 
 ### test_item_search_tip_fonts.lua (7)
 
-- item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched
+- item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, a note 10, the spacer untouched
 - item search tip: the client's own lines above the block are never touched
 - item search tip: every font string the block sized is put back on a clear and on a hide
 - item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal
@@ -353,6 +353,10 @@ Total.
 - npc tip: a vendor's stock and a trainer's counts
 - npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)
 - npc tip: learning a trainer's spells moves its counts on the next hover (SPELLS_CHANGED)
+- npc tip roles: each line names its library role; a role's side has no tone, a meaning tone stays (IR-IS-T5, #142)
+- npc tip roles: the painter draws a role's side in the library's role color, a meaning tone in its own (IR-IS-T5)
+- npc tip roles: a note and the hint draw one point under the body size, at the role's step (IR-IS-T5)
+- npc tip rules: a rule on a spacer between sections, none before the first; the separator switch takes them (IR-IS-T5, #142)
 
 ### test_item_search_verdict.lua (38)
 

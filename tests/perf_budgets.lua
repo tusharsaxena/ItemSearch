@@ -68,6 +68,11 @@
 --                      later hovers reuse them) and the hung icons' record
 --   npcHoverWarm       each refill's clear marks the hung icons stale and arms the block's sweep
 --   npcHoverIcons*     added: a hover with 3 Top drops and 3 Still need rows, the badge on
+-- Moved by the creature tooltip's section rules (IR-IS-T5, LibKa0s#142, 2026-12-22; five runs, the same
+-- figures each time; reason in docs/performance.md): a rule between every two sections, on a spacer
+-- line of its own:
+--   npcHoverCold, npcHoverIconsFirst  the first block makes its rules' textures and edges (API 470, 296, plus 2%)
+--   npcHoverIconsWarm                 each refill claims its rules again and arms their sweep (8,127 bytes)
 local CEIL = {
     isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -129,11 +134,11 @@ local CEIL = {
     npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
-    npcHoverCold             = { bytes = 850200, api = 465, frames = 3, rows = 0, fdbLoads = 0 },
+    npcHoverCold             = { bytes = 850200, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverWarm             = { bytes = 5200, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
-    npcHoverIconsFirst       = { bytes = 4096700, api = 291, frames = 6, rows = 0, fdbLoads = 0 },
+    npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
     npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
-    npcHoverIconsWarm        = { bytes = 7900, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverIconsWarm        = { bytes = 8300, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400

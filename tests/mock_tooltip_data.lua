@@ -30,7 +30,7 @@
 --     id, which LibKa0s-TooltipBlock-1.0's ShownItemID reads): the item of the last handle.show, nil
 --     while hidden (the Item Search key's read, modules/ItemSearchKey.lua).
 --   * A stand-in tooltip (handle.tooltip(name)) is a tracked mock frame with a name, AddLine and
---     AddDoubleLine recording `__lines` ({ text, right, r, g, b }), NumLines, ClearLines, Show and
+--     AddDoubleLine recording `__lines` ({ text, right, r, g, b, rr, rg, rb }), NumLines, ClearLines, Show and
 --     Hide, IsForbidden answering `forbidden`, and SetOwner recording the owner that GetOwner and
 --     IsOwned answer.
 --   * ITS GEOMETRY, for the block's separator (Item Search round 3 spec §4.2): GetTop answers
@@ -206,8 +206,8 @@ local function decorate(M, tip, name)
         self.__lines[#self.__lines + 1] = { text = text, r = r, g = g, b = b }
         lineString(M, self, #self.__lines)
     end
-    tip.AddDoubleLine = function(self, left, right, r, g, b)
-        self.__lines[#self.__lines + 1] = { text = left, right = right, r = r, g = g, b = b }
+    tip.AddDoubleLine = function(self, left, right, r, g, b, rr, rg, rb)
+        self.__lines[#self.__lines + 1] = { text = left, right = right, r = r, g = g, b = b, rr = rr, rg = rg, rb = rb }
         lineString(M, self, #self.__lines)
     end
     tip.NumLines = function(self) return #self.__lines end

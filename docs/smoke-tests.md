@@ -663,6 +663,30 @@ creature a quest in your log names.
   moves, close the house, and hover the creature again → the figure follows the new price. While the
   house stays open the figure does not move. Failure: the old figure after the house closed, or a
   hitch on the hover after the close beyond NS-TIP-5's first-hover cost. Result:
+- **NS-TIP-22. The library's line roles (IR-IS-T5, LibKa0s#142).** Under Ka0s Default, hover a creature
+  with quests, drops, Worth per kill and a vendor or skins section → each section heading is in the
+  tooltip title's gold (`gtip.title`; the role wins, so it is brighter than the "Item Search" label's
+  muted gold, which stays as it was); a row's label is in the body color and its value (a chance, a
+  price) in the value color; Worth's "in drops" and "money (average)" lines are a softer gray; "and N
+  more" is one point smaller in the footer gray; the key hint is one point smaller, the key in the
+  emphasis yellow and the rest muted. The meaning colors are unchanged: a quest in your log orange,
+  "turn in" and finished objectives green, a too-high Skinning need red, a quest's level color, item
+  names in their quality color. Hover an item → its block's headings, "and N more" and hint take the
+  same roles. Switch to another skin and back → every role color follows. Failure: a heading still in
+  the muted gold, a meaning color lost to a role, or a color that keeps the old skin. Result:
+- **NS-TIP-23. Rules between the sections (IR-IS-T5, LibKa0s#142).** With Separator line on, hover a
+  creature with three sections or more → a thin rule, in the separator's look, lies on a line of its
+  own between every two sections; none between the label line and the first section; the separator
+  above the label as before. Hold the tooltip over the creature for a few seconds → no blink. Hover a
+  creature with fewer sections, then an item, then a player → no rule left over from the last block.
+  Change the UI scale → each rule stays one crisp pixel. Switch Separator line off → no separator, no
+  section rules and no blank lines. Failure: a missing or doubled rule, a stray rule on another
+  tooltip, a rule off its blank line, or a blank line with no rule. Result:
+- **NS-TIP-24. The role sizes follow the Text size settings (IR-IS-T5).** On the Item tooltip tab, move
+  the body text size from 11 to 13 → the rows draw at 13 and "and N more" and the key hint at 12; set
+  the heading size to 15 → the headings follow; set the body size to its smallest (8) → the note and
+  the hint stay at 8. Each change shows on the tooltip at once. Failure: a note or hint at the body
+  size, under 8, or a heading that ignores its setting. Result:
 
 ## NPC Search window
 
@@ -1281,6 +1305,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |
 | NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |
 | NS-TIP-2, NS-TIP-4, NS-TIP-12, NS-TIP-17 .. NS-TIP-19 | IR-IS-T3, item icons with the verdict edge on Top drops and Still need, no quest mark on drops and no check on Still need (ruling R4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the hung icons, their crop and 1 px edge in each verdict's tone, the neutral edge with the badge off, and the icons on a held, switched and rescaled tooltip are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11, NS-TIP-12, NS-TIP-15, NS-TIP-16 | IR-IS-T2, the creature block's short verbs and quest-log progress (`Compat.QuestObjectives`; rulings R2 and R3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the verbs, "loot 3/10" and "kill 4/8 · loot 3/10", the green finished objective and the rung that answers on WoW Forever (IS-7's open probe) are not yet run in the client |

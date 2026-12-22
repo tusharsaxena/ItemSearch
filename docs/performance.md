@@ -612,6 +612,20 @@ tooltip budget, so the spec's fallback (a tinted square glyph after the name) wa
   table's `npcTipCold` and `npcTipWarm` rise to 9252 and 7161 for the same reason (9227.8 and 7136.7
   plus 24).
 
+### The creature tooltip's roles and section rules (IR-IS-T5, 2026-12-22)
+
+The tooltip draws by LibKa0s-TooltipBlock-1.0's line roles and lays a rule between every two sections
+of the creature block (LibKa0s#142, spec §2.5). The roles cost nothing on a warm hover: each role's
+colors are read once a skin and kept (`roleRGB` in `modules/ItemSearchTip.lua`), and a line sets its
+role after its constructor, so it keeps its four-slot table (a role line leaves its tone nil);
+`itemSearchTipCold` stays at 26,364 bytes. The rules are the cost: each is a spacer line more and a
+`block:Rule` claim, kept per tooltip and swept like the separator. With the rules left out the same
+runs read 9,082.4 and 7,136.7 bytes for `npcTipCold` and `npcTipWarm`; with them 11,086.3 and 8,784.7,
+so their ceilings rise to 11,111 and 8,809. In the frame budgets, `npcHoverCold` and
+`npcHoverIconsFirst` make the rules' textures and edges on the tooltip's first block (API calls 461 to
+470 and 285 to 296; ceilings 480 and 302), and `npcHoverIconsWarm` claims them again on each refill
+(7,663 to 8,127 bytes; ceiling 8,300). Every frame stays far under its 16 ms budget.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
 Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 65 checks through the kit's

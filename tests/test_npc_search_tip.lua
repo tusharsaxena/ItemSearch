@@ -695,3 +695,154 @@ test("npc tip: learning a trainer's spells moves its counts on the next hover (S
     -- red under: a lines cache keyed on nothing a learned spell moves
     assertTrue(table.concat(b, "\n") ~= before, "the trainer's counts read the spells known now")
 end)
+
+-- ── the library's line roles and section rules (IR-IS-T5, LibKa0s#142, spec §2.5) ─────────────
+
+-- A creature's facts with a row in most sections: a quest in your log, five drops (the second for
+-- that quest; two past the cap of three), the worth's two parts and one vendor row.
+local function roleFacts()
+    return { npc = { minLevel = 30 },
+        quests = { { id = 1, title = "Yeti Hunt", level = 30, relation = "kill", status = "log", inLog = true } },
+        drops = { { id = IDS.fang, name = "Invented Fang", quality = 1, chance = 0.6 },
+            { id = IDS.tonic, name = "Invented Tonic", quality = 2, chance = 0.3, forQuest = { id = 1, title = "Yeti Hunt" } },
+            { id = IDS.pelt, name = "Invented Pelt", quality = 1, chance = 0.1 },
+            { id = IDS.blade, name = "Fixture Blade", quality = 1, chance = 0.05 },
+            { id = IDS.ore, name = "Invented Ore", quality = 1, chance = 0.01 } },
+        worth = { total = 120, drops = 100, money = 20 },
+        vendorLive = { count = 1, rows = { { id = IDS.blade, name = "Fixture Blade", quality = 1, price = 50 } } } }
+end
+
+-- NT.Lines for roleFacts, every section on, three rows a section, the hint on with key `keyText`.
+local function roleLines(NS, keyText, header)
+    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
+    local co = NT.Options()
+    for k in pairs(co.sections) do co.sections[k] = true end
+    local o = IST.Options()
+    o.rows, o.hint, o.header = 3, true, header ~= false
+    return NT.Lines(roleFacts(), o, co, keyText, { level = 30 })
+end
+
+local function lineWith(lines, needle)
+    for _, l in ipairs(lines) do
+        if tostring(l.text):find(needle, 1, true) then return l end
+    end
+    return nil
+end
+
+test("npc tip roles: each line names its library role; a role's side has no tone, a meaning tone stays (IR-IS-T5, #142)", function()
+    local NS = enabled()
+    local lines = roleLines(NS, "K")
+    for _, h in ipairs({ "Quests", "Top drops", "Worth per kill", "Sells 1" }) do
+        local l = lineWith(lines, h)
+        assertTrue(l ~= nil, h)
+        -- red under: the heading drawn in the addon's own muted gold, no role
+        assertEqual(l.role, "heading", h); assertNil(l.tone, h .. ": the heading role's color")
+    end
+    assertEqual(lineWith(lines, "Top drops").rightTone, "muted", "the order word keeps its dim tone")
+    local q = lineWith(lines, "Yeti Hunt")
+    assertEqual(q.role, "row"); assertEqual(q.tone, "inLog", "a quest in your log keeps its orange")
+    local fang = lineWith(lines, "Invented Fang")
+    assertEqual(fang.role, "row"); assertNil(fang.tone); assertNil(fang.rightTone)
+    local sub = lineWith(lines, "for Yeti Hunt")
+    assertEqual(sub.role, "subrow"); assertEqual(sub.tone, "inLog")
+    local part = lineWith(lines, "in drops")
+    assertEqual(part.role, "subrow"); assertNil(part.tone); assertNil(part.rightTone)
+    local more = lineWith(lines, "and 2 more")
+    assertEqual(more.role, "note"); assertNil(more.tone)
+    -- the key hint: the key in hint-key's color inside a hint-action line
+    local hint = lines[#lines]
+    assertEqual(hint.role, "hint-action"); assertNil(hint.tone)
+    assertEqual(hint.text, NS.ItemSearchTip.Block:RoleText("hint-key", "K") .. ": open in Item Search")
+    -- the label line is no role: the client's own first line is the title, the label stays the addon's
+    local label = lineWith(lines, "Item Search")
+    assertTrue(label.label); assertNil(label.role); assertEqual(label.tone, "mutedGold")
+end)
+
+test("npc tip roles: the painter draws a role's side in the library's role color, a meaning tone in its own (IR-IS-T5)", function()
+    local NS, _, tdp = enabled()
+    local IST = NS.ItemSearchTip
+    local B = IST.Block
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.hide(tip)
+    IST.Paint(tip, roleLines(NS, "K"), false, nil)
+    local function drawn(needle)
+        for _, l in ipairs(tip.__lines) do
+            if tostring(l.text):find(needle, 1, true) then return l end
+        end
+        error("no line " .. needle)
+    end
+    local function left(l) return table.concat({ l.r, l.g, l.b }, ",") end
+    local function right(l) return table.concat({ l.rr, l.rg, l.rb }, ",") end
+    local function role(name, side)
+        local r, g, b = B:RoleColor(name, side)
+        assertTrue(type(r) == "number", name .. ": the role's color reads")
+        return table.concat({ r, g, b }, ",")
+    end
+    local tone = function(t) return table.concat({ IST.Parts.rgb(t) }, ",") end
+    -- red under: the heading in the addon's muted gold (is.tipLabel), not the role's gtip.title
+    assertEqual(left(drawn("Top drops")), role("heading"))
+    assertEqual(right(drawn("Top drops")), tone("muted"), "the order word: its own dim tone")
+    assertEqual(left(drawn("Invented Fang")), role("row")); assertEqual(right(drawn("Invented Fang")), role("row", "right"))
+    assertEqual(left(drawn("for Yeti Hunt")), tone("inLog"), "a meaning tone wins")
+    assertEqual(left(drawn("in drops")), role("subrow")); assertEqual(right(drawn("in drops")), role("subrow", "right"))
+    assertEqual(left(drawn("and 2 more")), role("note"))
+    assertEqual(left(drawn("open in Item Search")), role("hint-action"))
+    assertEqual(left(drawn("Yeti Hunt")), tone("inLog"))
+    assertEqual(left(tip.__lines[2]), tone("mutedGold"), "the label line keeps its muted gold")
+end)
+
+test("npc tip roles: a note and the hint draw one point under the body size, at the role's step (IR-IS-T5)", function()
+    local NS = enabled()
+    local F = NS.ItemSearchTipFonts
+    assertEqual(F.Role({ role = "note" }), "small")
+    assertEqual(F.Role({ role = "hint-action" }), "small")
+    assertEqual(F.Role({ role = "hint-key" }), "small")
+    assertEqual(F.Role({ role = "row" }), "body"); assertEqual(F.Role({ role = "heading", heading = true }), "heading")
+    local s = F.Sizes()
+    -- red under: no small size, or a small size that is not the body's less the library's step
+    assertEqual(s.small, s.body - 1, "TooltipBlock's SIZES.small step")
+    NS.db.profile.tooltip.bodySize = NS.Constants.ITEM_SEARCH.TIP_FONT.MIN
+    assertEqual(F.Sizes().small, NS.Constants.ITEM_SEARCH.TIP_FONT.MIN, "never under the smallest size")
+end)
+
+test("npc tip rules: a rule on a spacer between sections, none before the first; the separator switch takes them (IR-IS-T5, #142)", function()
+    local NS, _, tdp = enabled()
+    local B = NS.ItemSearchTip.Block
+    local tip = tdp.tooltip("GameTooltip")
+    local HEADS = { "Quests", "Top drops", "Worth per kill", "Skinned into" }
+    local function heads(b)
+        local at = {}
+        for i, s in ipairs(b) do
+            for _, h in ipairs(HEADS) do
+                if s:sub(1, #h) == h then at[#at + 1] = i end
+            end
+        end
+        return at
+    end
+    local b = hover(tdp, tip, IDS.stalker)
+    local at = heads(b)
+    assertTrue(#at >= 3, "three sections at least: " .. table.concat(b, "\n"))
+    assertEqual(b[1], " ", "the separator's spacer"); assertTrue(B:RuleOf(tip):IsShown(), "the separator stays")
+    assertTrue(b[at[1] - 1]:find("^Item Search") ~= nil, "no rule before the first section")
+    -- red under: one rule a tooltip (the separator alone), or rules with no spacer line
+    assertEqual(B:Rules(tip), #at - 1)
+    local kept = {}
+    for k = 2, #at do
+        assertEqual(b[at[k] - 1], " ", "a spacer above " .. b[at[k]])
+        -- the tip's line is the block's index plus the client's own first line
+        local rule = B:RuleAt(tip, at[k])
+        assertTrue(rule ~= nil and rule:IsShown(), "a rule on the spacer above " .. b[at[k]])
+        kept[k] = rule
+    end
+    -- a repeat hover takes the same textures back
+    hover(tdp, tip, IDS.stalker)
+    assertEqual(B:Rules(tip), #at - 1)
+    for k = 2, #at do assertTrue(B:RuleAt(tip, at[k]) == kept[k], "the same rule texture") end
+    -- the Separator line setting off: no separator, no section rules, no spacers
+    NS.db.profile.tooltip.header = false
+    b = hover(tdp, tip, IDS.stalker)
+    for _, s in ipairs(b) do assertTrue(s ~= " ", "no spacer line: " .. table.concat(b, "\n")) end
+    assertEqual(B:Rules(tip), 0)
+    local lines = roleLines(NS, nil, false)
+    for _, l in ipairs(lines) do assertNil(l.sectionRule) end
+end)

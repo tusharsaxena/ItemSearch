@@ -913,14 +913,59 @@ end
 ISC.BUILDERS = { drops = ISC.Drops, gathered = ISC.Gathered, vendors = ISC.Vendors, quests = ISC.Quests,
     crafting = ISC.Crafting, skinned = ISC.Skinned }
 
---- Every tab's rows for `facts`: `{ drops, gathered, vendors, quests, crafting, skinned }`, each best
---- first.
+--- The tabs' rows for `facts`: `{ drops, gathered, vendors, quests, crafting, skinned }`, each best
+--- first. `only` (a tab key, or a set of them) builds those tabs alone and leaves every other key
+--- absent (nil: not built, never "no rows"); without it every tab is built (IR-IS-W6, spec §3.6:
+--- the window builds the open tab's rows and each other tab on its first pick, LibKa0s#157).
 --- @param facts table|nil
 --- @param me table|nil
 --- @param ctx table|nil
+--- @param only string|table|nil
 --- @return table
-function ISC.Build(facts, me, ctx)
+function ISC.Build(facts, me, ctx, only)
+    if type(only) == "string" then only = { [only] = true } end
     local out = {}
-    for key, build in pairs(ISC.BUILDERS) do out[key] = facts and build(facts, me, ctx) or {} end
+    for key, build in pairs(ISC.BUILDERS) do
+        if not only or only[key] then out[key] = facts and build(facts, me, ctx) or {} end
+    end
+    return out
+end
+
+-- ── every tab's count, no row built (IR-IS-W6) ──────────────────────────────────────────────
+
+-- Each tab's inputs, the arrays its builder turns into rows one for one (the builders rank them,
+-- never filter them).
+local INPUTS = { drops = "drops", gathered = "gathered", vendors = "vendors", crafting = "crafting",
+    skinned = "skinnedFrom" }
+
+local function questCount(facts)
+    local n = #list(facts.questLinks or IS.QuestLinks(facts))
+    if n == 0 and facts.fdb == "loaded" and IS.IsQuestItem(facts.item) then return 1 end   -- "quest unknown"
+    return n
+end
+
+--- Every tab's count for `facts` with no row built (IR-IS-W6, spec §3.6): `{ [tab] = { rows, total,
+--- mine } }`, `rows` the rows ISC.Build would give the tab (the World drop row too), `total` its
+--- sources (TABS.Count's: no World drop row), `mine` Crafting's recipes of a profession you have
+--- (ISC.HasProfession, as each row's `mine`). The counts are read from the facts the item's cached
+--- IS.Get already holds, so each label matches its tab's rows exactly before and after the build.
+--- @param facts table|nil
+--- @param me table|nil
+--- @return table
+function ISC.Counts(facts, me)
+    me = me or {}
+    local out = {}
+    for key in pairs(ISC.BUILDERS) do out[key] = { rows = 0, total = 0, mine = 0 } end
+    if not facts then return out end
+    for key, field in pairs(INPUTS) do
+        local n = #list(facts[field])
+        out[key].rows, out[key].total = n, n
+    end
+    if num(facts.worldMinLevel) then out.drops.rows = out.drops.rows + 1 end   -- the World drop row
+    local q = questCount(facts)
+    out.quests.rows, out.quests.total = q, q
+    local mine = 0
+    for _, r in ipairs(list(facts.crafting)) do if ISC.HasProfession(r, me.ranks) then mine = mine + 1 end end
+    out.crafting.mine = mine
     return out
 end

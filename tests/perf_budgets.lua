@@ -27,7 +27,9 @@
 --               (IR-IS-W2): a tab's click, a keystroke's frame (the open tab's search alone) and the
 --               frame after it (the next tab's)
 --   Item        a cold and a warm show (W3), a cold show of an item 300 invented creatures drop
---               (the audit's row 12), each of the six tabs (W7), sort, filter and reset (W8)
+--               (the audit's row 12), each of the six tabs (W7), sort, filter and reset (W8); a cold
+--               show of an item whose 300 sources fill two tabs and its other tab's first pick
+--               (IR-IS-W6: the lazy tabs)
 --   Creature    a cold and a warm show of an invented creature with 200 drops (W3), each of its
 --               seven tabs on its first selection (W9), the frame after a cold show that reads its
 --               related groups (`npcRelatedRead`), sort and filter (W10), the World drops flip (W11)
@@ -107,6 +109,13 @@
 -- Rewards work out their few items' verdict badges when the tab is first built:
 --   itemSort, npcTab_npcQuests                                                  bytes
 --   npcTab_npcRelated, npcTab_npcSkins, questTab_questRewards                   bytes and API calls
+-- Moved by the lazy tabs (IR-IS-W6, spec §3.6, LibKa0s#157, 2026-12-22; three runs, the same figures
+-- each time; reason in docs/performance.md): a show counts every tab and builds the open tab's rows
+-- alone, so a tab's first pick builds its rows in its own frame:
+--   itemTab_vendors, itemTab_quests     bytes (88,020 and 71,496: the tab's rows built on its pick)
+--   itemShowColdMixed, itemTabFirstBuild  added: a cold show of an item whose 300 sources fill two tabs
+--                                     (Drops from 150, Sold by 150; 1,030,614 bytes, 1,445,320 when
+--                                     every tab was built), and Sold by's first pick (561,680 bytes)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -127,11 +136,13 @@ local CEIL = {
     unfoldSearchFrame        = { bytes = 735000, api = 181, frames = 0, rows = 57, fdbLoads = 0 },
     itemShowCold             = { bytes = 119900, api = 84, frames = 0, rows = 5, fdbLoads = 0 },
     itemShowColdMany         = { bytes = 6796100, api = 1405, frames = 86, rows = 28, fdbLoads = 0 },
+    itemShowColdMixed        = { bytes = 1051300, api = 286, frames = 1, rows = 28, fdbLoads = 0 },
+    itemTabFirstBuild        = { bytes = 573000, api = 55, frames = 1, rows = 28, fdbLoads = 0 },
     itemShowWarm             = { bytes = 107100, api = 78, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_drops            = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_gathered         = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemTab_vendors          = { bytes = 80900, api = 59, frames = 1, rows = 2, fdbLoads = 0 },
-    itemTab_quests           = { bytes = 65900, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
+    itemTab_vendors          = { bytes = 89800, api = 59, frames = 1, rows = 2, fdbLoads = 0 },
+    itemTab_quests           = { bytes = 73000, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
     itemTab_crafting         = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_skinned          = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemSort                 = { bytes = 68000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
@@ -181,6 +192,10 @@ local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 98400
 -- An item many creatures drop (the audit's row 12, F7: a cold item show over many sources): WIDE_SOURCES
 -- invented creatures from FIRST_DROPPER, each dropping the invented item WIDE.
 local WIDE, FIRST_DROPPER, WIDE_SOURCES = 9850001, 990500, 300
+-- An item with 300 sources over two tabs (IR-IS-W6, spec §3.6, LibKa0s#157): the first half of those
+-- creatures drop it, the second half sell it, so a cold show builds Drops from's 150 rows alone and Sold
+-- by's 150 on its first pick.
+local MIXED = 9850002
 
 return function()
     local PB = dofile("tests/_kit/perf_budget.lua")
@@ -218,6 +233,13 @@ return function()
             list[#list + 1], list[#list + 2] = id, 10 + (i * 37) % 9000
         end
         D.drop[WIDE] = list
+        D.item[MIXED] = { "Widely Found Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
+        local drops, sellers = {}, {}
+        for i = 1, WIDE_SOURCES / 2 do
+            drops[#drops + 1], drops[#drops + 2] = FIRST_DROPPER + i - 1, 10 + (i * 37) % 9000
+            sellers[#sellers + 1] = FIRST_DROPPER + WIDE_SOURCES / 2 + i - 1
+        end
+        D.drop[MIXED], D.vend[MIXED] = drops, sellers
         return D
     end
 
@@ -555,6 +577,19 @@ return function()
         rawset(W4.Frame().grid.scroll, "GetHeight", function() return SEEN end)
         B:transition("itemShowColdMany", function() W4.ShowItem(WIDE) end, spec("itemShowColdMany", { iters = 5,
             counters = k4, setup = function() W4.ShowItem(IDS.pebble); IS4.Invalidate() end }))
+        -- the lazy tabs (IR-IS-W6, spec §3.6): a cold show of the item whose 300 sources fill two tabs
+        -- builds the open tab's rows alone (Drops from, picked before the pebble shows), then Sold by's
+        -- first pick builds its own
+        local function coldMixed()
+            W4.SelectTab("drops"); W4.ShowItem(IDS.pebble); IS4.Invalidate()
+        end
+        B:transition("itemShowColdMixed", function() W4.ShowItem(MIXED) end, spec("itemShowColdMixed", { iters = 5,
+            counters = k4, setup = coldMixed }))
+        assert(W4.ShownTab() == "drops", "perf budgets: the mixed item opened " .. tostring(W4.ShownTab()))
+        B:transition("itemTabFirstBuild", function() W4.Frame().tabs.vendors:__fire("OnClick", "LeftButton") end,
+            spec("itemTabFirstBuild", { iters = 5, counters = k4,
+                setup = function() coldMixed(); W4.ShowItem(MIXED) end }))
+        assert(W4.ShownTab() == "vendors", "perf budgets: Sold by's pick showed " .. tostring(W4.ShownTab()))
     end
 
     B:finish(true)

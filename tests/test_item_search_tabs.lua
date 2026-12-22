@@ -652,3 +652,76 @@ test("item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) 
     assertEqual(by.Fleshstalker.cells.skill.text, "230"); assertEqual(by.Fleshstalker.cells.skill.tone, "red")
     assertEqual(tipRow(by.Fleshstalker, "Skinning"), "230 (you 221)")
 end)
+
+-- ── lazy tabs: counts first, the open tab's rows alone (IR-IS-W6, spec §3.6, LibKa0s#157) ───
+
+-- The fake's items over every tab kind: the blade (drops, vendors, a quest), the leather (quests,
+-- skins), the ore (drops, a vendor), Linen Cloth (the shipped recipe table's Crafting rows).
+local LAZY_ITEMS = { IDS.blade, IDS.leather, IDS.ore, 2589 }
+
+local function lazyAddon()
+    local NS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ForeverDB.Available()
+    local ctx = { quest = NS.ForeverDB.Quest, npc = NS.ForeverDB.NPC, object = NS.ForeverDB.Object,
+        spots = NS.ForeverDB.Spots, mapName = NS.Compat.MapName, facts = NS.ItemSearch.Get }
+    return NS, ctx
+end
+
+test("item search cells: Counts gives every tab's rows, sources and My professions count, with no row built (IR-IS-W6)", function()
+    local NS, ctx = lazyAddon()
+    local ISC, TABS, IS = NS.ItemSearchCells, NS.ItemSearchTabs, NS.ItemSearch
+    local seen = 0
+    for _, id in ipairs(LAZY_ITEMS) do
+        local facts = IS.Get(id)
+        local me = IS.Me(facts.ranks)
+        local built = ISC.Build(facts, me, ctx)
+        local calls, real = 0, ISC.BUILDERS
+        ISC.BUILDERS = {}
+        for key, fn in pairs(real) do ISC.BUILDERS[key] = function(...) calls = calls + 1 return fn(...) end end
+        local counts = ISC.Counts(facts, me)
+        ISC.BUILDERS = real
+        -- red under: a count that builds the rows it counts (the whole cost #157 takes off a show)
+        assertEqual(calls, 0, id .. ": no builder ran")
+        for _, key in ipairs(TABS.ORDER) do
+            local rows, c = built[key], counts[key]
+            local mine = 0
+            for _, r in ipairs(rows) do if r.mine then mine = mine + 1 end end
+            -- red under: a label that jumps when its tab is first opened
+            assertEqual(c.rows, #rows, id .. " " .. key .. ": rows")
+            assertEqual(c.total, TABS.Count(rows), id .. " " .. key .. ": sources (no World drop row)")
+            if key == "crafting" then assertEqual(c.mine, mine, id .. ": my professions") end
+            seen = seen + c.rows
+        end
+        -- the tab strip from the counts alone is the strip from every tab's rows
+        local a, b = TABS.Tabs(built, true), TABS.Tabs({}, true, counts)
+        assertEqual(#b, #a, id .. ": the same tabs")
+        for i, t in ipairs(a) do
+            assertEqual(b[i].key, t.key); assertEqual(b[i].count, t.count); assertEqual(b[i].total, t.total)
+        end
+    end
+    assertTrue(seen > 10, "the items fill the tabs")
+    -- a quest item ForeverDB ties to no quest: its one "quest unknown" row, counted
+    local q = { fdb = "loaded", item = { classID = 12 }, drops = {}, gathered = {}, vendors = {}, quests = {},
+        rewardFrom = {}, skinnedFrom = {}, questLinks = {}, crafting = {} }
+    assertEqual(ISC.Counts(q, {}).quests.rows, #ISC.Quests(q, {}, {}))
+    assertEqual(ISC.Counts(q, {}).quests.rows, 1)
+    assertEqual(ISC.Counts(nil, {}).drops.rows, 0, "no facts: no rows")
+end)
+
+test("item search cells: Build with a tab key builds that tab alone; the others stay unbuilt (IR-IS-W6)", function()
+    local NS, ctx = lazyAddon()
+    local ISC, IS = NS.ItemSearchCells, NS.ItemSearch
+    local facts = IS.Get(IDS.blade)
+    local me = IS.Me(facts.ranks)
+    local part = ISC.Build(facts, me, ctx, "vendors")
+    assertEqual(#part.vendors, 2)
+    -- red under: the other tabs built (or built empty, which would read as "no rows")
+    for _, key in ipairs({ "drops", "gathered", "quests", "crafting", "skinned" }) do assertNil(part[key], key) end
+    local two = ISC.Build(facts, me, ctx, { drops = true, quests = true })
+    assertTrue(#two.drops > 0 and #two.quests > 0); assertNil(two.vendors)
+    -- no key: every tab, as before
+    local all = ISC.Build(facts, me, ctx)
+    for _, key in ipairs(NS.ItemSearchTabs.ORDER) do assertTrue(all[key] ~= nil, key) end
+    assertEqual(ISC.Build(nil, me, ctx, "drops").drops and #ISC.Build(nil, me, ctx, "drops").drops, 0)
+end)

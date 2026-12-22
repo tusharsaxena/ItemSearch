@@ -375,9 +375,15 @@ objectives, and its rewards with money and experience each counted once above 0)
 count equal to the built tab's rows. The Related count needs the related groups, so `NPC.RelatedOf` is
 still read at the show (kept per creature for the session). The remembered tab and `TABS.Pick`'s fallback
 read the counts, and the badge pass reads the Drops tab's rows only while that tab is shown and built. An
-item's tabs (`ISC.Build` in `modules/ItemSearchWindow.lua`'s `paintDetail`) are still built together: an
-item's counts need the rows (Crafting's count with My professions, the World drop row that is not a
-source), the rows are few, and the window file is at the 1500-line cap.
+item's tabs are lazy the same way (IR-IS-W6, spec §3.6, LibKa0s#157): a show reads every tab's count
+from the cached facts with no row built (`ISC.Counts`: each tab's input list's size, the World drop row,
+the quest links or the one "quest unknown" row, and Crafting's My professions count through
+`ISC.HasProfession`), and `paintTab` builds the open tab's rows alone (`ISC.Build(facts, me, ctx, key)`),
+keeping each tab built in the last build for the item's later picks; the tests hold each count equal to
+the built tab's rows. The counts come from the facts and not from ForeverDB's `ItemSourceCounts`: the
+facts the tooltip and the verdict panel read already hold every source, described, and the tabs split the
+library's kinds their own way (a gathering node's object is Gathered from, a test-named source and a
+nameless object are left out, named objects are merged), so only the facts give the counts the rows will.
 
 **World drops (ItemSearch#13).** ForeverDB gives every creature of a level band its world drops: the
 band's recipes, ores and gems under 0.1%, and the world epics, blues and set greens with no chance at

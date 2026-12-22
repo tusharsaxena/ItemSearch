@@ -823,6 +823,36 @@ test("item search window: a corner drag, a sort click or a tab pick re-lays the 
     ISC.Build = real
 end)
 
+test("item search window: a show builds the open tab's rows alone; each other tab builds on its first pick (IR-IS-W6)", function()
+    local NS = enabled()
+    local W, ISC = NS.ItemSearchWindow, NS.ItemSearchCells
+    local built, real = {}, ISC.BUILDERS
+    ISC.BUILDERS = {}
+    for key, fn in pairs(real) do
+        ISC.BUILDERS[key] = function(...) built[#built + 1] = key return fn(...) end
+    end
+    W.ShowItem(IDS.blade)
+    local f = W.Frame()
+    -- red under: every tab built for the show (#157: the cost of an item with hundreds of sources)
+    assertEqual(table.concat(built, ","), "drops", "the open tab alone")
+    -- the labels' counts came first, from the counts: the same as the built rows give
+    assertEqual(tabLabels(f), "Drops from 4,Sold by 2,Quests 1")
+    f.tabs.vendors:__fire("OnClick", "LeftButton")
+    assertEqual(table.concat(built, ","), "drops,vendors", "Sold by built on its first pick")
+    assertEqual(#W.TableRows(), 2, "its rows drawn")
+    f.tabs.drops:__fire("OnClick", "LeftButton")
+    f.tabs.vendors:__fire("OnClick", "LeftButton")
+    -- red under: a tab built again on every pick
+    assertEqual(table.concat(built, ","), "drops,vendors", "a built tab is kept")
+    assertEqual(tabLabels(f), "Drops from 4,Sold by 2,Quests 1")
+    -- another item: its own open tab alone (Sold by, the one picked last, which the ore has)
+    built = {}
+    W.ShowItem(IDS.ore)
+    assertEqual(W.ShownTab(), "vendors")
+    assertEqual(table.concat(built, ","), "vendors")
+    ISC.BUILDERS = real
+end)
+
 -- ── the window: pins ────────────────────────────────────────────────────────────────────────
 
 -- Item Search feedback spec §6 (ISF-DW-07): TomTom or Item Search's arrow, never the client's own

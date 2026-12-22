@@ -693,9 +693,28 @@ the container row with its icon into other pooled rows) and `npcTab_npcQuests` (
 API calls for `npcTab_npcRelated` (96,742 and 62), `npcTab_npcSkins` (83,453 and 69) and
 `questTab_questRewards` (54,856 and 56), each plus about 2%.
 
+### Lazy item tabs (IR-IS-W6, 2026-12-22, LibKa0s#157)
+
+An item show (spec §3.6) now reads every tab's count from the cached facts with no row built
+(`ISC.Counts`) and builds the open tab's rows alone; each other tab builds on its first pick and is kept
+for the item's later picks, as the creature pane's tabs have since IS13-8. The counts are the facts'
+list sizes, which the tests hold equal to the built rows, so a label never moves when its tab is
+built; ForeverDB's `ItemSourceCounts` is not read, because the facts already hold every source and the
+tabs split the library's kinds their own way (`docs/ARCHITECTURE.md`). The new `itemShowColdMixed`
+check is a cold show of an invented item whose 300 sources fill two tabs (150 creatures drop it, 150
+sell it): 5.4 to 6.8 ms and 1,030,614 bytes, where building every tab took 6.8 ms and 1,445,320 bytes;
+`itemTabFirstBuild`, Sold by's first pick after it, 2.9 to 3.7 ms and 561,680 bytes. `itemShowColdMany`
+(300 creatures, one tab: the open tab is all there is to build) stays at 12 to 13 ms, within the 16 ms
+transition budget before the factor of 2.
+
+Ceilings moved (three runs, the same figures each time): `itemTab_vendors` and `itemTab_quests` bytes
+(88,020 and 71,496: the tab's rows are built on its pick now, not at the show), each plus about 2%;
+`itemShowColdMixed` and `itemTabFirstBuild` were added. `itemShowCold` and `itemShowWarm` fell (105,327
+and 92,751 bytes) and keep their ceilings.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 68 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 69 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -706,13 +725,13 @@ and group rows), ForeverDB loads, AceGUI widgets, report lines or steps. The fix
 plus 30,000 invented item names (every one holding "in") and an invented creature with 200 drops, all
 in the client's cache; ForeverDB_Full's fake is present. `itemShowColdMany` runs on an instance of its own
 whose fixture adds an invented item 300 invented creatures drop (more creatures would move every index
-and search figure the other checks hold).
+and search figure the other checks hold), and one that 150 of them drop and the other 150 sell (IR-IS-W6).
 
 | Surface | Checks |
 |---|---|
 | Window | `isFirstOpen` (the frame, chrome, panes and its partial state: `fdbLoads` 0), `isLoadFrame1` (the scheduler's base load: `fdbLoads` 1), `isLandedFrame` (the after-load work and repaint), `isFullLoadFrame` (Full alone: `fdbLoads` 1), `isRepaint`, `isClose`, `isReopen`, `isApplySettings` |
 | Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `searchTabSwitch` (a search tab's click), `searchKeystroke` (a keystroke's frame: the open tab's search alone, IR-IS-W2), `searchTabLater` (the frame after it: the next tab's search, its count painted alone), `foldDown`, `unfoldPendingSearch` (the unfold itself, which keeps the search the fold held for the next frame), `unfoldSearchFrame` (that next frame: the kept search runs) |
-| Item | `itemShowCold`, `itemShowColdMany` (a cold show of an item 300 invented creatures drop, the audit's row 12), `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
+| Item | `itemShowCold`, `itemShowColdMany` (a cold show of an item 300 invented creatures drop, the audit's row 12), `itemShowColdMixed` (a cold show of an item whose 300 sources fill two tabs: the open tab built alone, IR-IS-W6), `itemTabFirstBuild` (the other tab's first pick), `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
 | Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcRelatedRead` (the frame after a cold show: its related groups read), `npcSort`, `npcFilter`, `npcWorldFlip` |
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
 | Wowhead | `wowheadFirstOpen` |
@@ -780,6 +799,10 @@ painted from, and `ISW.Groups` keeps its sorted copies until the matches or a gr
 52,770; the creature tab checks some 600 bytes less. The budget fixture's list holds no match during
 these checks, so a long list saves more.
 
+**Deviation: a cold item show (audit row 12).** *Closed 2026-12-22 (IR-IS-W6): the item show builds the
+open tab's rows alone and each other tab on its first pick, its labels from `ISC.Counts`; see "Lazy item
+tabs" above. A cold show of an item whose sources sit on one tab still builds and sorts them all, which
+`itemShowColdMany` holds at 12 to 13 ms; an in-game capture over a widely dropped item is still owed.*
 **Deviation: a cold item show (audit row 12).** The item show still builds every tab's rows at once
 (`ISC.Build`); a lazy per-tab build like the creature pane's (IS13-8) was not made. The cost is mostly
 the library's `ItemSources`, which builds and sorts every source before any tab is drawn, so a lazy

@@ -112,7 +112,8 @@ local shownTab              -- the tab on screen now
 -- a sort or filter click, Reset or a tab pick changes only how the rows are shown, so it re-lays
 -- the table from these rows instead of reading the facts and ranking every section again (the
 -- feedback review's resize finding). Every other repaint builds afresh and replaces them.
-local lastBuild = { item = nil, facts = nil, rows = nil }
+-- `rows` holds the tabs built so far (each on its first pick) and `counts` every tab's count (IR-IS-W6).
+local lastBuild = { item = nil, facts = nil, rows = nil, counts = nil }
 local viewOnly = false      -- the next ISW.Refresh may reuse lastBuild (repaintView sets it)
 local pendingSearch = false -- a fold stopped the search debounce: the expand runs it (THE FOLD)
 local retryUncached         -- defined under "showing an item"; the expand restarts the chain
@@ -1009,18 +1010,30 @@ local function showTabs(on)
     f.grid.frame:SetShown(on)
 end
 
-local function paintTab(built, m)
+-- The open tab's rows, built on its first pick (IR-IS-W6, spec §3.6, LibKa0s#157): a show builds no
+-- other tab, and each one built is kept in the last build for the item's later picks.
+local function builtTab(b, key)
+    if b.rows[key] == nil then
+        local facts = b.facts
+        b.rows[key] = ISC.Build(facts, IS.Me(facts and facts.ranks), cellsContext(), key)[key]
+    end
+    return b.rows[key]
+end
+
+local function paintTab(b, m)
     local f = frame
-    local tabs = TABS.Tabs(built, stateOf("crafting").filters.mine == true)
+    -- the labels from the counts (ISC.Counts), for the tabs not built yet
+    local tabs = TABS.Tabs(b.rows, stateOf("crafting").filters.mine == true, b.counts)
     local key = TABS.Pick(tabs, ISW.PickedTab())
     shownTab = key
     showTabs(key ~= nil)
     f.noFacts:SetShown(key == nil and fdbState() == "loaded")
     if not key then return end
+    local all = builtTab(b, key)
     paintTabs(tabs, key)
     local st = stateOf(key)
-    local rows = TABS.View(key, built[key], st)
-    paintSection(key, st, TABS.Count(rows), TABS.Count(built[key]))
+    local rows = TABS.View(key, all, st)
+    paintSection(key, st, TABS.Count(rows), TABS.Count(all))
     local w = width() - rightX() - K.INSET - K.SCROLL_W
     f.grid._w = math.max(1, w)
     ISG.PaintTable(f.grid, key, rows, math.max(1, w), tableOpts(key, st, m, ISW.Options()))
@@ -1044,11 +1057,12 @@ local function paintDetail(m, reuse)
     if not (reuse and lastBuild.item == shownItem and lastBuild.rows) then
         local facts = IS.Get(shownItem)
         lastBuild.item, lastBuild.facts = shownItem, facts
-        lastBuild.rows = ISC.Build(facts, IS.Me(facts and facts.ranks), cellsContext())
+        -- every tab's count now, each tab's rows on its first pick (paintTab, IR-IS-W6)
+        lastBuild.rows, lastBuild.counts = {}, ISC.Counts(facts, IS.Me(facts and facts.ranks))
     end
     NS.Timing.Sub("rows")
     itemHeader(lastBuild.facts)
-    paintTab(lastBuild.rows, m)
+    paintTab(lastBuild, m)
     NS.Timing.Sub("table")
 end
 
@@ -1136,7 +1150,7 @@ function ISW.ClearForTest()
     shownItem, subject = nil, nil
     HIST.Clear(history)
     GR.Reset()
-    lastBuild.item, lastBuild.facts, lastBuild.rows = nil, nil, nil
+    lastBuild.item, lastBuild.facts, lastBuild.rows, lastBuild.counts = nil, nil, nil, nil
     ISW.Clear()
 end
 

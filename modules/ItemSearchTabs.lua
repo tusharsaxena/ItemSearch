@@ -209,26 +209,37 @@ function TABS.Count(rows)
     return n
 end
 
+-- One tab's figures: `rows` (every row, the World drop row too), `total` (its sources) and the count
+-- it shows, from its built rows, else from its counts (ISC.Counts' entry), else none.
+local function figures(key, rows, c, mine)
+    if rows then
+        local total = TABS.Count(rows)
+        local count = total
+        if key == "crafting" and mine then
+            count = 0
+            for _, r in ipairs(rows) do if r.mine then count = count + 1 end end
+        end
+        return #rows, total, count
+    end
+    if not c then return 0, 0, 0 end
+    return c.rows, c.total, (key == "crafting" and mine) and c.mine or c.total
+end
+
 --- The tabs an item has: `{ { key, title, count, total } }` in TABS.ORDER, a tab with no rows left
 --- out (a Drops tab with the World drop row alone still shows). `count` is what the tab shows by
 --- default: Crafting's with the profession filter applied when `mine` (spec §4); every other tab's
---- is its total. Neither counts the World drop row (TABS.Count).
---- @param built table ISC.Build's answer
+--- is its total. Neither counts the World drop row (TABS.Count). A tab `built` lacks (not built yet:
+--- the window builds each tab on its first pick, IR-IS-W6) takes its figures from `counts`
+--- (ISC.Counts' answer), the same figures its rows will give.
+--- @param built table ISC.Build's answer, whole or in part
 --- @param mine boolean only the professions you know
+--- @param counts table|nil ISC.Counts' answer, for the tabs not built
 --- @return table
-function TABS.Tabs(built, mine)
+function TABS.Tabs(built, mine, counts)
     local out = {}
     for _, key in ipairs(TABS.ORDER) do
-        local rows = built[key] or {}
-        if #rows > 0 then
-            local total = TABS.Count(rows)
-            local count = total
-            if key == "crafting" and mine then
-                count = 0
-                for _, r in ipairs(rows) do if r.mine then count = count + 1 end end
-            end
-            out[#out + 1] = { key = key, title = TABS.DEF[key].title, count = count, total = total }
-        end
+        local n, total, count = figures(key, built[key], counts and counts[key], mine)
+        if n > 0 then out[#out + 1] = { key = key, title = TABS.DEF[key].title, count = count, total = total } end
     end
     return out
 end

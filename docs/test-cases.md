@@ -74,7 +74,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (42)
+### test_item_search.lua (43)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -87,6 +87,7 @@ Total.
 - item search: an entry the shipped table now covers is dropped from the learned store
 - compat search: a quest's log and completion reads, nil for no API or a secret
 - compat search: QuestReady tries ReadyForTurnIn, then IsComplete, then the log title's flag; each guarded
+- compat search: QuestObjectives tries GetQuestObjectives, then GetQuestObjectiveInfo, then the leader board; each guarded (IR-IS-T2)
 - item search: a quest's state is done, then ready, then in the log, else not picked up
 - compat search: the skill-line ranks answer a child line under its parent, else the professions
 - compat search: a known spell reads IsPlayerSpell, then C_SpellBook, then IsSpellKnown
@@ -145,7 +146,7 @@ Total.
 - item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
 - item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
 
-### test_npc_search_model.lua (29)
+### test_npc_search_model.lua (31)
 
 - npc model: the rank word, a rare's rank over the npc row's
 - npc model: the classic skinning rule, floored at 1
@@ -158,6 +159,8 @@ Total.
 - npc model: quests leave out gone, unobtainable and other side's, and say why
 - npc model: quest status and order: in your log first, then available, later, done, repeatables last
 - npc model: one row per quest, its relations merged, kill before drop before gives
+- npc model: a quest's progress from this creature: its kill and loot objectives matched by name (IR-IS-T2, R2)
+- npc model: LiveQuests reads the objectives of a quest in your log only, and a grouped repeatable keeps them
 - npc model: repeatables with one title become one row, every id kept; on ask each its own
 - npc model: the kit's gnoll: its gone quest left out, its giver and drop quests kept
 - npc model: in-log quest drops always first and their quest named, then by chance
@@ -321,7 +324,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (24)
+### test_npc_search_tip.lua (27)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -338,6 +341,9 @@ Total.
 - npc tip: each section switches off; every section off is no block at all
 - npc tip: rows stop at tooltip.rows with "and N more"
 - npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop
+- npc tip: a quest in your log shows its progress from the quest log: "loot 3/10" (IR-IS-T2, R2, R3)
+- npc tip: every objective done is green, and the progress moves with the quest log (IR-IS-T2, R2)
+- npc tip: the objectives are read once per quest log generation, not per refill (IR-IS-T2)
 - npc tip: a quest ready to turn in is the green `?` with "turn in" (IR-IS-T1, R1)
 - npc tip: a quest not picked up is the `!`; too low the dim `!` "from level N" (IR-IS-T1, R1)
 - npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)
@@ -1040,10 +1046,10 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 42 |
+| test_item_search.lua | 43 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
-| test_npc_search_model.lua | 29 |
+| test_npc_search_model.lua | 31 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
 | test_item_search_prices.lua | 19 |
@@ -1051,7 +1057,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 24 |
+| test_npc_search_tip.lua | 27 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1101,4 +1107,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **819** |
+| **Total** | **825** |

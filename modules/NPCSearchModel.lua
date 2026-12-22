@@ -27,6 +27,8 @@ local _, NS = ...
 --   level, race, class, faction ("A" | "H"), ranks ({ [skillLine] = rank })
 --   knows(spell)      -> boolean: a spell (a trainer's, a recipe's) the player knows
 --   questState(id)    -> "done" | "ready" | "log" | "todo" (the item model's words)
+--   objectives(id)    -> a quest's log objectives (NS.Compat.QuestObjectives' list) or nil: read
+--                        only for a quest in your log, for its progress from this creature
 --   collect(itemID)   -> true when the verdict's collection part says the player lacks it (a recipe
 --                        for one of their professions they do not know, a pet, mount or toy)
 --   badge(itemID)     -> the verdict badge's answer (NS.ItemSearchVerdict's IVD.For), or nil
@@ -377,7 +379,9 @@ local function groupRepeatables(rows)
             end
             g.ids[#g.ids + 1] = q.id
             g.count = g.count + 1
-            if (STATUS_TIER[q.status] or 5) < (STATUS_TIER[g.status] or 5) then g.status, g.inLog = q.status, q.inLog end
+            if (STATUS_TIER[q.status] or 5) < (STATUS_TIER[g.status] or 5) then
+                g.status, g.inLog, g.progress = q.status, q.inLog, q.progress
+            end
             if q.id < g.id then g.id = q.id end
         else
             out[#out + 1] = q
@@ -387,14 +391,63 @@ local function groupRepeatables(rows)
     return out
 end
 
+local function lowered(s) return type(s) == "string" and s:lower() or nil end
+
+-- Whether a quest-log objective's name is the creature's kill: its name, or "<name> slain" (the
+-- 1.12-style log's QUEST_MONSTERS_KILLED), any case. Another creature's ("Yeti Matriarch slain" for
+-- "Yeti") never is.
+local function killOf(o, creature)
+    local name, want = lowered(o.name), lowered(creature)
+    if not (name and want) or (o.type ~= nil and o.type ~= "monster") then return false end
+    return name == want or name == want .. " slain"
+end
+
+-- Whether it is one of the quest's items this creature drops, by the item's name.
+local function lootOf(o, q, items)
+    local name = lowered(o.name)
+    if not name or (o.type ~= nil and o.type ~= "item") then return false end
+    for _, it in ipairs(list(q.items)) do
+        local id = type(it) == "table" and num(it.id) or nil
+        if id and lowered(items[id]) == name then return true end
+    end
+    return false
+end
+
+--- A quest's progress from this creature (IR-IS-T2, ruling R2): for each of its `kill` and `drop`
+--- relations in order, the quest-log objectives it answers, `{ relation, have, need, finished }`. A
+--- kill matches a "monster" objective by the creature's name, a drop an "item" objective by the name
+--- of one of `q.items`. A new list, empty when nothing matches.
+--- @param q table a LiveQuests row (`relations`, `items`)
+--- @param objectives table|nil NS.Compat.QuestObjectives' list
+--- @param names table|nil `{ creature = name, items = { [itemID] = name } }`
+--- @return table
+function NPC.QuestProgress(q, objectives, names)
+    local out = {}
+    if type(objectives) ~= "table" or type(names) ~= "table" then return out end
+    local items, used = list(names.items), {}
+    for _, rel in ipairs(list(q.relations)) do
+        for i, o in ipairs(objectives) do
+            if not used[i] and type(o) == "table"
+                and ((rel == "kill" and killOf(o, names.creature)) or (rel == "drop" and lootOf(o, q, items))) then
+                used[i] = true
+                out[#out + 1] = { relation = rel, have = num(o.have), need = num(o.need), finished = o.finished == true }
+            end
+        end
+    end
+    return out
+end
+
 --- The creature's quests for the player: one row per quest, `{ id, title, level, minLevel,
---- relation, relations, items, status, inLog, repeatable, other, grouped, ids, count }`, in your
---- log first, then available, later, done, and the grouped repeatables last; and how many were left
---- out. New rows; `quests` is QuestsOf's.
+--- relation, relations, items, status, inLog, progress, repeatable, other, grouped, ids, count }`, in
+--- your log first, then available, later, done, and the grouped repeatables last; and how many were
+--- left out. `progress` (NPC.QuestProgress) only on a quest in your log not yet ready, read through
+--- `me.objectives(questID)` with `names` (the creature's and its drops' names). New rows; `quests` is
+--- QuestsOf's.
 --- @param quests table
 --- @param me table
+--- @param names table|nil
 --- @return table rows, number hidden
-function NPC.LiveQuests(quests, me)
+function NPC.LiveQuests(quests, me, names)
     local kept, hidden = {}, 0
     for _, q in ipairs(mergeQuests(list(quests))) do
         local why = NPC.QuestExcluded(q, me)
@@ -404,6 +457,9 @@ function NPC.LiveQuests(quests, me)
             q.other = why == "other"
             q.status = NPC.QuestStatus(q, me)
             q.inLog = inLog(q.status)
+            if q.status == "log" and type(me.objectives) == "function" then
+                q.progress = NPC.QuestProgress(q, me.objectives(q.id), names)
+            end
             q.repeatable = type(q.flags) == "table" and q.flags.repeatable == true or false
             kept[#kept + 1] = q
         end
@@ -659,6 +715,26 @@ function NPC.Skinning(static, me)
     return { need = NPC.SkinSkill(n.minLevel), needMax = NPC.SkinSkill(n.maxLevel or n.minLevel), yours = yours }
 end
 
+-- The names per static facts table, built once (a kept creature's facts live for the session; the
+-- window's show and every hover build would otherwise map every drop again).
+local namesMemo = setmetatable({}, { __mode = "k" })
+
+--- The names a quest's progress is matched by (NPC.QuestProgress): `{ creature = the creature's
+--- name, items = { [itemID] = name } }` from its static row and drop rows, kept per `static`. Read only.
+--- @param static table NPC.StaticFacts' answer
+--- @return table
+function NPC.Names(static)
+    local kept = namesMemo[static]
+    if kept then return kept end
+    local items = {}
+    for _, d in ipairs(list(static.drops)) do
+        if type(d) == "table" and num(d.id) and str(d.name) then items[d.id] = d.name end
+    end
+    kept = { creature = type(static.npc) == "table" and static.npc.name or nil, items = items }
+    namesMemo[static] = kept
+    return kept
+end
+
 --- A new facts table: `static`'s fields with the player's added (see the header for `me`):
 --- `quests` (NPC.LiveQuests), `hiddenQuests`, `drops` (NPC.LiveDrops), `worldHidden` (the world drops it
 --- left out, ItemSearch#13) and `worldShown` (whether they were asked for: me.worldDrops not false), `stillNeed`,
@@ -670,7 +746,7 @@ end
 function NPC.Live(static, me)
     me = me or {}
     local out = copy(static)
-    out.quests, out.hiddenQuests = NPC.LiveQuests(static.quests, me)
+    out.quests, out.hiddenQuests = NPC.LiveQuests(static.quests, me, NPC.Names(static))
     local aside
     out.drops, out.worldHidden, aside = NPC.LiveDrops(static.drops, out.quests, me)
     out.worldShown = me.worldDrops ~= false

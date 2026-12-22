@@ -244,6 +244,118 @@ function Compat.QuestLogIDs()
     return nil
 end
 
+-- ── a quest's objectives (IR-IS-T2, ruling R2) ──────────────────────────────────────────────
+
+-- The most objective slots read where the client names no count.
+local OBJECTIVES_MAX = 10
+
+-- An objective's text split into its name and counts: "Name: a/b" (the 1.12-style log, "Mangy
+-- Wolf slain: 3/10") or "a/b Name" (the modern one); the whole text as the name and no counts else.
+local function splitObjective(text)
+    local name, have, need = text:match("^(.-):%s*(%d+)%s*/%s*(%d+)%s*$")
+    if not name then have, need, name = text:match("^%s*(%d+)%s*/%s*(%d+)%s+(.-)%s*$") end
+    if not name or name == "" then return text, nil, nil end
+    return name, tonumber(have), tonumber(need)
+end
+
+-- One objective, normalized: `{ text, name, type, finished, have, need }` from the rung's plain
+-- answers (a secret or a wrong shape is left out), or nil when its text is not a plain string.
+local function objective(text, kind, finished, have, need)
+    text = plainString(text)
+    if not text or text == "" then return nil end
+    local name, h, n = splitObjective(text)
+    finished = not Compat.IsSecret(finished) and finished or nil
+    return { text = text, name = name, type = plainString(kind), finished = finished == true or finished == 1,
+        have = plainNumber(have) or h, need = plainNumber(need) or n }
+end
+
+-- The first rung: C_QuestLog.GetQuestObjectives' list of `{ text, type, finished, numFulfilled,
+-- numRequired }`.
+local function objectivesByList(questID)
+    local ql = C_QuestLog
+    if type(ql) ~= "table" or type(ql.GetQuestObjectives) ~= "function" then return nil end
+    local ok, list = pcall(ql.GetQuestObjectives, questID)
+    if not ok or not plainTable(list) then return nil end
+    local out = {}
+    for _, o in ipairs(list) do
+        o = plainTable(o)
+        local row = o and objective(o.text, o.type, o.finished, o.numFulfilled, o.numRequired)
+        if row then out[#out + 1] = row end
+    end
+    return out
+end
+
+-- The second rung: GetQuestObjectiveInfo(questID, i, false) per slot, as many as
+-- C_QuestLog.GetNumQuestObjectives names, else until a slot answers no text.
+local function objectivesByInfo(questID)
+    local info = GetQuestObjectiveInfo
+    if type(info) ~= "function" then return nil end
+    local ql, n = C_QuestLog, nil
+    if type(ql) == "table" and type(ql.GetNumQuestObjectives) == "function" then
+        local ok, count = pcall(ql.GetNumQuestObjectives, questID)
+        n = ok and plainNumber(count) or nil
+    end
+    local out = {}
+    for i = 1, math.min(n or OBJECTIVES_MAX, OBJECTIVES_MAX) do
+        local ok, text, kind, finished, have, need = pcall(info, questID, i, false)
+        local row = ok and objective(text, kind, finished, have, need) or nil
+        if row then out[#out + 1] = row elseif not n then break end
+    end
+    return out
+end
+
+-- The quest's log index: C_QuestLog.GetLogIndexForQuestID, else GetQuestLogIndexByID; nil else.
+local function logIndexOf(questID)
+    local ql = C_QuestLog
+    local fn = type(ql) == "table" and type(ql.GetLogIndexForQuestID) == "function" and ql.GetLogIndexForQuestID
+        or (type(GetQuestLogIndexByID) == "function" and GetQuestLogIndexByID) or nil
+    if not fn then return nil end
+    local ok, index = pcall(fn, questID)
+    return ok and plainId(index) or nil
+end
+
+-- The third rung: the 1.12-style leader board, GetNumQuestLeaderBoards(logIndex) and
+-- GetQuestLogLeaderBoard(i, logIndex)'s text ("Thick Yeti Fur: 0/10"), type and finished flag.
+local function objectivesByBoard(questID)
+    local count, board = GetNumQuestLeaderBoards, GetQuestLogLeaderBoard
+    if type(count) ~= "function" or type(board) ~= "function" then return nil end
+    local index = logIndexOf(questID)
+    if not index then return nil end
+    local ok, n = pcall(count, index)
+    n = ok and plainNumber(n) or nil
+    if not n then return nil end
+    local out = {}
+    for i = 1, math.min(n, OBJECTIVES_MAX) do
+        local ok2, text, kind, finished = pcall(board, i, index)
+        local row = ok2 and objective(text, kind, finished) or nil
+        if row then out[#out + 1] = row end
+    end
+    return out
+end
+
+local OBJECTIVE_RUNGS = {
+    { "GetQuestObjectives", objectivesByList },
+    { "GetQuestObjectiveInfo", objectivesByInfo },
+    { "GetQuestLogLeaderBoard", objectivesByBoard },
+}
+
+--- A quest's objectives in the player's log, a new list of `{ text, name, type, finished, have,
+--- need }` (`name` the text without its counts; `have`/`need` nil when no rung says), and which rung
+--- answered: C_QuestLog.GetQuestObjectives, then GetQuestObjectiveInfo per slot, then the leader
+--- board's "Name: a/b" text. The first rung with an objective decides; each call is in pcall and a
+--- secret answer is left out. Nil, nil for no quest, no API or no objective anywhere. Which rung
+--- answers on WoW Forever is a smoke probe (NS-TIP-15, closing IS-7's open quest probe).
+--- @param questID number
+--- @return table|nil objectives, string|nil rung
+function Compat.QuestObjectives(questID)
+    if not plainId(questID) then return nil, nil end
+    for _, rung in ipairs(OBJECTIVE_RUNGS) do
+        local list = rung[2](questID)
+        if list and #list > 0 then return list, rung[1] end
+    end
+    return nil, nil
+end
+
 -- ── what is under the pointer (the Wowhead key, modules/Wowhead.lua) ────────────────────────
 
 --- The frame under the mouse: GetMouseFoci's first (the topmost; both clients' API sets list it, and

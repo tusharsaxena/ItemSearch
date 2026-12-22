@@ -224,7 +224,7 @@ test("npc tip: a quest under a collapsed log header still reads as in your log (
     local quests = find(b, "Quests")
     assertTrue(quests ~= nil, "a Quests section")
     -- red under: the log set's miss read as "todo" without asking IsOnQuest
-    assertEqual(b[quests + 1], "  · # Fixture Fangs | its drop · in your log")
+    assertEqual(b[quests + 1], "  · # Fixture Fangs | loot · in your log")
     m.GetNumQuestLogEntries, m.GetQuestLogTitle = nil, nil
 end)
 
@@ -289,8 +289,9 @@ test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     assertEqual(b[drops + 2], "  · and 1 more")
 end)
 
--- The quest log double: `ids` in the log, `ready` among them ready to turn in, `done` flagged complete.
-local function questLog(m, ids, ready, done)
+-- The quest log double: `ids` in the log, `ready` among them ready to turn in, `done` flagged complete;
+-- `objectives` the GetQuestObjectives answers per quest (none: the API absent).
+local function questLog(m, ids, ready, done, objectives)
     local set = {}
     for _, id in ipairs(ids or {}) do set[id] = true end
     m.C_QuestLog = {
@@ -298,6 +299,7 @@ local function questLog(m, ids, ready, done)
         GetInfo = function(i) return ids[i] and { questID = ids[i] } or nil end,
         IsQuestFlaggedCompleted = function(id) return done == id end,
         ReadyForTurnIn = function(id) return set[id] == true and ready == id end,
+        GetQuestObjectives = objectives and function(id) return objectives[id] end or nil,
     }
     m.fireEvent("QUEST_LOG_UPDATE")
 end
@@ -317,7 +319,7 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     local b = hover(tdp, tip, IDS.stalker)
     local quests = find(b, "Quests")
     assertTrue(quests ~= nil, "a Quests section")
-    assertEqual(b[quests + 1], "  · # Fixture Fangs | its drop · in your log")
+    assertEqual(b[quests + 1], "  · # Fixture Fangs | loot · in your log")
     local raw = tdp.texts(tip)
     -- red under: the in-log quest marked with the orange `!` (the old inLog mark) rather than the `?`
     assertTrue(raw[2 + quests]:find(IST.QuestMark("log"), 1, true) ~= nil, "the in-log `?`: " .. raw[2 + quests])
@@ -332,6 +334,80 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     assertEqual(tip.__lines[1 + drops + 2].r, r)
 end)
 
+-- The stalker's fangs quest in your log, its Invented Fang objective at `have` of `need`.
+local function fangsAt(m, have, need, extra)
+    local list = { { text = ("Invented Fang: %d/%d"):format(have, need), type = "item", finished = have >= need,
+        numFulfilled = have, numRequired = need } }
+    for _, o in ipairs(extra or {}) do list[#list + 1] = o end
+    questLog(m, { IDS.fangs }, nil, nil, { [IDS.fangs] = list })
+end
+
+-- The kept line of the quest row (its right side and tone as the block was given them).
+local function keptRow(NS, tip, needle)
+    for _, line in ipairs(NS.NPCSearchTipCache.Of(tip) or {}) do
+        if tostring(line.text):find(needle, 1, true) then return line end
+    end
+    return nil
+end
+
+test("npc tip: a quest in your log shows its progress from the quest log: \"loot 3/10\" (IR-IS-T2, R2, R3)", function()
+    local NS, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    fangsAt(m, 3, 10)
+    local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    -- red under: "loot · in your log" (no progress read) or the old "its drop" word
+    assertEqual(b[at], "  · # Fixture Fangs | loot 3/10")
+    assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "inLog")
+    -- several objectives from this creature: "<verb> a/b" each in relation order, a finished one green
+    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
+    local facts = { quests = { { id = 1, title = "Yeti Hunt", level = 30, relation = "kill", relations = { "kill", "drop" },
+        status = "log", inLog = true, progress = { { relation = "kill", have = 8, need = 8, finished = true },
+            { relation = "drop", have = 3, need = 10, finished = false } } } } }
+    local co = NT.Options()
+    for k in pairs(co.sections) do co.sections[k] = k == "quests" end
+    local line
+    for _, l in ipairs(NT.Lines(facts, IST.Options(), co, nil, { level = 30 })) do
+        if tostring(l.text):find("Yeti Hunt", 1, true) then line = l end
+    end
+    assertTrue(line ~= nil, "the quest row")
+    -- red under: the finished objective drawn in the row's in-log tone, or one objective alone
+    assertEqual(line.right, NS.ItemSearchTip.Parts.colored("kill 8/8", "good") .. " · loot 3/10")
+    assertEqual(line.rightTone, "inLog")
+end)
+
+test("npc tip: every objective done is green, and the progress moves with the quest log (IR-IS-T2, R2)", function()
+    local NS, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    fangsAt(m, 3, 10)
+    local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    assertEqual(b[at], "  · # Fixture Fangs | loot 3/10")
+    -- red under: the right side kept from the build before the quest log update
+    fangsAt(m, 10, 10)
+    _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    assertEqual(b[at], "  · # Fixture Fangs | loot 10/10")
+    assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "good", "every objective done: green")
+    -- no objective of this creature's: the verb and "in your log"
+    questLog(m, { IDS.fangs }, nil, nil, { [IDS.fangs] = { { text = "Linen Cloth: 1/6", type = "item" } } })
+    _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    assertEqual(b[at], "  · # Fixture Fangs | loot · in your log")
+end)
+
+test("npc tip: the objectives are read once per quest log generation, not per refill (IR-IS-T2)", function()
+    local NS, m, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    fangsAt(m, 3, 10)
+    local reads, read = 0, m.C_QuestLog.GetQuestObjectives
+    m.C_QuestLog.GetQuestObjectives = function(...) reads = reads + 1; return read(...) end
+    hover(tdp, tip, IDS.stalker)
+    hover(tdp, tip, IDS.stalker)
+    -- red under: the log read on every build of the lines
+    assertEqual(reads, 1)
+    assertTrue(NS.NPCSearch.Objectives(IDS.fangs) ~= nil); assertEqual(reads, 1, "kept for the generation")
+    m.fireEvent("QUEST_LOG_UPDATE")
+    NS.NPCSearch.Objectives(IDS.fangs)
+    assertEqual(reads, 2, "a quest log update reads again")
+end)
+
 test("npc tip: a quest ready to turn in is the green `?` with \"turn in\" (IR-IS-T1, R1)", function()
     local NS, m, tdp = enabled()
     local IST = NS.ItemSearchTip
@@ -339,7 +415,7 @@ test("npc tip: a quest ready to turn in is the green `?` with \"turn in\" (IR-IS
     questLog(m, { IDS.fangs }, IDS.fangs)
     local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
     assertTrue(raw ~= nil, "the quest row")
-    assertEqual(b[at], "  · # Fixture Fangs | its drop · turn in")
+    assertEqual(b[at], "  · # Fixture Fangs | loot · turn in")
     assertTrue(raw:find(IST.QuestMark("ready"), 1, true) ~= nil, "the green `?`: " .. raw)
     local kept
     for _, line in ipairs(NS.NPCSearchTipCache.Of(tip)) do
@@ -357,7 +433,7 @@ test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from leve
     local tip = tdp.tooltip("GameTooltip")
     questLog(m, {})
     local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | its drop · level 30")
+    assertEqual(b[at], "  · # Fixture Fangs | loot · level 30")
     -- red under: a quest you can pick up marked with the gray `?` (the old "log" mark)
     assertTrue(raw:find(IST.QuestMark("can"), 1, true) ~= nil, "the yellow `!`: " .. raw)
     local drops = find(b, "Top drops")
@@ -365,7 +441,7 @@ test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from leve
     -- too low: the quest's minimum level (25) is above yours
     m.__context.level = 20
     raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | its drop · from level 25")
+    assertEqual(b[at], "  · # Fixture Fangs | loot · from level 25")
     assertTrue(raw:find(IST.QuestMark("high"), 1, true) ~= nil, "the dim `!`: " .. raw)
 end)
 

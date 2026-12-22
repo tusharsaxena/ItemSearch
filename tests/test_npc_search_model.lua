@@ -161,6 +161,50 @@ test("npc model: one row per quest, its relations merged, kill before drop befor
     assertEqual(table.concat(rows[1].relations, ","), "kill,drop,gives"); assertEqual(rows[1].items[1].id, 9)
 end)
 
+test("npc model: a quest's progress from this creature: its kill and loot objectives matched by name (IR-IS-T2, R2)", function()
+    local NPC = model()
+    local names = { creature = "Yeti", items = { [9] = "Thick Yeti Fur", [8] = "Yeti Horn" } }
+    local objectives = {
+        { name = "Thick Yeti Fur", type = "item", have = 3, need = 10, finished = false },
+        { name = "Yeti Matriarch slain", type = "monster", have = 0, need = 1, finished = false },
+        { name = "Yeti slain", type = "monster", have = 8, need = 8, finished = true },
+        { name = "Frost Leopard Pelt", type = "item", have = 1, need = 4 },
+    }
+    local quest = { relations = { "kill", "drop", "gives" }, items = { { id = 9 }, { id = 7 } } }
+    local p = NPC.QuestProgress(quest, objectives, names)
+    -- red under: another creature's kill ("Yeti Matriarch slain") or another item's loot matched
+    assertEqual(#p, 2)
+    assertEqual(p[1].relation, "kill"); assertEqual(p[1].have, 8); assertEqual(p[1].need, 8); assertTrue(p[1].finished)
+    assertEqual(p[2].relation, "drop"); assertEqual(p[2].have, 3); assertEqual(p[2].need, 10); assertFalse(p[2].finished)
+    -- the plain creature name, any case; no objective matched is an empty list
+    assertEqual(#NPC.QuestProgress({ relations = { "kill" } }, { { name = "yeti", type = "monster", have = 1, need = 2 } }, names), 1)
+    assertEqual(#NPC.QuestProgress({ relations = { "gives" } }, objectives, names), 0)
+    assertEqual(#NPC.QuestProgress(quest, nil, names), 0)
+    assertEqual(#NPC.QuestProgress(quest, objectives, nil), 0)
+end)
+
+test("npc model: LiveQuests reads the objectives of a quest in your log only, and a grouped repeatable keeps them", function()
+    local NPC = model()
+    local state = { [1] = "log", [2] = "ready", [11] = "log" }
+    local asked = {}
+    local me = { questState = function(id) return state[id] or "todo" end,
+        objectives = function(id)
+            asked[#asked + 1] = id
+            return { { name = "Thick Yeti Fur", type = "item", have = id, need = 10 } }
+        end }
+    local names = { creature = "Yeti", items = { [9] = "Thick Yeti Fur" } }
+    local fur = { { id = 9, chance = 0.5 } }
+    local rows = NPC.LiveQuests({ q(1, "drop", { items = fur }), q(2, "drop", { items = fur }), q(3, "drop", { items = fur }),
+        q(11, "drop", { title = "Fur", items = fur, flags = { repeatable = true } }),
+        q(12, "drop", { title = "Fur", items = fur, flags = { repeatable = true } }) }, me, names)
+    local byId = {}
+    for _, r in ipairs(rows) do byId[r.id] = r end
+    -- red under: the log asked for a quest you have not taken, or one ready to turn in
+    assertEqual(table.concat(asked, ","), "1,11")
+    assertEqual(byId[1].progress[1].have, 1); assertNil(byId[2].progress); assertNil(byId[3].progress)
+    assertEqual(byId[11].progress[1].have, 11, "the grouped row carries its in-log quest's progress")
+end)
+
 test("npc model: repeatables with one title become one row, every id kept; on ask each its own", function()
     local NPC = model()
     local function silk(id) return q(id, "ends", { title = "A Donation", flags = { repeatable = true } }) end

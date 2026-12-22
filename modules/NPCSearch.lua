@@ -268,6 +268,29 @@ function NPC.QuestState(questID)
     return Compat.QuestReady(questID) == true and "ready" or "log"
 end
 
+-- The objectives read per quest under the verdict's generation (IR-IS-T2): every quest log event
+-- moves it (IVD.Generation), so a hover held over a creature reads each in-log quest's objectives
+-- once, and the next kill or loot reads them again. `false` keeps a quest no rung answered.
+local objectivesKept, objectivesGen = {}, nil
+
+--- A quest's objectives in the log (NS.Compat.QuestObjectives' list) or nil, read once per quest
+--- per quest-log generation; none while test mode is on (its quests are canned, never in the log).
+--- @param questID number
+--- @return table|nil
+function NPC.Objectives(questID)
+    if NS.TestMode and NS.TestMode.QuestState(questID) then return nil end
+    local gen = NS.ItemSearchVerdict.Generation()
+    if gen ~= objectivesGen then objectivesKept, objectivesGen = {}, gen end
+    local kept = objectivesKept[questID]
+    if kept == nil then
+        local list, rung = NS.Compat.QuestObjectives(questID)
+        kept = list or false
+        objectivesKept[questID] = kept
+        NS.Debug("SEARCH", "quest %s objectives: %d (%s)", tostring(questID), list and #list or 0, tostring(rung))
+    end
+    return kept or nil
+end
+
 -- ── the contexts ────────────────────────────────────────────────────────────────────────────
 
 local function staticContext()
@@ -342,6 +365,7 @@ function NPC.Me(opts)
     local me = {
         level = Compat.UnitLevel("player"), race = race, class = class, faction = Compat.PlayerFactionLetter(),
         ranks = Compat.SkillLineRanks(), knows = Compat.SpellKnown, questState = NPC.QuestState, collect = collect,
+        objectives = NPC.Objectives,
         order = opts.order, rows = opts.rows, otherFaction = opts.otherFaction, groupRepeat = opts.groupRepeat,
         hideGray = opts.hideGray, worldDrops = opts.worldDrops, stillNeed = opts.stillNeed,
         stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,

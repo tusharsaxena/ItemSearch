@@ -76,7 +76,9 @@ NT.MODIFIERS = { "always", "shift", "ctrl", "alt" }
 -- none for a section with no item twin.
 local HEAD_ICON = { quests = "quests", drops = "drops", vendor = "vendors", trainer = "crafting", skins = "skinned" }
 
-local RELATION = { kill = L["kill"], drop = L["its drop"], gives = L["gives"], ends = L["ends"] }
+-- A quest's short verb for this creature (IR-IS-T2, ruling R2): it is an objective to kill, it drops
+-- an objective's item, it starts or it ends the quest.
+local RELATION = { kill = L["kill"], drop = L["loot"], gives = L["starts"], ends = L["ends"] }
 local ORDER_WORD = { chance = L["by chance"], quality = L["by quality"], value = L["by value"],
     quests = L["quests first"] }
 local SUB = "      "   -- a row's second line, under its text
@@ -135,10 +137,32 @@ end
 
 local function questMarkOf(q) return markOf(q.status) end
 
+-- A quest in your log's progress from this creature (NPC.QuestProgress): "<verb> a/b" per objective it
+-- answers, joined by " · ", a finished one green; the whole in green once every one is. Nil for none.
+local function progressRight(progress)
+    if type(progress) ~= "table" or #progress == 0 then return nil end
+    local parts, open = {}, false
+    for i, p in ipairs(progress) do
+        local verb = RELATION[p.relation] or ""
+        parts[i] = (p.have and p.need) and L["%s %d/%d"]:format(verb, p.have, p.need) or verb
+        open = open or not p.finished
+    end
+    if open then
+        for i, p in ipairs(progress) do
+            if p.finished then parts[i] = P.colored(parts[i], "good") end
+        end
+    end
+    return table.concat(parts, " · "), open and "inLog" or "good"
+end
+
 local function questRight(q)
     local why = RELATION[q.relation] or ""
     if q.status == "ready" then return L["%s · turn in"]:format(why), "good" end
-    if q.inLog then return L["%s · in your log"]:format(why), "inLog" end
+    if q.inLog then
+        local text, tone = progressRight(q.progress)
+        if text then return text, tone end
+        return L["%s · in your log"]:format(why), "inLog"
+    end
     if q.grouped and (q.count or 0) > 1 then return L["repeatable (%d)"]:format(q.count), "muted" end
     if q.status == "later" and q.minLevel then return L["%s · from level %d"]:format(why, q.minLevel), "muted" end
     if q.level then return L["%s · level %d"]:format(why, q.level), "muted" end

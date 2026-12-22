@@ -27,7 +27,8 @@ read_globals = {
   "C_MerchantFrame", "C_CurrencyInfo",
   "UnitRace", "UnitLevel", "UnitGUID", "UnitFactionGroup", "UnitClass",
   "GetInventoryItemID", "GetProfessions", "GetProfessionInfo", "IsSpellKnown", "IsPlayerSpell",
-  "GetQuestLogTitle", "GetQuestLogIndexByID", "GetNumQuestLogEntries", "GetBuildInfo", "GetCoinTextureString",
+  "GetQuestLogTitle", "GetQuestLogIndexByID", "GetNumQuestLogEntries", "GetQuestObjectiveInfo",
+  "GetNumQuestLeaderBoards", "GetQuestLogLeaderBoard", "GetBuildInfo", "GetCoinTextureString",
   "GetMouseFoci",                -- the Wowhead key's window-row and quest-log reads (core/CompatSearch.lua)
   "GetMerchantNumItems", "GetMerchantItemInfo", "GetMerchantItemID", "IsShiftKeyDown", "IsControlKeyDown", "IsAltKeyDown",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",

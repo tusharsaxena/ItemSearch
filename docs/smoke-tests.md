@@ -553,13 +553,13 @@ creature a quest in your log names.
   above your Skinning), then the key hint. Each section at most 3 rows and "and N more". Failure: a
   section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result:
 - **NS-TIP-2. Quests in your log (orange).** With a quest in your log that needs a kill or a drop of
-  the hovered creature → its row first, in orange with the game's `?` (IR-IS-T1, R1), "kill · in your log" or "its drop
-  · in your log" on the right; the drop that quest needs heads Top drops, orange, its `?` too, with "for <quest>
+  the hovered creature → its row first, in orange with the game's `?` (IR-IS-T1, R1), and on the right
+  the objective's progress from the quest log, "kill 4/8" or "loot 3/10" (IR-IS-T2, R2; NS-TIP-15); the drop that quest needs heads Top drops, orange, its `?` too, with "for <quest>
   (in your log)" under it. Turn the quest in and hover again → the row is no longer orange (a done
   quest is left out while Hide completed quests is on). Failure: an in-log quest not first or not
   orange, or the drop not marked. Result:
-- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the yellow `!` (IR-IS-T1, R1) and "<why>
-  · level N"; the other faction's, race's and class's quests are absent; a creature that takes cloth
+- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the yellow `!` (IR-IS-T1, R1) and "<verb>
+  · level N" (the verb `kill`, `loot`, `starts` or `ends`, IR-IS-T2); the other faction's, race's and class's quests are absent; a creature that takes cloth
   turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
   character (or the reverse), or each turn-in on its own row. Result:
 - **NS-TIP-4. The badge glyph on drops.** Each shown drop row starts with the Keep / Hold / Auction /
@@ -592,12 +592,12 @@ creature a quest in your log names.
   or no block on the second hover. Result:
 - **NS-TIP-11. A quest under a collapsed log header.** Take a kill or drop quest, collapse its zone's
   header in the quest log, then hover the quest's creature → the quest is still first, orange with its
-  `?` and "· in your log", and its drop still says "for <quest> (in your log)"; the window's Quests
+  `?` and its progress ("loot 3/10"), and its drop still says "for <quest> (in your log)"; the window's Quests
   tab does not call it Available. Failure: the yellow `!` and "· level N" while the header is collapsed.
   Result:
 - **NS-TIP-12. A quest ready to turn in (IR-IS-T1, R1).** Finish a kill or drop quest's objectives,
   keep it in your log, and hover its creature → the quest row still first and orange, with the green
-  `?` (the game's turn-in mark) and "kill · turn in" or "its drop · turn in" on the right in green;
+  `?` (the game's turn-in mark) and "kill · turn in" or "loot · turn in" on the right in green;
   its drop in Top drops carries the green `?` too. Failure: the gray `?`, an orange `!`, or "in your
   log" on a quest ready to hand in. Result:
 - **NS-TIP-13. A quest too low for you (IR-IS-T1, R1).** On a character below a quest's minimum
@@ -609,6 +609,26 @@ creature a quest in your log names.
   in → the quest is absent while Item tooltip → Hide completed quests is on; switch it off and hover
   again → the quest shows last, with the green check. Failure: a completed quest shown with the
   setting on, or any mark but the check. Result:
+- **NS-TIP-15. Quest progress from the quest log (IR-IS-T2, R2, R3).** Take a quest that needs an
+  item this creature drops (or needs it killed), loot or kill one, and hover the creature → the quest
+  row's right side reads "loot 1/10" (or "kill 1/8"), in orange, the count the quest log shows; loot
+  or kill one more and hover again → the count moves on with no `/reload`. A quest that needs both
+  this creature killed and its drop shows both, "kill 4/8 · loot 3/10", a finished one in green; with
+  every objective from this creature done (the quest not yet ready) the whole right side is green.
+  No line of its own under the row, and nothing like Questie's block is added. Failure: "in your
+  log" where the log has a count, a count that lags the quest log, or another creature's or item's
+  count. **Probe (closes IS-7's quest probe on WoW Forever)**: with the quest in your log, run
+  `/dump C_QuestLog.GetQuestObjectives, GetQuestObjectiveInfo, GetNumQuestLeaderBoards, GetQuestLogLeaderBoard`
+  and `/dump C_QuestLog.GetQuestObjectives(<questID>)`, and with `/is debug on`
+  hover the creature: the line "quest <id> objectives: N (<rung>)" names the rung that answered
+  (`GetQuestObjectives`, `GetQuestObjectiveInfo` or `GetQuestLogLeaderBoard`). Record the rung, and
+  for IS-7's turn-in read, `/dump C_QuestLog.ReadyForTurnIn, C_QuestLog.IsComplete, GetQuestLogTitle`
+  with which answers true for a finished quest. Result:
+- **NS-TIP-16. The short verbs (IR-IS-T2, R2).** Hover creatures whose quests you have not taken →
+  each quest row's right side starts with `kill` (the creature is an objective), `loot` (it drops an
+  objective's item), `starts` (it gives the quest) or `ends` (it takes it in), then " · level N", or
+  " · from level N" in gray while the quest is above your level. Failure: the old words "its drop" or
+  "gives", or a raw `%s`/`%d`. Result:
 
 ## NPC Search window
 
@@ -1219,6 +1239,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| NS-TIP-2, NS-TIP-3, NS-TIP-11, NS-TIP-12, NS-TIP-15, NS-TIP-16 | IR-IS-T2, the creature block's short verbs and quest-log progress (`Compat.QuestObjectives`; rulings R2 and R3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the verbs, "loot 3/10" and "kill 4/8 · loot 3/10", the green finished objective and the rung that answers on WoW Forever (IS-7's open probe) are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11 .. NS-TIP-14 | IR-IS-T1, the creature block's quest marks in the game's convention (ruling R1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the `?` in your log, the green `?` and "turn in", the yellow and dim `!` with "from level N", and the check are not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-49 | NS-FIX-6, a quest's source item names its quest (ForeverDB `qx` position 18, LibKa0s QuestsSourcingItem; the owner's smoke of 2026-12-18) | the carried quest item's Used in quest line, its Keep and the Quests tab's row and click are not yet run in the client |

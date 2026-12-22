@@ -127,6 +127,9 @@
 -- Contents tab's first visit makes its own frame too and every later render makes none:
 --   settingsContentsTab                 frames 21 and API calls 38 (the list's frame and its first Refresh)
 --   settingsSectionOrderRepaint         added: a render of the Contents tab, `built` 0 and `binds` 6 exact
+-- Moved by the kept bodies (IR-IS-ADOPT, LibKa0s#160, 2026-12-22; three runs, the same figures each
+-- time): the Creatures page renders with `keep`, so its first open records the body it draws:
+--   settingsCreaturesFirst              bytes (190,750)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -187,7 +190,7 @@ local CEIL = {
     settingsContentsTab      = { bytes = 1447100, api = 38, frames = 21, widgets = 94 },
     settingsSectionOrderRepaint = { bytes = 953400, api = 1, frames = 0, widgets = 94, built = 0, binds = 6 },
     settingsWaypointsTab     = { bytes = 667400, api = 29, frames = 0, widgets = 64 },
-    settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
+    settingsCreaturesFirst   = { bytes = 194600, api = 7, frames = 4, widgets = 12 },
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },

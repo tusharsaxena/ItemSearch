@@ -20,6 +20,15 @@ local addonName, NS = ...
 --                 draws the Prices tab alone.
 --
 -- Each page's Defaults button resets that page's rows; the global reset is General's.
+--
+-- KEPT BODIES (LibKa0s#160, the owner's R17): the Item Search and Creatures pages render with
+-- `keep`, so a tab click, a skin change and a profile switch (core/ItemSearch.lua's reloadProfile,
+-- under O.ViewSwitch) re-show a tab's body and run its refreshers instead of building it again. Every
+-- value they show has a refresher: the schema rows the library's, the section order list its Refresh
+-- (settings/ItemSearchPage.lua), the icon choosers their own; the one shape no refresher redraws, the
+-- arrow's rows that the Waypoints choice shows or hides, is a probe (the Map pins hook below). The
+-- Keep or Sell page is not kept: its Weights and Unwanted types tabs are LibKa0s-Verdict-1.0's host
+-- tabs, which vouch for no faithful re-show (they set no `keep` and take no probe).
 
 local H   = NS.Helpers
 local L   = NS.L
@@ -28,17 +37,20 @@ local ISP = NS.Settings.ItemSearchPage
 local PAGES = {
     { key = "itemSearch", title = L["Item Search"],
       tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections, filters and their order, the section icons, the badge, the Item Search window, the waypoints and Item Search's arrow) to their defaults."],
-      beforeClear = function(ctx) ISP.Park(ctx) end,
-      -- The Contents tab's drag list under Section order, its icon choosers under Section icons (IS-7), and the Waypoints tab's arrow Position
-      -- block's Reset position (settings/ItemSearchArrowRows.lua).
+      keep = true,
+      -- The Contents tab's drag list under Section order, its icon choosers under Section icons (IS-7),
+      -- the Waypoints tab's probe on its choice, and the arrow Position block's Reset position
+      -- (settings/ItemSearchArrowRows.lua). The pooled list parks itself when its placeholder is
+      -- released (ISP.SectionOrder's OnRelease), so the page needs no beforeClear.
       afterSubgroup = (function()
           local hooks = { [NS.Settings.ITEM_SEARCH_SECTION_ORDER] = function(ctx) ISP.SectionOrder(ctx) end,
-              [NS.Settings.ITEM_SEARCH_SECTION_ICONS] = function(ctx) ISP.SectionIcons(ctx) end }
+              [NS.Settings.ITEM_SEARCH_SECTION_ICONS] = function(ctx) ISP.SectionIcons(ctx) end,
+              [NS.Settings.ITEM_SEARCH_MAP_PINS] = function(ctx) ISP.WaypointsProbe(ctx) end }
           for name, fn in pairs(NS.Settings.ITEM_SEARCH_ARROW_HOOKS or {}) do hooks[name] = fn end
           return hooks
       end)() },
     -- NPC Search (ItemSearch#10): the creature block and the window's creature rows (settings/CreatureRows.lua).
-    { key = NS.Settings.CREATURES_PAGE, title = L["Creatures"],
+    { key = NS.Settings.CREATURES_PAGE, title = L["Creatures"], keep = true,
       tip = L["Reset the Creatures page's settings (the creature tooltip's block, its sections and quests, and what the Item Search window's search finds and how a creature's drops start sorted) to their defaults."] },
 }
 
@@ -84,7 +96,7 @@ local function builder(page)
             pageKey = page.key, defaultsButton = true, defaultsTooltip = page.tip,
         })
         ctx.panel.defaultsOnClick = function() H.RestoreDefaults(page.key, ctx) end
-        local opts = { tabs = page.tabs, afterSubgroup = page.afterSubgroup }
+        local opts = { tabs = page.tabs, afterSubgroup = page.afterSubgroup, keep = page.keep }
         local function render(c)
             if page.beforeClear then page.beforeClear(c) end
             H.ClearScroll(c)

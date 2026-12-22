@@ -11,9 +11,11 @@ local addonName, NS = ...
 --   Settings.ItemSearchPage.SectionIcons  Section icons' afterSubgroup (IS-7): one LibKa0s O.IconChooser
 --                                         per section heading, over the `tooltip.icons` and
 --                                         `tooltip.iconColors` map rows (NS.ItemSearchHeadIcons).
---   Settings.ItemSearchPage.Park          the page's beforeClear: ends a drag in flight (the list's
---                                         Cancel, which keeps its rows), then parks the list's host
---                                         off its placeholder.
+--   Settings.ItemSearchPage.Park          the placeholder's OnRelease: ends a drag in flight (the
+--                                         list's Cancel, which keeps its rows), then parks the list's
+--                                         host off its placeholder.
+--   Settings.ItemSearchPage.WaypointsProbe  Map pins' afterSubgroup: the kept Waypoints body's probe
+--                                         on the choice that shows or hides the arrow's rows.
 --
 -- The page has no Keybindings tab: the Item Search key is set on General > Keybindings (the
 -- settings reorg of 2026-11-29).
@@ -21,8 +23,9 @@ local addonName, NS = ...
 -- THE HOST IS BUILT ONCE and re-parented to a fresh AceGUI placeholder on each render, as Drops ›
 -- Situations' table is (Ka0s Drop Watcher's settings/PageEditors.lua): its rows are raw frames, and a raw frame left on
 -- a released AceGUI container would ride it into whatever AceGUI hands that container to next. The
--- placeholder's own OnRelease parks it (options-ui-§19, the canonical undo); beforeClear parks it
--- too. THE LIST IS BUILT ONCE with the host (LibKa0s-Widgets-1.0's ReorderPool, LibKa0s#161): it owns
+-- placeholder's own OnRelease parks it (options-ui-§19, the canonical undo). The page keeps its tab
+-- bodies (`keep`, LibKa0s#160; settings/Pages.lua): a tab click or a profile switch leaves the host on
+-- its kept placeholder, hidden and shown with it, and the refresher binds the rows again. THE LIST IS BUILT ONCE with the host (LibKa0s-Widgets-1.0's ReorderPool, LibKa0s#161): it owns
 -- its rows, handles and boxes, made once and bound again on every render (`Refresh`), so nothing is
 -- made per render and nothing rides an AceGUI pool. Park ends a drag in flight and keeps the rows.
 
@@ -136,8 +139,8 @@ local function paintRows(t)
     if t.list then t.list:Refresh() end
 end
 
---- End a drag in flight (the list keeps its rows), then park the host. The page's beforeClear, and
---- the placeholder's OnRelease (the host's part alone).
+--- End a drag in flight (the list keeps its rows), then park the host: the placeholder's OnRelease
+--- (a structural refresh releasing the body), and the suites.
 --- @param ctx table
 function ISP.Park(ctx)
     if ctx.isSectionList then ctx.isSectionList:Cancel() end
@@ -176,6 +179,19 @@ function ISP.SectionOrder(ctx)
     paintRows(t)
     ctx.isSectionList = t.list
     ctx.refreshers[#ctx.refreshers + 1] = function() paintRows(t) end
+end
+
+-- ── the Waypoints tab's probe (LibKa0s#160) ──────────────────────────────────────────────────
+
+--- Map pins' afterSubgroup: draws nothing; takes the kept body's probe on the Waypoints choice, whose
+--- value shows or hides the arrow's rows (their `shownWhen`), a shape no refresher redraws. A profile
+--- switch to another choice builds the tab anew; the same choice re-shows it.
+--- @param ctx table
+function ISP.WaypointsProbe(ctx)
+    local h = H()
+    if type(h.KeepProbe) == "function" then
+        h.KeepProbe(ctx, function() return NS.GetSetting(NS.ItemSearchWaypoint.SETTING) end)
+    end
 end
 
 -- ── Section icons (IS-7, ItemSearch#7) ──────────────────────────────────────────────────────

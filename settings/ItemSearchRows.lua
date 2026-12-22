@@ -350,9 +350,10 @@ end
 -- Search's arrow's own rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) follow on this tab,
 -- composed after the Options instance exists (settings/ItemSearchArrowRows.lua).
 Settings.ITEM_SEARCH_WAYPOINTS = L["Waypoints"]
+Settings.ITEM_SEARCH_MAP_PINS = L["Map pins"]   -- its afterSubgroup takes the kept body's probe (settings/Pages.lua)
 
 local function waypoints()
-    local at = { page = PAGE, group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = L["Map pins"] }
+    local at = { page = PAGE, group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = Settings.ITEM_SEARCH_MAP_PINS }
     local WP = NS.ItemSearchWaypoint
     M.bool("window.pins", D.window.pins, L["Waypoint pins"],
         L["Show a map pin on each row of the Item Search window with a known spot. Clicking it sets a waypoint there, with the arrow Waypoints names. Needs Enable the Item Search window (Item Search > Item Search window)."],

@@ -593,3 +593,47 @@ test("item search settings: Waypoints names the forced choice under TomTom or ar
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
     assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom." .. NEEDS_PINS, "TomTom picked and loaded")
 end)
+
+-- ── kept bodies (LibKa0s#160, the owner's R17) ─────────────────────────────────────────────
+
+-- The scroll's widgets, in order (a kept body re-shown is the same objects).
+local function scrollKids(NS, ctx)
+    local out = {}
+    for i, w in ipairs(NS.Helpers.EnsureScroll(ctx).children or {}) do out[i] = w end
+    return out
+end
+
+test("item search settings: a tab click and a profile switch re-show the kept Contents body, refreshed (IR-IS-ADOPT, #160)", function()
+    local NS = enabled()
+    local home = NS.db:GetCurrentProfile()
+    NS.db:SetProfile("IR160 Other")
+    assertTrue(NS.SchemaRuntime.Set("tooltip.order", { "quests", "drops", "gathered", "vendors", "crafting", "skinned" }))
+    NS.db:SetProfile(home)
+    local ctx = openPage(NS, "Contents")
+    local kids = scrollKids(NS, ctx)
+    NS.Helpers.SelectTab("itemSearch", "Item tooltip")
+    NS.Helpers.SelectTab("itemSearch", "Contents")
+    -- red under: no `keep` on the page (every tab click builds the body anew)
+    assertTrue(scrollKids(NS, ctx)[1] == kids[1], "the tab click re-showed the kept body")
+    assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from")
+    NS.db:SetProfile("IR160 Other")
+    -- red under: a profile switch outside a view switch (the body released and built anew)
+    assertTrue(scrollKids(NS, ctx)[1] == kids[1], "the profile switch re-showed the kept body")
+    assertEqual(labels(ctx), "Quests,Drops from,Gathered from,Sold by,Crafting,Skinned from", "refreshed to the profile's order")
+    NS.db:SetProfile(home)
+end)
+
+test("item search settings: a profile whose Waypoints choice hides the arrow's rows builds the tab anew (IR-IS-ADOPT, #160 probe)", function()
+    local NS = enabled()
+    local home = NS.db:GetCurrentProfile()
+    NS.db:SetProfile("IR160 Tom")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
+    NS.db:SetProfile(home)
+    local ctx = openPage(NS, "Waypoints")
+    assertTrue(drawnWords(NS, ctx)["Arrow style"], "Automatic: the arrow's rows")
+    NS.db:SetProfile("IR160 Tom")
+    -- red under: a kept body re-shown with the arrow's rows a TomTom profile hides (no probe)
+    assertNil(drawnWords(NS, ctx)["Arrow style"], "TomTom: the arrow's rows are hidden")
+    NS.db:SetProfile(home)
+    assertTrue(drawnWords(NS, ctx)["Arrow style"], "back: shown again")
+end)

@@ -296,23 +296,42 @@ end
 
 -- ── the contexts ────────────────────────────────────────────────────────────────────────────
 
--- A drop's Auctionator price for the worth per kill (R5, IR-IS-T4): a canned item's in test mode
--- (NS.TestMode.ClientFacts: Auctionator counts as loaded there), else Auctionator's on the client's
--- link (`info`, the sell price's read) or the id. Every drop counts at the best of it and the vendor's.
-local function auctionPrice(itemID, info)
+-- The facts a drop's Auction or Vendor answer is judged on (FU-IS-WORTH, owner call C4): what
+-- IVD.ClientFacts reads for the badge, so a drop's Value and its Verdict badge never disagree. A
+-- canned item's in test mode (NS.TestMode.ClientFacts: Auctionator counts as loaded there), else the
+-- model's sell price, the client's bind type and stack size (`info`, the sell price's read; an item
+-- the client has not cached has neither, and counts as one an auction takes) and Auctionator's price
+-- on its link or the id. One scratch table, refilled each call: IAU.Via reads it and keeps nothing.
+local viaFacts = {}
+local function auctionFacts(itemID, sell, info)
+    local f = viaFacts
     local canned = NS.TestMode.ClientFacts(itemID)
-    if canned then return canned.auctionPrice end
-    return NS.Compat.AuctionPrice(type(info) == "table" and info.link or nil, itemID)
+    if canned then
+        f.sellPrice, f.bindType, f.stackCount = canned.sellPrice, canned.bindType, canned.stackCount
+        f.auctionPrice = canned.auctionPrice
+        return f
+    end
+    if type(info) ~= "table" then info = nil end
+    f.sellPrice = sell
+    f.bindType, f.stackCount = info and info.bindType or nil, info and info.stackCount or nil
+    f.auctionPrice = NS.Compat.AuctionPrice(info and info.link or nil, itemID)
+    return f
 end
 
 -- The static context, filled into `into` when given (NPC.Static's one table: the model reads it
--- during the call and keeps none of it), else a new one.
+-- during the call and keeps none of it), else a new one. The auction rule is a copy of IAU.Rule's
+-- (that one table is refilled on every read); the drops are judged by it only while Compare with
+-- Auctionator prices is on and Auctionator is loaded (or test mode is on), as the verdict is.
 local function staticContext(into)
     local IS = NS.ItemSearch
     local ctx = into or {}
     ctx.fdb, ctx.db, ctx.clientItem, ctx.recipes = IS.State(), IS.Reader(), NS.Compat.ItemInfoByID, NS.Recipes
-    local priced = (NS.IsTestMode and NS.IsTestMode()) or NS.Compat.AuctionatorLoaded()
-    ctx.auctionPrice = priced and auctionPrice or nil
+    local live = NS.ItemSearchAuction.Rule()
+    local rule = ctx.auctionRule or {}
+    rule.on, rule.duration, rule.cut, rule.margin = live.on, live.duration, live.cut, live.margin
+    ctx.auctionRule = rule
+    local priced = live.on and ((NS.IsTestMode and NS.IsTestMode()) or NS.Compat.AuctionatorLoaded())
+    ctx.auctionFacts = priced and auctionFacts or nil
     return ctx
 end
 
@@ -446,8 +465,8 @@ local cacheStamp, staticCtx = 0, {}
 
 --- The static facts about creature `npcID` (NPC.StaticFacts'), kept for the session once ForeverDB is
 --- loaded and the reader could answer in full; nil for no creature id. The kept facts are keyed on
---- the auction scan stamp too: their drops are priced at Auctionator's, so once the house shuts
---- (the stamp moves) they are emptied and each is worked out again on its next ask, a new table (the
+--- the auction scan stamp too: their drops are priced at Auctionator's under the Prices tab's rule,
+--- so once the house shuts or that rule changes (the stamp moves, FU-IS-WORTH) they are emptied and each is worked out again on its next ask, a new table (the
 --- lines caches, keyed on it, miss).
 --- @param npcID number
 --- @return table|nil

@@ -140,10 +140,10 @@ test("npc cells: the nearest spawn by distance, else your zone's, else the busie
     assertEqual(rows[3][1], "Money range"); assertEqual(rows[3][2], "20c to 400c")
     assertEqual(rows[4][2], "30")
     assertEqual(rows[1][1], "Drops (vendor)"); assertEqual(rows[2][1], "Money")
-    -- an auction price counted (R5, IR-IS-T4): the vendor-only sum, then the best, then the money
+    -- an auction net counted (FU-IS-WORTH): the vendor-only sum, then with the auction nets, then the money
     rows = NC.WorthRows({ worth = { drops = 40, vendor = 25, money = 150, best = true }, money = {} }, coin)
     assertEqual(rows[1][1], "Drops (vendor)"); assertEqual(rows[1][2], "25c")
-    assertEqual(rows[2][1], "Drops (best)"); assertEqual(rows[2][2], "40c")
+    assertEqual(rows[2][1], "Drops (with auction)"); assertEqual(rows[2][2], "40c")
     assertEqual(rows[3][1], "Money"); assertEqual(#rows, 3)
 end)
 
@@ -195,18 +195,18 @@ test("npc cells: the creature's rows, each tab in its order with its cells and s
     assertEqual(d.cells.quest.text, "Pelts"); assertEqual(d.cells.quest.tone, "inLog")
     assertEqual(d.cells.badge.text, "*keep"); assertEqual(d.cells.perKill.text, "10c")
     assertNil(d.cells.vendor); assertNil(d.cells.auction, "no Vendor or Auction cell (R8)")
-    assertEqual(d.sort.perKill, 10, "the Value sort: per kill at the best price")
+    assertEqual(d.sort.perKill, 10, "the Value sort: per kill at the counted price")
     assertEqual(d.cells.item.iconItem, 101, "the item's own icon before its name")
     assertEqual(d.cells.chance.pct, "50%"); assertEqual(d.sort.quests, 2, "a drop for your log sorts first")
     assertEqual(d.spot.map, 2, "the pin: the creature's nearest spawn")
     assertEqual(b.npcDrops[2].cells.quest.text, "–"); assertEqual(b.npcDrops[2].sort.quests, 0)
-    -- the Value hover: vendor, auction (when known), chance and per kill (R8)
+    -- the Value hover: vendor, the auction net "~" (when compared, FU-IS-WORTH), chance and per kill (R8)
     local tip = d.cellTips and d.cellTips.perKill and d.cellTips.perKill(d)
     assertTrue(tip ~= nil, "a hover on the Value cell")
     assertEqual(tip.title, "Value")
     local rows = {}
     for _, r in ipairs(tip.rows) do rows[#rows + 1] = r[1] .. "=" .. r[2] end
-    assertEqual(table.concat(rows, ","), "Vendor=20c,Auction=70c,Chance=50%,Per kill=10c")
+    assertEqual(table.concat(rows, ","), "Vendor=20c,Auction=~70c,Chance=50%,Per kill=10c")
     local scrap = b.npcDrops[2].cellTips.perKill(b.npcDrops[2])
     rows = {}
     for _, r in ipairs(scrap.rows) do rows[#rows + 1] = r[1] .. "=" .. r[2] end
@@ -373,7 +373,7 @@ test("npc pane: one Value column, the same with or without Auctionator; its hove
     assertTrue(hover ~= nil, "the Value cell has a hover")
     local tip = table.concat(NS.Chrome.TooltipOf(hover), "\n")
     assertTrue(tip:find("Vendor", 1, true) ~= nil and tip:find("Per kill", 1, true) ~= nil, tip)
-    assertTrue(tip:find("Auction", 1, true) == nil, "no auction price known: no Auction line")
+    assertTrue(tip:find("~", 1, true) == nil, "no auction price known: no Auction line: " .. tip)
     NS.Compat.AuctionatorLoaded = function() return true end
     NS.Compat.AuctionPrice = function(_, id) if id == IDS.blade then return 4321 end end
     m.fireEvent("AUCTION_HOUSE_CLOSED")   -- the kept facts priced again (R5, IR-IS-T4)
@@ -382,7 +382,10 @@ test("npc pane: one Value column, the same with or without Auctionator; its hove
     assertEqual(labels(), "Item,Chance,Quest,Verdict,Value", "no Auction column with Auctionator either")
     row = rowWith(NP.TableRows(), "itemID", IDS.blade)
     tip = table.concat(NS.Chrome.TooltipOf(valueHover(row)), "\n")
-    assertTrue(tip:find("4321c", 1, true) ~= nil, "the auction price on the Value hover: " .. tip)
+    -- red under: the raw price (4321c) on the hover; the net is 4321 less 5% less the 100c deposit
+    assertTrue(tip:find("~4005c", 1, true) ~= nil, "the auction net on the Value hover: " .. tip)
+    assertTrue(tip:find("4321c", 1, true) == nil, "not the raw price: " .. tip)
+    assertTrue(tip:find("cut and deposit", 1, true) ~= nil, "the hint names the rule: " .. tip)
     -- the hover's click is the row's: it opens the drop (FU-IS-PANE)
     m.shift = false
     valueHover(row):__fire("OnClick", "LeftButton")
@@ -457,7 +460,8 @@ test("npc pane: the header's worth with its money range, the Nearest spawn butto
     local tip = table.concat(NS.Chrome.TooltipOf(p.worthButton), "\n")
     -- red under: the gold row's smallest and largest piles left out
     assertTrue(tip:find("20c to 400c", 1, true) ~= nil, tip)
-    assertTrue(tip:find("best of its vendor and auction prices", 1, true) ~= nil, "the drops' rule (R5): " .. tip)
+    assertTrue(tip:find("its auction price after the cut and deposit when the Keep or Sell comparison says Auction", 1, true) ~= nil,
+        "the drops' rule (FU-IS-WORTH): " .. tip)
     assertTrue(p.nearest:IsShown(), "the gnoll has spots")
     local set
     NS.ItemSearchWaypoint.Set = function(spot, title) set = { spot = spot, title = title }; return "arrow" end

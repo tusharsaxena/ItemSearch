@@ -124,19 +124,34 @@ test("npc tip: a rare's hover draws the label with its facts and its sections in
     assertEqual(b[worth + 1], "  · in drops | 5c"); assertEqual(b[worth + 2], "  · money (average) | 900c")
 end)
 
-test("npc tip: worth per kill counts a drop at its auction price when that beats the vendor's (R5, IR-IS-T4)", function()
-    local _, _, tdp = enabled({ setup = function(mm)
-        -- an Auctionator double's id read (invented price): the tonic sells for 8c, an auction 20c
+test("npc tip: worth per kill counts a drop at its auction net when the verdict's rule says Auction (FU-IS-WORTH, C4)", function()
+    local price = 2000
+    local NS, _, tdp = enabled({ setup = function(mm)
+        -- an Auctionator double's id read (invented price): the tonic sells for 8c, an auction 2000c
         mm.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id)
-            return id == IDS.tonic and 20 or nil
+            return id == IDS.tonic and price or nil
         end } } }
     end })
-    local b = hover(tdp, tdp.tooltip("GameTooltip"), IDS.stalker)
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
     local worth = find(b, "Worth per kill")
-    assertEqual(b[worth], "Worth per kill | 912c")
-    -- red under: the sub-line not saying an auction price was counted
-    assertEqual(b[worth + 1], "  · in drops (best of vendor and auction) | 12c")
+    -- red under: the raw 2000c counted (2100c), not 2000 less the 5% cut less the 100c deposit
+    assertEqual(b[worth], "Worth per kill | 1980c")
+    assertEqual(b[worth + 1], "  · in drops (with auction) | 1080c")
     assertEqual(b[worth + 2], "  · money (average) | 900c")
+    -- the comparison off: the plain vendor figure at once (the Prices tab's change moves the stamp)
+    NS.SchemaRuntime.Set("auction.enabled", false)
+    b = hover(tdp, tip, IDS.stalker)
+    worth = find(b, "Worth per kill")
+    assertEqual(b[worth], "Worth per kill | 905c")
+    assertEqual(b[worth + 1], "  · in drops | 5c")
+    -- a price the deposit eats (20c less 5% less 100c): the vendor's, with no "with auction" words
+    NS.SchemaRuntime.Set("auction.enabled", true)
+    price = 20
+    NS.ItemSearchAuction.Touch()
+    b = hover(tdp, tip, IDS.stalker)
+    worth = find(b, "Worth per kill")
+    assertEqual(b[worth], "Worth per kill | 905c"); assertEqual(b[worth + 1], "  · in drops | 5c")
 end)
 
 test("npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show", function()

@@ -41,7 +41,8 @@ local _, NS = ...
 --     edged in Keep's tone, no check mark (it read as a completed quest's); the
 --     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
 --     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
---   * Worth per kill: drops (chance x the best of the vendor and auction prices, R5) plus money's
+--   * Worth per kill: drops (chance x the vendor price, or the auction net when the verdict's rule
+--     says Auction, FU-IS-WORTH) plus money's
 --     average, with the two parts under it;
 --   * Sells N: the vendor's stock, best for you first, its price, limited stock marked;
 --   * Trains N: how many you can learn now and the next one;
@@ -270,8 +271,8 @@ local function worthLines(f, o, _, out)
     add(out, L["Worth per kill"], nil, Compat.CoinText(w.total), nil, "heading")
     out[#out].heading = true
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then
-        -- an auction price counted for a drop (R5): the sum is the best of the two prices, and says so
-        local word = w.best and L["in drops (best of vendor and auction)"] or L["in drops"]
+        -- an auction net counted for a drop (FU-IS-WORTH): the sum takes auction prices in, and says so
+        local word = w.best and L["in drops (with auction)"] or L["in drops"]
         add(out, P.bullet() .. word, nil, Compat.CoinText(w.drops), nil, "subrow")
         add(out, P.bullet() .. L["money (average)"], nil, Compat.CoinText(w.money), nil, "subrow")
     end

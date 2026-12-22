@@ -14,8 +14,8 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
-| NS-TIP-1..25 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5); a gap after each item icon (F1) |
-| NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
+| NS-TIP-1..25 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1) |
+| NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
@@ -737,18 +737,29 @@ creature a quest in your log names.
   the edge still one crisp pixel after the scale change. With `/is debug on`, the session's first
   creature hover's `[TIMING]` line shows no hitch beyond NS-TIP-5's. Failure: a stray icon, a blink,
   or an edge that smears or vanishes. Result:
-- **NS-TIP-20. Worth per kill at the best of vendor and auction (IR-IS-T4, R5).** With Auctionator
-  loaded and a scan done, hover a creature whose drops include an item that sells on the auction house
-  for more than a vendor pays (e.g. a cloth or a potion) → Worth per kill is higher than with
-  Auctionator disabled, and its sub-line reads "in drops (best of vendor and auction)". Hover a creature
-  whose drops are all worth more to a vendor (or disable Auctionator and `/reload`) → the sub-line reads
-  plain "in drops". Failure: the same figure with and without Auctionator over an auction-priced drop,
-  or the "best of" words with no auction price counted. Result:
-- **NS-TIP-21. The worth follows a new scan (IR-IS-T4, R5).** Hover a creature from NS-TIP-20 and note
-  its Worth per kill; open the auction house, run Auctionator's full or item scan so a drop's price
-  moves, close the house, and hover the creature again → the figure follows the new price. While the
-  house stays open the figure does not move. Failure: the old figure after the house closed, or a
-  hitch on the hover after the close beyond NS-TIP-5's first-hover cost. Result:
+- **NS-TIP-20. Worth per kill matches the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).** With
+  Auctionator loaded, Compare with Auctionator prices on (Keep or Sell → Prices) and a scan done, hover
+  a creature whose drops include a tradeable item that sells on the auction house for well over a
+  vendor's price (e.g. a cloth or a potion) → Worth per kill is higher than with Auctionator disabled,
+  and its sub-line reads "in drops (with auction)". Open that drop in the window → its Verdict badge
+  says Auction (when its verdict is a sale), and its Value hover's Auction line reads "~<net>", the same
+  figure as the badge's "Auction: ~<net>" line (the price after the 5% cut and the deposit, not
+  Auctionator's raw price). Turn Compare with Auctionator prices off and hover the creature again → the
+  plain vendor figure and "in drops", at once, with no /reload; turn it back on → the auction figure
+  returns. Hover a creature whose drops are bound, unpriced, cheap (under about 1s, where the deposit
+  eats the price) or only a little over the vendor price (short of the margin) → plain "in drops".
+  Failure: the same figure with the switch on and off over an auction-priced drop, a drop counted at
+  Auction its badge calls Vendor, a Value hover showing the raw price, or the "with auction" words with
+  no auction net counted. Result:
+- **NS-TIP-21. The worth follows a new scan or a new rule (IR-IS-T4, R5, FU-IS-WORTH).** Hover a
+  creature from NS-TIP-20 and note its Worth per kill; open the auction house, run Auctionator's full or
+  item scan so a drop's price moves, close the house, and hover the creature again → the figure follows
+  the new price. While the house stays open the figure does not move. Then on Keep or Sell → Prices move
+  Auction house cut to 50%, then Auction must beat vendor by to 200%, then Auction duration to 24
+  hours, hovering the creature after each → the figure moves at once (lower with the larger cut, the
+  vendor figure once the margin is out of reach); put each back. Failure: the old figure after the
+  house closed or after a Prices change, or a hitch on the hover after the close beyond NS-TIP-5's
+  first-hover cost. Result:
 - **NS-TIP-22. The library's line roles (IR-IS-T5, LibKa0s#142).** Under Ka0s Default, hover a creature
   with quests, drops, Worth per kill and a vendor or skins section → each section heading is in the
   tooltip title's gold (`gtip.title`; the role wins, so it is brighter than the "Item Search" label's
@@ -821,8 +832,9 @@ one-line summaries.
   with the item's own icon, cropped (no gray border), its name after it; the Item column is wider than
   Quest (about 3 to 2) and long names fit far better than before. There is no Vendor, Auction or Per
   kill column, with or without Auctionator loaded. Hover a Value → a tooltip titled Value lists
-  Vendor, then Auction when Auctionator knows a price, then Chance and Per kill (the cell's own
-  figure); without an auction price it has no Auction line. Click a Value cell → the row selects as
+  Vendor, then Auction "~<net>" (the auction price after the cut and deposit) when Compare with
+  Auctionator prices is on and Auctionator knows a price, then Chance and Per kill (the cell's own
+  figure); without an auction price, or with the comparison off, it has no Auction line. Click a Value cell → the row selects as
   a click anywhere on it does; click it again → the item opens. Sort by Value → highest first. Drag
   the window to its 900 px minimum → the Item and Quest columns keep their names readable and nothing
   runs past the right edge. Failure: a Vendor or Auction column, the pin first, no icon or an
@@ -963,14 +975,17 @@ one-line summaries.
   twice → the creature. A Rewards item, a Sells item, a Skinned into item and a trained recipe's row
   open their item; a Related row opens that creature. Shift-click an item row → it links in chat and
   nothing opens. Failure: a click that does nothing, or a history step missing. Result:
-- **NS-WIN-16. The worth and Per kill at the best of vendor and auction (IR-IS-T4, R5).** With
-  Auctionator loaded, show NS-TIP-20's creature → the header's Worth per kill matches its tooltip;
-  hover it → "Drops (vendor)", then "Drops (best)" (the higher), then Money, the range and Kills
-  recorded, and the hint names the best of the vendor and auction prices. On the Drops tab, an
-  auction-priced drop's Value is its chance times its Auction price, not its Vendor price, and the
-  Value sort follows it; the column's header tooltip names the best of the two prices. Without
-  Auctionator the hover shows "Drops (vendor)" and Money only. Failure: Value at the vendor's price
-  over a higher auction price, or "Drops (best)" with no auction price counted. Result:
+- **NS-WIN-16. The worth and Per kill match the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).**
+  With Auctionator loaded and Compare with Auctionator prices on, show NS-TIP-20's creature → the
+  header's Worth per kill matches its tooltip; hover it → "Drops (vendor)", then "Drops (with
+  auction)" (the higher), then Money, the range and Kills recorded, and the hint names the vendor price
+  or the auction price after the cut and deposit. On the Drops tab, a drop whose Verdict badge says
+  Auction has a Value of its chance times its auction net (the Value hover's Auction "~" figure), not
+  its Vendor price, and the Value sort follows it; a drop whose badge says Vendor, or a bound one, has
+  its chance times its Vendor price even when the hover shows an auction figure. The column's header
+  tooltip names the same rule. Without Auctionator, or with the comparison off, the hover shows "Drops
+  (vendor)" and Money only. Failure: Value at the vendor's price for an Auction drop, Value at the
+  auction figure for a Vendor drop, or "Drops (with auction)" with no auction net counted. Result:
 
 ## NPC Search settings and slash
 
@@ -1506,7 +1521,8 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-WIN-19, NS-WIN-20 | IR-IS-W3, the verdict panel for every item shown, held or not, and on a creature for its top drop or the Drops row clicked (ruling R7, spec §3.3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22); NS-WIN-3 now expects the panel on a creature | the panel for an item you hold none of, "You have 0", the quest pane hiding it, the drop row's selection, the second click opening the item and the kept selection are not yet run in the client |
 | IS-61 | IR-IS-W1, the window's default 1180 x 680, minimum 900 x 520 and 260 px left pane (ruling R9, spec §3.1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the new default on a fresh profile, the grip's new floor and a smaller saved size kept are not yet run in the client |
 | NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |
-| NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |
+| NS-TIP-20, NS-TIP-21, NS-WIN-16, NS-WIN-21 | FU-IS-WORTH, worth per kill matches the Keep or Sell verdict: a drop counts at its auction net (after the 5% cut and the deposit) only when Compare with Auctionator prices is on and the verdict's rule says Auction, else its vendor price; a Prices tab change prices it again at once (owner call C4, lead call W1, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22) | NS-TIP-20, NS-TIP-21 and NS-WIN-16 were rewritten and NS-WIN-21's Value hover reworded, so any earlier result is cleared; the net on the Value hover, the badge and Value agreeing, the switch and the Prices changes moving the figure at once are not yet run in the client |
+| NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22; the rule is now FU-IS-WORTH's, the row above) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |
 | NS-TIP-2, NS-TIP-4, NS-TIP-12, NS-TIP-17 .. NS-TIP-19 | IR-IS-T3, item icons with the verdict edge on Top drops and Still need, no quest mark on drops and no check on Still need (ruling R4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the hung icons, their crop and 1 px edge in each verdict's tone, the neutral edge with the badge off, and the icons on a held, switched and rescaled tooltip are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11, NS-TIP-12, NS-TIP-15, NS-TIP-16 | IR-IS-T2, the creature block's short verbs and quest-log progress (`Compat.QuestObjectives`; rulings R2 and R3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the verbs, "loot 3/10" and "kill 4/8 · loot 3/10", the green finished objective and the rung that answers on WoW Forever (IS-7's open probe) are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11 .. NS-TIP-14 | IR-IS-T1, the creature block's quest marks in the game's convention (ruling R1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the `?` in your log, the green `?` and "turn in", the yellow and dim `!` with "from level N", and the check are not yet run in the client |

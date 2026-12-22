@@ -189,3 +189,31 @@ test("npc test mode: the creature block's switch still decides the sample", func
     -- red under: a sample that draws the block with its switch off
     assertFalse(has(texts(tdp, m.GameTooltip), "Item Search"), texts(tdp, m.GameTooltip))
 end)
+
+test("npc test mode: every canned drop's Value and its Verdict badge's Auction or Vendor agree (FU-IS-WORTH, W1)", function()
+    local NS = testMode()
+    local NPC, IAU, IVD, IS = NS.NPCSearch, NS.ItemSearchAuction, NS.ItemSearchVerdict, NS.ItemSearch
+    local function check(label)
+        local auction, judged = 0, 0
+        for npcID = 990001, 990030 do
+            local s = NPC.Static(npcID)
+            for _, d in ipairs(s and s.drops or {}) do
+                local facts = d.perKill and NS.TestMode.ClientFacts(d.id) and IVD.ClientFacts(d.id, IS.Get(d.id))
+                if facts then
+                    judged = judged + 1
+                    local via = IAU.Via(facts, IAU.Rule())
+                    -- red under: a drop counted at its raw auction price the badge calls Vendor
+                    assertEqual(NPC.AtAuction(d) and "auction" or "vendor", via, label .. ": creature " .. npcID .. ", item " .. d.id)
+                    if via == "auction" then auction = auction + 1 end
+                end
+            end
+        end
+        assertTrue(judged > 0, label .. ": canned drops judged")
+        return auction
+    end
+    assertTrue(check("the default rule") > 0, "the potion counts at Auction")
+    NS.SchemaRuntime.Set("auction.enabled", false)
+    assertEqual(check("the comparison off"), 0, "no drop counts at Auction with the comparison off")
+    NS.SchemaRuntime.Set("auction.enabled", true)
+    assertTrue(check("back on") > 0)
+end)

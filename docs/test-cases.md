@@ -149,17 +149,18 @@ Total.
 - item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
 - item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
 
-### test_npc_search_model.lua (35)
+### test_npc_search_model.lua (36)
 
 - npc model: the rank word, a rare's rank over the npc row's
 - npc model: the classic skinning rule, floored at 1
 - npc model: spawn counts per map, bad entries skipped
 - npc model: worth per kill sums chance x sell price plus the money average
-- npc model: worth per kill keeps the vendor-only sum and says when an auction price won (R5, IR-IS-T4)
+- npc model: worth per kill keeps the vendor-only sum and says when a drop counted at Auction (FU-IS-WORTH)
 - npc model: a rare's static facts: header, rank word, spawns from rarenpc, money, drops, skins
 - npc model: the client's sell price comes before iprice's
-- npc model: a drop counts at the best of its vendor and auction prices (R5, IR-IS-T4)
-- npc glue: the kept static facts price drops at Auctionator's, worked out again once the house closes (R5, IR-IS-T4)
+- npc model: a drop counts at its auction net only when the verdict's rule says Auction (FU-IS-WORTH, C4)
+- npc glue: the kept static facts price drops at their auction net, worked out again once the house closes (R5, IR-IS-T4)
+- npc glue: a Prices tab change prices the kept worth again at once (FU-IS-WORTH, C4)
 - npc glue: without Auctionator the house closing keeps the static facts
 - npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members
 - npc model: a lookup refused in combat leaves the static facts partial
@@ -339,7 +340,7 @@ Total.
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
 - npc tip compat: the modifier setting's key: always, Shift, Ctrl, Alt
 - npc tip: a rare's hover draws the label with its facts and its sections in the spec's order
-- npc tip: worth per kill counts a drop at its auction price when that beats the vendor's (R5, IR-IS-T4)
+- npc tip: worth per kill counts a drop at its auction net when the verdict's rule says Auction (FU-IS-WORTH, C4)
 - npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show
 - npc tip: the first creature hover loads ForeverDB the next frame; the indexes build the frame after; then the block
 - npc tip: the indexes are never built in combat; the hover after it builds them
@@ -888,7 +889,7 @@ Total.
 - test mode: one canned item ties to all six sections: its block draws six headings, each with its icon (IS-7)
 - test mode: Tough Jerky drops for and is the reward of one quest: one line, Drop for quest (IS-9)
 
-### test_npc_test_mode.lua (8)
+### test_npc_test_mode.lua (9)
 
 - npc test mode: the canned reader answers the creature lookups in the library's shapes, invented ids only
 - npc test mode: the window lists the canned creatures and quests and draws a canned creature's tabs
@@ -898,6 +899,7 @@ Total.
 - npc test mode: a creature with nothing to say gets no block, and no tab in the window
 - npc test mode: an item subject, test mode's end and a stand-down take the creature sample down
 - npc test mode: the creature block's switch still decides the sample
+- npc test mode: every canned drop's Value and its Verdict badge's Auction or Vendor agree (FU-IS-WORTH, W1)
 
 ### test_launcher.lua (4)
 
@@ -1091,7 +1093,7 @@ Total.
 | test_item_search.lua | 44 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
-| test_npc_search_model.lua | 35 |
+| test_npc_search_model.lua | 36 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
 | test_item_search_prices.lua | 21 |
@@ -1129,7 +1131,7 @@ Total.
 | test_npc_search_settings.lua | 12 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
-| test_npc_test_mode.lua | 8 |
+| test_npc_test_mode.lua | 9 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -1149,4 +1151,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **867** |
+| **Total** | **869** |

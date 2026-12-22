@@ -21,10 +21,15 @@ local _, NS = ...
 --              an older payload) answers an empty creature rather than raising.
 --   clientItem function(itemID) -> the client's cached item (NS.Compat.ItemInfoByID's shape) or nil:
 --              its sell price comes first for the worth per kill, ForeverDB's `iprice` after
---   auctionPrice function(itemID, info) -> Auctionator's price a unit in copper, or nil (`info` the
---              clientItem answer the sell price read, handed on so the link is not read twice). Nil
---              (no Auctionator) prices every drop at the vendor's. With it, a drop counts at the
---              best of the two (R5, IR-IS-T4: max(vendor, auction))
+--   auctionRule  NS.ItemSearchAuction's rule ({ on, duration, cut, margin }, IAU.Rule's copy) the
+--              drops are judged by, read only with `auctionFacts`
+--   auctionFacts function(itemID, sell, info) -> the facts IAU.Via judges a drop on (sellPrice,
+--              bindType, stackCount, auctionPrice), or nil (`info` the clientItem answer the sell price
+--              read, handed on so the link is not read twice). Nil (the comparison off, or no
+--              Auctionator) prices every drop at the vendor's. With it, a drop counts at its auction
+--              net (the price after the cut and the deposit) when the Keep or Sell verdict's own rule
+--              says Auction (IAU.Via, its margin, a bound item and no price all Vendor), else at the
+--              vendor's (FU-IS-WORTH, owner call C4, lead call W1)
 --   recipes    the LibKa0s-Recipes-1.0 reader (NS.Recipes: ByReagent), for the vendor's reagents
 --
 -- THE LIVE CONTEXT (`me`), every field optional:
@@ -140,14 +145,26 @@ function NPC.SpawnCount(spots)
     return total, zones
 end
 
---- The worth of one kill: Σ each drop's per kill (chance x the best of its vendor and auction
---- prices, R5; a quest item, a drop with no known chance or no price counts 0) plus `money`'s
---- average copper. A new `{ drops, money, total }`, each sum whole copper (rounded), with `best`
---- true and `vendor` (the counted drops at the vendor's price alone, chance x `sell`) only when an
---- auction price beat the vendor's for at least one counted drop, so the words can say the sum is
---- the best of both (with none, `drops` is the vendor's sum). Only `auction` is on the row (and only
---- when Auctionator priced it): a field more on every drop row, or on this table, grows every
---- creature's static and live copies (tests/perf.lua's npc scenarios).
+--- Whether drop row `d` counted at its auction net (the verdict's rule said Auction, FU-IS-WORTH):
+--- its per kill is over chance x its vendor price. The rule says Auction only for a net over the
+--- vendor price (by the margin), and the model then counts the net, so no field more is kept for it.
+--- @param d table a static or live drop row (`perKill`, `chance`, `sell`, `auction`)
+--- @return boolean
+function NPC.AtAuction(d)
+    local perKill = num(d.perKill)
+    if not (perKill and num(d.auction)) then return false end
+    return perKill > (num(d.chance) or 0) * (num(d.sell) or 0)
+end
+
+--- The worth of one kill: Σ each drop's per kill (chance x its vendor price, or its auction net when
+--- the verdict's rule says Auction, FU-IS-WORTH; a quest item, a drop with no known chance or no
+--- price counts 0) plus `money`'s average copper. A new `{ drops, money, total }`, each sum whole
+--- copper (rounded), with `best` true and `vendor` (the counted drops at the vendor's price alone,
+--- chance x `sell`) only when at least one counted drop counted at its auction net (NPC.AtAuction),
+--- so the words can say the sum takes auction prices in (with none, `drops` is the vendor's sum).
+--- Only `auction` (the net, when a price was compared) is on the row: a field more on every drop
+--- row, or on this table, grows every creature's static and live copies (tests/perf_budgets.lua's
+--- npcHoverColdAuction: a `via` field measured some 113 KB more a cold hover over 200 drops).
 --- @param drops table the static drop rows (`perKill`, `chance`, `sell`, `auction`)
 --- @param money table|nil the reader's Money answer
 --- @return table
@@ -158,7 +175,7 @@ function NPC.Worth(drops, money)
         if perKill then
             sum = sum + perKill
             vendor = vendor + (num(d.chance) or 0) * (num(d.sell) or 0)
-            best = best or (num(d.auction) or 0) > (num(d.sell) or 0)
+            best = best or NPC.AtAuction(d)
         end
     end
     local avg = type(money) == "table" and num(money.average) or 0
@@ -189,11 +206,16 @@ local function sellOf(db, itemID, ctx)
     return nil, nil, info
 end
 
--- What a drop counts at (R5, IR-IS-T4): the best of its vendor price and its auction price; nil
--- when neither is known.
-local function valueOf(sell, auction)
-    if auction and auction > (sell or 0) then return auction end
-    return sell
+-- What a drop counts at (FU-IS-WORTH, owner call C4): its auction net when the Keep or Sell
+-- verdict's rule (IAU.Via over ctx.auctionFacts' facts) says Auction, else its vendor price (nil when
+-- neither is known), and the net compared (nil when none was).
+local function valueOf(ctx, itemID, sell, info)
+    if type(ctx.auctionFacts) ~= "function" or type(ctx.auctionRule) ~= "table" then return sell, nil end
+    local facts = ctx.auctionFacts(itemID, sell, info)
+    if type(facts) ~= "table" then return sell, nil end
+    local via, net = NS.ItemSearchAuction.Via(facts, ctx.auctionRule)
+    if via == "auction" then return net, net end
+    return sell, net
 end
 
 -- The item's class, subclass and required level from ForeverDB's row.
@@ -234,8 +256,8 @@ local function dropRows(db, id, ctx, quests)
             local sell, sellOrigin, info = sellOf(db, d.id, ctx)
             local chance = num(d.chance)
             local counted = classID ~= CLASS.quest and chance
-            local auction = counted and type(ctx.auctionPrice) == "function" and num(ctx.auctionPrice(d.id, info)) or nil
-            local value = valueOf(sell, auction)
+            local value, auction = sell, nil
+            if counted then value, auction = valueOf(ctx, d.id, sell, info) end
             out[#out + 1] = {
                 id = d.id, chance = chance, name = str(d.name), quality = num(d.quality), classID = classID,
                 subclassID = subclassID, requiredLevel = requiredLevel, sell = sell, sellOrigin = sellOrigin,

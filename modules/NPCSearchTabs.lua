@@ -9,7 +9,7 @@ local _, NS = ...
 -- THE CREATURE'S TABS, each present only with rows, in this order: Drops (Item with its icon, flex
 -- weight 3; Chance 120; Quest, flex weight 2; Verdict 76; Value 84; the pin last, IR-IS-W4, ruling R8,
 -- spec §3.4 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140: Vendor, Auction and Per kill
--- folded into Value, a drop's per kill at the best of its vendor and auction prices, whose hover names
+-- folded into Value, a drop's per kill at its vendor price or its auction net (FU-IS-WORTH), whose hover names
 -- both prices, the chance and the sum; the column keys stay `badge` and `perKill`, so the badge pass
 -- and window.dropsSort's "value" are unchanged. "best" is NPC.LiveDrops' order, the quest drops for
 -- your log first and then by chance, so the Sort mark calls it Chance; Quality, Value and Quests
@@ -60,7 +60,7 @@ NT.DEF = {
             col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
             col("quest", L["Quest"], "flex", { weight = 2, tip = L["the quest it is an objective of; orange while that quest is in your log"] }),
             col("badge", L["Verdict"], W.VERDICT, { tip = L["the item's verdict for you, as on its tooltip"] }),
-            col("perKill", L["Value"], W.MONEY, { first = "desc", tip = L["chance x the best of the vendor and auction prices: what it adds to a kill on average; hover a value for both prices"] }),
+            col("perKill", L["Value"], W.MONEY, { first = "desc", tip = L["chance x the vendor price, or the auction price after the cut and deposit when the Keep or Sell comparison says Auction: what it adds to a kill on average; hover a value for both prices"] }),
             PIN,
         },
         sorts = {

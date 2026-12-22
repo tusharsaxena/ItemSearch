@@ -179,7 +179,7 @@ that row and its location.
 | Subsection | Rows |
 |---|---|
 | Search finds | Items (`window.searchItems`), Creatures (`window.searchNPCs`), Quests (`window.searchQuests`), all on: what the window's search box lists; a change searches again at once |
-| Drops table | Drops table starts sorted by (`window.dropsSort`: Chance (the default), Quality, Value, Quests first; the start of each session's Drops tab and what its Reset goes back to). The Auction column's switch went with the column (IR-IS-W4: one Value column, per kill at the best of the vendor and auction prices) |
+| Drops table | Drops table starts sorted by (`window.dropsSort`: Chance (the default), Quality, Value, Quests first; the start of each session's Drops tab and what its Reset goes back to). The Auction column's switch went with the column (IR-IS-W4: one Value column, per kill at the vendor price or the auction net the Keep or Sell verdict picks, FU-IS-WORTH) |
 
 The page's Defaults resets these rows alone.
 

@@ -292,7 +292,7 @@ local function worthTip(p)
     end
     local out = { L["Worth per kill"] }
     for _, r in ipairs(NC.WorthRows(facts, { coin = Compat.CoinText })) do out[#out + 1] = TM().Row(r[1], r[2]) end
-    out[#out + 1] = TM().Hint(L["Drops: each drop's chance times the best of its vendor and auction prices"])
+    out[#out + 1] = TM().Hint(L["Drops: each drop's chance times its vendor price, or its auction price after the cut and deposit when the Keep or Sell comparison says Auction"])
     return unpack(out)
 end
 

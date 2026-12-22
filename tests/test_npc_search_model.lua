@@ -52,16 +52,22 @@ test("npc model: worth per kill sums chance x sell price plus the money average"
     assertEqual(w.total, 0)
 end)
 
-test("npc model: worth per kill keeps the vendor-only sum and says when an auction price won (R5, IR-IS-T4)", function()
+test("npc model: worth per kill keeps the vendor-only sum and says when a drop counted at Auction (FU-IS-WORTH)", function()
     local NPC = model()
     local w = NPC.Worth({ { perKill = 12, chance = 0.6, sell = 8, auction = 20 },
         { perKill = 0.3, chance = 0.1, sell = 3, auction = 2 } }, { average = 99 })
     assertEqual(w.drops, 12); assertEqual(w.vendor, 5); assertTrue(w.best); assertEqual(w.total, 111)
     w = NPC.Worth({ { perKill = 4.8, chance = 0.6, sell = 8, auction = 3 },
         { chance = 0.5, sell = 1, auction = 999 } }, nil)
-    -- red under: an auction flag raised with no auction price winning on a counted drop
     assertNil(w.best, "an uncounted drop (a quest item) never raises it")
-    assertNil(w.vendor, "no auction price won: the drops' sum is the vendor's"); assertEqual(w.drops, 5)
+    assertNil(w.vendor, "no drop counted at Auction: the drops' sum is the vendor's"); assertEqual(w.drops, 5)
+    -- red under: a net over the vendor price but short of the margin (the verdict says Vendor) raising it
+    w = NPC.Worth({ { perKill = 600, chance = 0.6, sell = 1000, auction = 1092 } }, nil)
+    assertNil(w.best, "an auction net the verdict calls Vendor never raises it"); assertEqual(w.drops, 600)
+    assertTrue(NPC.AtAuction({ perKill = 12, chance = 0.6, sell = 8, auction = 20 }))
+    assertFalse(NPC.AtAuction({ perKill = 600, chance = 0.6, sell = 1000, auction = 1092 }), "the net short of the margin")
+    assertFalse(NPC.AtAuction({ perKill = 12, chance = 0.6, sell = 8 }), "no net compared")
+    assertFalse(NPC.AtAuction({ chance = 0.6, sell = 8, auction = 20 }), "not counted")
     assertNil(NPC.Worth(nil, nil).best)
 end)
 
@@ -115,51 +121,113 @@ test("npc model: the client's sell price comes before iprice's", function()
     assertEqual(s.drops[2].sell, 20); assertEqual(s.drops[2].sellOrigin, "client")
 end)
 
-test("npc model: a drop counts at the best of its vendor and auction prices (R5, IR-IS-T4)", function()
+-- The verdict's default rule (IAU.Rule's: on, 8 hours, a 5% cut, a 10% margin) and an auctionFacts
+-- over invented prices, bind types and stack sizes (FU-IS-WORTH).
+local RULE = { on = true, duration = 8, cut = 5, margin = 10 }
+local function factsOf(prices, binds, stacks)
+    return function(id, sell, info)
+        return { sellPrice = sell, bindType = binds and binds[id], stackCount = stacks and stacks[id],
+            auctionPrice = prices[id], info = info }
+    end
+end
+
+test("npc model: a drop counts at its auction net only when the verdict's rule says Auction (FU-IS-WORTH, C4)", function()
     local NS = loaded()
     local ctx = ctxOf(NS)
-    ctx.auctionPrice = function(id) return ({ [IDS.tonic] = 20, [IDS.fang] = 999 })[id] end
+    ctx.auctionRule = RULE
+    ctx.auctionFacts = factsOf({ [IDS.tonic] = 2000, [IDS.fang] = 99999 })
     local s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
     local tonic = s.drops[2]
-    assertEqual(tonic.sell, 8); assertEqual(tonic.auction, 20)
-    assertEqual(tonic.perKill, 0.6 * 20)
+    -- 2000 less the 5% cut less the deposit (8 h: 20% of 8c, at least 100c a stack of 1) = 1800
+    assertEqual(tonic.sell, 8); assertEqual(tonic.auction, 1800); assertTrue(NS.NPCSearch.AtAuction(tonic))
+    -- red under: the raw price (2000) counted, before the cut and the deposit
+    assertEqual(tonic.perKill, 0.6 * 1800)
     assertNil(s.drops[1].perKill, "a quest item counts 0 whatever its auction price")
-    assertEqual(s.worth.drops, 12); assertEqual(s.worth.vendor, 5); assertTrue(s.worth.best)
-    assertEqual(s.worth.total, 912)
-    -- an auction price under the vendor's: the vendor's
-    ctx.auctionPrice = function(id) if id == IDS.tonic then return 3 end end
+    assertNil(s.drops[1].auction, "and is never judged")
+    assertEqual(s.worth.drops, 1080); assertEqual(s.worth.vendor, 5); assertTrue(s.worth.best)
+    assertEqual(s.worth.total, 1980)
+    -- a small price the deposit eats (20c less 5% less 100c): the vendor's, the net kept for the hover
+    ctx.auctionFacts = factsOf({ [IDS.tonic] = 20 })
     s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
-    assertEqual(s.drops[2].auction, 3); assertEqual(s.drops[2].perKill, 0.6 * 8); assertNil(s.worth.best); assertEqual(s.worth.drops, 5)
-    -- no vendor buys it: the auction price alone
+    assertEqual(s.drops[2].auction, 20 * 0.95 - 100); assertFalse(NS.NPCSearch.AtAuction(s.drops[2]))
+    assertEqual(s.drops[2].perKill, 0.6 * 8); assertNil(s.worth.best); assertEqual(s.worth.drops, 5)
+    -- a bound drop (bind on pickup): the vendor's whatever the price, and no net compared
+    ctx.auctionFacts = factsOf({ [IDS.tonic] = 2000 }, { [IDS.tonic] = 1 })
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertNil(s.drops[2].auction); assertFalse(NS.NPCSearch.AtAuction(s.drops[2])); assertEqual(s.drops[2].perKill, 0.6 * 8)
+    assertNil(s.worth.best)
+    -- over the vendor price but under the margin (W1): sell 1000, 1360 less 5% less 200c = 1092 <= 1100
+    ctx.clientItem = function(id) if id == IDS.tonic then return { sellPrice = 1000 } end end
+    ctx.auctionFacts = factsOf({ [IDS.tonic] = 1360 })
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertEqual(s.drops[2].auction, 1360 * 0.95 - 200); assertFalse(NS.NPCSearch.AtAuction(s.drops[2]), "short of the margin: Vendor")
+    assertEqual(s.drops[2].perKill, 0.6 * 1000); assertNil(s.worth.best)
+    -- past it (1400 less 5% less 200c = 1130 > 1100): Auction
+    ctx.auctionFacts = factsOf({ [IDS.tonic] = 1400 })
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertTrue(NS.NPCSearch.AtAuction(s.drops[2])); assertEqual(s.drops[2].perKill, 0.6 * (1400 * 0.95 - 200))
+    -- the comparison off: the vendor's, nothing compared
+    ctx.auctionRule = { on = false, duration = 8, cut = 5, margin = 10 }
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertNil(s.drops[2].auction); assertEqual(s.drops[2].perKill, 0.6 * 1000); assertNil(s.worth.best)
+    -- no vendor buys it: the net alone, the client's item handed on (no second read)
+    ctx.auctionRule = RULE
     ctx.clientItem = function(id) if id == IDS.tonic then return { sellPrice = 0 } end end
-    ctx.auctionPrice = function(id, info)
-        -- the client's item the sell price came from is handed on (no second read)
-        if id == IDS.tonic then assertEqual(info and info.sellPrice, 0); return 50 end
+    ctx.auctionFacts = function(id, sell, info)
+        if id == IDS.tonic then assertEqual(info and info.sellPrice, 0) end
+        return { sellPrice = sell, auctionPrice = id == IDS.tonic and 500 or nil }
     end
     s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
-    assertEqual(s.drops[2].perKill, 0.6 * 50); assertEqual(s.worth.vendor, 0); assertTrue(s.worth.best)
+    assertEqual(s.drops[2].perKill, 0.6 * (500 * 0.95 - 100)); assertEqual(s.worth.vendor, 0); assertTrue(s.worth.best)
     -- no auction read at all: vendor only, as before
-    ctx.auctionPrice = nil
+    ctx.auctionFacts = nil
     ctx.clientItem = function() return nil end
     s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
     assertNil(s.drops[2].auction); assertEqual(s.drops[2].perKill, 0.6 * 8); assertNil(s.worth.best)
 end)
 
-test("npc glue: the kept static facts price drops at Auctionator's, worked out again once the house closes (R5, IR-IS-T4)", function()
-    local prices = { [IDS.tonic] = 20 }
+test("npc glue: the kept static facts price drops at their auction net, worked out again once the house closes (R5, IR-IS-T4)", function()
+    local prices = { [IDS.tonic] = 2000 }
     local NS, m = loaded({ auction = prices })
     local NPC = NS.NPCSearch
     local s = NPC.Static(IDS.stalker)
-    assertEqual(s.drops[2].auction, 20); assertEqual(s.worth.drops, 12); assertTrue(s.worth.best)
-    prices[IDS.tonic] = 50
+    assertEqual(s.drops[2].auction, 1800); assertEqual(s.worth.drops, 1080); assertTrue(s.worth.best)
+    prices[IDS.tonic] = 5000
     assertTrue(NPC.Static(IDS.stalker) == s, "kept while the house is open (a scan in progress)")
     m.fireEvent("AUCTION_HOUSE_CLOSED")
     local again = NPC.Static(IDS.stalker)
     -- red under: the session's kept facts never priced again
     assertTrue(again ~= s, "a new table, so the tooltip's lines cache misses on it")
-    assertEqual(again.worth.drops, 30)
+    assertEqual(again.worth.drops, 2790)   -- 0.6 x (5000 less 5% less 100c)
     assertTrue(NPC.Kept(IDS.stalker) == again, "and kept in its place")
     assertTrue(NPC.Static(IDS.stalker) == again, "kept until the next close")
+end)
+
+test("npc glue: a Prices tab change prices the kept worth again at once (FU-IS-WORTH, C4)", function()
+    local prices = { [IDS.tonic] = 2000 }
+    local NS = loaded({ auction = prices })
+    local NPC, Set = NS.NPCSearch, NS.SchemaRuntime.Set
+    local s = NPC.Static(IDS.stalker)
+    assertEqual(s.worth.drops, 1080)
+    -- red under: the switch off left the kept worth at its auction net until the house closed
+    Set("auction.enabled", false)
+    local off = NPC.Static(IDS.stalker)
+    assertTrue(off ~= s, "a new table under the new rule")
+    assertNil(off.drops[2].auction, "the comparison off: no auction read"); assertEqual(off.worth.drops, 5)
+    assertNil(off.worth.best)
+    Set("auction.enabled", true)
+    local on = NPC.Static(IDS.stalker)
+    assertEqual(on.worth.drops, 1080)
+    Set("auction.cut", 50)   -- 2000 less 50% less 100c = 900
+    local cut = NPC.Static(IDS.stalker)
+    assertTrue(cut ~= on); assertEqual(cut.drops[2].auction, 900); assertEqual(cut.worth.drops, 540)
+    Set("auction.margin", 200)
+    local margin = NPC.Static(IDS.stalker)
+    assertTrue(margin ~= cut, "a margin change moves the stamp")
+    Set("auction.margin", 10)
+    Set("auction.duration", 24)   -- the deposit at 60% of 8c is still the 100c floor: the same net
+    local long = NPC.Static(IDS.stalker)
+    assertTrue(long ~= margin, "a length change moves the stamp"); assertEqual(long.worth.drops, 540)
 end)
 
 test("npc glue: without Auctionator the house closing keeps the static facts", function()

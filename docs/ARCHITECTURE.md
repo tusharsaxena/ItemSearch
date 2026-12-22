@@ -524,13 +524,16 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
 - The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or
   less: (level - 10) x 10, at least 1; above 20: level x 5), since ForeverDB has no column for it.
   WoW Forever's own requirement is not probed.
-- Worth per kill is each drop's chance times the best of its vendor sell price (the client's, else
-  ForeverDB's `iprice`) and, with Auctionator loaded, its last scanned auction price (ruling R5,
-  IR-IS-T4; quest items and unpriced items count 0) plus the money ForeverDB's `gold` table records as
-  the average per kill. The auction price is Auctionator's raw price, before the cut and deposit the
-  verdict's Auction rule charges, and it is read whatever Compare with Auctionator prices says. A
-  creature's kept figure is priced again only when the auction house closes (Forever's Auctionator
-  has no database-update callback), so a scan's new prices reach it then. It is an average over the recorded kills, not a forecast; the window's hover
+- Worth per kill is each drop's chance times its vendor sell price (the client's, else ForeverDB's
+  `iprice`), or its auction net when the Keep or Sell verdict's own rule says Auction (owner call C4,
+  FU-IS-WORTH; quest items and unpriced items count 0), plus the money ForeverDB's `gold` table records
+  as the average per kill. The net is Auctionator's last scanned price after the house's cut and the
+  deposit, and the drop is judged by `NS.ItemSearchAuction.Via` over the facts the badge reads, so a
+  drop's Value and its Verdict badge never disagree: with Compare with Auctionator prices off, without
+  Auctionator, for a bound item, with no price, or with a net short of the margin, the drop counts at
+  the vendor's. A creature's kept figure is priced again when the auction house closes (Forever's
+  Auctionator has no database-update callback), so a scan's new prices reach it then, and at once when
+  a Prices tab setting changes (`IAU.Restamp`). It is an average over the recorded kills, not a forecast; the window's hover
   on the figure shows the smallest-to-largest range and the kill count.
 - The Related tab's "Same family" is a heuristic: creatures that share the first word of the name and
   a spawn zone. It can pair unrelated creatures that share a first word.

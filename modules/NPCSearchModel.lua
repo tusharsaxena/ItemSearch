@@ -21,6 +21,10 @@ local _, NS = ...
 --              an older payload) answers an empty creature rather than raising.
 --   clientItem function(itemID) -> the client's cached item (NS.Compat.ItemInfoByID's shape) or nil:
 --              its sell price comes first for the worth per kill, ForeverDB's `iprice` after
+--   auctionPrice function(itemID, info) -> Auctionator's price a unit in copper, or nil (`info` the
+--              clientItem answer the sell price read, handed on so the link is not read twice). Nil
+--              (no Auctionator) prices every drop at the vendor's. With it, a drop counts at the
+--              best of the two (R5, IR-IS-T4: max(vendor, auction))
 --   recipes    the LibKa0s-Recipes-1.0 reader (NS.Recipes: ByReagent), for the vendor's reagents
 --
 -- THE LIVE CONTEXT (`me`), every field optional:
@@ -136,18 +140,32 @@ function NPC.SpawnCount(spots)
     return total, zones
 end
 
---- The worth of one kill: Σ chance x sell price over the drops (a quest item, a drop with no
---- known chance or no price counts 0) plus `money`'s average copper. A new `{ drops, money, total }`,
---- each whole copper (the drops' sum rounded).
---- @param drops table the static drop rows (`chance`, `sell`, `classID`)
+--- The worth of one kill: Σ each drop's per kill (chance x the best of its vendor and auction
+--- prices, R5; a quest item, a drop with no known chance or no price counts 0) plus `money`'s
+--- average copper. A new `{ drops, money, total }`, each sum whole copper (rounded), with `best`
+--- true and `vendor` (the counted drops at the vendor's price alone, chance x `sell`) only when an
+--- auction price beat the vendor's for at least one counted drop, so the words can say the sum is
+--- the best of both (with none, `drops` is the vendor's sum). Only `auction` is on the row (and only
+--- when Auctionator priced it): a field more on every drop row, or on this table, grows every
+--- creature's static and live copies (tests/perf.lua's npc scenarios).
+--- @param drops table the static drop rows (`perKill`, `chance`, `sell`, `auction`)
 --- @param money table|nil the reader's Money answer
 --- @return table
 function NPC.Worth(drops, money)
-    local sum = 0
-    for _, d in ipairs(list(drops)) do sum = sum + (num(d.perKill) or 0) end
+    local sum, vendor, best = 0, 0, false
+    for _, d in ipairs(list(drops)) do
+        local perKill = num(d.perKill)
+        if perKill then
+            sum = sum + perKill
+            vendor = vendor + (num(d.chance) or 0) * (num(d.sell) or 0)
+            best = best or (num(d.auction) or 0) > (num(d.sell) or 0)
+        end
+    end
     local avg = type(money) == "table" and num(money.average) or 0
     local fromDrops = floor(sum + 0.5)
-    return { drops = fromDrops, money = avg, total = fromDrops + avg }
+    local out = { drops = fromDrops, money = avg, total = fromDrops + avg }
+    if best then out.best, out.vendor = true, floor(vendor + 0.5) end
+    return out
 end
 
 -- ── the static half ─────────────────────────────────────────────────────────────────────────
@@ -161,13 +179,21 @@ local function npcRow(db, id)
 end
 
 -- An item's sell price: the client's (its cached item info), else ForeverDB's `iprice` sell, with
--- where it came from; nil, nil when neither knows.
+-- where it came from (nil, nil when neither knows), and the client's item read (or nil).
 local function sellOf(db, itemID, ctx)
     local info = type(ctx.clientItem) == "function" and ctx.clientItem(itemID) or nil
-    if type(info) == "table" and num(info.sellPrice) then return info.sellPrice, "client" end
+    if type(info) ~= "table" then info = nil end
+    if info and num(info.sellPrice) then return info.sellPrice, "client", info end
     local p = call(db, "ItemPrice", itemID)
-    if type(p) == "table" and num(p.sell) then return p.sell, "iprice" end
-    return nil, nil
+    if type(p) == "table" and num(p.sell) then return p.sell, "iprice", info end
+    return nil, nil, info
+end
+
+-- What a drop counts at (R5, IR-IS-T4): the best of its vendor price and its auction price; nil
+-- when neither is known.
+local function valueOf(sell, auction)
+    if auction and auction > (sell or 0) then return auction end
+    return sell
 end
 
 -- The item's class, subclass and required level from ForeverDB's row.
@@ -205,13 +231,15 @@ local function dropRows(db, id, ctx, quests)
     for _, d in ipairs(list(rows)) do
         if type(d) == "table" and num(d.id) then
             local classID, subclassID, requiredLevel = itemClass(db, d.id)
-            local sell, sellOrigin = sellOf(db, d.id, ctx)
+            local sell, sellOrigin, info = sellOf(db, d.id, ctx)
             local chance = num(d.chance)
-            local priced = classID ~= CLASS.quest and chance and sell
+            local counted = classID ~= CLASS.quest and chance
+            local auction = counted and type(ctx.auctionPrice) == "function" and num(ctx.auctionPrice(d.id, info)) or nil
+            local value = valueOf(sell, auction)
             out[#out + 1] = {
                 id = d.id, chance = chance, name = str(d.name), quality = num(d.quality), classID = classID,
                 subclassID = subclassID, requiredLevel = requiredLevel, sell = sell, sellOrigin = sellOrigin,
-                perKill = priced and chance * sell or nil, quests = byItem[d.id] or {},
+                auction = auction, perKill = counted and value and chance * value or nil, quests = byItem[d.id] or {},
             }
         end
     end

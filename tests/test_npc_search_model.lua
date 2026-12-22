@@ -52,11 +52,31 @@ test("npc model: worth per kill sums chance x sell price plus the money average"
     assertEqual(w.total, 0)
 end)
 
+test("npc model: worth per kill keeps the vendor-only sum and says when an auction price won (R5, IR-IS-T4)", function()
+    local NPC = model()
+    local w = NPC.Worth({ { perKill = 12, chance = 0.6, sell = 8, auction = 20 },
+        { perKill = 0.3, chance = 0.1, sell = 3, auction = 2 } }, { average = 99 })
+    assertEqual(w.drops, 12); assertEqual(w.vendor, 5); assertTrue(w.best); assertEqual(w.total, 111)
+    w = NPC.Worth({ { perKill = 4.8, chance = 0.6, sell = 8, auction = 3 },
+        { chance = 0.5, sell = 1, auction = 999 } }, nil)
+    -- red under: an auction flag raised with no auction price winning on a counted drop
+    assertNil(w.best, "an uncounted drop (a quest item) never raises it")
+    assertNil(w.vendor, "no auction price won: the drops' sum is the vendor's"); assertEqual(w.drops, 5)
+    assertNil(NPC.Worth(nil, nil).best)
+end)
+
 -- ── the static half on the kit's fake ───────────────────────────────────────────────────────
 
 -- The live reader with ForeverDB loaded (the kit's fake), its indexes built.
+-- `opts.auction`: an Auctionator double's prices by item id (its public API v1's id read, invented).
 local function loaded(opts)
-    local NS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present" })
+        local prices = opts and opts.auction
+        if prices then
+            mm.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return prices[id] end } } }
+        end
+    end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
     NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     if not (opts and opts.unprepared) then assertTrue(NS.NPCSearch.Prepare(), "the indexes build") end
@@ -93,6 +113,62 @@ test("npc model: the client's sell price comes before iprice's", function()
     ctx.clientItem = function(id) if id == IDS.tonic then return { sellPrice = 20 } end end
     local s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
     assertEqual(s.drops[2].sell, 20); assertEqual(s.drops[2].sellOrigin, "client")
+end)
+
+test("npc model: a drop counts at the best of its vendor and auction prices (R5, IR-IS-T4)", function()
+    local NS = loaded()
+    local ctx = ctxOf(NS)
+    ctx.auctionPrice = function(id) return ({ [IDS.tonic] = 20, [IDS.fang] = 999 })[id] end
+    local s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    local tonic = s.drops[2]
+    assertEqual(tonic.sell, 8); assertEqual(tonic.auction, 20)
+    assertEqual(tonic.perKill, 0.6 * 20)
+    assertNil(s.drops[1].perKill, "a quest item counts 0 whatever its auction price")
+    assertEqual(s.worth.drops, 12); assertEqual(s.worth.vendor, 5); assertTrue(s.worth.best)
+    assertEqual(s.worth.total, 912)
+    -- an auction price under the vendor's: the vendor's
+    ctx.auctionPrice = function(id) if id == IDS.tonic then return 3 end end
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertEqual(s.drops[2].auction, 3); assertEqual(s.drops[2].perKill, 0.6 * 8); assertNil(s.worth.best); assertEqual(s.worth.drops, 5)
+    -- no vendor buys it: the auction price alone
+    ctx.clientItem = function(id) if id == IDS.tonic then return { sellPrice = 0 } end end
+    ctx.auctionPrice = function(id, info)
+        -- the client's item the sell price came from is handed on (no second read)
+        if id == IDS.tonic then assertEqual(info and info.sellPrice, 0); return 50 end
+    end
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertEqual(s.drops[2].perKill, 0.6 * 50); assertEqual(s.worth.vendor, 0); assertTrue(s.worth.best)
+    -- no auction read at all: vendor only, as before
+    ctx.auctionPrice = nil
+    ctx.clientItem = function() return nil end
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertNil(s.drops[2].auction); assertEqual(s.drops[2].perKill, 0.6 * 8); assertNil(s.worth.best)
+end)
+
+test("npc glue: the kept static facts price drops at Auctionator's, worked out again once the house closes (R5, IR-IS-T4)", function()
+    local prices = { [IDS.tonic] = 20 }
+    local NS, m = loaded({ auction = prices })
+    local NPC = NS.NPCSearch
+    local s = NPC.Static(IDS.stalker)
+    assertEqual(s.drops[2].auction, 20); assertEqual(s.worth.drops, 12); assertTrue(s.worth.best)
+    prices[IDS.tonic] = 50
+    assertTrue(NPC.Static(IDS.stalker) == s, "kept while the house is open (a scan in progress)")
+    m.fireEvent("AUCTION_HOUSE_CLOSED")
+    local again = NPC.Static(IDS.stalker)
+    -- red under: the session's kept facts never priced again
+    assertTrue(again ~= s, "a new table, so the tooltip's lines cache misses on it")
+    assertEqual(again.worth.drops, 30)
+    assertTrue(NPC.Kept(IDS.stalker) == again, "and kept in its place")
+    assertTrue(NPC.Static(IDS.stalker) == again, "kept until the next close")
+end)
+
+test("npc glue: without Auctionator the house closing keeps the static facts", function()
+    local NS, m = loaded()
+    local NPC = NS.NPCSearch
+    local s = NPC.Static(IDS.stalker)
+    assertNil(s.worth.best)
+    m.fireEvent("AUCTION_HOUSE_CLOSED")
+    assertTrue(NPC.Static(IDS.stalker) == s, "no prices to move: nothing worked out again")
 end)
 
 test("npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members", function()

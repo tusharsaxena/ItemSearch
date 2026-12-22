@@ -172,7 +172,7 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
-| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`); `QUEST_LOG_UPDATE` and `QUEST_TURNED_IN` are quest-only bumps, so a creature's drop badge that reads no quest state is kept (NS-FIX-12) |
+| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | `AUCTION_HOUSE_CLOSED` also moves the auction scan stamp (`NS.ItemSearchAuction.Stamp`, IR-IS-T4), so a creature's kept static facts are priced again for its worth per kill; the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`); `QUEST_LOG_UPDATE` and `QUEST_TURNED_IN` are quest-only bumps, so a creature's drop badge that reads no quest state is kept (NS-FIX-12) |
 | `QUEST_LOG_UPDATE` | `modules/NPCSearch.lua` | `OnNPCSearchQuestLog` | NPC Search's set of quest ids in your log goes stale; it is read again once, on its next ask (`NS.Compat.QuestLogIDs`), so a burst of updates costs one read; the verdict's generation moves, so each in-log quest's objectives (`NS.NPCSearch.Objectives`, the creature tooltip's progress, IR-IS-T2) are read again once on the next hover |
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
@@ -481,9 +481,13 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
 - The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or
   less: (level - 10) x 10, at least 1; above 20: level x 5), since ForeverDB has no column for it.
   WoW Forever's own requirement is not probed.
-- Worth per kill is each drop's chance times its vendor sell price (the client's, else ForeverDB's
-  `iprice`; quest items and unpriced items count 0) plus the money ForeverDB's `gold` table records as
-  the average per kill. It is an average over the recorded kills, not a forecast; the window's hover
+- Worth per kill is each drop's chance times the best of its vendor sell price (the client's, else
+  ForeverDB's `iprice`) and, with Auctionator loaded, its last scanned auction price (ruling R5,
+  IR-IS-T4; quest items and unpriced items count 0) plus the money ForeverDB's `gold` table records as
+  the average per kill. The auction price is Auctionator's raw price, before the cut and deposit the
+  verdict's Auction rule charges, and it is read whatever Compare with Auctionator prices says. A
+  creature's kept figure is priced again only when the auction house closes (Forever's Auctionator
+  has no database-update callback), so a scan's new prices reach it then. It is an average over the recorded kills, not a forecast; the window's hover
   on the figure shows the smallest-to-largest range and the kill count.
 - The Related tab's "Same family" is a heuristic: creatures that share the first word of the name and
   a spawn zone. It can pair unrelated creatures that share a first word.

@@ -60,7 +60,7 @@ NT.DEF = {
             col("vendor", L["Vendor"], 80, { first = "desc", tip = L["what a vendor pays for one"] }),
             col("auction", L["Auction"], 80, { first = "desc", when = auctionShown,
                 tip = L["the price Auctionator last saw for one"] }),
-            col("perKill", L["Per kill"], 80, { first = "desc", tip = L["chance x vendor price: what it adds to a kill on average"] }),
+            col("perKill", L["Per kill"], 80, { first = "desc", tip = L["chance x the best of the vendor and auction prices: what it adds to a kill on average"] }),
         },
         sorts = {
             col("quality", L["Quality"], nil, { first = "desc" }),

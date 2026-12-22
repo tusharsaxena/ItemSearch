@@ -193,8 +193,10 @@ function NC.WorthText(worth, ctx)
     return L["Worth per kill: %s"]:format(total)
 end
 
---- The worth figure's tooltip rows: the drops' part, the money's average and its range (spec §8: the
---- range shows here), and how many kills ForeverDB's money figure rests on. `{ { label, value } }`.
+--- The worth figure's tooltip rows: the drops' part at the vendor's price, then at the best of the
+--- vendor and auction prices when an auction price won for a drop (R5), the money's average and its
+--- range (spec §8: the range shows here), and how many kills ForeverDB's money figure rests on.
+--- `{ { label, value } }`.
 --- @param facts table NS.NPCSearch's facts (`worth`, `money`)
 --- @param ctx table
 --- @return table
@@ -202,7 +204,9 @@ function NC.WorthRows(facts, ctx)
     ctx = ctx or {}
     local w = type(facts.worth) == "table" and facts.worth or {}
     local money = type(facts.money) == "table" and facts.money or {}
-    local rows = { { L["Drops"], coinText(w.drops, ctx) or DASH }, { L["Money"], coinText(w.money, ctx) or DASH } }
+    local rows = { { L["Drops (vendor)"], coinText(w.best and w.vendor or w.drops, ctx) or DASH } }
+    if w.best then rows[#rows + 1] = { L["Drops (best)"], coinText(w.drops, ctx) or DASH } end
+    rows[#rows + 1] = { L["Money"], coinText(w.money, ctx) or DASH }
     local lo, hi = coinText(money.smallest, ctx), coinText(money.largest, ctx)
     if lo and hi then rows[#rows + 1] = { L["Money range"], L["%s to %s"]:format(lo, hi) } end
     if num(money.kills) then rows[#rows + 1] = { L["Kills recorded"], tostring(money.kills) } end

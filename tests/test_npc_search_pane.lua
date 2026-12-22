@@ -108,6 +108,12 @@ test("npc cells: the nearest spawn by distance, else your zone's, else the busie
     -- red under: the money's range left out of the hover (spec §8)
     assertEqual(rows[3][1], "Money range"); assertEqual(rows[3][2], "20c to 400c")
     assertEqual(rows[4][2], "30")
+    assertEqual(rows[1][1], "Drops (vendor)"); assertEqual(rows[2][1], "Money")
+    -- an auction price counted (R5, IR-IS-T4): the vendor-only sum, then the best, then the money
+    rows = NC.WorthRows({ worth = { drops = 40, vendor = 25, money = 150, best = true }, money = {} }, coin)
+    assertEqual(rows[1][1], "Drops (vendor)"); assertEqual(rows[1][2], "25c")
+    assertEqual(rows[2][1], "Drops (best)"); assertEqual(rows[2][2], "40c")
+    assertEqual(rows[3][1], "Money"); assertEqual(#rows, 3)
 end)
 
 -- ── the creature's rows (pure) ──────────────────────────────────────────────────────────────
@@ -348,6 +354,7 @@ test("npc pane: the header's worth with its money range, the Nearest spawn butto
     local tip = table.concat(NS.Chrome.TooltipOf(p.worthButton), "\n")
     -- red under: the gold row's smallest and largest piles left out
     assertTrue(tip:find("20c to 400c", 1, true) ~= nil, tip)
+    assertTrue(tip:find("best of its vendor and auction prices", 1, true) ~= nil, "the drops' rule (R5): " .. tip)
     assertTrue(p.nearest:IsShown(), "the gnoll has spots")
     local set
     NS.ItemSearchWaypoint.Set = function(spot, title) set = { spot = spot, title = title }; return "arrow" end

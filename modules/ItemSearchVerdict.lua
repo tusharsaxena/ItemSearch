@@ -1075,5 +1075,7 @@ for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "SKILL_LINES_CHA
 end
 
 function NS.addon.OnItemSearchVerdictEvent(_, event)
+    -- the house shut: the auction scan stamp moves too, so a creature's worth is priced again (R5)
+    if event == "AUCTION_HOUSE_CLOSED" then IAU.Touch() end
     IVD.Bump(QUEST_ONLY[event] == true)
 end

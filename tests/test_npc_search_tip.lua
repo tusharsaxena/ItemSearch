@@ -124,6 +124,21 @@ test("npc tip: a rare's hover draws the label with its facts and its sections in
     assertEqual(b[worth + 1], "  · in drops | 5c"); assertEqual(b[worth + 2], "  · money (average) | 900c")
 end)
 
+test("npc tip: worth per kill counts a drop at its auction price when that beats the vendor's (R5, IR-IS-T4)", function()
+    local _, _, tdp = enabled({ setup = function(mm)
+        -- an Auctionator double's id read (invented price): the tonic sells for 8c, an auction 20c
+        mm.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id)
+            return id == IDS.tonic and 20 or nil
+        end } } }
+    end })
+    local b = hover(tdp, tdp.tooltip("GameTooltip"), IDS.stalker)
+    local worth = find(b, "Worth per kill")
+    assertEqual(b[worth], "Worth per kill | 912c")
+    -- red under: the sub-line not saying an auction price was counted
+    assertEqual(b[worth + 1], "  · in drops (best of vendor and auction) | 12c")
+    assertEqual(b[worth + 2], "  · money (average) | 900c")
+end)
+
 test("npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show", function()
     local _, _, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")

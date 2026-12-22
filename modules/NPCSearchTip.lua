@@ -40,7 +40,8 @@ local _, NS = ...
 --     edged in Keep's tone, no check mark (it read as a completed quest's); the
 --     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
 --     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
---   * Worth per kill: drops (chance x sell price) plus money's average, with the two parts under it;
+--   * Worth per kill: drops (chance x the best of the vendor and auction prices, R5) plus money's
+--     average, with the two parts under it;
 --   * Sells N: the vendor's stock, best for you first, its price, limited stock marked;
 --   * Trains N: how many you can learn now and the next one;
 --   * Skinned into: what it skins into, with the skill it needs on the heading's right (red above
@@ -239,7 +240,9 @@ local function worthLines(f, _, _, out)
     P.add(out, L["Worth per kill"], "mutedGold", Compat.CoinText(w.total), "plain")
     out[#out].heading = true
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then
-        P.add(out, P.bullet() .. L["in drops"], "muted", Compat.CoinText(w.drops), "muted")
+        -- an auction price counted for a drop (R5): the sum is the best of the two prices, and says so
+        local word = w.best and L["in drops (best of vendor and auction)"] or L["in drops"]
+        P.add(out, P.bullet() .. word, "muted", Compat.CoinText(w.drops), "muted")
         P.add(out, P.bullet() .. L["money (average)"], "muted", Compat.CoinText(w.money), "muted")
     end
 end

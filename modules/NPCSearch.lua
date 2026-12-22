@@ -293,9 +293,24 @@ end
 
 -- ── the contexts ────────────────────────────────────────────────────────────────────────────
 
-local function staticContext()
+-- A drop's Auctionator price for the worth per kill (R5, IR-IS-T4): a canned item's in test mode
+-- (NS.TestMode.ClientFacts: Auctionator counts as loaded there), else Auctionator's on the client's
+-- link (`info`, the sell price's read) or the id. Every drop counts at the best of it and the vendor's.
+local function auctionPrice(itemID, info)
+    local canned = NS.TestMode.ClientFacts(itemID)
+    if canned then return canned.auctionPrice end
+    return NS.Compat.AuctionPrice(type(info) == "table" and info.link or nil, itemID)
+end
+
+-- The static context, filled into `into` when given (NPC.Static's one table: the model reads it
+-- during the call and keeps none of it), else a new one.
+local function staticContext(into)
     local IS = NS.ItemSearch
-    return { fdb = IS.State(), db = IS.Reader(), clientItem = NS.Compat.ItemInfoByID, recipes = NS.Recipes }
+    local ctx = into or {}
+    ctx.fdb, ctx.db, ctx.clientItem, ctx.recipes = IS.State(), IS.Reader(), NS.Compat.ItemInfoByID, NS.Recipes
+    local priced = (NS.IsTestMode and NS.IsTestMode()) or NS.Compat.AuctionatorLoaded()
+    ctx.auctionPrice = priced and auctionPrice or nil
+    return ctx
 end
 
 -- The collection answers kept per item under the verdict's generation (NS-FIX-8: a hover's Still need
@@ -422,14 +437,23 @@ end
 
 -- ── the model, cached ───────────────────────────────────────────────────────────────────────
 
+-- The auction scan stamp the kept static facts were priced under (NS.ItemSearchAuction.Stamp, R5,
+-- IR-IS-T4), and NPC.Static's one context table.
+local cacheStamp, staticCtx = 0, {}
+
 --- The static facts about creature `npcID` (NPC.StaticFacts'), kept for the session once ForeverDB is
---- loaded and the reader could answer in full; nil for no creature id.
+--- loaded and the reader could answer in full; nil for no creature id. The kept facts are keyed on
+--- the auction scan stamp too: their drops are priced at Auctionator's, so once the house shuts
+--- (the stamp moves) they are emptied and each is worked out again on its next ask, a new table (the
+--- lines caches, keyed on it, miss).
 --- @param npcID number
 --- @return table|nil
 function NPC.Static(npcID)
+    local stamp = NS.ItemSearchAuction.Stamp()
+    if stamp ~= cacheStamp then cache, cacheStamp = {}, stamp end
     local static = cache[npcID]
     if static then return static end
-    static = NPC.StaticFacts(npcID, staticContext())
+    static = NPC.StaticFacts(npcID, staticContext(staticCtx))
     if static and static.fdb == "loaded" and not static.partial then cache[npcID] = static end
     return static
 end

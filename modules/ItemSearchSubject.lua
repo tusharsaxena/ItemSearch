@@ -14,7 +14,8 @@ local _, NS = ...
 -- its con color for your level, ISC.LevelTone over its lowest level; a quest in your log in the in-log
 -- token, is.inLog), the line (level, rank, Hostile or Friendly, its main zone, spawns, id; a quest's
 -- level, minimum level, one faction, your status, id), and under it the creature's tabs or the quest
--- view (modules/NPCSearchPane.lua, NS-IS-04: Worth per kill and Nearest spawn at the header's right).
+-- view (modules/NPCSearchPane.lua, NS-IS-04). A creature's line carries its Worth per kill, whose hover
+-- lists the parts (IR-IS-W5, spec §3.5: icon, name and one facts line; the buttons alone on the right).
 -- The Wowhead button (modules/Wowhead.lua) is built and placed from here for every subject, an item
 -- too: beside Nearest spawn on a creature, at the header's top right otherwise.
 -- The facts come from NS.NPCSearch (NPC.Get, NPC.Quest), read only once ForeverDB is loaded: before
@@ -174,7 +175,7 @@ local function creature(p, id, reuse)
     paintName(p, n)
     local me = { mapID = (NS.Compat.PlayerZone()), faction = NS.Compat.PlayerFactionLetter() }
     p.line:SetText(B.CreatureLine(facts, { reaction = NC.Reaction(facts.npc, me),
-        zone = NC.MainZone(facts.zones, me, NS.Compat.MapName) }))
+        zone = NC.MainZone(facts.zones, me, NS.Compat.MapName), worth = NP.WorthText(facts) }))
     return facts
 end
 

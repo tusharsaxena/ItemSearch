@@ -23,7 +23,7 @@ read_globals = {
   -- Item Search's reads (core/Compat.lua, core/CompatSearch.lua) and the window and tooltip they feed
   "GameTooltip", "GameTooltipText", "TooltipDataProcessor", "Enum", "C_Timer", "GetTime",
   "STANDARD_TEXT_FONT", "ITEM_QUALITY_COLORS", "issecretvalue",
-  "C_Item", "C_Map", "C_QuestLog", "C_SkillInfo", "C_SpellBook", "C_TradeSkillUI",
+  "C_Item", "C_Map", "C_QuestLog", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TradeSkillUI",
   "C_MerchantFrame", "C_CurrencyInfo",
   "UnitRace", "UnitLevel", "UnitGUID", "UnitFactionGroup", "UnitClass",
   "GetInventoryItemID", "GetProfessions", "GetProfessionInfo", "IsSpellKnown", "IsPlayerSpell",

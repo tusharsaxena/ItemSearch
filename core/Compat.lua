@@ -100,6 +100,20 @@ function Compat.ItemIcon(item)
     return nil
 end
 
+--- A spell's icon texture (C_Spell.GetSpellTexture), or nil: a recipe's and a trainer's spell name carry
+--- it in the window's tables (IR-IS-W5).
+--- @param spellID number
+--- @return number|string|nil
+function Compat.SpellIcon(spellID)
+    if type(spellID) ~= "number" then return nil end
+    local fn = C_Spell and C_Spell.GetSpellTexture
+    if not fn then return nil end
+    local ok, v = pcall(fn, spellID)
+    if not ok or Compat.IsSecret(v) then return nil end
+    if type(v) == "number" or type(v) == "string" then return v end
+    return nil
+end
+
 --- The item worn in `unit`'s inventory slot `slot`, by id; nil when none or no API.
 function Compat.InventoryItemID(unit, slot)
     if not GetInventoryItemID then return nil end

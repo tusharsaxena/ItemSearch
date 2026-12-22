@@ -34,9 +34,12 @@ local addonName, NS = ...
 -- sets the waypoint (TomTom's or Item Search's arrow, modules/ItemSearchWaypoint.lua).
 --
 -- A CELL'S ICON AND A CELL'S HOVER (IR-IS-W4, spec §3.4 of Ka0sAddonsCommonTasks
--- docs/2026-12-21-IS_REDESIGN_LK140). A text cell with `iconItem` draws that item's icon (the client's,
--- read at paint, so a build of hundreds of rows reads none) at the cell's left, cropped 0.08 through
--- LibKa0s-Core's SetIcon (skinning-§11), the text after it. A row with `cellTips` (a column key to a
+-- docs/2026-12-21-IS_REDESIGN_LK140). A text cell with `iconItem` (or `iconSpell`, IR-IS-W5) draws that
+-- item's (spell's) icon (the client's, read at paint, so a build of hundreds of rows reads none) at the
+-- cell's left, cropped 0.08 through LibKa0s-Core's SetIcon (skinning-§11), the text after it; a drag of
+-- the window moves the icon with its text. THE ONE COLUMN GRAMMAR (IR-IS-W5, spec §3.5): a text cell's
+-- `mark` (a quest's state mark) or `craft` (a recipe's glyph) is drawn before its text, its `tag` (a
+-- creature's rank, in its tone) after it; a row's `lazySpot(r)` names its place on its first paint. A row with `cellTips` (a column key to a
 -- `{ title, rows, hints }` tip, or to a function of the row answering one) gets a pooled overlay
 -- over each such cell with that tip under the Ka0s rules; its click is the row's click, so a select
 -- or an open behaves the same over it.
@@ -57,7 +60,7 @@ local K = C.WINDOW
 local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 
 ISG.HEADER_H = 22
-ISG.CELLS = 8          -- a row's most text cells (Quests has eight columns)
+ISG.CELLS = 8          -- a row's most text cells (no tab has more than six columns since IR-IS-W5)
 ISG.SEL_ALPHA = 0.26   -- the selected row's wash over the selection color (Ka0s Default's list.sel)
 ISG.SEL_EDGE = 2       -- the selected row's left edge, in pixels
 ISG.MARK_REST, ISG.MARK_HOT = "icon.tint", "text.link"
@@ -394,9 +397,12 @@ end
 
 local function place(fs, row, at, h, justify) placeAt(fs, row, at.x, at.w, h, justify) end
 
--- A text cell with `iconItem` (A CELL'S ICON): the item's icon at the cell's left, cropped 0.08, made
--- on the slot's first icon; the text placed after it.
-local function placeIconText(row, slot, at, h, cell, justify)
+-- Whether a text cell draws an icon at its left (A CELL'S ICON): an item's or a spell's.
+local function hasIcon(cell) return cell.iconItem ~= nil or cell.iconSpell ~= nil end
+
+-- The geometry of an icon cell: the slot's icon (made on its first use) at the cell's left, the text
+-- after it. Answers the icon texture.
+local function placeIcon(row, slot, at, h, justify)
     local tex = slot.icon
     if not tex then
         tex = row:CreateTexture(nil, "ARTWORK")
@@ -406,15 +412,39 @@ local function placeIconText(row, slot, at, h, cell, justify)
     tex:ClearAllPoints()
     tex:SetPoint("LEFT", row, "LEFT", at.x, 0)
     tex:SetSize(size, size)
-    local art = Compat.ItemIcon(cell.iconItem) or NS.Icon("gi:help")
-    if Core and Core.SetIcon then Core.SetIcon(tex, art) else tex:SetTexture(art) end
-    tex:Show()
     local skip = size + ISG.ICON_GAP
     placeAt(slot.text, row, at.x + skip, at.w - skip, h, justify)
+    return tex
 end
 
-local function paintText(fs, cell)
-    fs:SetText(cell.text or "")
+-- A text cell with `iconItem` or `iconSpell` (A CELL'S ICON): that item's or spell's icon at the cell's
+-- left, cropped 0.08 through LibKa0s-Core's SetIcon, the text placed after it.
+local function placeIconText(row, slot, at, h, cell, justify)
+    local tex = placeIcon(row, slot, at, h, justify)
+    local art = cell.iconItem ~= nil and Compat.ItemIcon(cell.iconItem) or nil
+    if not art and cell.iconSpell ~= nil then art = Compat.SpellIcon(cell.iconSpell) end
+    art = art or NS.Icon("gi:help")
+    if Core and Core.SetIcon then Core.SetIcon(tex, art) else tex:SetTexture(art) end
+    tex:Show()
+end
+
+-- A text cell's words (the one column grammar, IR-IS-W5): its quest mark (`mark`, through
+-- opts.questMark) or recipe glyph (`craft`) before its text, its tag (`tag`, a creature's rank in its
+-- tone) after it.
+local function cellWords(cell, opts)
+    local text = cell.text or ""
+    if cell.mark ~= nil and opts.questMark then
+        text = opts.questMark(cell.mark) .. " " .. text
+    elseif cell.craft ~= nil then
+        text = NS.ItemSearchTip.CraftMark(cell.craft) .. " " .. text
+    end
+    local tag = cell.tag
+    if type(tag) == "table" and tag.text then text = text .. "  " .. NS.Colored(tag.text, toneRGB(tag.tone)) end
+    return text
+end
+
+local function paintText(fs, cell, opts)
+    fs:SetText(cellWords(cell, opts or {}))
     local r, g, b
     if cell.quality ~= nil then r, g, b = NS.QualityColor(cell.quality) end
     if r then fs:SetTextColor(r, g, b) else NS.Rows.SetTone(fs, cell.tone or "plain") end
@@ -445,9 +475,21 @@ local function paintBar(row, fs, at, h, cell, opts)
     NS.Rows.SetTone(fs, cell.known and "plain" or "muted")
 end
 
+-- A row's place: its `spot`, else the one its `lazySpot(r)` reads on the first paint, kept on the row
+-- (false for none), so a tab of thousands of rows reads only the ones painted (IR-IS-W5).
+local function spotOf(r)
+    local spot = r.spot
+    if spot == nil and type(r.lazySpot) == "function" then
+        spot = r.lazySpot(r) or false
+        r.spot = spot
+    end
+    return spot or nil
+end
+ISG.SpotOf = spotOf
+
 local function paintPin(row, at, r, opts)
     local pin = row.pin
-    local spot = r.spot
+    local spot = spotOf(r)
     local how = spot and opts.canPin(spot) or nil
     pin.spot, pin.title, pin.how = spot, r.tip and r.tip.title or nil, how
     pin.where = spot and ("%s %.1f, %.1f"):format(Compat.MapName(spot.map) or L["Map %d"]:format(spot.map),
@@ -469,15 +511,11 @@ local function paintCell(row, slot, c, at, h, r, opts)
     if cell == nil then return end
     local fs = slot.text
     if c.kind == "bar" then return paintBar(row, fs, at, h, cell, opts) end
-    if cell.iconItem ~= nil then placeIconText(row, slot, at, h, cell, c.justify) else place(fs, row, at, h, c.justify) end
-    if c.kind == "glyph" then
-        fs:SetText(NS.ItemSearchTip.CraftMark(cell.craft))
-    elseif c.kind == "mark" then
-        fs:SetText(opts.questMark(cell.mark))
-    elseif cell.parts then
+    if hasIcon(cell) then placeIconText(row, slot, at, h, cell, c.justify) else place(fs, row, at, h, c.justify) end
+    if cell.parts then
         fs:SetText(partsText(cell.parts))
     else
-        paintText(fs, cell)
+        paintText(fs, cell, opts)
     end
 end
 
@@ -792,11 +830,14 @@ local function placeRow(row, cols, layout, h)
         local at = layout[c.key]
         if at and c.kind ~= "pin" then n = n + 1 end
         local cell = at and r.cells[c.key]
-        local fs = row.cells[math.max(1, n)].text
+        local slot = row.cells[math.max(1, n)]
+        local fs = slot.text
         if at and c.kind == "pin" then
             ISG.PlacePin(row, at)
         elseif cell ~= nil and c.kind == "bar" then
             placeBar(row, fs, at, h, cell)
+        elseif cell ~= nil and hasIcon(cell) then
+            placeIcon(row, slot, at, h, c.justify)   -- the icon moves with its text
         elseif cell ~= nil then
             place(fs, row, at, h, c.justify)
         end

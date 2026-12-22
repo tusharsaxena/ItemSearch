@@ -678,6 +678,21 @@ Ceilings moved (three runs, the same figures each time): API calls for `npcShowC
 API calls for `npcTab_npcDrops` (144,614 and 185), `npcSort` (146,756 and 186) and `npcFilter` (146,176
 and 187), each plus about 2%.
 
+### One column grammar on every tab (IR-IS-W5, 2026-12-22)
+
+Every item, creature and quest tab (ruling R9, spec §3.5) puts the name with its icon first and the
+pin last. The icons are read at paint (`iconItem`, `iconSpell`), so only the painted rows read one.
+A creature's quest rows now work out the giver's nearest spawn for the pin and the tooltip's Need
+words; a Related row's pin is lazy (`lazySpot`, its spawn read at its first paint and kept on the
+row), so a Related list of 2,200 rows still builds no spot; Skinned into and Rewards work out their
+few items' verdict badges as the tab builds. Each costs bytes on its tab's first show and a few API
+calls (the icon reads); every frame stays under 2 ms against its 16 ms budget.
+
+Ceilings moved (three runs, the same figures each time): bytes for `itemSort` (66,688: a sort moves
+the container row with its icon into other pooled rows) and `npcTab_npcQuests` (124,420); bytes and
+API calls for `npcTab_npcRelated` (96,742 and 62), `npcTab_npcSkins` (83,453 and 69) and
+`questTab_questRewards` (54,856 and 56), each plus about 2%.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
 Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 68 checks through the kit's

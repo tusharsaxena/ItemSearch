@@ -626,7 +626,7 @@ local function vendorsOf(db, src, itemID, ctx, out)
     local rows = {}
     for _, id in ipairs(list(type(src) == "table" and src.vendors)) do
         if num(id) then
-            local minLevel, maxLevel, faction, subname, name = npcFacts(db, id)
+            local minLevel, maxLevel, faction, subname, name, rank = npcFacts(db, id)
             if IS.IsTestSource(name) then
                 out.testSources = out.testSources + 1
             else
@@ -634,6 +634,9 @@ local function vendorsOf(db, src, itemID, ctx, out)
                 local v = { id = id, name = name, minLevel = minLevel, maxLevel = maxLevel, faction = faction,
                     subname = subname, price = price, priceOrigin = origin }
                 if seen then v.seen = seen end
+                -- an Elite or Rare vendor's rank, for its name's tag (IR-IS-W5); a normal one's none,
+                -- so the row keeps its one table size
+                if rank and rank > 0 then v.rank = rank end
                 rows[#rows + 1] = v
             end
         end

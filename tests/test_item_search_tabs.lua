@@ -53,21 +53,55 @@ test("item search tabs: one tab per section with rows, in spec order; Crafting c
     assertNil(TABS.Pick({}, "drops"))
 end)
 
-test("item search tabs: each tab draws exactly the spec's columns, less the two with no client data", function()
+test("item search tabs: each tab draws the one column grammar: name first, then kind, level, zone, number, For you, pin last (IR-IS-W5)", function()
     local NS = T.newAddon()
     local D = NS.ItemSearchTabs.DEF
     assertEqual(keys(D.drops.columns), "source,type,level,zone,chance,pin")
     -- Stock and Requires: ForeverDB's vendx is not in the reader's surface (spec §5.4 lets them go)
     assertEqual(keys(D.vendors.columns), "vendor,level,zone,faction,price,pin")
-    assertEqual(keys(D.quests.columns), "mark,quest,role,level,min,status,giver,pin")
-    assertEqual(keys(D.crafting.columns), "glyph,recipe,profession,uses,makes,skill,status")
-    assertEqual(keys(D.skinned.columns), "creature,level,skill,zone,chance,pin")
+    -- red under: the mark and Min columns (R9: the mark in the Quest cell, Min folded into For you)
+    assertEqual(keys(D.quests.columns), "quest,role,level,giver,status,pin")
+    -- red under: the glyph and Uses columns (R9: the glyph in the Recipe cell, Uses on its hover); no
+    -- pin: ForeverDB names no trainer for a recipe, so no row has a place
+    assertEqual(keys(D.crafting.columns), "recipe,profession,makes,skill,status")
+    -- red under: Skill before Zone (R9: Zone and Skill swap to match Drops from)
+    assertEqual(keys(D.skinned.columns), "creature,level,zone,skill,chance,pin")
+    assertEqual(D.quests.columns[5].title, "For you"); assertEqual(D.crafting.columns[5].title, "For you")
     -- red under: a flex column turned fixed (no room for whole names, W8)
     for _, tab in ipairs({ "drops", "vendors", "quests", "crafting", "skinned" }) do
         local flex = 0
         for _, c in ipairs(D[tab].columns) do if c.flex then flex = flex + 1 end end
-        -- Crafting's Status is the third (ISR3-DW-08: a not-known recipe's source, "Sold by <vendor> · <zone>")
-        assertEqual(flex, tab == "crafting" and 3 or 2, tab .. ": its flex columns")
+        assertEqual(flex, 2, tab .. ": its flex columns")
+    end
+end)
+
+test("item search tabs: every tab of every mode takes the shared widths: Level 64, Chance 120, money 84, For you 110, pin 28 (R9)", function()
+    local NS = T.newAddon()
+    local TABS = NS.ItemSearchTabs
+    local W = TABS.WIDTH
+    assertEqual(W.LEVEL, 64); assertEqual(W.CHANCE, 120); assertEqual(W.MONEY, 84); assertEqual(W.FOR_YOU, 110)
+    assertEqual(W.PIN, 28); assertEqual(W.VERDICT, 76)
+    local MONEY = { price = true, cost = true, perKill = true }
+    for tab, def in pairs(TABS.DEF) do
+        for _, c in ipairs(def.columns) do
+            local want
+            if c.key == "level" then want = W.LEVEL
+            elseif c.key == "chance" then want = W.CHANCE
+            elseif MONEY[c.key] then want = W.MONEY
+            elseif c.title == "For you" then want = W.FOR_YOU
+            elseif c.key == "pin" then want = W.PIN
+            elseif c.key == "badge" then want = W.VERDICT end
+            -- red under: Chance 150 or 130, Level 56, a Price 110 or a For you of its own width
+            if want then assertEqual(c.w, want, tab .. "." .. c.key) end
+            -- red under: a column still named Status, or the mark and glyph columns
+            assertTrue(c.title ~= "Status", tab .. ": one name for Status, For you and Why")
+            assertTrue(c.kind ~= "mark" and c.kind ~= "glyph", tab .. "." .. c.key .. ": no mark or glyph column")
+        end
+        local last = def.columns[#def.columns]
+        for i, c in ipairs(def.columns) do
+            if c.key == "pin" then assertTrue(c == last, tab .. ": the pin last") end
+            if i == 1 then assertTrue(c.flex == true, tab .. ": the name first, a flex column") end
+        end
     end
 end)
 
@@ -76,7 +110,7 @@ test("item search tabs: fixed columns keep their width, the flex ones share the 
     local TABS = NS.ItemSearchTabs
     local cols = TABS.DEF.drops.columns
     local wide, wider = TABS.Layout(cols, 700), TABS.Layout(cols, 1100)
-    assertEqual(wide.type.w, 80); assertEqual(wide.chance.w, 150); assertEqual(wider.chance.w, 150)
+    assertEqual(wide.type.w, 80); assertEqual(wide.chance.w, 120); assertEqual(wider.chance.w, 120)
     -- red under: one width for every window (W8: "use the space")
     assertTrue(wider.source.w > wide.source.w); assertEqual(wider.source.w, wider.zone.w)
     assertEqual(wide.level.x, wide.type.x + wide.type.w + TABS.GAP, "laid left to right, GAP apart")
@@ -107,7 +141,7 @@ test("item search tabs: a flex column's weight shares the room in proportion, 1 
     assertTrue(narrow.a.w > narrow.b.w and narrow.b.w > narrow.c.w, "still in weight order")
 end)
 
-test("item search tabs: the columns start TABS.INSET in and end TABS.INSET short; glyphs and marks are centered", function()
+test("item search tabs: the columns start TABS.INSET in and end TABS.INSET short", function()
     local NS = T.newAddon()
     local TABS = NS.ItemSearchTabs
     -- round 3 spec §4.1, item 12: the window's own body margin
@@ -124,8 +158,6 @@ test("item search tabs: the columns start TABS.INSET in and end TABS.INSET short
         used = used + TABS.GAP * (#cols - 1)
         assertTrue(used <= 900 - 2 * TABS.INSET and used > 900 - 2 * TABS.INSET - #cols, tab .. ": laid across width - 2 * INSET")
     end
-    assertEqual(TABS.Column("crafting", "glyph").justify, "CENTER", "the glyph column centered")
-    assertEqual(TABS.Column("quests", "mark").justify, "CENTER", "the mark column centered")
     assertEqual(TABS.Column("drops", "source").justify, nil, "a text column stays left")
 end)
 
@@ -144,7 +176,7 @@ test("item search tabs: a column's click sorts by it, a second flips it; Best fo
     assertEqual(TABS.SortLabel("drops", s1), "Level, low to high")
     local choices = TABS.SortChoices("quests")
     assertEqual(choices[1].key, "best", "Best for you first in the Sort menu")
-    assertEqual(#choices, 7, "and every sortable column (the mark and the pin are not)")
+    assertEqual(#choices, 6, "and every sortable column (the pin is not)")
 end)
 
 test("item search tabs: the view sorts by a column with unknowns last, ties by the ranking, the World drop row last", function()
@@ -315,9 +347,13 @@ test("item search cells: QUESTS' rows join the objectives, the rewards and the o
     -- red under: a tab of its own for Rewards from (spec §5.3: rows with a Role); IS-9: the Role is
     -- the relation, the tooltip's label, and the rows come by relation (Starts, Used in, Reward from)
     assertEqual(texts(rows, "role"), "Starts quest,Used in quest,Reward from")
-    assertEqual(texts(rows, "status"), "Completed,In your log,Requires level 40")
+    -- red under: "Requires level 40" in a Status column beside a Min column (R9: Min folds into For you)
+    assertEqual(texts(rows, "status"), "Completed,In your log,from level 40")
     rows = { rows[2], rows[3], rows[1] }   -- the objective, the reward, the started quest
-    assertEqual(rows[1].cells.mark.mark, "log"); assertEqual(rows[2].cells.mark.mark, "high")
+    -- red under: a mark column of its own (R9: the mark sits in the Quest cell, drawn before the title)
+    assertEqual(rows[1].cells.quest.mark, "log"); assertEqual(rows[2].cells.quest.mark, "high")
+    assertNil(rows[1].cells.mark); assertNil(rows[1].cells.min)
+    assertEqual(tipRow(rows[2], "For you"), "from level 40")
     -- red under: the old " · " (R4-DW-09: " - ", as in the tooltip, the owner's "Odd Child - Westfall")
     assertEqual(rows[1].cells.giver.text, "Gnoll - Vale"); assertEqual(rows[1].spot.map, 9)
     -- round 3 item 13: complete but not turned in, its own status, sorted before the log
@@ -326,11 +362,12 @@ test("item search cells: QUESTS' rows join the objectives, the rewards and the o
         { quest = function(id) return quest[id] end })
     rows = { rows[2], rows[3], rows[1] }
     assertEqual(rows[1].cells.status.text, "Ready to turn in"); assertEqual(rows[1].cells.status.tone, "good")
-    assertEqual(rows[1].cells.mark.mark, "ready")
+    assertEqual(rows[1].cells.quest.mark, "ready")
     assertTrue(rows[1].sort.status < C.Quests({ quests = { { id = 1, state = "log" } } }, { level = 20 }, {})[1].sort.status,
         "ready sorts before in your log")
     assertEqual(C.QuestStatus("ready", 50, 20), "ready", "kept whatever the level")
-    assertEqual(rows[2].cells.min.text, "40", "the minimum level from the quest row")
+    assertEqual(rows[2].cells.status.text, "from level 40", "the minimum level from the quest row")
+    assertEqual(rows[2].cells.level.tone, "red", "the level in its difficulty color (R9)")
     assertEqual(rows[1].cells.quest.tone, "skillGray", "a level-12 quest is gray for a level-20 player (gray from 13)")
     assertEqual(rows[2].cells.quest.tone, "red", "a level-44 quest is red")
 end)
@@ -386,8 +423,13 @@ test("item search cells: CRAFTING's rows: the breakpoints, the uses, what it mak
     assertEqual(table.concat(parts, " "), "skillYellow=[150] skillGreenDim=160 skillGrayDim=170")
     assertEqual(rows[2].cells.skill.parts[1].text, "[165]", "below a real minimum: the start bracketed")
     assertEqual(rows[2].cells.skill.parts[1].tone, "red", "and red")
-    assertEqual(texts(rows, "uses"), "×6,×5,×4")
+    -- red under: a Uses column (R9: it folds into the recipe's hover) or a glyph column
+    assertNil(rows[1].cells.uses); assertNil(rows[1].cells.glyph)
+    assertEqual(tipRow(rows[1], "Uses"), "6 of this item")
+    assertTrue(rows[1].cells.recipe.craft ~= nil, "the glyph drawn before the recipe's name")
+    assertEqual(rows[1].cells.recipe.iconSpell, 1, "the recipe's spell icon")
     assertEqual(rows[1].cells.makes.text, "Barbaric Gloves"); assertEqual(rows[1].makesID, 90)
+    assertEqual(rows[1].cells.makes.iconItem, 90, "the made item's icon")
     -- red under: "Learn at 1", or a recipe of a profession you lack read as merely not known
     assertEqual(texts(rows, "status"), "Known,Learn at 165,No Blacksmithing")
     assertTrue(rows[2].mine); assertFalse(rows[3].mine)
@@ -565,6 +607,33 @@ test("item search cells: a gathering line names its profession; a learned-only r
     assertEqual(tipRow(by[9], "Skill"), "levels unknown: not in the shipped table")
     assertTrue(by[10].cells.skill.parts ~= nil, "a table row keeps its breakpoints")
     assertNil(tipRow(by[10], "Skill"))
+end)
+
+test("item search cells: a creature's name says Rare and Elite one way, a level is in its difficulty color, a container carries its icon (R9)", function()
+    local NS = T.newAddon()
+    local C = NS.ItemSearchCells
+    -- red under: no tag, or a tag in a color of its own (R9: the Type column's tone, the same everywhere)
+    local elite = C.CreatureCell("Hogger", 1)
+    assertEqual(elite.text, "Hogger"); assertEqual(elite.tag.text, "Elite"); assertEqual(elite.tag.tone, "typeElite")
+    assertEqual(C.CreatureCell("Skarr", 2).tag.text, "Rare Elite"); assertEqual(C.CreatureCell("Rak", 4).tag.tone, "typeRare")
+    assertNil(C.CreatureCell("Wolf", 0).tag, "a normal creature has no tag")
+    assertNil(C.CreatureCell("Wolf").tag); assertEqual(C.CreatureCell(nil, 1).text, "–")
+    local skins = C.Skinned({ skinnedFrom = { { id = 1, name = "Thunderer", minLevel = 37, maxLevel = 38, chance = 1, rank = 4 } } },
+        { level = 40 }, {})
+    assertEqual(skins[1].cells.creature.tag.text, "Rare", "Skinned from's creature")
+    local vendors = C.Vendors({ vendors = { { id = 1, name = "Darahir", minLevel = 45, maxLevel = 46, faction = "A", rank = 1 },
+        { id = 2, name = "Glyx", minLevel = 10, faction = "AH" } } }, { faction = "A", level = 40 }, {})
+    local by = {}
+    for _, r in ipairs(vendors) do by[r.cells.vendor.text] = r end
+    -- red under: a vendor's level plain, as before IR-IS-W5
+    assertEqual(by.Darahir.cells.level.text, "45–46"); assertEqual(by.Darahir.cells.level.tone, "red")
+    assertEqual(by.Glyx.cells.level.tone, "skillGray"); assertEqual(by.Darahir.cells.vendor.tag.text, "Elite")
+    local drops = C.Drops({ drops = { { kind = "item", id = 3, name = "Trunk", named = true, chance = 0.4 },
+        { kind = "npc", id = 4, name = "Raptor", named = true, rank = 1 } } }, { level = 40 }, {})
+    local d = {}
+    for _, r in ipairs(drops) do d[r.cells.source.text] = r end
+    assertEqual(d.Trunk.cells.source.iconItem, 3, "a container is an item: its icon")
+    assertNil(d.Raptor.cells.source.iconItem); assertNil(d.Raptor.cells.source.tag, "Drops from says the rank in Type")
 end)
 
 test("item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank", function()

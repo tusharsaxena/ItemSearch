@@ -15,6 +15,14 @@ local _, NS = ...
 --   badgeText(badge)     the verdict badge's glyph and word for a drop
 --   quest(questID)       NS.NPCSearch.Quest's facts (the quest's givers, for the Given by column)
 --   related              NS.NPCSearch.RelatedOf's groups, for the Related tab
+--   badge(itemID)        an item's verdict badge answer, and true while it is pending (the Skinned into
+--                        and Rewards tabs' Verdict, IR-IS-W5: NS.NPCSearchBadges.Badge in the window)
+--
+-- THE ONE COLUMN GRAMMAR (IR-IS-W5, ruling R9, spec §3.5): every item name carries the item's icon
+-- (`iconItem`), a trainer's spell its made item's or its own (`iconSpell`); a quest's mark sits in its
+-- Quest cell (`mark`); a level is in its difficulty tone; a creature's rank is its name's tag
+-- (ISC.CreatureCell). A quest row's pin is its giver's spawn, a Related row's the creature's, read when
+-- the grid first paints it (`lazySpot`).
 --
 -- NEAREST SPAWN (NC.Nearest): the spot nearest the player by `yards` where it answers; else, in your
 -- zone, its first spot; else the map with the most spawn points, `far` when that map is on another
@@ -62,8 +70,17 @@ local function coinText(copper, ctx)
     return call(ctx.coin, copper) or tostring(floor(copper + 0.5))
 end
 
+-- An item's name cell in its quality color, with the item's icon before it (IR-IS-W5, ruling R9: every
+-- item name carries its icon, read at paint by the grid).
 local function itemCell(name, quality, id)
-    return { text = name or L["Item %d"]:format(id), quality = num(quality) }
+    return { text = name or L["Item %d"]:format(id), quality = num(quality), iconItem = num(id) }
+end
+
+-- A level cell from one level (a quest's, a spell's need): the level in its difficulty tone.
+local function oneLevelCell(level, myLevel)
+    level = num(level)
+    if not level then return { text = DASH, tone = "muted" } end
+    return { text = tostring(level), tone = ISC.LevelTone(level, myLevel) }
 end
 
 local function levelCell(minLevel, maxLevel, myLevel)
@@ -258,11 +275,19 @@ end
 -- function of the row answering one), so a creature with hundreds of drops makes no tip at its build.
 local DROP_TIPS = { perKill = function(r) return NC.ValueTip(r.drop, r.ctx) end }
 
+-- An item row's Verdict (Skinned into, Rewards; IR-IS-W5): the badge `ctx.badge(id)` answers (the window's
+-- NS.NPCSearchBadges.Badge: kept, else worked out now, else pending), as a Drops row's; the dim dash
+-- without `ctx.badge`.
+local function itemBadge(id, ctx)
+    if not (num(id) and type(ctx.badge) == "function") then return textCell(nil), nil end
+    local answer, pending = ctx.badge(id)
+    return NC.DropBadge({ badge = answer, badgePending = pending == true }, ctx)
+end
+
 local function dropRow(d, i, top, byId, nearest, ctx)
     local quest, inLog = dropQuest(d, byId)
     local badgeCell, badgeKey = NC.DropBadge(d, ctx)
-    local item = itemCell(d.name, d.quality, d.id)
-    item.iconItem = d.id   -- the grid draws the item's icon before its name, read at paint (IR-IS-W4)
+    local item = itemCell(d.name, d.quality, d.id)   -- its icon before its name (IR-IS-W4)
     return {
         best = i, id = d.id, itemID = d.id, spot = nearest, questDrop = d.questDrop == true, quality = d.quality,
         worldDrop = d.worldDrop == true,   -- the Drops tab's World drops filter reads it (ItemSearch#13)
@@ -303,31 +328,52 @@ local function whyText(q, byItem)
     return L["Takes it in"]
 end
 
-local function giverName(q, ctx)
+-- The quest's first named giver and where it stands (its spawn in your zone, else where it mostly stands:
+-- ISC.Where, the item Quests tab's giver's), for the Given by column and the row's pin (IR-IS-W5).
+local function giverOf(q, me, ctx)
     local info = call(ctx.quest, q.id)
     for _, g in ipairs(type(info) == "table" and list(info.givers) or {}) do
-        if type(g) == "table" and g.name then return g.name end
+        if type(g) == "table" and g.name then
+            local kind = g.kind == "object" and "object" or "npc"
+            return g.name, num(g.id) and ISC.Where(call(ctx.spots, kind, g.id), me.mapID, ctx.mapName) or nil
+        end
     end
-    return nil
+    return nil, nil
+end
+
+-- Need's order: what the creature is to the quest (its loot, its kill, it starts it, it ends it).
+local NEED_ORDER = { drop = 1, kill = 2, gives = 3, ends = 4 }
+
+-- Need (IR-IS-W5, spec §3.5): the tooltip's words for the quest (NS.NPCSearchTip.QuestNeed), read at call
+-- time (the tooltip file loads before this one; a harness without it says the plain relation).
+local function needCell(q, why)
+    local NT = NS.NPCSearchTip
+    if NT and NT.QuestNeed then return textCell(NT.QuestNeed(q)) end
+    return textCell(why, "muted")
 end
 
 local function questRow(q, i, me, ctx, byItem)
     local status = q.grouped and q.count > 1 and L["%d repeatables"]:format(q.count) or NC.StatusWord(q.status)
     local title = q.title or L["Quest %d"]:format(q.id)
     local why = whyText(q, byItem)
-    local giver = giverName(q, ctx)
+    local giver, where = giverOf(q, me, ctx)
+    local need = needCell(q, why)
     local rows = { { L["Level"], num(q.level) and tostring(q.level) or DASH }, { L["Why"], why },
-        { L["For you"], status } }
+        { L["Need"], need.text }, { L["For you"], status } }
     if q.other then rows[#rows + 1] = { L["Faction"], L["Another faction, race or class"] } end
+    if giver then rows[#rows + 1] = { L["Given by"], ISC.GiverText(giver, where and where.zone) } end
+    local hints = {}
+    if where and where.spot then hints[1] = L["Click the pin: set a waypoint at the giver"] end
     return {
         best = i, id = q.id, questID = q.id, other = q.other == true, state = q.status,
-        cells = { mark = { mark = NC.MARK[q.status] or "can" },
-            quest = { text = title, tone = q.inLog and "inLog" or ISC.LevelTone(q.level, me.level) },
-            level = textCell(num(q.level) and tostring(q.level) or nil), why = textCell(why),
+        spot = where and where.spot or nil,
+        cells = { quest = { text = title, tone = q.inLog and "inLog" or ISC.LevelTone(q.level, me.level),
+                mark = NC.MARK[q.status] or "can" },
+            need = need, level = oneLevelCell(q.level, me.level),
             giver = textCell(giver), status = textCell(status, STATUS_TONE[q.status]) },
-        sort = { quest = lower(title), level = num(q.level), why = lower(why), giver = lower(giver),
+        sort = { quest = lower(title), level = num(q.level), need = NEED_ORDER[q.relation], giver = lower(giver),
             status = q.status },
-        tip = { title = title, rows = rows, hints = {} },
+        tip = { title = title, rows = rows, hints = hints },
     }
 end
 
@@ -365,15 +411,23 @@ end
 local RELATED = { { "questItems", L["Drops your quest items"] }, { "family", L["Same family"] },
     { "sameName", L["Same name"] } }
 
-local function relatedRows(related, me)
+-- A Related row's spawn, read when the grid first paints its pin (`lazySpot`, IR-IS-W5): the Related tab
+-- holds up to some 2,200 rows, so its build reads no creature's spots.
+local function relatedSpot(r)
+    local where = ISC.Where(call(r.ctx.spots, "npc", r.id), r.me.mapID, r.ctx.mapName)
+    return where and where.spot or nil
+end
+
+local function relatedRows(related, me, ctx)
     local out = {}
     for g, group in ipairs(RELATED) do
         for _, r in ipairs(list(type(related) == "table" and related[group[1]] or nil)) do
-            local detail = r.itemName and ("%s %s"):format(r.itemName, NS.ItemSearch.Percent(r.chance) or "?") or nil
+            local detail = textCell(r.itemName and ("%s %s"):format(r.itemName, NS.ItemSearch.Percent(r.chance) or "?") or nil)
+            if r.itemName then detail.iconItem = num(r.item) end
             out[#out + 1] = {
-                best = #out + 1, id = r.id, npcID = r.id,
-                cells = { why = textCell(group[2], "muted"), creature = textCell(r.name),
-                    level = levelCell(r.minLevel, r.maxLevel, me.level), detail = textCell(detail) },
+                best = #out + 1, id = r.id, npcID = r.id, lazySpot = relatedSpot, ctx = ctx, me = me,
+                cells = { why = textCell(group[2], "muted"), creature = ISC.CreatureCell(r.name, r.rank),
+                    level = levelCell(r.minLevel, r.maxLevel, me.level), detail = detail },
                 sort = { why = g, creature = lower(r.name), level = num(r.minLevel), detail = lower(r.itemName) },
                 tip = { title = r.name or L["Creature %d"]:format(r.id), rows = { { L["Why"], group[2] } }, hints = {} },
             }
@@ -442,13 +496,16 @@ local function trainRow(s, i, trains, me, ctx)
     local rank, skill = rankOf(s, me), num(s.skill)
     local name = s.name or (num(s.id) and L["Spell %d"]:format(s.id)) or DASH
     local makes = num(s.makes)
+    local spell = textCell(name)
+    -- the spell's icon before its name (IR-IS-W5): a recipe's made item's, else the spell's own
+    if makes then spell.iconItem = makes elseif num(s.id) then spell.iconSpell = s.id end
     return {
         best = i, id = s.id, itemID = makes,
-        cells = { spell = textCell(name), level = textCell(num(s.level) and tostring(s.level) or nil),
+        cells = { spell = spell, level = oneLevelCell(s.level, me.level),
             skill = textCell(skill and tostring(skill) or nil, (rank and skill and skill > rank) and "red" or "plain"),
             cost = textCell(coinText(s.cost, ctx)), status = textCell(word, tone) },
         sort = { spell = lower(name), level = num(s.level), skill = skill, cost = num(s.cost), status = order },
-        tip = makes and { item = makes } or { title = name, rows = { { L["Status"], word } }, hints = {} },
+        tip = makes and { item = makes } or { title = name, rows = { { L["For you"], word } }, hints = {} },
     }
 end
 
@@ -459,7 +516,7 @@ local function trainRows(trains, me, ctx)
     return out
 end
 
-local function skinRows(facts)
+local function skinRows(facts, ctx)
     local out = {}
     local sk = type(facts.skinning) == "table" and facts.skinning or {}
     local need, yours = num(sk.need), num(sk.yours)
@@ -467,11 +524,12 @@ local function skinRows(facts)
     local tone = (need and yours and need > yours) and "red" or "plain"
     local top = topChance(facts.skins)
     for i, s in ipairs(list(facts.skins)) do
+        local badge, badgeKey = itemBadge(s.id, ctx)
         out[i] = {
             best = i, id = s.id, itemID = s.id,
             cells = { item = itemCell(s.name, s.quality, s.id), chance = chanceCell(s.chance, top),
-                skill = textCell(text, tone) },
-            sort = { item = lower(s.name), chance = num(s.chance), skill = need },
+                skill = textCell(text, tone), badge = badge },
+            sort = { item = lower(s.name), chance = num(s.chance), skill = need, badge = badgeKey },
             tip = { item = s.id },
         }
     end
@@ -499,10 +557,10 @@ end
 -- Each creature tab's builder: (facts, me, ctx) -> rows in the tab's "best" order.
 local CREATURE_TAB = {
     npcDrops = dropRows, npcQuests = questRows, npcWhere = whereRows,
-    npcRelated = function(_, me, ctx) return relatedRows(ctx.related, me) end,
+    npcRelated = function(_, me, ctx) return relatedRows(ctx.related, me, ctx) end,
     npcSells = function(facts, _, ctx) return sellRows(facts.vendorLive, ctx) end,
     npcTrains = function(facts, me, ctx) return trainRows(facts.trains, me, ctx) end,
-    npcSkins = function(facts) return skinRows(facts) end,
+    npcSkins = function(facts, _, ctx) return skinRows(facts, ctx) end,
 }
 
 -- The rows a Where build makes: the zone entries that are a map id and a count.
@@ -594,8 +652,10 @@ local function objectiveRows(obj)
         local name = it.name or L["Item %d"]:format(it.id)
         local rows = NC.DropperRows(it)
         if #rows == 0 then rows[1] = { L["Dropped by"], L["No known dropper"] } end
+        local nameCell = textCell(name)
+        nameCell.iconItem = num(it.id)
         add({ id = it.id, itemID = it.id,
-            cells = { kind = textCell(L["Collect"]), name = textCell(name),
+            cells = { kind = textCell(L["Collect"]), name = nameCell,
                 dropper = textCell(first and first.name), chance = chanceCell(first and first.chance, top) },
             sort = { kind = 2, name = lower(it.name), dropper = lower(first and first.name), chance = first and num(first.chance) },
             tip = { title = name, rows = rows, hints = { L["Click: show this item"] } } })
@@ -624,8 +684,14 @@ local function rewardRows(rw, ctx)
     local out = {}
     if type(rw) ~= "table" then return out end
     local function add(kind, cell, order, itemID, tip)
-        out[#out + 1] = { best = #out + 1, id = itemID, itemID = itemID, cells = { kind = textCell(kind, "muted"), reward = cell },
-            sort = { kind = order, reward = lower(cell.text) }, tip = tip }
+        local badge, badgeKey = textCell(nil), nil
+        if itemID then
+            cell.iconItem = itemID
+            badge, badgeKey = itemBadge(itemID, ctx)
+        end
+        out[#out + 1] = { best = #out + 1, id = itemID, itemID = itemID,
+            cells = { kind = textCell(kind, "muted"), reward = cell, badge = badge },
+            sort = { kind = order, reward = lower(cell.text), badge = badgeKey }, tip = tip }
     end
     local money = coinText(rw.money, ctx)
     if money then add(L["Money"], textCell(money), 1, nil, { title = L["Money"], rows = { { L["Reward"], money } }, hints = {} }) end

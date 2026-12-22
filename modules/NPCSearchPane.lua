@@ -3,8 +3,8 @@ local _, NS = ...
 -- frame edge (NPC Search, ItemSearch#10, NS-IS-04; the run's spec, Ka0sAddonsCommonTasks
 -- docs/2026-12-18-NPC_SEARCH/03_SPEC.md §5, mockup boards NPCWindow and NPCTabs). The pane's header
 -- (icon, name, line) is modules/ItemSearchSubject.lua's; this file hangs the rest under it: the
--- Worth per kill figure and the Nearest spawn button at the header's right, then a tab strip, a
--- section header and a table of the window's own kind (modules/ItemSearchGrid.lua), filled from
+-- Worth per kill figure's words and hover in the header's facts line (IR-IS-W5), the Nearest spawn
+-- button at the header's right, then a tab strip, a section header and a table of the window's own kind (modules/ItemSearchGrid.lua), filled from
 -- modules/NPCSearchCells.lua's rows and modules/NPCSearchTabs.lua's tabs.
 --
 -- THE LOOK is the item tabs' (modules/ItemSearchWindow.lua): the skin's tab look with each tab's count,
@@ -323,13 +323,9 @@ function NP.Build(f, p)
     p.nearest:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
     NS.Chrome.AttachTooltip(p.nearest, function() return nearestTip(p) end, "chrome")
     p.nearest:Hide()
-    p.worth = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    NS.Skin.Font(p.worth)
-    NS.Skin.Text(p.worth, "text.muted")
-    p.worth:SetJustifyH("RIGHT")
-    p.worth:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -(K.CONTROL_H + 4))
+    -- the worth is in the header's facts line (IR-IS-W5): the line's hover lists its parts
     p.worthButton = CreateFrame("Button", nil, p)
-    p.worthButton:SetAllPoints(p.worth)
+    p.worthButton:SetAllPoints(p.line)
     NS.Chrome.AttachTooltip(p.worthButton, function() return worthTip(p) end)
     p.tabStrip = CreateFrame("Frame", nil, p)
     p.tabStrip:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -(WIN.ICON + 10))
@@ -392,9 +388,13 @@ end
 --- @return table
 function NP.Context(me, related)
     local loaded = NS.ItemSearch.State() == "loaded"
+    -- the Skinned into and Rewards tabs' Verdict (IR-IS-W5): their few items' badges, worked out when the
+    -- tab is first built, with the window's scratch (`window`: an uncached item is asked for, THE UNCACHED)
+    local scratch = { window = true }
     return {
         spots = loaded and me.spots or nil, mapName = Compat.MapName, coin = Compat.CoinText,
         yards = WP().Yards, badgeText = badgeText,
+        badge = loaded and function(id) return NS.NPCSearchBadges.Badge(id, scratch) end or nil,
         quest = loaded and NS.NPCSearch.Quest or nil, related = related,
     }
 end
@@ -709,17 +709,24 @@ local function paintTable(p, key, rows, m)
     NS.Timing.Sub("table")
 end
 
+--- The worth's words in the creature header's facts line (IR-IS-W5, spec §3.5: "Worth per kill" moves
+--- into the one facts line, the buttons alone on the right): "Worth per kill: <money>", "Reading
+--- ForeverDB..." while the creature indexes still build (NS-FIX-3's stepper: its drops, stock and skins
+--- are not in yet, so a worth from them would be wrong; the stepper's finish repaints with the real
+--- figure), nil for nothing to say.
+--- @param facts table|nil a creature's facts
+--- @return string|nil
+function NP.WorthText(facts)
+    if type(facts) ~= "table" then return nil end
+    if facts.partial then return L["Reading ForeverDB..."] end
+    return NC.WorthText(facts.worth, { coin = Compat.CoinText })
+end
+
 local function paintHeader(p, b)
     local facts = b.facts or {}
     p._facts, p._nearest = b.kind == "npc" and facts or nil, b.nearest
     p._title = facts.npc and facts.npc.name or nil
-    local worth = b.kind == "npc" and NC.WorthText(facts.worth, { coin = Compat.CoinText }) or nil
-    -- the creature indexes still building (NS-FIX-3's stepper): its drops, stock and skins are not in
-    -- yet, so a worth from them would be wrong; the stepper's finish repaints with the real figure
-    if b.kind == "npc" and facts.partial then worth = L["Reading ForeverDB..."] end
-    p.worth:SetText(worth or "")
-    p.worth:SetShown(worth ~= nil)
-    p.worthButton:SetShown(worth ~= nil)
+    p.worthButton:SetShown(b.kind == "npc" and NP.WorthText(facts) ~= nil)
     local pins = ISW().Options().pins
     p.nearest:SetShown(b.nearest ~= nil and pins and WP().Method() ~= nil)
 end

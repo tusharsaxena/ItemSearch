@@ -575,9 +575,10 @@ Total.
 - browse links: a creature source row (Drops from, Sold by, Skinned from) opens that creature
 - browse key: over a creature tooltip the key opens the window on that creature
 
-### test_npc_search_pane.lua (13)
+### test_npc_search_pane.lua (14)
 
 - npc tabs: extra sorts, a tab's own best label; Drops is Item, Chance, Quest, Verdict, Value, pin (R8)
+- npc tabs: every creature and quest tab reads the one column grammar, name first and the pin last (R9, IR-IS-W5)
 - npc cells: the nearest spawn by distance, else your zone's, else the busiest map, another continent named
 - npc cells: the creature's rows, each tab in its order with its cells and sort keys
 - npc cells: the quest view's rows, who gives and takes it, its objectives and rewards
@@ -689,13 +690,14 @@ Total.
 - npc lazy: NP.Kept answers the last build's facts while only one tab is built
 - npc lazy: a quest's view builds the shown tab alone and the rest on selection, with their counts
 
-### test_item_search_tabs.lua (21)
+### test_item_search_tabs.lua (23)
 
 - item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
-- item search tabs: each tab draws exactly the spec's columns, less the two with no client data
+- item search tabs: each tab draws the one column grammar: name first, then kind, level, zone, number, For you, pin last (IR-IS-W5)
+- item search tabs: every tab of every mode takes the shared widths: Level 64, Chance 120, money 84, For you 110, pin 28 (R9)
 - item search tabs: fixed columns keep their width, the flex ones share the rest, a narrow table scales the fixed
 - item search tabs: a flex column's weight shares the room in proportion, 1 by default (IR-IS-W4)
-- item search tabs: the columns start TABS.INSET in and end TABS.INSET short; glyphs and marks are centered
+- item search tabs: the columns start TABS.INSET in and end TABS.INSET short
 - item search tabs: a column's click sorts by it, a second flips it; Best for you is the default
 - item search tabs: the view sorts by a column with unknowns last, ties by the ranking, the World drop row last
 - item search tabs: each tab's filters narrow its view; the funnel fills and Reset shows while one moved
@@ -711,6 +713,7 @@ Total.
 - item search cells: Known, Learn at N and No <profession> keep their Status; the last two still open the recipe item
 - item search cells: the Skill cue: the orange start always, your band bracketed and bright, the rest dimmed
 - item search cells: a gathering line names its profession; a learned-only recipe's Skill is ? with a tip
+- item search cells: a creature's name says Rare and Elite one way, a level is in its difficulty color, a container carries its icon (R9)
 - item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank
 
 ### test_item_search_header_marks.lua (6)
@@ -1089,7 +1092,7 @@ Total.
 | test_tooltip_placement.lua | 4 |
 | test_item_search_window.lua | 53 |
 | test_item_search_browse.lua | 17 |
-| test_npc_search_pane.lua | 13 |
+| test_npc_search_pane.lua | 14 |
 | test_debug_timing.lua | 6 |
 | test_npc_search_step.lua | 11 |
 | test_npc_search_badges.lua | 14 |
@@ -1097,7 +1100,7 @@ Total.
 | test_npc_search_uncached.lua | 6 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_lazy.lua | 7 |
-| test_item_search_tabs.lua | 21 |
+| test_item_search_tabs.lua | 23 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
 | test_item_search_grip_lock.lua | 8 |
@@ -1129,4 +1132,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **847** |
+| **Total** | **850** |

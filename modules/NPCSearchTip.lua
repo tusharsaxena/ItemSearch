@@ -190,6 +190,13 @@ local function questRight(q)
     return why, "muted"
 end
 
+--- A creature's quest row's right side, in the tooltip's words (IR-IS-T2, ruling R2): "loot 3/10",
+--- "kill · level 45", "starts · turn in", and its tone. The window's Need column says the same
+--- (IR-IS-W5, spec §3.5).
+--- @param q table a NPC.LiveQuests row
+--- @return string text, string tone
+NT.QuestNeed = questRight
+
 local function questLines(f, o, _, out, me)
     local rows = {}
     for _, q in ipairs(f.quests or {}) do

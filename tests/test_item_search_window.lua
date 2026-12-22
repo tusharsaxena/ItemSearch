@@ -349,7 +349,7 @@ test("item search window: a wider window gives the tables' flex columns the room
     f.resizeGrip:__fire("OnMouseUp", "LeftButton")
     -- red under: fixed columns that never use the room (W8)
     assertTrue(f.grid.layout.source.w > narrow, "the Source column grew")
-    assertEqual(f.grid.layout.chance.w, 150, "a fixed column keeps its width")
+    assertEqual(f.grid.layout.chance.w, 120, "a fixed column keeps its width (R9: Chance 120 on every tab)")
 end)
 
 test("item search window: every text takes the table font and the one row height", function()
@@ -522,7 +522,10 @@ test("item search window: the blade has a tab per section with rows, its count i
     assertEqual(NS.Chrome.TooltipOf(f.tabs.drops)[1], "Drops from")
     f.tabs.quests:__fire("OnClick", "LeftButton")
     assertEqual(W.ShownTab(), "quests")
-    assertEqual(W.TableRows()[1].cells[2].text:GetText(), "Fixture Errand", "the reward row, with its Role")
+    -- the quest's mark before its title in the first cell (R9), its Role after it
+    local first = W.TableRows()[1]
+    assertTrue(first.cells[1].text:GetText():find(" Fixture Errand$") ~= nil, first.cells[1].text:GetText())
+    assertEqual(first.cells[2].text:GetText(), "Reward from", "the reward row, with its Role")
     W.ShowItem(IDS.leather)
     -- red under: the tab picked last forgotten for the next item that has it
     assertEqual(W.ShownTab(), "quests")
@@ -550,8 +553,9 @@ test("item search window: the Quests tab's marks are the tooltip's, game-style a
     W.Frame().tabs.quests:__fire("OnClick", "LeftButton")
     local marks, titles = {}, {}
     for _, row in ipairs(W.TableRows()) do
-        marks[#marks + 1] = row.cells[1].text:GetText()
-        titles[#titles + 1] = row.cells[2].text:GetText()
+        -- the mark sits in the Quest cell, before the title (R9, IR-IS-W5)
+        local mark, title = row.cells[1].text:GetText():match("^(.-|t) (.*)$")
+        marks[#marks + 1], titles[#titles + 1] = mark, title
     end
     -- red under: the window's own mark mapping (a `?` for can, the old `!` for the log)
     assertEqual(marks[1], IST.QuestMark("ready", C.ITEM_SEARCH.MARK_SIZE), "ready to turn in ranks first")
@@ -688,13 +692,13 @@ test("item search window: Linen's Crafting tab: the glyphs, the My professions c
     assertTrue(label:find("^Crafting %d+ ") ~= nil and label:find("/ %d+") ~= nil, label)
     assertTrue(f.section.chip:IsShown()); assertEqual(f.section.chip.label:GetText(), "My professions")
     for _, row in ipairs(W.TableRows()) do
-        assertTrue(row.cells[3].text:GetText() == "First Aid", "only First Aid's recipes")
-        assertTrue(row.cells[1].text:GetText() ~= "", "a glyph")
-        -- round 3 spec §4.1: the tooltip's glyph at its explicit size, centered in its column
-        assertTrue(row.cells[1].text:GetText():find(":%d+:14:0:0:") ~= nil, "the glyph GLYPH_SIZE wide, as in the tooltip")
-        assertEqual(row.cells[1].text:GetJustifyH(), "CENTER", "the glyph column centered")
+        assertTrue(row.cells[2].text:GetText() == "First Aid", "only First Aid's recipes")
+        -- round 3 spec §4.1: the tooltip's glyph at its explicit size; R9: before the recipe's name, in its
+        -- cell, after the recipe's icon
+        assertTrue(row.cells[1].text:GetText():find("^|T.-:%d+:14:0:0:") ~= nil, "the glyph GLYPH_SIZE wide, as in the tooltip")
+        assertTrue(row.cells[1].icon ~= nil and row.cells[1].icon:IsShown(), "the recipe's icon")
     end
-    assertEqual(f.grid.layout.glyph.x, NS.ItemSearchTabs.INSET, "the first column inset off the table's edge")
+    assertEqual(f.grid.layout.recipe.x, NS.ItemSearchTabs.INSET, "the first column inset off the table's edge")
     local shown = #W.TableRows()
     f.section.chip:__fire("OnClick", "LeftButton")
     assertEqual(f.section.chip.label:GetText(), "All professions")
@@ -718,7 +722,8 @@ test("item search window: a known recipe with no skill-up draws the tooltip's th
         assertTrue(not text:find("arrows-horizontal", 1, true), "no two-way arrow in the window")
         if text:find("icons\\dash:", 1, true) then
             dashes = dashes + 1
-            assertEqual(text, NS.ItemSearchTip.CraftMark({ known = true, color = "gray" }), "the tooltip's own dash")
+            local dash = NS.ItemSearchTip.CraftMark({ known = true, color = "gray" })
+            assertEqual(text:sub(1, #dash), dash, "the tooltip's own dash, before the recipe's name")
         end
     end
     assertTrue(dashes > 0, "a known First Aid recipe at rank 300 reads no skill-up")

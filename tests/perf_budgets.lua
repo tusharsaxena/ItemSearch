@@ -99,6 +99,14 @@
 -- but each paint calls more:
 --   npcShowCold, npcShowWarm, npcWorldFlip, historyBack, historyForward, npcBadgesInView  API calls
 --   npcTab_npcDrops, npcSort, npcFilter                                         bytes and API calls
+-- Moved by the one column grammar (IR-IS-W5, R9, 2026-12-22; three runs, the same figures each time;
+-- reason in docs/performance.md): a container drop, a creature's Related detail, its skins and a quest's
+-- item rewards draw their item's icon (made once per pooled row, so a sort that moves the container row
+-- into other pooled rows makes their icons); a creature's quest rows read the giver's spawn for the pin
+-- and the tooltip's Need words; a Related row's pin reads its spawn on its first paint; Skinned into and
+-- Rewards work out their few items' verdict badges when the tab is first built:
+--   itemSort, npcTab_npcQuests                                                  bytes
+--   npcTab_npcRelated, npcTab_npcSkins, questTab_questRewards                   bytes and API calls
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -126,18 +134,18 @@ local CEIL = {
     itemTab_quests           = { bytes = 65900, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
     itemTab_crafting         = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_skinned          = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemSort                 = { bytes = 58900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemSort                 = { bytes = 68000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemFilter               = { bytes = 57500, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemReset                = { bytes = 60000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     npcShowCold              = { bytes = 1658800, api = 907, frames = 0, rows = 28, fdbLoads = 0 },
     npcShowWarm              = { bytes = 1009600, api = 382, frames = 0, rows = 28, fdbLoads = 0 },
     npcTab_npcDrops          = { bytes = 147600, api = 189, frames = 0, rows = 28, fdbLoads = 0 },
-    npcTab_npcQuests         = { bytes = 122000, api = 74, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcQuests         = { bytes = 126900, api = 74, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcWhere          = { bytes = 83400, api = 57, frames = 1, rows = 1, fdbLoads = 0 },
-    npcTab_npcRelated        = { bytes = 87000, api = 61, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcRelated        = { bytes = 98700, api = 63, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcSells          = { bytes = 77200, api = 66, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcTrains         = { bytes = 61700, api = 54, frames = 1, rows = 2, fdbLoads = 0 },
-    npcTab_npcSkins          = { bytes = 82300, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
+    npcTab_npcSkins          = { bytes = 85200, api = 70, frames = 1, rows = 1, fdbLoads = 0 },
     npcRelatedRead           = { bytes = 60300, api = 31, frames = 0, rows = 0, fdbLoads = 0 },
     npcSort                  = { bytes = 149700, api = 190, frames = 0, rows = 28, fdbLoads = 0 },
     npcFilter                = { bytes = 149100, api = 191, frames = 0, rows = 28, fdbLoads = 0 },
@@ -145,7 +153,7 @@ local CEIL = {
     questShow                = { bytes = 90800, api = 60, frames = 1, rows = 3, fdbLoads = 0 },
     questTab_questPeople     = { bytes = 43500, api = 50, frames = 0, rows = 3, fdbLoads = 0 },
     questTab_questObjectives = { bytes = 73800, api = 60, frames = 1, rows = 2, fdbLoads = 0 },
-    questTab_questRewards    = { bytes = 49500, api = 47, frames = 0, rows = 5, fdbLoads = 0 },
+    questTab_questRewards    = { bytes = 56000, api = 57, frames = 0, rows = 5, fdbLoads = 0 },
     historyBack              = { bytes = 924500, api = 219, frames = 0, rows = 28, fdbLoads = 0 },
     historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },

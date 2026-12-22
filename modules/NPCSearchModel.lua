@@ -832,7 +832,7 @@ local function questItemDroppers(db, static)
                     if not row then
                         local n = npcRow(db, id)
                         row = { id = id, name = n and n.name, minLevel = n and n.minLevel, maxLevel = n and n.maxLevel,
-                            item = d.id, itemName = d.name, chance = chance }
+                            rank = n and n.rank, item = d.id, itemName = d.name, chance = chance }
                         best[id] = row
                     elseif (chance or -1) > (row.chance or -1) then
                         row.chance, row.item, row.itemName = chance, d.id, d.name

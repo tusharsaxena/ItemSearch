@@ -253,6 +253,19 @@ A row keeps every behavior it had (its tooltip, click, link, pin, font, stripe a
 selection look), since it is painted by the same `ISG.PaintRow`. `ISG.Rows` (the tests' `TableRows`)
 answers the rows painted now.
 
+**One column grammar (IR-IS-W5, ruling R9, spec §3.5).** Every tab of the three modes reads the
+name with its icon first, then kind, level, zone, the number, For you, and the pin last on a tab whose
+rows have a place; the shared widths live in `TABS.WIDTH` (Level 64, Chance 120, money 84, For you 110,
+Verdict 76, pin 28). The grid paints a text cell's extras at paint, never at build: `iconItem` or
+`iconSpell` (the icon at the cell's left, cropped 0.08 through LibKa0s-Core's `SetIcon`), `mark` (the
+quest mark before the title), `craft` (the recipe's skill-up glyph before its name) and `tag` (a word
+after the text in its tone: `ISC.CreatureCell`'s Rare, Elite, Rare Elite or Boss). A row's pin takes
+its `spot`, or a `lazySpot` (a function and its two arguments) worked out at the row's first paint and
+kept on the row (`ISG.SpotOf`), so a Related list of thousands of rows builds no spot. The creature's
+Worth per kill joined its header's one facts line (`NP.WorthText`, `B.CreatureLine`'s `worth`), its
+hover button laid over that line. Crafting has no pin: neither ForeverDB nor LibKa0s maps a recipe to
+the trainers who teach it.
+
 **The window's creature badges (NS-FIX-8, NS-FIX-9).** The owner's `[TIMING]` log of 2026-12-19
 measured Ctrl-Alt-S over a creature with 540 drops at 11.7 s in one frame, 11.2 s of it the verdict
 badge of every drop. NS-FIX-8 stepped them: 20 in the show's frame, then 8 ms or 40 badges a frame,

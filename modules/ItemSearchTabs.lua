@@ -26,8 +26,17 @@ local _, NS = ...
 -- fixed columns down before a flex column falls under FLEX_MIN. The columns start TABS.INSET in from
 -- the table's left edge and end TABS.INSET short of its right (round 3 spec §4.1, item 12: the
 -- window's body margin, C.WINDOW.INSET), so the first column's text sits off the edge; the row's
--- stripe, hover wash and selection edge still span the whole row. The glyph and mark columns are
--- centered (`justify`).
+-- stripe, hover wash and selection edge still span the whole row.
+--
+-- ONE COLUMN GRAMMAR (IR-IS-W5, ruling R9, spec §3.5 of Ka0sAddonsCommonTasks
+-- docs/2026-12-21-IS_REDESIGN_LK140, canvas board W3), every tab of every mode: the name first (with its
+-- icon where it is an item or a spell, its quest mark or recipe glyph before it), then what kind, the
+-- level, the zone, the number (chance, price, skill), then For you (the one name for Status, For you
+-- and Why), and the pin last on every tab whose rows have a place. TABS.WIDTH holds the shared widths:
+-- Level 64, Chance 120, money 84, For you 110, Verdict 76, pin 28. The item Quests tab folds Min into
+-- For you ("from level N") and its mark into the Quest cell; Crafting folds Uses into the recipe's
+-- hover and its glyph into the Recipe cell, and has no pin (ForeverDB names no trainer for a recipe,
+-- so no row has a place); Skinned from reads Zone before Skill, as Drops from does.
 
 NS.ItemSearchTabs = NS.ItemSearchTabs or {}
 local TABS = NS.ItemSearchTabs
@@ -48,7 +57,12 @@ local function col(key, title, w, opts)
     return c
 end
 
-local PIN = col("pin", nil, 28, { kind = "pin", sort = false })
+-- THE SHARED WIDTHS (IR-IS-W5, ruling R9, spec §3.5 of Ka0sAddonsCommonTasks
+-- docs/2026-12-21-IS_REDESIGN_LK140, board W3): one width per kind of column on every tab of every mode.
+TABS.WIDTH = { LEVEL = 64, CHANCE = 120, MONEY = 84, FOR_YOU = 110, VERDICT = 76, PIN = 28 }
+local W = TABS.WIDTH
+
+local PIN = col("pin", nil, W.PIN, { kind = "pin", sort = false })
 
 -- Each tab: its title, the header's noun (one, many), its columns and its filters. A filter is
 -- `{ key, label, default, narrows, keep(row) }`: while its value is `narrows`, a row stays only when
@@ -59,9 +73,9 @@ TABS.DEF = {
         columns = {
             col("source", L["Source"], "flex", { tip = L["the creature, object or container it drops from"] }),
             col("type", L["Type"], 80, { tip = L["Creature, Elite, Rare, Rare Elite, Boss, Object or Container"] }),
-            col("level", L["Level"], 64, { tip = L["its level, in the color of how hard it is for you"] }),
+            col("level", L["Level"], W.LEVEL, { tip = L["its level, in the color of how hard it is for you"] }),
             col("zone", L["Zone"], "flex", { tip = L["where it stands: your zone first, else where it mostly stands"] }),
-            col("chance", L["Chance"], 150, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
+            col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
             PIN,
         },
         filters = {
@@ -79,7 +93,7 @@ TABS.DEF = {
             col("profession", L["Profession"], 90, { tip = L["the gathering profession it takes"] }),
             col("skill", L["Skill"], 64, { tip = L["the skill the node needs, red when above yours; ? when unknown"] }),
             col("zone", L["Zone"], "flex", { tip = L["where it stands: your zone first, else where it mostly stands"] }),
-            col("chance", L["Chance"], 150, { kind = "bar", first = "desc", tip = L["the chance ForeverDB recorded"] }),
+            col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["the chance ForeverDB recorded"] }),
             PIN,
         },
         filters = {
@@ -94,10 +108,10 @@ TABS.DEF = {
         title = L["Sold by"], one = L["vendor"], many = L["vendors"],
         columns = {
             col("vendor", L["Vendor"], "flex", { tip = L["who sells it; its title on the row's tooltip"] }),
-            col("level", L["Level"], 56, { tip = L["the vendor's level"] }),
+            col("level", L["Level"], W.LEVEL, { tip = L["its level, in the color of how hard it is for you"] }),
             col("zone", L["Zone"], "flex", { tip = L["where it stands: your zone first, else where it mostly stands"] }),
             col("faction", L["Faction"], 90, { tip = L["Alliance, Horde or Both (either faction); red: only the other faction can buy here"] }),
-            col("price", L["Price"], 110, { tip = L["its price at this vendor: the one you saw there, else ForeverDB's"] }),
+            col("price", L["Price"], W.MONEY, { tip = L["its price at this vendor: the one you saw there, else ForeverDB's"] }),
             PIN,
         },
         filters = {
@@ -107,13 +121,11 @@ TABS.DEF = {
     quests = {
         title = L["Quests"], one = L["quest"], many = L["quests"],
         columns = {
-            col("mark", nil, 24, { kind = "mark", sort = false, justify = "CENTER" }),
-            col("quest", L["Quest"], "flex", { tip = L["its title, in the color of how hard it is for you"] }),
+            col("quest", L["Quest"], "flex", { tip = L["its title, in the color of how hard it is for you; its mark before it"] }),
             col("role", L["Role"], 110, { tip = L["how the item ties to the quest: it starts it, drops for it, is used in it or is its reward"] }),
-            col("level", L["Level"], 56, { tip = L["the quest's level"] }),
-            col("min", L["Min"], 56, { tip = L["the level needed to pick it up"] }),
-            col("status", L["Status"], 130, { tip = L["in your log, can pick up, too high or completed"] }),
+            col("level", L["Level"], W.LEVEL, { tip = L["the quest's level, in the color of how hard it is for you"] }),
             col("giver", L["Giver"], "flex", { tip = L["who gives it, and where"] }),
+            col("status", L["For you"], W.FOR_YOU, { tip = L["in your log, can pick up, from level N or completed"] }),
             PIN,
         },
         filters = {
@@ -123,13 +135,11 @@ TABS.DEF = {
     crafting = {
         title = L["Crafting"], one = L["recipe"], many = L["recipes"], chip = "mine",
         columns = {
-            col("glyph", nil, 24, { kind = "glyph", sort = false, justify = "CENTER" }),
-            col("recipe", L["Recipe"], "flex", { tip = L["the recipe; white if you know it"] }),
+            col("recipe", L["Recipe"], "flex", { tip = L["the recipe, with its glyph; white if you know it; how many of this item it uses on its hover"] }),
             col("profession", L["Profession"], 120, { tip = L["the profession it belongs to"] }),
-            col("uses", L["Uses"], 56, { tip = L["how many of this item one craft takes"] }),
             col("makes", L["Makes"], "flex", { tip = L["what it makes; hover it for the item"] }),
             col("skill", L["Skill"], 130, { kind = "parts", tip = L["where orange, yellow, green and gray start; your band in brackets"] }),
-            col("status", L["Status"], "flex", { tip = L["known; else where to learn it (a trainer, or the recipe item's best vendor, quest or drop); or the profession you lack"] }),
+            col("status", L["For you"], W.FOR_YOU, { tip = L["known; else where to learn it (a trainer, or the recipe item's best vendor, quest or drop); or the profession you lack"] }),
         },
         filters = {
             { key = "mine", label = L["Only my professions"], default = "mine", narrows = true, keep = function(r) return r.mine end },
@@ -140,10 +150,10 @@ TABS.DEF = {
         title = L["Skinned from"], one = L["creature"], many = L["creatures"],
         columns = {
             col("creature", L["Creature"], "flex", { tip = L["the creature it is skinned from"] }),
-            col("level", L["Level"], 64, { tip = L["its level, in the color of how hard it is for you"] }),
-            col("skill", L["Skill"], 64, { tip = L["the Skinning it needs, red when above yours"] }),
+            col("level", L["Level"], W.LEVEL, { tip = L["its level, in the color of how hard it is for you"] }),
             col("zone", L["Zone"], "flex", { tip = L["where it stands: your zone first, else where it mostly stands"] }),
-            col("chance", L["Chance"], 150, { kind = "bar", first = "desc", tip = L["the chance ForeverDB recorded"] }),
+            col("skill", L["Skill"], 64, { tip = L["the Skinning it needs, red when above yours"] }),
+            col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["the chance ForeverDB recorded"] }),
             PIN,
         },
         filters = {

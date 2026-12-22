@@ -289,27 +289,96 @@ test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     assertEqual(b[drops + 2], "  · and 1 more")
 end)
 
-test("npc tip: a quest in your log is orange with its `!`, first, and names its drop", function()
-    local NS, m, tdp = enabled()
-    local tip = tdp.tooltip("GameTooltip")
+-- The quest log double: `ids` in the log, `ready` among them ready to turn in, `done` flagged complete.
+local function questLog(m, ids, ready, done)
+    local set = {}
+    for _, id in ipairs(ids or {}) do set[id] = true end
     m.C_QuestLog = {
-        GetNumQuestLogEntries = function() return 1 end,
-        GetInfo = function() return { questID = IDS.fangs } end,
-        IsQuestFlaggedCompleted = function() return false end,
+        GetNumQuestLogEntries = function() return #(ids or {}) end,
+        GetInfo = function(i) return ids[i] and { questID = ids[i] } or nil end,
+        IsQuestFlaggedCompleted = function(id) return done == id end,
+        ReadyForTurnIn = function(id) return set[id] == true and ready == id end,
     }
     m.fireEvent("QUEST_LOG_UPDATE")
+end
+
+-- A fresh hover of the stalker: the raw line `needle` stands on, its index among the block's lines, the block.
+local function rawLine(tdp, tip, needle)
+    local b = hover(tdp, tip, IDS.stalker)
+    local i = find(b, needle)
+    return i and tdp.texts(tip)[i + 1], i, b
+end
+
+test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop", function()
+    local NS, m, tdp = enabled()
+    local IST = NS.ItemSearchTip
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, { IDS.fangs })
     local b = hover(tdp, tip, IDS.stalker)
     local quests = find(b, "Quests")
     assertTrue(quests ~= nil, "a Quests section")
     assertEqual(b[quests + 1], "  · # Fixture Fangs | its drop · in your log")
+    local raw = tdp.texts(tip)
+    -- red under: the in-log quest marked with the orange `!` (the old inLog mark) rather than the `?`
+    assertTrue(raw[2 + quests]:find(IST.QuestMark("log"), 1, true) ~= nil, "the in-log `?`: " .. raw[2 + quests])
     local drops = find(b, "Top drops")
     assertEqual(b[drops + 1], "  · # Invented Fang | 60%", "the in-log quest's drop first, marked")
+    assertTrue(raw[2 + drops]:find(IST.QuestMark("log"), 1, true) ~= nil, "the drop's `?` too: " .. raw[2 + drops])
     assertEqual(b[drops + 2], "      for Fixture Fangs (in your log)")
     local r, g, bl = NS.SkinColor("is.inLog")
     local line = tip.__lines[1 + quests + 1]
     -- red under: the in-log row drawn plain rather than the owner token is.inLog
     assertEqual(table.concat({ line.r, line.g, line.b }, ","), table.concat({ r, g, bl }, ","))
     assertEqual(tip.__lines[1 + drops + 2].r, r)
+end)
+
+test("npc tip: a quest ready to turn in is the green `?` with \"turn in\" (IR-IS-T1, R1)", function()
+    local NS, m, tdp = enabled()
+    local IST = NS.ItemSearchTip
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, { IDS.fangs }, IDS.fangs)
+    local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    assertTrue(raw ~= nil, "the quest row")
+    assertEqual(b[at], "  · # Fixture Fangs | its drop · turn in")
+    assertTrue(raw:find(IST.QuestMark("ready"), 1, true) ~= nil, "the green `?`: " .. raw)
+    local kept
+    for _, line in ipairs(NS.NPCSearchTipCache.Of(tip)) do
+        if not kept and tostring(line.text):find("Fixture Fangs", 1, true) then kept = line end
+    end
+    -- red under: the right side drawn in the in-log tone rather than green
+    assertEqual(kept and kept.rightTone, "good")
+    local drops = find(b, "Top drops")
+    assertTrue(tdp.texts(tip)[2 + drops]:find(IST.QuestMark("ready"), 1, true) ~= nil, "the drop's green `?`")
+end)
+
+test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from level N\" (IR-IS-T1, R1)", function()
+    local NS, m, tdp = enabled()
+    local IST = NS.ItemSearchTip
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, {})
+    local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    assertEqual(b[at], "  · # Fixture Fangs | its drop · level 30")
+    -- red under: a quest you can pick up marked with the gray `?` (the old "log" mark)
+    assertTrue(raw:find(IST.QuestMark("can"), 1, true) ~= nil, "the yellow `!`: " .. raw)
+    local drops = find(b, "Top drops")
+    assertTrue(tdp.texts(tip)[2 + drops]:find(IST.QuestMark("can"), 1, true) ~= nil, "the drop's `!`")
+    -- too low: the quest's minimum level (25) is above yours
+    m.__context.level = 20
+    raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    assertEqual(b[at], "  · # Fixture Fangs | its drop · from level 25")
+    assertTrue(raw:find(IST.QuestMark("high"), 1, true) ~= nil, "the dim `!`: " .. raw)
+end)
+
+test("npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)", function()
+    local NS, m, tdp = enabled()
+    local IST = NS.ItemSearchTip
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, {}, nil, IDS.fangs)
+    local _, at = rawLine(tdp, tip, "Fixture Fangs |")
+    assertNil(at, "hidden by default (hideCompleted)")
+    NS.db.profile.tooltip.hideCompleted = false
+    local raw = rawLine(tdp, tip, "Fixture Fangs |")
+    assertTrue(raw ~= nil and raw:find(IST.QuestMark("done"), 1, true) ~= nil, "the green check: " .. tostring(raw))
 end)
 
 test("npc tip: the verdict badge's glyph on the shown drops", function()

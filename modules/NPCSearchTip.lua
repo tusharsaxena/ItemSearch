@@ -125,16 +125,22 @@ local function heading(out, text, key, o, right, rightTone)
     line.right, line.rightTone = right, rightTone
 end
 
-local function questMarkOf(q)
-    if q.inLog then return IST.QuestMark(q.status == "ready" and "ready" or "inLog") end
-    if q.status == "done" then return IST.QuestMark("done") end
-    return IST.QuestMark("log")
+-- A quest status' mark in the game's convention (IR-IS-T1, R1), through the window's own map
+-- (NS.NPCSearchCells.MARK, read at call time: it loads after this file): in your log the `?`, ready the
+-- green `?`, completed the green check, to pick up the `!`, too low the dim `!`.
+local function markOf(status)
+    local NC = NS.NPCSearchCells
+    return IST.QuestMark(NC and NC.MARK[status] or "can")
 end
+
+local function questMarkOf(q) return markOf(q.status) end
 
 local function questRight(q)
     local why = RELATION[q.relation] or ""
+    if q.status == "ready" then return L["%s · turn in"]:format(why), "good" end
     if q.inLog then return L["%s · in your log"]:format(why), "inLog" end
     if q.grouped and (q.count or 0) > 1 then return L["repeatable (%d)"]:format(q.count), "muted" end
+    if q.status == "later" and q.minLevel then return L["%s · from level %d"]:format(why, q.minLevel), "muted" end
     if q.level then return L["%s · level %d"]:format(why, q.level), "muted" end
     return why, "muted"
 end
@@ -159,7 +165,8 @@ end
 
 local function dropLine(out, d)
     local mark = ""
-    if d.forQuest then mark = IST.QuestMark("inLog") .. " " elseif d.questDrop then mark = IST.QuestMark("log") .. " " end
+    if d.forQuest then mark = markOf(d.forQuest.status or "log") .. " "
+    elseif d.questDrop then mark = markOf(d.questStatus) .. " " end
     local name = itemName(d)
     if not d.forQuest then name = qualityName(name, d.quality) end
     local tone = d.forQuest and "inLog" or "plain"

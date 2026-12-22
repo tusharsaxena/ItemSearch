@@ -321,7 +321,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (21)
+### test_npc_search_tip.lua (24)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -337,7 +337,10 @@ Total.
 - npc tip: never twice: a second post call for the same creature without a clear writes nothing
 - npc tip: each section switches off; every section off is no block at all
 - npc tip: rows stop at tooltip.rows with "and N more"
-- npc tip: a quest in your log is orange with its `!`, first, and names its drop
+- npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop
+- npc tip: a quest ready to turn in is the green `?` with "turn in" (IR-IS-T1, R1)
+- npc tip: a quest not picked up is the `!`; too low the dim `!` "from level N" (IR-IS-T1, R1)
+- npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)
 - npc tip: the verdict badge's glyph on the shown drops
 - npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again
 - npc tip: the options read the defaults, and an unknown order or modifier falls back
@@ -1048,7 +1051,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 21 |
+| test_npc_search_tip.lua | 24 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1098,4 +1101,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **816** |
+| **Total** | **819** |

@@ -167,8 +167,6 @@ local QUEST_MARK = {
     log   = { gossip = "Incomplete", fallback = "?", fallbackTone = "muted" },
     ready = { gossip = "Active", tint = "good", fallback = "?", fallbackTone = "good" },
     done  = { icon = "ph:check-fat", tint = "good", fallback = "+", fallbackTone = "good" },
-    -- the creature block's quest in your log (ItemSearch#10): the `!` in the owner token is.inLog
-    inLog = { gossip = "Available", tint = "inLog", fallback = "!", fallbackTone = "inLog" },
 }
 local DIM = 0.5
 local INDENT = "  "

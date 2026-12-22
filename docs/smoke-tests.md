@@ -14,7 +14,7 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..60 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
-| NS-TIP-1..11 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
+| NS-TIP-1..14 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed |
 | NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
@@ -553,12 +553,12 @@ creature a quest in your log names.
   above your Skinning), then the key hint. Each section at most 3 rows and "and N more". Failure: a
   section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result:
 - **NS-TIP-2. Quests in your log (orange).** With a quest in your log that needs a kill or a drop of
-  the hovered creature → its row first, in orange with an orange `!`, "kill · in your log" or "its drop
-  · in your log" on the right; the drop that quest needs heads Top drops, orange, with "for <quest>
+  the hovered creature → its row first, in orange with the game's `?` (IR-IS-T1, R1), "kill · in your log" or "its drop
+  · in your log" on the right; the drop that quest needs heads Top drops, orange, its `?` too, with "for <quest>
   (in your log)" under it. Turn the quest in and hover again → the row is no longer orange (a done
   quest is left out while Hide completed quests is on). Failure: an in-log quest not first or not
   orange, or the drop not marked. Result:
-- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the gray `?` and "<why>
+- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the yellow `!` (IR-IS-T1, R1) and "<why>
   · level N"; the other faction's, race's and class's quests are absent; a creature that takes cloth
   turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
   character (or the reverse), or each turn-in on its own row. Result:
@@ -592,9 +592,23 @@ creature a quest in your log names.
   or no block on the second hover. Result:
 - **NS-TIP-11. A quest under a collapsed log header.** Take a kill or drop quest, collapse its zone's
   header in the quest log, then hover the quest's creature → the quest is still first, orange with its
-  `!` and "· in your log", and its drop still says "for <quest> (in your log)"; the window's Quests
-  tab does not call it Available. Failure: the gray `?` and "· level N" while the header is collapsed.
+  `?` and "· in your log", and its drop still says "for <quest> (in your log)"; the window's Quests
+  tab does not call it Available. Failure: the yellow `!` and "· level N" while the header is collapsed.
   Result:
+- **NS-TIP-12. A quest ready to turn in (IR-IS-T1, R1).** Finish a kill or drop quest's objectives,
+  keep it in your log, and hover its creature → the quest row still first and orange, with the green
+  `?` (the game's turn-in mark) and "kill · turn in" or "its drop · turn in" on the right in green;
+  its drop in Top drops carries the green `?` too. Failure: the gray `?`, an orange `!`, or "in your
+  log" on a quest ready to hand in. Result:
+- **NS-TIP-13. A quest too low for you (IR-IS-T1, R1).** On a character below a quest's minimum
+  level, hover a creature that quest names → the quest row has the dim (gray) `!` and "<why> · from
+  level N" on the right, N the level the quest can be picked up at (not the quest's own level); a
+  quest you can take has the yellow `!` and "<why> · level N". Failure: the yellow `!` on a quest you
+  cannot take yet, or "level N" showing the quest's level instead of the pick-up level. Result:
+- **NS-TIP-14. A completed quest (IR-IS-T1, R1).** Hover a creature named by a quest you have turned
+  in → the quest is absent while Item tooltip → Hide completed quests is on; switch it off and hover
+  again → the quest shows last, with the green check. Failure: a completed quest shown with the
+  setting on, or any mark but the check. Result:
 
 ## NPC Search window
 
@@ -1205,6 +1219,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| NS-TIP-2, NS-TIP-3, NS-TIP-11 .. NS-TIP-14 | IR-IS-T1, the creature block's quest marks in the game's convention (ruling R1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the `?` in your log, the green `?` and "turn in", the yellow and dim `!` with "from level N", and the check are not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-49 | NS-FIX-6, a quest's source item names its quest (ForeverDB `qx` position 18, LibKa0s QuestsSourcingItem; the owner's smoke of 2026-12-18) | the carried quest item's Used in quest line, its Keep and the Quests tab's row and click are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |

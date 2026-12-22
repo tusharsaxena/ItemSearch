@@ -458,22 +458,24 @@ local function dropBefore(keyOf)
     end
 end
 
--- The quests a drop is wanted for that the player sees, and the first of those in their log.
+-- The quests a drop is wanted for that the player sees, the first of those in their log, and the
+-- first one's status (its mark on the drop row, IR-IS-T1).
 local function dropQuests(d, shown)
-    local ids, logged = {}, nil
+    local ids, logged, first = {}, nil, nil
     for _, qid in ipairs(d.quests) do
         local q = shown[qid]
         if q then
             ids[#ids + 1] = qid
+            first = first or q
             if not logged and q.inLog then logged = q end
         end
     end
-    return ids, logged
+    return ids, logged, first and first.status
 end
 
 --- The drops for the player, a new array of new rows: each static row plus `questIDs` (the quests
---- you see it is an objective of), `questDrop`, `forQuest` (`{ id, title }`, the first of them in
---- your log) and `badge` (for the first me.rows rows). The in-log quest drops always first, then
+--- you see it is an objective of), `questDrop`, `questStatus` (the first of those quests' status),
+--- `forQuest` (`{ id, title, status }`, the first of them in your log) and `badge` (for the first me.rows rows). The in-log quest drops always first, then
 --- by me.order (chance by default); a gray drop no quest wants is left out with me.hideGray.
 --- With me.badgeNow (the window's, NS-FIX-8) only the first me.badgeNow badges are worked out
 --- (me.badge; one that answers a second value true put it off: its time budget is spent); past them,
@@ -502,11 +504,11 @@ function NPC.LiveDrops(drops, quests, me)
             hidden = hidden + 1
             if aside and collectible(d) and not (me.hideGray and d.quality == 0) then aside[#aside + 1] = d end
         else
-            local ids, logged = dropQuests(d, shown)
+            local ids, logged, status = dropQuests(d, shown)
             if not (me.hideGray and d.quality == 0 and #ids == 0) then
                 local row = copy(d)
-                row.questIDs, row.questDrop, row.worldDrop = ids, #ids > 0, world
-                row.forQuest = logged and { id = logged.id, title = logged.title } or nil
+                row.questIDs, row.questDrop, row.worldDrop, row.questStatus = ids, #ids > 0, world, status
+                row.forQuest = logged and { id = logged.id, title = logged.title, status = logged.status } or nil
                 out[#out + 1] = row
             end
         end

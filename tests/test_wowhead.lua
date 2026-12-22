@@ -1,6 +1,7 @@
 -- tests/test_wowhead.lua — the Wowhead link (modules/Wowhead.lua, the owner's request of 2026-12-19):
--- the address for an item, a creature or a quest; the one copy window it shows in (LibKa0s-Widgets-1.0's
--- CopyWindow with a line and a Close button), reused, its box focused and selected; the Wowhead key
+-- the address for an item, a creature or a quest; the one small window it shows in (Item Search's own,
+-- FU-IS-WHBOX: fixed size, a line, a one-line box, a centered Close button), reused, its box focused and
+-- selected; the Wowhead key
 -- (Ctrl-Alt-W) over an item, a creature, a quest or a window row, and over nothing; its one-time
 -- default, set only on a free key and once per character; the subject header's Wowhead button; and
 -- `/is wowhead [item|npc|quest] <id>`. Every ForeverDB value is the kit fake's invented data
@@ -28,8 +29,20 @@ local function enabled(opts)
         FDB.install(mm, { preset = "present" })
         tdp = TDP.install(mm)
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
-        -- the copy window hangs off UIParent: record its text and points (tests/wow_mock_search.lua)
+        -- the link window hangs off UIParent: record its text and points (tests/wow_mock_search.lua)
         mm.__decorateUIParent = true
+        -- an edit box records whether it was made multi-line (the stub's catch-all would answer the
+        -- frame, truthy, for IsMultiLine)
+        local make = mm.CreateFrame
+        mm.CreateFrame = function(frameType, ...)
+            local f = make(frameType, ...)
+            if frameType == "EditBox" then
+                f.__multiLine = false
+                f.SetMultiLine = function(self, on) self.__multiLine = on and true or false; return self end
+                f.IsMultiLine = function(self) return self.__multiLine end
+            end
+            return f
+        end
         if opts.setup then opts.setup(mm) end
     end }
     NS.db.char = NS.db.char or {}
@@ -84,7 +97,7 @@ end)
 test("wowhead: the window shows the address selected and focused, with its line and a Close button", function()
     local NS, m = enabled()
     local WH = NS.Wowhead
-    local f = WH.Window():GetFrame()
+    local f = WH.Frame()
     local calls = {}
     rawset(f.edit, "SetFocus", function() calls[#calls + 1] = "focus" end)
     rawset(f.edit, "HighlightText", function() calls[#calls + 1] = "highlight" end)
@@ -106,14 +119,57 @@ test("wowhead: the window shows the address selected and focused, with its line 
     assertFalse(WH.IsShown(), "Escape in the box closes it")
 end)
 
+-- A region's or frame's first recorded point, as { point, relativeTo, relativePoint, x, y }.
+local function firstPoint(r) return (rawget(r, "__points") or {})[1] or {} end
+
+test("wowhead: a small fixed window: no grip, no scroll, a one-line box and a centered Close (FU-IS-WHBOX)", function()
+    local NS, m = enabled()
+    local WH = NS.Wowhead
+    assertTrue(WH.Show("quest", IDS.errand))
+    local f = WH.Frame()
+    -- red under: LibKa0s's CopyWindow (the owner's 2026-12-22 screenshot): resizable from a corner
+    -- grip, a scroll frame with its bar, a multi-line box, 460 wide
+    assertEqual(WH.WIDTH, 400, "a bit narrower than the copy window's 460")
+    assertEqual(f:GetWidth(), WH.WIDTH)
+    assertEqual(f:GetHeight(), WH.HEIGHT)
+    assertNil(rawget(f, "resizeGrip"), "no resize grip")
+    assertFalse(f:IsResizable() == true, "it cannot be resized")
+    assertNil(rawget(f, "scroll"), "no scroll frame")
+    assertNil(m[WH.FRAME_NAME .. "Scroll"], "no named scroll frame")
+    -- the box: a single-line edit box on the window itself, the skin's input look, centered, the
+    -- address padded evenly inside
+    local box = f.edit
+    assertTrue(box:GetParent() == f, "the box sits on the window, not in a scroll frame")
+    assertFalse(box:IsMultiLine(), "one line")
+    assertEqual(box:GetText(), BASE .. "quest=" .. IDS.errand)
+    assertEqual(box:GetWidth(), WH.BOX_W)
+    local bp = firstPoint(box)
+    assertEqual(bp[1], "TOP"); assertTrue(bp[2] == f); assertEqual(bp[3], "TOP"); assertEqual(bp[4], 0)
+    local ins = rawget(box, "__textInsets")
+    assertTrue(ins ~= nil and ins[1] == ins[2] and ins[1] > 0, "even padding left and right")
+    -- the line: centered over the box
+    local hp = firstPoint(f.hint)
+    assertEqual(hp[1], "TOP"); assertTrue(hp[2] == f); assertEqual(hp[4], 0)
+    assertEqual(f.hint:GetJustifyH(), "CENTER")
+    -- Close: on the window's horizontal center, its label on the button's own center (a TextButton
+    -- with no mark nudges its label 7 px right otherwise)
+    local cp = firstPoint(f.closeBottom)
+    assertEqual(cp[1], "BOTTOM"); assertTrue(cp[2] == f); assertEqual(cp[3], "BOTTOM"); assertEqual(cp[4], 0)
+    local lp = firstPoint(f.closeBottom.label)
+    assertEqual(lp[1], "CENTER"); assertEqual(lp[4], 0, "the label centered on the button")
+    -- the parts stack top to bottom inside the window: line, box, Close
+    assertTrue(-hp[5] < -bp[5], "the line above the box")
+    assertTrue(-bp[5] + WH.BOX_H < WH.HEIGHT - cp[5] - NS.Constants.WINDOW.CONTROL_H, "the box above Close")
+end)
+
 test("wowhead: one window, reused: a second link replaces the address in the same frame", function()
     local NS = enabled()
     local WH = NS.Wowhead
     WH.Show("item", IDS.blade)
-    local first = WH.Window():GetFrame()
+    local first = WH.Frame()
     -- red under: a new frame per open (frames are never freed) or the old address kept
     assertTrue(WH.Show("quest", IDS.errand))
-    assertTrue(WH.Window():GetFrame() == first, "the same frame")
+    assertTrue(WH.Frame() == first, "the same frame")
     assertEqual(WH.Text(), BASE .. "quest=" .. IDS.errand)
     assertFalse(WH.Show("spell", 7), "no address, nothing shown")
     assertEqual(WH.Text(), BASE .. "quest=" .. IDS.errand, "a refused show leaves the address")
@@ -123,14 +179,14 @@ test("wowhead: a typed key never changes the address in the box", function()
     local NS = enabled()
     local WH = NS.Wowhead
     WH.Show("item", IDS.blade)
-    local edit = WH.Window():GetFrame().edit
+    local edit = WH.Frame().edit
     edit:SetText("something else")
     edit:GetScript("OnTextChanged")(edit, true)
     -- red under: a box the player can type the address away in
     assertEqual(WH.Text(), BASE .. "item=" .. IDS.blade)
 end)
 
-test("wowhead: the window opens in combat: the copy window is not protected", function()
+test("wowhead: the window opens in combat: the link window is not protected", function()
     local NS, m = enabled()
     m.inCombat = true
     -- red under: a combat gate the copy window does not need (a plain frame, no secure child)

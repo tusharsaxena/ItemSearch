@@ -441,13 +441,14 @@ Total.
 - item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
 - item search key: every key constant the addon binds is in the client's canonical modifier order
 
-### test_wowhead.lua (28)
+### test_wowhead.lua (29)
 
 - wowhead: the address for an item, a creature and a quest, on WoW Forever's Wowhead
 - wowhead: the window shows the address selected and focused, with its line and a Close button
+- wowhead: a small fixed window: no grip, no scroll, a one-line box and a centered Close (FU-IS-WHBOX)
 - wowhead: one window, reused: a second link replaces the address in the same frame
 - wowhead: a typed key never changes the address in the box
-- wowhead: the window opens in combat: the copy window is not protected
+- wowhead: the window opens in combat: the link window is not protected
 - wowhead: stood down, the window closes and the key refuses
 - wowhead key: over an item tooltip it shows the item's address
 - wowhead key: over a creature's unit tooltip it shows the creature's address
@@ -1106,7 +1107,7 @@ Total.
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
-| test_wowhead.lua | 28 |
+| test_wowhead.lua | 29 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
@@ -1152,4 +1153,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **870** |
+| **Total** | **871** |

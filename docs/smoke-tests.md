@@ -20,7 +20,7 @@ free number in its theme, and a retired number is never reused.
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
-| WH-1..8 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind |
+| WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -1330,16 +1330,16 @@ build may move them a little.
 
 ## Wowhead link
 
-WH-1..8 came with the owner's request of 2026-12-19: the Wowhead key (Ctrl-Alt-W), the window's
+WH-1..8 came with the owner's request of 2026-12-19, WH-9 with the owner's of 2026-12-22 (FU-IS-WHBOX): the Wowhead key (Ctrl-Alt-W), the window's
 Wowhead button and `/is wowhead` show an item's, creature's or quest's address on WoW Forever's
-Wowhead pages (`https://www.wowhead.com/forever/item=<id>`, `npc=`, `quest=`) in a small copy window
-titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran nothing before.
+Wowhead pages (`https://www.wowhead.com/forever/item=<id>`, `npc=`, `quest=`) in a small fixed
+window titled "Wowhead Link" (a line, a one-line box holding the address, a Close button). ForeverDB enabled; a character on which Ctrl-Alt-W ran nothing before.
 
 - **WH-1. The key over a bag item.** Log in → Settings → AddOns → Ka0s Item Search → General →
   Keybindings lists Show Wowhead link on Ctrl-Alt-W. Hover an item in your bags and press Ctrl-Alt-W →
   the Wowhead Link window opens with the line "Press Ctrl+C to copy, then paste the link into your
-  browser.", the address `https://www.wowhead.com/forever/item=<the item's id>` selected in the box and
-  a Close button under it; the Item Search window does not open. Press it over another item → the same
+  browser.", the address `https://www.wowhead.com/forever/item=<the item's id>` selected in the one-line
+  box under it and a Close button below; the Item Search window does not open. Press it over another item → the same
   window, the new address. Over nothing (the open world, no tooltip) → nothing happens and nothing is
   printed. Failure: no window, a wrong id, the Item Search window opening, a chat line over nothing, or
   a Lua error. Result:
@@ -1384,6 +1384,18 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
   instead leaves both working); `/reload` → the new key stays and Ctrl-Alt-W is not put back. On
   a new character whose Ctrl-Alt-W already runs something else, Item Search leaves it alone. Failure:
   a default that comes back or takes a bound key, or a Lua error. Result:
+
+- **WH-9. The window's look (FU-IS-WHBOX).** Open the Wowhead Link window (Ctrl-Alt-W over a bag item)
+  → a small window, narrower than before (400 wide), in Item Search's skin: the title "Wowhead Link"
+  with the close mark centered in the title bar; under it the line "Press Ctrl+C to copy, then paste the
+  link into your browser." centered, in the muted text color; under that a single-line box with a fill
+  and a thin edge (the edge in the focus color while the box has the keys) holding the whole address,
+  centered, selected, with even space at both ends; and a Close button centered under the box, its label
+  centered in it. No resize grip in any corner, no scroll bar, and dragging a corner or edge does not
+  resize it; the title bar still moves it. Try it with the Item Search window open (it opens over that
+  window) and closed (the screen's center), and under another skin (General → Skin). Failure: a grip or
+  a scroll bar, a multi-line or full-width text area, an address cut off or run past the box's edge, a
+  Close button or label off center, or a Lua error. Result:
 
 ## Panel
 
@@ -1494,6 +1506,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | IS-51 .. IS-56 | PL-R-ItemSearch, the PERF_LOADS_WINDOWS run (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): ForeverDB on the shared scheduler, the name warm, 5 ms badge steps, the Related read, the unfold search, view-only repaints | not yet run in the client |
 | IS-50 | PL-R-ItemSearch, the search box's clear mark replacing the Clear button (LibKa0s#148, Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20) | the "x", its tooltip, the click, the emptied box and the unchanged search delay are not yet run in the client |
 | WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |
+| WH-9 | WH-9, the Wowhead link window's look (the owner's request of 2026-12-22, FU-IS-WHBOX) | the fixed window with no grip or scroll bar, the one-line box and the centered Close button are not yet seen in the client |
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
 | NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |

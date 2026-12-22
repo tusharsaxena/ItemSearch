@@ -70,7 +70,7 @@ the diagnostics sections, and NPC Search's files (the creature model `modules/NP
 its cache `modules/NPCSearch.lua`, the creature block `modules/NPCSearchTip.lua` and its lines cache,
 the window's history, groups and subject pane, the creature's tabs, rows and pane, test mode's canned
 creatures) and the Wowhead link (`modules/Wowhead.lua`: an item's, creature's or quest's address on
-WoW Forever's Wowhead pages in LibKa0s-Widgets-1.0's copy window, from the Wowhead key, the subject
+WoW Forever's Wowhead pages in a small fixed window of its own (a line, a one-line box, Close), from the Wowhead key, the subject
 header's Wowhead button or `/is wowhead`); `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 

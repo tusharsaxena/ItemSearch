@@ -35,7 +35,7 @@
 --               related groups (`npcRelatedRead`), sort and filter (W10), the World drops flip (W11)
 --   Quest       a show and each of its three tabs (W12)
 --   History     back and forward (W13)
---   Wowhead     the copy window's first open (W17)
+--   Wowhead     the link window's first open (W17)
 --   Settings    the Item Search page (its Contents tab holds the host-built section order list and
 --               the icon choosers) on its first draw and two tab switches, and the Creatures page
 --               (its rows are settings/RowMakers.lua's makers) on its first draw and a tab switch
@@ -451,7 +451,7 @@ return function()
     B:transition("historyForward", function() W.Forward() end, spec("historyForward", { iters = 4, counters = k,
         setup = function() W.Back() end }))
 
-    -- the Wowhead copy window
+    -- the Wowhead link window
     B:open("wowheadFirstOpen", function() NS.Wowhead.Show("item", IDS.blade) end,
         spec("wowheadFirstOpen", { counters = k }))
     NS.Wowhead.Hide()

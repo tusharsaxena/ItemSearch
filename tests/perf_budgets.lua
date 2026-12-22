@@ -116,6 +116,12 @@
 --   itemShowColdMixed, itemTabFirstBuild  added: a cold show of an item whose 300 sources fill two tabs
 --                                     (Drops from 150, Sold by 150; 1,030,614 bytes, 1,445,320 when
 --                                     every tab was built), and Sold by's first pick (561,680 bytes)
+-- Moved by the shared waypoint list (IR-IS-ADOPT, LibKa0s#141, 2026-12-22; three runs, the same figures
+-- each time; reason in docs/performance.md): TomTom is told by its folder name, one
+-- C_AddOns.IsAddOnLoaded read a table paint with a pinned row (WP.PinMethod) and one more for a
+-- creature's Nearest spawn, and one a dimming read on the Waypoints tab's arrow rows:
+--   searchTabSwitch, searchClearMark, itemTab_vendors, npcTab_npcQuests, npcTab_npcWhere,
+--   npcTab_npcSells, settingsWaypointsTab                                       API calls
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -127,10 +133,10 @@ local CEIL = {
     isApplySettings          = { bytes = 96600, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
     searchTwoLetters         = { bytes = 4894900, api = 1037, frames = 60, rows = 57, fdbLoads = 0 },
     matchSort                = { bytes = 151500, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
-    searchTabSwitch          = { bytes = 180300, api = 96, frames = 2, rows = 6, fdbLoads = 0 },
+    searchTabSwitch          = { bytes = 180300, api = 97, frames = 2, rows = 6, fdbLoads = 0 },
     searchKeystroke          = { bytes = 715600, api = 181, frames = 0, rows = 55, fdbLoads = 0 },
     searchTabLater           = { bytes = 27100, api = 14, frames = 0, rows = 0, fdbLoads = 0 },
-    searchClearMark          = { bytes = 93000, api = 78, frames = 0, rows = 5, fdbLoads = 0 },
+    searchClearMark          = { bytes = 93000, api = 79, frames = 0, rows = 5, fdbLoads = 0 },
     foldDown                 = { bytes = 2500, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
     unfoldPendingSearch      = { bytes = 4200, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
     unfoldSearchFrame        = { bytes = 735000, api = 181, frames = 0, rows = 57, fdbLoads = 0 },
@@ -141,7 +147,7 @@ local CEIL = {
     itemShowWarm             = { bytes = 107100, api = 78, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_drops            = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_gathered         = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemTab_vendors          = { bytes = 89800, api = 59, frames = 1, rows = 2, fdbLoads = 0 },
+    itemTab_vendors          = { bytes = 89800, api = 60, frames = 1, rows = 2, fdbLoads = 0 },
     itemTab_quests           = { bytes = 73000, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
     itemTab_crafting         = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_skinned          = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
@@ -151,10 +157,10 @@ local CEIL = {
     npcShowCold              = { bytes = 1658800, api = 907, frames = 0, rows = 28, fdbLoads = 0 },
     npcShowWarm              = { bytes = 1009600, api = 382, frames = 0, rows = 28, fdbLoads = 0 },
     npcTab_npcDrops          = { bytes = 147600, api = 189, frames = 0, rows = 28, fdbLoads = 0 },
-    npcTab_npcQuests         = { bytes = 126900, api = 74, frames = 1, rows = 2, fdbLoads = 0 },
-    npcTab_npcWhere          = { bytes = 83400, api = 57, frames = 1, rows = 1, fdbLoads = 0 },
+    npcTab_npcQuests         = { bytes = 126900, api = 76, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcWhere          = { bytes = 83400, api = 59, frames = 1, rows = 1, fdbLoads = 0 },
     npcTab_npcRelated        = { bytes = 98700, api = 63, frames = 1, rows = 2, fdbLoads = 0 },
-    npcTab_npcSells          = { bytes = 77200, api = 66, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcSells          = { bytes = 77200, api = 67, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcTrains         = { bytes = 61700, api = 54, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcSkins          = { bytes = 85200, api = 70, frames = 1, rows = 1, fdbLoads = 0 },
     npcRelatedRead           = { bytes = 60300, api = 31, frames = 0, rows = 0, fdbLoads = 0 },
@@ -174,7 +180,7 @@ local CEIL = {
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
     settingsContentsTab      = { bytes = 1447100, api = 37, frames = 20, widgets = 94 },
-    settingsWaypointsTab     = { bytes = 667400, api = 6, frames = 0, widgets = 64 },
+    settingsWaypointsTab     = { bytes = 667400, api = 29, frames = 0, widgets = 64 },
     settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },

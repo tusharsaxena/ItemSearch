@@ -681,7 +681,7 @@ local function tableOpts(tab, st, m)
     return {
         metrics = m, sort = st.sort, onSort = function(key) NP.SortBy(tab, key) end,
         barColor = function() return W.BarColor(o) end,
-        canPin = function(spot) return o.pins and type(spot.map) == "number" and WP().Method() or nil end,
+        canPin = WP().PinMethod(o.pins),
         questMark = function(status) return NS.ItemSearchTip.QuestMark(status, C.ITEM_SEARCH.MARK_SIZE) end,
         onPin = function(spot, title) W.SetPin(spot, title) end,
         onOpen = function(id) W.ShowItem(id) end, onOpenNPC = function(id) W.ShowCreature(id) end,

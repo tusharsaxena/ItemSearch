@@ -353,13 +353,13 @@ local function waypoints()
     M.bool("window.pins", D.window.pins, L["Waypoint pins"],
         L["Show a map pin on each row of the Item Search window with a known spot. Clicking it sets a waypoint there, with the arrow Waypoints names. Needs Enable the Item Search window (Item Search > Item Search window)."],
         M.with(at, { onChange = repaintSearchWindow }))
-    M.pick(WP.SETTING, D.waypoints, M.choices({
-        "auto", L["Automatic"], "tomtom", L["TomTom"], "arrow", L["Item Search's arrow"],
-    }), L["Waypoints"],
+    -- The shared list (LibKa0s-WaypointArrow-1.0's ProviderValues, LibKa0s#141): Automatic, TomTom,
+    -- Item Search's arrow, Chat only, in the library's order and Item Search's words.
+    M.pick(WP.SETTING, D.waypoints, WP.Values(), L["Waypoints"],
         -- A function tooltip (LibKa0s#133, Options 40): read on each hover, so it names who draws now.
         -- WP.Method and WP.MethodLabel are pure reads.
         function()
-            return L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."]
+            return L["Who shows a waypoint pin's way. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Chat only names the place in one chat line and draws no arrow. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."]
                 .. " " .. L["Now: %s."]:format(WP.MethodLabel(WP.Method()))
                 .. " " .. L["Needs Waypoint pins."]
         end,

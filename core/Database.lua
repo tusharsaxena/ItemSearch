@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 4
+NS.SCHEMA_VERSION = 5
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -37,6 +37,19 @@ local function retireAuctionColumn(_, profile)
     if type(window) == "table" then window.auctionColumn = nil end
 end
 
+-- 4 -> 5 (IR-IS-ADOPT, LibKa0s#141, the owner's R14): who shows a waypoint is LibKa0s-WaypointArrow-1.0's
+-- shared list (auto, tomtom, arrow, chat). A stored `waypoints` goes through the library's
+-- MigrateProvider with Item Search's named map (auto, tomtom and arrow keep their meaning; anything off
+-- the list reads as auto); nothing stored writes nothing, so the default stands. Without the library
+-- the value is left as it is. Idempotent: a value on the list maps to itself.
+local function migrateWaypoints(_, profile)
+    if type(profile) ~= "table" or profile.waypoints == nil then return end
+    local WA = LibStub and LibStub("LibKa0s-WaypointArrow-1.0", true)
+    if not (WA and type(WA.MigrateProvider) == "function") then return end
+    local v = WA.MigrateProvider(profile.waypoints, "ItemSearch")
+    if v ~= nil then profile.waypoints = v end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldAlso },
@@ -47,6 +60,7 @@ local STEPS = {
     -- no-op that stamps the version.
     { to = 3, run = function() end },
     { to = 4, perProfile = true, run = retireAuctionColumn },
+    { to = 5, perProfile = true, run = migrateWaypoints },
 }
 
 function NS:InitDB()

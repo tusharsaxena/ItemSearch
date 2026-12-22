@@ -1,21 +1,25 @@
 local addonName, NS = ...
 -- modules/ItemSearchWaypoint.lua — who draws the way to an Item Search pin (Item Search feedback spec
--- §6, W11 and W12; ISF-DW-07). The Item Search window's pins are its one caller
--- (modules/ItemSearchWindow.lua, and modules/NPCSearchPane.lua's Nearest spawn through it).
+-- §6, W11 and W12; ISF-DW-07; LibKa0s#141, the owner's R14). The Item Search window's pins are its one
+-- caller (modules/ItemSearchWindow.lua, and modules/NPCSearchPane.lua's Nearest spawn through it).
 --
---   NS.ItemSearchWaypoint.Resolve(choice, tomtom, arrow)  pure: "tomtom" | "arrow" | nil
---   NS.ItemSearchWaypoint.Choice() / .Method() / .Set(spot, title) / .Clear() / .ArrowAvailable()
+--   NS.ItemSearchWaypoint.Choice() / .Method() / .Set(spot, title, zone) / .Clear() / .ArrowAvailable()
+--   NS.ItemSearchWaypoint.TomTomLoaded() / .SetLine(spot, title, zone, how) / .Values()
 --   NS.ItemSearchWaypoint.Instance() / .ApplySettings() / .OpenSettings() / .SettingsRows(opts)
 --   NS.ItemSearchWaypoint.PATHS / .CHOICES / .MethodLabel(how)
 --   NS.ItemSearchWaypoint.Yards(map, x, y)   how far a map point is (NPC Search's Nearest spawn)
 --
--- THE SETTING, `waypoints`: "auto" (the default: TomTom when it is loaded, else Drop
--- Watcher's arrow; the spec's W12 call, a player who installed TomTom chose it), "tomtom" or "arrow".
--- "tomtom" while TomTom is not loaded falls back to Item Search's arrow, so a pin never does
--- nothing: the settings row's tooltip says so, and the pin's tooltip names the arrow it will use.
+-- THE SETTING, `waypoints`: LibKa0s-WaypointArrow-1.0's shared list (WaypointArrowProvider.lua,
+-- LibKa0s#141): "auto" (the default: TomTom when it is loaded, else Item Search's arrow, else chat;
+-- the spec's W12 call, a player who installed TomTom chose it), "tomtom" (TomTom, else the arrow, else
+-- chat), "arrow" (the arrow, else TomTom, else chat) or "chat" (one chat line, no arrow). A pin never
+-- does nothing. The library's Resolve decides; TomTom is told by its folder name (the library's
+-- TomTomLoaded), and the library's AddTomTomWaypoint hands it the point under pcall. The saved values
+-- before the shared list ("auto", "tomtom", "arrow") keep their meaning: core/Database.lua's step 5
+-- runs them through the library's MigrateProvider once.
 --
 -- DROP WATCHER'S ARROW is LibKa0s-WaypointArrow-1.0 (vendored; docs/api/WaypointArrow/
--- version-3.3-docs.md is the contract), driven the way Skill Master's modules/WaypointArrow.lua
+-- version-5.3.1-docs.md is the contract), driven the way Skill Master's modules/WaypointArrow.lua
 -- drives it: one instance built on first use, configured from the profile at PATHS
 -- (`arrow.*`, each the library's own key name, the three "Use the skin's ..." companions
 -- at their rows' paths plus "FromSkin"), its drag, lock and Reset position written back through the
@@ -23,10 +27,11 @@ local addonName, NS = ...
 -- Within the library's arrival distance it clears itself and chat says so.
 --
 -- THE CLIENT'S OWN USER WAYPOINT (C_Map.SetUserWaypoint) IS NOT USED (spec §6): it draws no arrow
--- on WoW Forever. Every waypoint set prints one chat line (the window's ISW.SetPin).
+-- on WoW Forever. Every waypoint set prints one chat line, the library's SetLine (the window's
+-- ISW.SetPin).
 --
--- Without the library major Item Search's arrow is not available: "auto" and "arrow" then use
--- TomTom when it is loaded, else no pin shows.
+-- Without the library major there is no shared list and no arrow: Method() answers nil and no pin
+-- shows.
 
 NS.ItemSearchWaypoint = NS.ItemSearchWaypoint or {}
 local WP = NS.ItemSearchWaypoint
@@ -37,7 +42,7 @@ local Arrow = LibStub and LibStub("LibKa0s-WaypointArrow-1.0", true)
 WP.FRAME_NAME = "ItemSearchWaypointArrow"
 WP.SETTING    = "waypoints"
 WP.DEFAULT    = "auto"
-WP.CHOICES    = { "auto", "tomtom", "arrow" }
+WP.CHOICES    = Arrow and Arrow.PROVIDERS or { "auto", "tomtom", "arrow", "chat" }
 WP.PAGE       = "itemSearch"
 
 local P = "arrow."
@@ -59,23 +64,14 @@ local target            -- { title, zone } of the arrow's waypoint, for the arri
 local VALID = {}
 for _, v in ipairs(WP.CHOICES) do VALID[v] = true end
 
---- Who draws the way for `choice`, given whether TomTom is loaded and whether Item Search's arrow
---- is there: "tomtom", "arrow", or nil (neither can). An unknown choice reads as "auto".
---- @param choice string|nil
---- @param tomtom boolean
---- @param arrow boolean
---- @return string|nil
-function WP.Resolve(choice, tomtom, arrow)
-    if not VALID[choice] then choice = WP.DEFAULT end
-    if choice == "tomtom" and tomtom then return "tomtom" end
-    if choice == "arrow" and arrow then return "arrow" end
-    if choice == "auto" and tomtom then return "tomtom" end
-    if arrow then return "arrow" end
-    if tomtom then return "tomtom" end
-    return nil
-end
+-- The library's provider words, keyed as its PROVIDER_STRINGS, in Item Search's own words.
+local WORDS = {
+    PROVIDER_AUTO = L["Automatic"], PROVIDER_TOMTOM = L["TomTom"],
+    PROVIDER_ARROW = L["Item Search's arrow"], PROVIDER_CHAT = L["Chat only"],
+}
+local LABEL_OPTS = { L = WORDS, arrowLabel = L["Item Search's arrow"] }
 
---- The stored choice ("auto" | "tomtom" | "arrow").
+--- The stored choice ("auto" | "tomtom" | "arrow" | "chat").
 --- @return string
 function WP.Choice()
     local v = NS.GetSetting and NS.GetSetting(WP.SETTING) or nil
@@ -86,19 +82,52 @@ end
 --- @return boolean
 function WP.ArrowAvailable() return Arrow ~= nil and type(Arrow.New) == "function" end
 
---- Who draws the next waypoint now: "tomtom", "arrow" or nil.
---- @return string|nil
-function WP.Method()
-    return WP.Resolve(WP.Choice(), NS.Compat.TomTomLoaded(), WP.ArrowAvailable())
+--- Whether TomTom is loaded, told by its folder name (the library's TomTomLoaded): a TomTom global
+--- another addon set is not TomTom. False without the library.
+--- @return boolean
+function WP.TomTomLoaded()
+    return Arrow ~= nil and type(Arrow.TomTomLoaded) == "function" and Arrow.TomTomLoaded() == true
 end
 
---- The method's name as the pin's tooltip and the settings write it.
+--- Who draws the next waypoint now: "tomtom", "arrow" or "chat" (the library's Resolve); nil without
+--- the library, which has no shared list.
+--- @return string|nil
+function WP.Method()
+    if not (Arrow and type(Arrow.Resolve) == "function") then return nil end
+    return Arrow.Resolve(WP.Choice(), WP.TomTomLoaded(), WP.ArrowAvailable())
+end
+
+--- A table paint's `canPin(spot)`: the method for a spot on a map while `pins` is on, else nil. The
+--- method is read once a paint, at the first pinned row (TomTom's folder read is a client call), not
+--- once a row.
+--- @param pins boolean
+--- @return function
+function WP.PinMethod(pins)
+    local how
+    return function(spot)
+        if not (pins and type(spot) == "table" and type(spot.map) == "number") then return nil end
+        if how == nil then how = WP.Method() or false end
+        return how or nil
+    end
+end
+
+--- The method's name as the pin's tooltip, the settings and the chat line write it (the library's
+--- ProviderLabel in Item Search's words); "No arrow" for none.
 --- @param how string|nil
 --- @return string
 function WP.MethodLabel(how)
-    if how == "tomtom" then return L["TomTom"] end
-    if how == "arrow" then return L["Item Search's arrow"] end
-    return L["No arrow"]
+    if how == nil or not (Arrow and type(Arrow.ProviderLabel) == "function") then return L["No arrow"] end
+    return Arrow.ProviderLabel(how, LABEL_OPTS)
+end
+
+--- The Waypoints row's choices, `{ value, text }` in the shared order (the library's ProviderValues in
+--- Item Search's words).
+--- @return table
+function WP.Values()
+    if not (Arrow and type(Arrow.ProviderValues) == "function") then
+        return { { value = "auto", text = L["Automatic"] } }
+    end
+    return Arrow.ProviderValues(WORDS, LABEL_OPTS)
 end
 
 -- ── the arrow ───────────────────────────────────────────────────────────────────────────────
@@ -203,8 +232,9 @@ end
 local function plain(v) return type(v) == "number" and v == v and not NS.Compat.IsSecret(v) end
 
 --- Set a waypoint at `spot` ({ map, x, y }, x and y 0..1), named `title`, through Method(). Answers
---- the method used ("tomtom" | "arrow"), or nil when nothing could take it (no method, a spot the
---- arrow cannot place).
+--- the method used ("tomtom" | "arrow" | "chat"), or nil when nothing could take it (no library, a
+--- spot the arrow cannot place). TomTom refusing the point falls to the arrow when it can draw, else
+--- to chat, as the library's Resolve orders them.
 --- @param spot table|nil
 --- @param title string|nil
 --- @param zone string|nil the zone's name, for the arrow's tooltip
@@ -213,8 +243,11 @@ function WP.Set(spot, title, zone)
     if type(spot) ~= "table" or not (plain(spot.map) and plain(spot.x) and plain(spot.y)) then return nil end
     local how = WP.Method()
     if how == "tomtom" then
-        return NS.Compat.AddTomTomWaypoint(spot.map, spot.x, spot.y, title) and how or nil
+        local spec = { mapID = spot.map, x = spot.x, y = spot.y, title = title }
+        if Arrow.AddTomTomWaypoint(spec, NS.Constants.BRAND) then return how end
+        how = WP.ArrowAvailable() and "arrow" or "chat"
     end
+    if how == "chat" then return how end
     if how ~= "arrow" then return nil end
     local a = WP.Instance()
     if not a then return nil end
@@ -226,6 +259,19 @@ function WP.Set(spot, title, zone)
     end
     NS.Debug("SEARCH", "waypoint arrow: %s at map %d", target.title, spot.map)
     return how
+end
+
+--- The one chat line a waypoint set writes (the library's SetLine, in Item Search's localized format):
+--- "Waypoint set: <title> (<zone>, x, y), shown by <who>.", or nil without the library or a plain point.
+--- @param spot table { map, x, y }
+--- @param title string|nil
+--- @param zone string|nil
+--- @param how string the method Set answered
+--- @return string|nil
+function WP.SetLine(spot, title, zone, how)
+    if not (Arrow and type(Arrow.SetLine) == "function") or type(spot) ~= "table" then return nil end
+    return Arrow.SetLine({ mapID = spot.map, x = spot.x, y = spot.y, title = title and tostring(title) or "",
+        zone = zone }, WP.MethodLabel(how), L["Waypoint set: %s (%s, %.1f, %.1f), shown by %s."])
 end
 
 --- How far a map point (x and y 0..1) is from the player, in yards: the arrow library's world reads

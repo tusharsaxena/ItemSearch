@@ -529,7 +529,7 @@ end)
 
 -- ── Waypoints names its pick (LibKa0s#133, Options 40: a row's tooltip may be a function) ─────
 
-local WAYPOINTS_TIP = "Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."
+local WAYPOINTS_TIP = "Who shows a waypoint pin's way. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Chat only names the place in one chat line and draws no arrow. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."
 
 -- The dependent-row tail (options-ui-§21), after who draws now: only a pin's click sets a waypoint.
 local NEEDS_PINS = " Needs Waypoint pins."
@@ -547,7 +547,19 @@ end
 
 local function withTomTom(m)
     m.TomTom = { AddWaypoint = function() return {} end }
+    m.loadedAddons.TomTom = true   -- told by its folder name (LibKa0s#141)
 end
+
+test("item search settings: Waypoints offers the library's shared list, Chat only included (LibKa0s#141)", function()
+    local NS = enabled()
+    local row = NS.SchemaRuntime.FindRow("waypoints")
+    local out = {}
+    for i, v in ipairs(row.values) do out[i] = v.value .. "=" .. v.text end
+    -- red under: Item Search's own three choices (no chat)
+    assertEqual(table.concat(out, ","), "auto=Automatic,tomtom=TomTom,arrow=Item Search's arrow,chat=Chat only")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "chat")))
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Chat only." .. NEEDS_PINS)
+end)
 
 test("item search settings: Waypoints names TomTom while Automatic resolves to it", function()
     local NS, m = enabled()

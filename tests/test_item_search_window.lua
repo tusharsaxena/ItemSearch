@@ -855,26 +855,54 @@ end)
 
 -- ── the window: pins ────────────────────────────────────────────────────────────────────────
 
--- Item Search feedback spec §6 (ISF-DW-07): TomTom or Item Search's arrow, never the client's own
--- user waypoint. `m.waypoints` records every C_Map.SetUserWaypoint call, which must stay empty.
+-- Item Search feedback spec §6 (ISF-DW-07): TomTom, Item Search's arrow or chat, never the client's own
+-- user waypoint. `m.waypoints` records every C_Map.SetUserWaypoint call, which must stay empty. TomTom
+-- is told by its folder name (LibKa0s#141): the TomTom global with the folder loaded.
 local function withTomTom(m)
     local added = {}
     m.TomTom = { AddWaypoint = function(_, map, x, y, opts) added[#added + 1] = { map, x, y, opts.title } end }
+    m.loadedAddons.TomTom = true
     return added
 end
 
-test("item search waypoints: who draws the way, by the setting and what is loaded (pure)", function()
-    local NS = T.newAddon()
-    local R = NS.ItemSearchWaypoint.Resolve
-    -- red under: Automatic preferring the arrow over a loaded TomTom (the spec's W12 call)
-    assertEqual(R("auto", true, true), "tomtom")
-    assertEqual(R("auto", false, true), "arrow")
-    assertEqual(R("arrow", true, true), "arrow", "the arrow even with TomTom loaded")
-    assertEqual(R("tomtom", true, true), "tomtom")
-    assertEqual(R("tomtom", false, true), "arrow", "TomTom not loaded: Item Search's arrow instead")
-    assertEqual(R("arrow", true, false), "tomtom", "no arrow library: TomTom")
-    assertNil(R("auto", false, false), "neither: no pin")
-    assertEqual(R("bogus", false, true), "arrow", "an unknown choice reads as Automatic")
+test("item search waypoints: who draws the way is the library's shared list, by the setting and what is loaded (LibKa0s#141)", function()
+    local NS, m = enabled()
+    local WP = NS.ItemSearchWaypoint
+    local set = function(v) assertTrue((NS.SchemaRuntime.Set("waypoints", v)), v) end
+    -- red under: Item Search's own Resolve and TomTom adapter kept beside the library's
+    assertNil(WP.Resolve, "the library's Resolve decides")
+    assertNil(NS.Compat.TomTomLoaded, "TomTom is the library's"); assertNil(NS.Compat.AddTomTomWaypoint)
+    assertEqual(table.concat(WP.CHOICES, ","), "auto,tomtom,arrow,chat", "the shared list")
+    assertEqual(WP.Method(), "arrow", "Automatic without TomTom")
+    set("tomtom"); assertEqual(WP.Method(), "arrow", "TomTom not loaded: Item Search's arrow instead")
+    set("chat"); assertEqual(WP.Method(), "chat")
+    withTomTom(m)
+    set("auto"); assertEqual(WP.Method(), "tomtom", "Automatic prefers a loaded TomTom (the spec's W12 call)")
+    set("arrow"); assertEqual(WP.Method(), "arrow", "the arrow even with TomTom loaded")
+    set("chat"); assertEqual(WP.Method(), "chat", "Chat only even with TomTom loaded")
+end)
+
+test("item search waypoints: a TomTom global without the TomTom folder loaded is not TomTom (LibKa0s#141)", function()
+    local NS, m = enabled()
+    local called = 0
+    m.TomTom = { AddWaypoint = function() called = called + 1 end }
+    -- red under: TomTom told by its global alone (Item Search's old Compat.TomTomLoaded)
+    assertFalse(NS.ItemSearchWaypoint.TomTomLoaded())
+    assertEqual(NS.ItemSearchWaypoint.Method(), "arrow")
+    assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "arrow")
+    assertEqual(called, 0, "the stand-in is never handed the point")
+end)
+
+test("item search window: Chat only names the place in the library's one line and draws no arrow (LibKa0s#141)", function()
+    local NS, m = enabled()
+    local added = withTomTom(m)
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "chat")))
+    -- red under: no chat choice, or a chat line in a format of Item Search's own
+    assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "chat")
+    assertEqual(m.prints[#m.prints]:match("Waypoint set:.*$"),
+        "Waypoint set: Fixture Gnoll (Fixture Vale, 10.0, 20.0), shown by Chat only.")
+    assertEqual(#added, 0, "TomTom is not called"); assertEqual(#m.waypoints, 0)
+    assertNil(NS.ItemSearchWaypoint.Instance():Target(), "the arrow points nowhere")
 end)
 
 test("item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's", function()

@@ -139,6 +139,7 @@ L["Bound: no auction takes it"] = true
 L["Bows"] = true
 L["Can pick up"] = true
 L["Chance"] = true
+L["Chat only"] = true
 L["Chest Chestguard Chestpiece Breastplate Robe Robes Vest Tunic Raiment Hauberk Jerkin"] = true
 L["Choose a skin: open the skin picker"] = true
 L["Clear waypoint"] = true
@@ -742,7 +743,7 @@ L["Where the skin outlines this addon's text: all of it, its HUD text only, or n
 L["Where this addon's look comes from: the Ka0s skin chosen below, or EllesmereUI."] = true
 L["Whether the first-run skin picker was closed on this profile."] = true
 L["While on, the arrow cannot be dragged. Its right-click menu still opens."] = true
-L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."] = true
+L["Who shows a waypoint pin's way. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Chat only names the place in one chat line and draws no arrow. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."] = true
 L["Why"] = true
 L["Why this verdict"] = true
 L["World drop"] = true

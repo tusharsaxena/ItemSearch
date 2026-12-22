@@ -708,37 +708,8 @@ function Compat.MapName(mapID)
     return info and plainString(info.name) or nil
 end
 
--- TomTom's AddWaypoint, when TomTom is installed and loaded.
-local function tomTom()
-    local tt = TomTom
-    if type(tt) == "table" and type(tt.AddWaypoint) == "function" then return tt end
-    return nil
-end
-
---- Whether TomTom is loaded (its AddWaypoint answers). The client's own user waypoint
---- (C_Map.SetUserWaypoint) is no longer used (Item Search feedback spec §6): it draws no arrow on
---- WoW Forever, so a pin is TomTom's or Item Search's arrow (modules/ItemSearchWaypoint.lua).
---- @return boolean
-function Compat.TomTomLoaded()
-    return tomTom() ~= nil
-end
-
---- Add a TomTom waypoint at `x`, `y` (0..1) on `mapID`, named `title`. Answers true when TomTom
---- took it; false with no TomTom, no plain map or point, or an AddWaypoint that raised.
---- TomTom's AddWaypoint (core/waypoints.lua, v4.5.0 and v4.2.21) answers a uid on every path that
---- returns, the existing one for a duplicate point, so a call that did not raise took the point.
---- @param mapID number
---- @param x number
---- @param y number
---- @param title string|nil
---- @return boolean
-function Compat.AddTomTomWaypoint(mapID, x, y, title)
-    local tt = tomTom()
-    x, y = plainNumber(x), plainNumber(y)
-    if not (tt and plainId(mapID) and x and y) then return false end
-    local ok = pcall(tt.AddWaypoint, tt, mapID, x, y, { title = title, from = NS.Constants.BRAND })
-    return ok == true
-end
+-- TomTom (TomTomLoaded, AddTomTomWaypoint) is LibKa0s-WaypointArrow-1.0's since LibKa0s#141: TomTom told
+-- by its folder name, its AddWaypoint under pcall (modules/ItemSearchWaypoint.lua reads them).
 
 --- Ask the client to load an item's data (C_Item.RequestLoadItemDataByID). True when asked.
 --- @param itemID number

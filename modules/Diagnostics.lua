@@ -148,7 +148,7 @@ local function integrations(out)
     local V = NS.VerdictEngine
     out:add(TAG, "verdict: engine=%s scorer=%s inUse=%s", NS.Verdict.MISSING and "absent" or "LibKa0s-Verdict-1.0",
         NS.GetSetting("comparison.scorer"), V and V.ScorerInUse and read(V.ScorerInUse, V) or "none")
-    out:add(TAG, "optional: Auctionator=%s TomTom=%s", read(NS.Compat.AuctionatorLoaded), read(NS.Compat.TomTomLoaded))
+    out:add(TAG, "optional: Auctionator=%s TomTom=%s", read(NS.Compat.AuctionatorLoaded), read(NS.ItemSearchWaypoint.TomTomLoaded))
 end
 
 --- The sections, in report order (read at RUN time by core/DebugLogSetup.lua's descriptor).

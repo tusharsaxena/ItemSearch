@@ -66,6 +66,10 @@
 --   npcIndexStep                     the item-name index over the 30,000 names now builds in the stepped
 --                                    run, first (#156): 48 steps where it was 1, its bytes and API calls
 --                                    with it; its largest step stays under the step budget
+-- Re-measured at the LibKa0s v1.139.0 re-vendor (FU-RV-ItemSearch, 2026-12-22; three runs, 318,605
+-- bytes each time), the library's change and no host change:
+--   reportDiagnostics                1,305 more bytes from the v1.139.0 payload (lines, API calls and
+--                                    frames unchanged; no host code on the path moved)
 -- Moved by the creature tooltip's item icons (IR-IS-T3, 2026-12-22; three runs, the same figures each
 -- time; reason in docs/performance.md):
 --   npcHoverCold       the session's first block on the tooltip makes its three icon frames (frames 3;
@@ -185,7 +189,7 @@ local CEIL = {
     historyBack              = { bytes = 924500, api = 219, frames = 0, rows = 28, fdbLoads = 0 },
     historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
-    reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 50 },
+    reportDiagnostics        = { bytes = 325000, api = 132, frames = 18, lines = 50 },
     reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },

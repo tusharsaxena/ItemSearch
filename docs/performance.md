@@ -593,6 +593,13 @@ No Item Search code changed; every figure below is the library's, the same over 
 - **The header title is bounded** (LibKa0s#140: WidgetsHeader 8, SkinPaintTitle 1). `foldDown` moves to
   2410 bytes and `unfoldPendingSearch` to 4078; ceilings 2500 and 4200.
 
+### The LibKa0s v1.139.0 re-vendor (FU-RV-ItemSearch, 2026-12-22)
+
+No Item Search code on a measured path changed. `reportDiagnostics` writes 318,605 bytes, over its 317,300
+ceiling (three runs, the same figure each time; still 50 lines, 131 API calls, 18 frames), so its
+bytes ceiling moves to 325,000 (the figure plus about 2%, rounded up). Every other scenario stays under
+its ceiling.
+
 ### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
 
 Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4). The

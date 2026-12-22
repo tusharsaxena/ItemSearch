@@ -85,6 +85,13 @@ if not lib then
     }) do
         H[name] = function() end
     end
+    -- Kept bodies' host objects (O.KeepOwn / O.KeepDefer, OptionsTabbed minor 6): with no library no
+    -- body is kept, so nothing is hung and a deferred fill simply runs now (the library's own answer
+    -- outside a kept body).
+    H.KeepOwn            = function() return false end
+    H.KeepDefer          = function()
+        return function(fn) if type(fn) == "function" then fn() end return true end, function() end, false
+    end
     H.ResolveId          = function() return nil end
     -- No library, no combat lock to refuse by (O.RefuseInCombat, LibKa0s Options 41).
     H.RefuseInCombat     = function() return false end

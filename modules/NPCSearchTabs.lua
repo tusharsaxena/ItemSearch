@@ -4,21 +4,29 @@ local _, NS = ...
 -- boards NPCWindow and NPCTabs). The item's tabs are modules/ItemSearchTabs.lua's; these are the
 -- same kind of definition, registered in TABS.DEF under keys of their own, so the tabs' view state,
 -- the sorts, the filters, the layout and the grid (modules/ItemSearchGrid.lua) serve both. No client
--- call and no setting read here: the Auction column's `when` reads NT.auction, which the frame edge
--- (modules/NPCSearchPane.lua) sets from whether Auctionator is loaded and its setting.
+-- call and no setting read here.
 --
--- THE CREATURE'S TABS, each present only with rows, in this order: Drops (pin, Item, Chance, Quest,
--- Badge, Vendor, Auction, Per kill; "best" is NPC.LiveDrops' order, the quest drops for your log first
--- and then by chance, so the Sort mark calls it Chance; Quality, Value (the Per kill column) and Quests
+-- THE CREATURE'S TABS, each present only with rows, in this order: Drops (Item with its icon, flex
+-- weight 3; Chance 120; Quest, flex weight 2; Verdict 76; Value 84; the pin last, IR-IS-W4, ruling R8,
+-- spec §3.4 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140: Vendor, Auction and Per kill
+-- folded into Value, a drop's per kill at the best of its vendor and auction prices, whose hover names
+-- both prices, the chance and the sum; the column keys stay `badge` and `perKill`, so the badge pass
+-- and window.dropsSort's "value" are unchanged. "best" is NPC.LiveDrops' order, the quest drops for
+-- your log first and then by chance, so the Sort mark calls it Chance; Quality, Value and Quests
 -- first are the other orders; filters Quest drops only, Hide gray and World drops, ItemSearch#13: off
 -- by default, creatures.worldDrops its default, and the rows it hides are never built, so the tab is
--- kept with no row while it hides some), Quests (mark, Quest, Level, Why
--- this creature, Given by, For you; the other faction's quests behind a filter), Where (Zone, Spawns,
--- Nearest, pin), Related (Why, Creature, Level, Detail), Sells, Trains and Skinned into.
+-- kept with no row while it hides some), Quests (Quest with its mark, Need, Level, Given by, For you,
+-- the pin to the giver's spawn; the other faction's quests behind a filter), Where (Zone, Spawns,
+-- Nearest, pin), Related (Creature, Level, Why, Detail, pin), Sells (Item, Price, Stack, Stock, For
+-- you), Trains (Spell, Level, Skill, Cost, For you) and Skinned into (Item, Skill, Chance, Verdict):
+-- the one column grammar of modules/ItemSearchTabs.lua (IR-IS-W5, ruling R9, spec §3.5, board W3).
+-- Need says what the creature is to the quest in the tooltip's words (NS.NPCSearchTip.QuestNeed:
+-- "loot 3/10", "kill · level 45").
 --
--- THE QUEST'S TABS (the quest view under its header): Start and end (who gives it and takes it in,
--- with a pin), Objectives (the creatures to kill, the items with their best dropper and its chance,
--- the objects) and Rewards (money, experience, the choice and the fixed items). The mockup drew the
+-- THE QUEST'S TABS (the quest view under its header), in the same grammar: Start and end (Name, Role,
+-- Zone, pin: who gives it and takes it in), Objectives (Name, Kind, Dropped by, Chance: the creatures to
+-- kill, the items with their best dropper and its chance, the objects) and Rewards (Reward, Kind,
+-- Verdict: money, experience, the choice and the fixed items, an item with its verdict). The mockup drew the
 -- quest view as stacked sections; here each is a tab of the window's own kind, so a row's click, its
 -- tooltip and its pin behave as everywhere else in the window (a call recorded with the run).
 
@@ -26,10 +34,6 @@ NS.NPCSearchTabs = NS.NPCSearchTabs or {}
 local NT   = NS.NPCSearchTabs
 local TABS = NS.ItemSearchTabs
 local L    = NS.L
-
---- Whether the Drops tab draws its Auction column (Auctionator loaded and the column's setting on);
---- the frame edge sets it before each paint.
-NT.auction = false
 
 --- The tabs in order, by subject kind.
 NT.ORDER = {
@@ -45,22 +49,19 @@ local function col(key, title, w, opts)
     return c
 end
 
-local PIN = col("pin", nil, 28, { kind = "pin", sort = false })
-local function auctionShown() return NT.auction == true end
+local W = TABS.WIDTH   -- the shared widths (IR-IS-W5, ruling R9)
+local PIN = col("pin", nil, W.PIN, { kind = "pin", sort = false })
 
 NT.DEF = {
     npcDrops = {
         title = L["Drops"], one = L["item"], many = L["items"], bestLabel = L["Chance"],
         columns = {
+            col("item", L["Item"], "flex", { weight = 3, tip = L["the item; hover it for the item, click it to judge it in the Verdict box, click it again to show it"] }),
+            col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
+            col("quest", L["Quest"], "flex", { weight = 2, tip = L["the quest it is an objective of; orange while that quest is in your log"] }),
+            col("badge", L["Verdict"], W.VERDICT, { tip = L["the item's verdict for you, as on its tooltip"] }),
+            col("perKill", L["Value"], W.MONEY, { first = "desc", tip = L["chance x the best of the vendor and auction prices: what it adds to a kill on average; hover a value for both prices"] }),
             PIN,
-            col("item", L["Item"], "flex", { tip = L["the item; hover it for the item, click it to show the item"] }),
-            col("chance", L["Chance"], 130, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
-            col("quest", L["Quest"], "flex", { tip = L["the quest it is an objective of; orange while that quest is in your log"] }),
-            col("badge", L["Badge"], 80, { tip = L["the item's verdict for you, as on its tooltip"] }),
-            col("vendor", L["Vendor"], 80, { first = "desc", tip = L["what a vendor pays for one"] }),
-            col("auction", L["Auction"], 80, { first = "desc", when = auctionShown,
-                tip = L["the price Auctionator last saw for one"] }),
-            col("perKill", L["Per kill"], 80, { first = "desc", tip = L["chance x vendor price: what it adds to a kill on average"] }),
         },
         sorts = {
             col("quality", L["Quality"], nil, { first = "desc" }),
@@ -81,12 +82,12 @@ NT.DEF = {
     npcQuests = {
         title = L["Quests"], one = L["quest"], many = L["quests"],
         columns = {
-            col("mark", nil, 24, { kind = "mark", sort = false, justify = "CENTER" }),
-            col("quest", L["Quest"], "flex", { tip = L["its title, in the color of how hard it is for you"] }),
-            col("level", L["Level"], 56, { tip = L["the quest's level"] }),
-            col("why", L["Why this creature"], 150, { tip = L["what the creature is to the quest: you kill it, it drops an objective, it gives or takes the quest"] }),
+            col("quest", L["Quest"], "flex", { tip = L["its title, in the color of how hard it is for you; its mark before it"] }),
+            col("need", L["Need"], 130, { tip = L["what this creature is to the quest, in the tooltip's words: loot, kill, starts or ends, and your progress while it is in your log"] }),
+            col("level", L["Level"], W.LEVEL, { tip = L["the quest's level, in the color of how hard it is for you"] }),
             col("giver", L["Given by"], "flex", { tip = L["who gives the quest"] }),
-            col("status", L["For you"], 130, { tip = L["in your log, available, too high or done; repeatables grouped"] }),
+            col("status", L["For you"], W.FOR_YOU, { tip = L["in your log, available, too high or done; repeatables grouped"] }),
+            PIN,
         },
         filters = {
             { key = "other", label = L["Other faction's quests"], default = false, narrows = false,
@@ -106,10 +107,11 @@ NT.DEF = {
     npcRelated = {
         title = L["Related"], one = L["creature"], many = L["creatures"],
         columns = {
-            col("why", L["Why"], 160, { tip = L["drops your quest items too, the same family in its zones, or the same name at other levels"] }),
             col("creature", L["Creature"], "flex", { tip = L["the creature; click it to show it"] }),
-            col("level", L["Level"], 64, { tip = L["its level, in the color of how hard it is for you"] }),
+            col("level", L["Level"], W.LEVEL, { tip = L["its level, in the color of how hard it is for you"] }),
+            col("why", L["Why"], 140, { tip = L["drops your quest items too, the same family in its zones, or the same name at other levels"] }),
             col("detail", L["Detail"], "flex", { tip = L["the quest item it drops, and its chance"] }),
+            PIN,
         },
         filters = {},
     },
@@ -117,10 +119,10 @@ NT.DEF = {
         title = L["Sells"], one = L["item"], many = L["items"],
         columns = {
             col("item", L["Item"], "flex", { tip = L["the item; hover it for the item, click it to show the item"] }),
-            col("price", L["Price"], 110, { tip = L["its price here"] }),
+            col("price", L["Price"], W.MONEY, { tip = L["its price here"] }),
             col("stack", L["Stack"], 56, { tip = L["how many one purchase gives"] }),
             col("stock", L["Stock"], 110, { tip = L["limited stock, and how long it takes to come back"] }),
-            col("forYou", L["For you"], "flex", { tip = L["a recipe you lack, a reagent of your recipes, or a supply for your level"] }),
+            col("forYou", L["For you"], W.FOR_YOU, { tip = L["a recipe you lack, a reagent of your recipes, or a supply for your level"] }),
         },
         filters = {},
     },
@@ -128,10 +130,10 @@ NT.DEF = {
         title = L["Trains"], one = L["spell"], many = L["spells"],
         columns = {
             col("spell", L["Spell"], "flex", { tip = L["what it teaches; a recipe's made item on its hover"] }),
-            col("level", L["Level"], 56, { tip = L["the level it needs"] }),
+            col("level", L["Level"], W.LEVEL, { tip = L["the level it needs, in the color of how hard it is for you"] }),
             col("skill", L["Skill"], 64, { tip = L["the skill it needs, red when above yours"] }),
-            col("cost", L["Cost"], 110, { tip = L["what it costs to learn"] }),
-            col("status", L["Status"], 120, { tip = L["known, learn now, or what you still need"] }),
+            col("cost", L["Cost"], W.MONEY, { tip = L["what it costs to learn"] }),
+            col("status", L["For you"], W.FOR_YOU, { tip = L["known, learn now, or what you still need"] }),
         },
         filters = {},
     },
@@ -139,16 +141,17 @@ NT.DEF = {
         title = L["Skinned into"], one = L["item"], many = L["items"],
         columns = {
             col("item", L["Item"], "flex", { tip = L["the item; hover it for the item, click it to show the item"] }),
-            col("chance", L["Chance"], 150, { kind = "bar", first = "desc", tip = L["the chance ForeverDB recorded"] }),
             col("skill", L["Skill"], 110, { tip = L["the Skinning it needs, red when above yours"] }),
+            col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["the chance ForeverDB recorded"] }),
+            col("badge", L["Verdict"], W.VERDICT, { tip = L["the item's verdict for you, as on its tooltip"] }),
         },
         filters = {},
     },
     questPeople = {
         title = L["Start and end"], one = L["person"], many = L["people"],
         columns = {
-            col("role", L["Role"], 110, { tip = L["gives the quest, or takes it in"] }),
             col("name", L["Name"], "flex", { tip = L["the creature or object; click a creature to show it"] }),
+            col("role", L["Role"], 110, { tip = L["gives the quest, or takes it in"] }),
             col("zone", L["Zone"], "flex", { tip = L["where it stands: your zone first, else where it mostly stands"] }),
             PIN,
         },
@@ -157,18 +160,19 @@ NT.DEF = {
     questObjectives = {
         title = L["Objectives"], one = L["objective"], many = L["objectives"],
         columns = {
-            col("kind", L["Kind"], 80, { tip = L["kill a creature, collect an item or use an object"] }),
             col("name", L["Name"], "flex", { tip = L["the objective; click it to show it"] }),
+            col("kind", L["Kind"], 80, { tip = L["kill a creature, collect an item or use an object"] }),
             col("dropper", L["Dropped by"], "flex", { tip = L["the creature most likely to drop it; every dropper on the row's hover"] }),
-            col("chance", L["Chance"], 130, { kind = "bar", first = "desc", tip = L["that creature's drop chance"] }),
+            col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["that creature's drop chance"] }),
         },
         filters = {},
     },
     questRewards = {
         title = L["Rewards"], one = L["reward"], many = L["rewards"],
         columns = {
-            col("kind", L["Kind"], 110, { tip = L["money, experience, an item you choose or an item you get"] }),
             col("reward", L["Reward"], "flex", { tip = L["the reward; click an item to show it"] }),
+            col("kind", L["Kind"], 110, { tip = L["money, experience, an item you choose or an item you get"] }),
+            col("badge", L["Verdict"], W.VERDICT, { tip = L["an item reward's verdict for you, as on its tooltip"] }),
         },
         filters = {},
     },

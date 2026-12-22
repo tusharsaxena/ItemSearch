@@ -35,7 +35,9 @@ local function headingOf(tip, words)
     return nil
 end
 
-local GAME = "|T%s:0:0:0:0:64:64:4:60:4:60:255:255:255|t"
+-- A game icon through LibKa0s-Widgets-1.0's IconText: the library's ICON_CROP (0.08) a side on a 100 grid
+-- (skinning-§11, IR-IS-ADOPT); a hand-written 4 of 64 (0.0625) before.
+local GAME = "|T%s:0:0:0:0:100:100:8:92:8:92|t"
 
 test("head icons: every section ships an icon, drawn cropped at the text's height in front of its tooltip heading", function()
     local NS, _, tdp = enabled()

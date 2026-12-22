@@ -64,7 +64,9 @@ local function foreverDBLines(out)
     local mb, ms = fullCost()
     out:add(TAG, "foreverDB: state=%s reason=%s pending=%s waitingForCombat=%s", read(IS.PeekState),
         IS.FailReason(), pending, waiting)
-    out:add(TAG, "foreverDB: full=%s fullDB=%s fullMB=%s fullMs=%s", read(FDB.FullStatus), read(IS.FullPolicy), mb, ms)
+    local fs = IS.FullState()
+    out:add(TAG, "foreverDB: full=%s fullDB=%s fullMB=%s fullMs=%s fullReason=%s", read(FDB.FullStatus),
+        read(IS.FullPolicy), mb, ms, (fs.done and not fs.ok and fs.reason) or "-")
 end
 
 local function recipesLine(out)
@@ -148,7 +150,7 @@ local function integrations(out)
     local V = NS.VerdictEngine
     out:add(TAG, "verdict: engine=%s scorer=%s inUse=%s", NS.Verdict.MISSING and "absent" or "LibKa0s-Verdict-1.0",
         NS.GetSetting("comparison.scorer"), V and V.ScorerInUse and read(V.ScorerInUse, V) or "none")
-    out:add(TAG, "optional: Auctionator=%s TomTom=%s", read(NS.Compat.AuctionatorLoaded), read(NS.Compat.TomTomLoaded))
+    out:add(TAG, "optional: Auctionator=%s TomTom=%s", read(NS.Compat.AuctionatorLoaded), read(NS.ItemSearchWaypoint.TomTomLoaded))
 end
 
 --- The sections, in report order (read at RUN time by core/DebugLogSetup.lua's descriptor).

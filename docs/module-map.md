@@ -45,6 +45,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchVerdict.lua` | the Keep / Hold / Auction / Vendor / Toss badge and its memo; the gear part from `NS.VerdictEngine` | takes the model and the auction rule |
 | `modules/ItemSearchTipFonts.lua` | the tooltip block's text sizes (label, headings, body) and each line's role; LibKa0s-TooltipBlock-1.0's LineFont draws them and puts them back on a clear or a hide | before the block, which takes it at load |
 | `modules/ItemSearchTipBadge.lua` | the verdict badge's look (text size and flags, each look's text and background colors, or the skin's) and its frames, one builder for the tooltip and the window's verdict panel | before the block, which takes it at load |
+| `modules/ItemSearchTipIcons.lua` | the creature tooltip's item icons on Top drops and Still need (IR-IS-T3): each item's icon kept per id, a frame per row the block hangs on its line, its art cropped by LibKa0s-Core's `SetIcon` and its 1 px edge in the verdict's tone | before the block, which reads it at call time |
 | `modules/ItemSearchHeadIcons.lua` | each section heading's icon (IS-7): the player's pick or the shipped one (`C.ITEM_SEARCH.HEAD_ICONS`) as an inline escape, kept per pick, for the tooltip's headings and the window's section header; the writes behind the Section icons rows and their checks | before the block, which reads it at call time |
 | `modules/ItemSearchTip.lua` | the item tooltip block and its badge pill, on a LibKa0s-TooltipBlock-1.0 block (hook, mark, separator, line fonts, hung badge and columns, guard) | its hook is installed OnEnable, unhooked by a stand-down, hooked again by a stand-up |
 | `modules/ItemSearchTipCache.lua` | the tooltip block's lines cache, one entry per tooltip (ItemSearch#4) | takes `NS.ItemSearchTip` at load |
@@ -52,17 +53,17 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/NPCSearchTipCache.lua` | the creature block's lines cache, one entry per tooltip, the twin of the item block's | takes `NS.NPCSearchTip` at load |
 | `modules/ItemSearchView.lua` | the window's pure search and header | before Cells and the window |
 | `modules/ItemSearchCells.lua` | each tab's pure rows | takes the model and the view |
-| `modules/ItemSearchTabs.lua` | the tabs, columns, filters and sorts | before the grid and the window |
-| `modules/ItemSearchGrid.lua` | the section headers (their Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip, the filter's badge and Reset's visibility the strip's own), tables (the virtual rows, NS-FIX-9: only the rows in view and a buffer painted, `ISG.Scrolled` on a scroll or a new height, `ISG.RepaintRows` in place) and match rows | takes the tabs |
+| `modules/ItemSearchTabs.lua` | the tabs, columns, filters and sorts; the layout, flex columns sharing the room by `weight` | before the grid and the window |
+| `modules/ItemSearchGrid.lua` | the section headers (their Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip, the filter's badge and Reset's visibility the strip's own), tables (the virtual rows, NS-FIX-9: only the rows in view and a buffer painted, `ISG.Scrolled` on a scroll or a new height, `ISG.RepaintRows` in place; a cell's item icon and a cell's hover, IR-IS-W4) and match rows | takes the tabs |
 | `modules/ItemSearchVerdictTips.lua` | the verdict panel's line tooltips | conventional |
-| `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel; repaints on `GEAR_CHANGED` | takes the verdict and the grid |
-| `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: TomTom or LibKa0s-WaypointArrow-1.0 | before the settings rows, which take it |
+| `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel, for the item shown or a creature's top or selected drop (R7); repaints on `GEAR_CHANGED` | takes the verdict and the grid |
+| `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: LibKa0s-WaypointArrow-1.0's shared list (TomTom by its folder name, Item Search's arrow, or chat alone; LibKa0s#141), its one chat line and `PinMethod` | before the settings rows, which take it |
 | `modules/ItemSearchHistory.lua` | the window's back and forward history of subjects (item, creature, quest; 50, the session only), pure | conventional |
 | `modules/ItemSearchBrowse.lua` | the search over creatures and quests and the group words, pure | before the groups and the subject pane |
 | `modules/NPCSearchTabs.lua` | the creature's tabs (Drops, Quests, Where, Related, Sells, Trains, Skinned into) and the quest's (Start and end, Objectives, Rewards), registered in `TABS.DEF`, pure | takes the tabs at load |
 | `modules/NPCSearchCells.lua` | the creature's and the quest's table rows, one tab at a time (`CreatureTab`, `QuestTab`) or all at once, each tab's row count from the raw lists with no row built (`CreatureCounts`, `QuestCounts`, IS13-8), and the header words (Nearest spawn, Hostile or Friendly, the main zone, Worth per kill), pure | takes the cells and the view at load |
 | `modules/NPCSearchPane.lua` | the creature's and the quest's tabs in the window: Worth per kill and Nearest spawn, the tab strip, section header and table; the shown tab's rows built alone, another tab's on its first selection (IS13-8); row clicks through the history | takes the two files above and the grid at load |
-| `modules/ItemSearchGroups.lua` | the left pane as groups (Items, Creatures, Quests), each with its Sort mark and fold | takes the browse half, the grid and the view at load |
+| `modules/ItemSearchGroups.lua` | the left pane's search tabs (Items, NPCs, Quests, with counts) and the open tab's matches; each tab keeps its Sort (R6) | takes the browse half, the grid and the view at load |
 | `modules/ItemSearchSubject.lua` | the title bar's back and forward marks and the creature and quest pane's header; `/is npc` | takes the browse half and the pane at load |
 | `modules/ItemSearchWindowSearch.lua` | the window's search: the box's text, the debounce, the three groups' matches and the items' Sort, test mode's set (`NS.ItemSearchWindowSearch`, moved out of the window for the 1500-line cap, PL-R-ItemSearch) | before the window, which takes it at load |
 | `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS, its test-mode marker `spec.marker`, FF-3), its open and close through the fader (THE FADE, FF-2), its corner grip hidden and refused while locked (Core's `MakeResizable` `isLocked`, synced in `applyLook`, R8B-GRIP), the subject (item, creature or quest) and its history (NPC Search) | takes the pure halves, the grid and the four NPC Search window files |
@@ -85,4 +86,4 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6).
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.137.0 and never edited.
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.138.0 and never edited.

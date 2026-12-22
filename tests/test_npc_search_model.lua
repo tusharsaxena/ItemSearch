@@ -52,11 +52,31 @@ test("npc model: worth per kill sums chance x sell price plus the money average"
     assertEqual(w.total, 0)
 end)
 
+test("npc model: worth per kill keeps the vendor-only sum and says when an auction price won (R5, IR-IS-T4)", function()
+    local NPC = model()
+    local w = NPC.Worth({ { perKill = 12, chance = 0.6, sell = 8, auction = 20 },
+        { perKill = 0.3, chance = 0.1, sell = 3, auction = 2 } }, { average = 99 })
+    assertEqual(w.drops, 12); assertEqual(w.vendor, 5); assertTrue(w.best); assertEqual(w.total, 111)
+    w = NPC.Worth({ { perKill = 4.8, chance = 0.6, sell = 8, auction = 3 },
+        { chance = 0.5, sell = 1, auction = 999 } }, nil)
+    -- red under: an auction flag raised with no auction price winning on a counted drop
+    assertNil(w.best, "an uncounted drop (a quest item) never raises it")
+    assertNil(w.vendor, "no auction price won: the drops' sum is the vendor's"); assertEqual(w.drops, 5)
+    assertNil(NPC.Worth(nil, nil).best)
+end)
+
 -- ── the static half on the kit's fake ───────────────────────────────────────────────────────
 
 -- The live reader with ForeverDB loaded (the kit's fake), its indexes built.
+-- `opts.auction`: an Auctionator double's prices by item id (its public API v1's id read, invented).
 local function loaded(opts)
-    local NS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present" })
+        local prices = opts and opts.auction
+        if prices then
+            mm.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return prices[id] end } } }
+        end
+    end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
     NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     if not (opts and opts.unprepared) then assertTrue(NS.NPCSearch.Prepare(), "the indexes build") end
@@ -93,6 +113,62 @@ test("npc model: the client's sell price comes before iprice's", function()
     ctx.clientItem = function(id) if id == IDS.tonic then return { sellPrice = 20 } end end
     local s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
     assertEqual(s.drops[2].sell, 20); assertEqual(s.drops[2].sellOrigin, "client")
+end)
+
+test("npc model: a drop counts at the best of its vendor and auction prices (R5, IR-IS-T4)", function()
+    local NS = loaded()
+    local ctx = ctxOf(NS)
+    ctx.auctionPrice = function(id) return ({ [IDS.tonic] = 20, [IDS.fang] = 999 })[id] end
+    local s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    local tonic = s.drops[2]
+    assertEqual(tonic.sell, 8); assertEqual(tonic.auction, 20)
+    assertEqual(tonic.perKill, 0.6 * 20)
+    assertNil(s.drops[1].perKill, "a quest item counts 0 whatever its auction price")
+    assertEqual(s.worth.drops, 12); assertEqual(s.worth.vendor, 5); assertTrue(s.worth.best)
+    assertEqual(s.worth.total, 912)
+    -- an auction price under the vendor's: the vendor's
+    ctx.auctionPrice = function(id) if id == IDS.tonic then return 3 end end
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertEqual(s.drops[2].auction, 3); assertEqual(s.drops[2].perKill, 0.6 * 8); assertNil(s.worth.best); assertEqual(s.worth.drops, 5)
+    -- no vendor buys it: the auction price alone
+    ctx.clientItem = function(id) if id == IDS.tonic then return { sellPrice = 0 } end end
+    ctx.auctionPrice = function(id, info)
+        -- the client's item the sell price came from is handed on (no second read)
+        if id == IDS.tonic then assertEqual(info and info.sellPrice, 0); return 50 end
+    end
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertEqual(s.drops[2].perKill, 0.6 * 50); assertEqual(s.worth.vendor, 0); assertTrue(s.worth.best)
+    -- no auction read at all: vendor only, as before
+    ctx.auctionPrice = nil
+    ctx.clientItem = function() return nil end
+    s = NS.NPCSearch.StaticFacts(IDS.stalker, ctx)
+    assertNil(s.drops[2].auction); assertEqual(s.drops[2].perKill, 0.6 * 8); assertNil(s.worth.best)
+end)
+
+test("npc glue: the kept static facts price drops at Auctionator's, worked out again once the house closes (R5, IR-IS-T4)", function()
+    local prices = { [IDS.tonic] = 20 }
+    local NS, m = loaded({ auction = prices })
+    local NPC = NS.NPCSearch
+    local s = NPC.Static(IDS.stalker)
+    assertEqual(s.drops[2].auction, 20); assertEqual(s.worth.drops, 12); assertTrue(s.worth.best)
+    prices[IDS.tonic] = 50
+    assertTrue(NPC.Static(IDS.stalker) == s, "kept while the house is open (a scan in progress)")
+    m.fireEvent("AUCTION_HOUSE_CLOSED")
+    local again = NPC.Static(IDS.stalker)
+    -- red under: the session's kept facts never priced again
+    assertTrue(again ~= s, "a new table, so the tooltip's lines cache misses on it")
+    assertEqual(again.worth.drops, 30)
+    assertTrue(NPC.Kept(IDS.stalker) == again, "and kept in its place")
+    assertTrue(NPC.Static(IDS.stalker) == again, "kept until the next close")
+end)
+
+test("npc glue: without Auctionator the house closing keeps the static facts", function()
+    local NS, m = loaded()
+    local NPC = NS.NPCSearch
+    local s = NPC.Static(IDS.stalker)
+    assertNil(s.worth.best)
+    m.fireEvent("AUCTION_HOUSE_CLOSED")
+    assertTrue(NPC.Static(IDS.stalker) == s, "no prices to move: nothing worked out again")
 end)
 
 test("npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members", function()
@@ -159,6 +235,50 @@ test("npc model: one row per quest, its relations merged, kill before drop befor
     local rows = NPC.LiveQuests({ q(1, "gives"), q(1, "drop", { items = { { id = 9, chance = 0.5 } } }), q(1, "kill") }, {})
     assertEqual(#rows, 1); assertEqual(rows[1].relation, "kill")
     assertEqual(table.concat(rows[1].relations, ","), "kill,drop,gives"); assertEqual(rows[1].items[1].id, 9)
+end)
+
+test("npc model: a quest's progress from this creature: its kill and loot objectives matched by name (IR-IS-T2, R2)", function()
+    local NPC = model()
+    local names = { creature = "Yeti", items = { [9] = "Thick Yeti Fur", [8] = "Yeti Horn" } }
+    local objectives = {
+        { name = "Thick Yeti Fur", type = "item", have = 3, need = 10, finished = false },
+        { name = "Yeti Matriarch slain", type = "monster", have = 0, need = 1, finished = false },
+        { name = "Yeti slain", type = "monster", have = 8, need = 8, finished = true },
+        { name = "Frost Leopard Pelt", type = "item", have = 1, need = 4 },
+    }
+    local quest = { relations = { "kill", "drop", "gives" }, items = { { id = 9 }, { id = 7 } } }
+    local p = NPC.QuestProgress(quest, objectives, names)
+    -- red under: another creature's kill ("Yeti Matriarch slain") or another item's loot matched
+    assertEqual(#p, 2)
+    assertEqual(p[1].relation, "kill"); assertEqual(p[1].have, 8); assertEqual(p[1].need, 8); assertTrue(p[1].finished)
+    assertEqual(p[2].relation, "drop"); assertEqual(p[2].have, 3); assertEqual(p[2].need, 10); assertFalse(p[2].finished)
+    -- the plain creature name, any case; no objective matched is an empty list
+    assertEqual(#NPC.QuestProgress({ relations = { "kill" } }, { { name = "yeti", type = "monster", have = 1, need = 2 } }, names), 1)
+    assertEqual(#NPC.QuestProgress({ relations = { "gives" } }, objectives, names), 0)
+    assertEqual(#NPC.QuestProgress(quest, nil, names), 0)
+    assertEqual(#NPC.QuestProgress(quest, objectives, nil), 0)
+end)
+
+test("npc model: LiveQuests reads the objectives of a quest in your log only, and a grouped repeatable keeps them", function()
+    local NPC = model()
+    local state = { [1] = "log", [2] = "ready", [11] = "log" }
+    local asked = {}
+    local me = { questState = function(id) return state[id] or "todo" end,
+        objectives = function(id)
+            asked[#asked + 1] = id
+            return { { name = "Thick Yeti Fur", type = "item", have = id, need = 10 } }
+        end }
+    local names = { creature = "Yeti", items = { [9] = "Thick Yeti Fur" } }
+    local fur = { { id = 9, chance = 0.5 } }
+    local rows = NPC.LiveQuests({ q(1, "drop", { items = fur }), q(2, "drop", { items = fur }), q(3, "drop", { items = fur }),
+        q(11, "drop", { title = "Fur", items = fur, flags = { repeatable = true } }),
+        q(12, "drop", { title = "Fur", items = fur, flags = { repeatable = true } }) }, me, names)
+    local byId = {}
+    for _, r in ipairs(rows) do byId[r.id] = r end
+    -- red under: the log asked for a quest you have not taken, or one ready to turn in
+    assertEqual(table.concat(asked, ","), "1,11")
+    assertEqual(byId[1].progress[1].have, 1); assertNil(byId[2].progress); assertNil(byId[3].progress)
+    assertEqual(byId[11].progress[1].have, 11, "the grouped row carries its in-log quest's progress")
 end)
 
 test("npc model: repeatables with one title become one row, every id kept; on ask each its own", function()

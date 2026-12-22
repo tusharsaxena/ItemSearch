@@ -28,6 +28,7 @@ libs\AceGUI-3.0\AceGUI-3.0.xml
 libs\AceConfig-3.0\AceConfig-3.0.xml
 # ONE line: the .xml is itself the file list (library-stack-§7). After Ace3.
 libs\LibKa0s\LibKa0s.xml
+libs\LibKa0s\LibKa0sForever.xml
 libs\LibSharedMedia-3.0\lib.xml
 # The launcher's two libraries (launcher-§1); conventional, resolved at Register time.
 libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
@@ -143,6 +144,10 @@ modules\ItemSearchTipBadge.lua
 # NS.ItemSearchHeadIcons (each section heading's icon, IS-7), read at call time by modules\ItemSearchTip.lua,
 # modules\ItemSearchWindow.lua and settings\ItemSearchPage.lua.
 modules\ItemSearchHeadIcons.lua
+# LOAD-BEARING: takes NS.Constants (C.ITEM_SEARCH.TIP_ICON, BADGE.TONE) at load and publishes
+# NS.ItemSearchTipIcons (the creature tooltip's hung item icons, IR-IS-T3), read at call time by
+# modules\ItemSearchTip.lua and modules\NPCSearchTip.lua (below).
+modules\ItemSearchTipIcons.lua
 # LOAD-BEARING: takes NS.ItemSearch (above), NS.ItemSearchTipFonts and NS.ItemSearchTipBadge (above), NS.Constants,
 # NS.L and NS.Compat at load; the item tooltip block, whose post call core\ItemSearch.lua's OnEnable
 # installs.
@@ -193,7 +198,7 @@ modules\NPCSearchCells.lua
 # takes at load. NS.ItemSearchWindow and NS.NPCSearchTip are read at call time.
 modules\NPCSearchPane.lua
 # LOAD-BEARING: takes NS.ItemSearchBrowse, NS.ItemSearchGrid and NS.ItemSearchView (above) at load; the
-# left pane's groups (Items, Creatures, Quests).
+# left pane's search tabs (Items, NPCs, Quests) and the open tab's matches.
 modules\ItemSearchGroups.lua
 # LOAD-BEARING: takes NS.ItemSearchBrowse, NS.NPCSearchPane, NS.NPCSearchCells (above), NS.Constants and
 # NS.L at load; the back and forward marks and the creature and quest pane. NS.NPCSearch is read at call time.

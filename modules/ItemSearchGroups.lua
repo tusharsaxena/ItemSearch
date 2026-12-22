@@ -1,23 +1,25 @@
 local _, NS = ...
--- modules/ItemSearchGroups.lua — the window's left pane as groups (NPC Search, ItemSearch#10; the run's
--- spec, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH/03_SPEC.md §5, mockup board NPCWindow): the
--- frame edge that lays the matches out under "Items · n", "Creatures · n" and "Quests · n", over the
--- pure groups of modules/ItemSearchBrowse.lua. modules/ItemSearchWindow.lua owns the search, the
--- subject and the items' Sort; this file draws.
+-- modules/ItemSearchGroups.lua — the window's left pane as search tabs (NPC Search, ItemSearch#10; the
+-- tabs are R6 of the Item Search redesign, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/03_SPEC.md
+-- §3.2, LibKa0s#156): the frame edge that lays out the tab strip under the search box and the open
+-- tab's matches, over the pure groups of modules/ItemSearchBrowse.lua. modules/ItemSearchWindowSearch.lua
+-- owns the search; modules/ItemSearchWindow.lua owns the subject; this file draws.
 --
--- THE LIST. While a creature or quest group has rows (NS.ItemSearchBrowse.Grouped), each group with
--- rows gets a section header in the list, the grid's own (ISG.Header: the band, the title, the count,
--- the sort in force at the right and the Sort mark), with a caret before the title: a click on the
--- title folds the group's rows away and back (for the session, never saved). Without one, the list is
--- the item matches alone, under the window's "Matches · n" header, as it always was. An item row is
--- the grid's match row (ISG.MatchRow, the item's game tooltip, a shift-click links it); a creature or
--- quest row is this file's, in the same look (the stripe, the hover wash, the selected wash and
--- edge on the subject the right pane shows), its icon a paw print or a scroll, its name, and on its
--- right a creature's level range or a quest's level; its tooltip names it, and a click shows it.
+-- THE TABS. `Items n | NPCs n | Quests n` under the search box, each tab's count its search's rows (the
+-- word alone until that search ran). A tab with no rows is dimmed and still takes a click. A tab whose
+-- search is switched off (window.searchItems, searchNPCs, searchQuests) is not drawn, and the others
+-- share the width. The open tab is kept for the session (GR.OpenTab); the search picks it on a new
+-- query (NS.ItemSearchBrowse.PickTab).
 --
--- THE SORTS. Each group's Sort mark picks Best match, Name or the group's id, for the session. The
--- items' order is the window's (ISW.SortMatches, the "Matches" header's mark too); the creatures' and
--- the quests' are kept here.
+-- THE LIST. The open tab's matches alone, under the window's "Matches · n" header (its Sort mark sorts
+-- the open tab). An item row is the grid's match row (ISG.MatchRow, the item's game tooltip, a
+-- shift-click links it); a creature or quest row is this file's, in the same look (the stripe, the
+-- hover wash, the selected wash and edge on the subject the right pane shows), its icon a paw print or
+-- a scroll, its name, and on its right a creature's level range or a quest's level; its tooltip names
+-- it, and a click shows it.
+--
+-- THE SORTS. Each tab's Sort picks Best match, Name or the group's id, for the session. The items'
+-- order is the window's (ISW.SortMatches); the creatures' and the quests' are kept here.
 
 NS.ItemSearchGroups = NS.ItemSearchGroups or {}
 local GR  = NS.ItemSearchGroups
@@ -27,11 +29,11 @@ local ISV = NS.ItemSearchView
 local L   = NS.L
 
 GR.ICON = { creatures = "ph:paw-print", quests = "ph:scroll" }
-GR.CARET = { open = "ph:caret-down", folded = "ph:caret-right" }
-GR.CARET_SIZE = 10
+-- A dimmed tab's (no rows) label alpha.
+GR.DIM_ALPHA = 0.45
 
 local sorts = { creatures = "best", quests = "best" }
-local folded = {}
+local openTab = "items"
 
 local function TM() return NS.TipMarks end
 
@@ -47,23 +49,23 @@ function GR.SetSort(group, mode)
     if sorts[group] then sorts[group] = ISV.MATCH_SORT_LABEL[mode] and mode or "best" end
 end
 
---- Whether a group's rows are folded away.
+--- The open search tab ("items", "creatures" or "quests"), kept for the session.
+--- @return string
+function GR.OpenTab() return openTab end
+
+--- Open a search tab (a click, the search's pick). Answers whether it moved.
 --- @param group string
 --- @return boolean
-function GR.IsFolded(group) return folded[group] == true end
-
---- Fold a group's rows away, or back (`on` nil flips it).
---- @param group string
---- @param on boolean|nil
-function GR.SetFolded(group, on)
-    if on == nil then on = not folded[group] end
-    folded[group] = on == true
+function GR.SetOpenTab(group)
+    if not B.KIND[group] or group == openTab then return false end
+    openTab = group
+    return true
 end
 
---- The session's group state back to its start (test mode's end).
+--- The session's tab state back to its start (test mode's end).
 function GR.Reset()
     sorts = { creatures = "best", quests = "best" }
-    folded = {}
+    openTab = "items"
 end
 
 -- ── a creature or quest row ─────────────────────────────────────────────────────────────────
@@ -150,117 +152,129 @@ function GR.PaintRow(row, group, r, i, width, h, selected, m)
     NS.Rows.SetTone(right, "muted")
 end
 
--- ── a group's header ────────────────────────────────────────────────────────────────────────
+-- ── the tab strip ───────────────────────────────────────────────────────────────────────────
 
-local function sortRows(f, group)
-    local o = f.groupOpts or {}
-    local rows = {}
-    for _, key in ipairs(ISV.MATCH_SORTS) do
-        rows[#rows + 1] = { value = key, label = B.SORT_LABEL[group][key], radio = true,
-            selected = function() return (o.sortOf and o.sortOf(group)) == key end,
-            onClick = function() if o.onSort then o.onSort(group, key) end end }
+-- Moves on each skin switch, so the strip paints again in the new look.
+local looks = 0
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() looks = looks + 1 end) end
+
+local function selectTab(tab, on)
+    if tab.underline then
+        NS.Skin.Text(tab.label, on and "accent" or "is.idle")
+        tab.underline:SetShown(on)
+    else
+        NS.Skin.SetTabSelection(tab, on)
     end
-    return rows
 end
 
-local function head(f, group)
-    f.groupHeads = f.groupHeads or {}
-    local h = f.groupHeads[group]
-    if h then return h end
-    h = ISG.Header(f.matchContent, {
-        { key = "sort", icon = "ph:arrows-down-up", glyph = "=",
-          onClick = function(self) NS.ContextMenu(self, sortRows(f, group)) end,
-          tip = function()
-              local o = f.groupOpts or {}
-              local now = o.sortOf and B.SORT_LABEL[group][o.sortOf(group)] or ""
-              return L["Sort the matches"], TM().Row(L["Now"], now), TM().Hint(L["Click: pick an order"])
-          end },
-    })
-    h.group = group
-    h.caret = h:CreateTexture(nil, "OVERLAY")
-    h.caret:SetSize(GR.CARET_SIZE, GR.CARET_SIZE)
-    h.caret:SetPoint("LEFT", h, "LEFT", 4, 0)
-    NS.SkinPaint(h.caret, function(t) t:SetVertexColor(NS.SkinColor(ISG.HEADER_TEXT)) end)
-    h.title:ClearAllPoints()
-    h.title:SetPoint("LEFT", h.caret, "RIGHT", 3, 0)
-    h.foldButton = CreateFrame("Button", nil, h)
-    h.foldButton:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
-    h.foldButton:SetPoint("BOTTOMRIGHT", h.count, "BOTTOMRIGHT", 4, -4)
-    h.foldButton:SetScript("OnClick", function()
-        GR.SetFolded(group)
-        local o = f.groupOpts
-        if o and o.onChange then o.onChange() end
-    end)
-    NS.Chrome.AttachTooltip(h.foldButton, function()
-        return B.TITLE[group], TM().Hint(GR.IsFolded(group) and L["Click: show these matches"]
-            or L["Click: fold these matches away"])
+local function newTab(strip, group, onClick)
+    local tab = CreateFrame("Button", nil, strip)
+    tab.group = group
+    tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tab.label:SetPoint("CENTER", tab, "CENTER", 0, 0)
+    tab.label:SetWordWrap(false)
+    if NS.Skin.IsEnabled() then
+        NS.Skin.Tab(tab, { text = tab.label, selected = false })
+    else
+        tab.underline = tab:CreateTexture(nil, "ARTWORK")
+        NS.SkinPaint(tab.underline, function(t) t:SetColorTexture(NS.SkinColor("tab.onLine")) end)
+        tab.underline:SetHeight(2)
+        tab.underline:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 4, 0)
+        tab.underline:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -4, 0)
+    end
+    tab:SetScript("OnClick", function() onClick(group) end)
+    NS.Chrome.AttachTooltip(tab, function()
+        local n = tab._count
+        return B.TAB_TITLE[group], TM().Row(L["Matches"], n and tostring(n) or "-"),
+            TM().Hint(L["Click: list these matches"])
     end, "chrome")
-    f.groupHeads[group] = h
-    return h
+    return tab
 end
 
-local function paintHead(h, group, n, sortLabel, width, y)
-    h:ClearAllPoints()
-    h:SetPoint("TOPLEFT", h:GetParent(), "TOPLEFT", 0, -y)
-    h:SetWidth(width)
-    h.caret:SetTexture(NS.Icon(GR.IsFolded(group) and GR.CARET.folded or GR.CARET.open))
-    ISG.PaintHeader(h, { title = B.TITLE[group], count = tostring(n), note = n > 1 and sortLabel or nil,
-        marks = { sort = { shown = n > 1 } } })
-    h:Show()
+--- Build the tab strip (`f.searchTabs`, one tab per group in `f.searchTabs.tabs`) under `anchor`.
+--- `onClick(group)`: a tab's click.
+--- @param f table the window
+--- @param anchor table
+--- @param width number
+--- @param onClick function
+function GR.BuildTabs(f, anchor, width, onClick)
+    local T = NS.Constants.ITEM_SEARCH.WINDOW.SEARCH_TABS
+    local strip = CreateFrame("Frame", nil, f)
+    strip:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -T.TOP)
+    strip:SetSize(width, T.H)
+    strip.tabs = {}
+    for _, group in ipairs(B.GROUPS) do strip.tabs[group] = newTab(strip, group, onClick) end
+    f.searchTabs = strip
+end
+
+--- Paint the tab strip: `counts[group]` a group's rows (nil before its search ran, false while its
+--- search is switched off: no tab), the open tab selected, a tab with no rows dimmed.
+--- @param f table the window
+--- @param counts table
+function GR.PaintTabs(f, counts)
+    local strip = f.searchTabs
+    if not strip then return end
+    -- painted from the same counts, tab, width and skin already: left as it is (a repaint's frame)
+    local key = ("%s|%s|%s|%s|%s|%d|%d"):format(openTab, tostring(counts.items), tostring(counts.creatures),
+        tostring(counts.quests), tostring(strip:GetWidth()), looks, NS.Skin.IsEnabled() and 1 or 0)
+    if strip._stamp == key then return end
+    strip._stamp = key
+    local shown = {}
+    for _, group in ipairs(B.GROUPS) do
+        if counts[group] ~= false then shown[#shown + 1] = group end
+    end
+    local w = math.floor(strip:GetWidth() / math.max(1, #shown))
+    for _, tab in pairs(strip.tabs) do tab:Hide() end
+    for i, group in ipairs(shown) do
+        local tab, n = strip.tabs[group], counts[group]
+        tab._count = n
+        tab.label:SetText(B.TabLabel(group, n))
+        tab.label:SetAlpha(n == 0 and GR.DIM_ALPHA or 1)
+        tab:ClearAllPoints()
+        tab:SetPoint("TOPLEFT", strip, "TOPLEFT", (i - 1) * w, 0)
+        tab:SetSize(w, strip:GetHeight())
+        selectTab(tab, group == openTab)
+        tab:Show()
+    end
 end
 
 -- ── the list ────────────────────────────────────────────────────────────────────────────────
 
---- Lay the left pane's list out: `lists` `{ items, creatures, quests }`, each already in its Sort.
---- `o`: `{ metrics, width, subject = { kind, id } | nil, newItemRow(), open(kind, id),
---- sortOf(group), onSort(group, mode), onChange() }`. Answers how many matches it lists and whether
---- it grouped them.
+--- Lay the open tab's matches out: `lists` `{ items, creatures, quests }`, each already in its Sort.
+--- `o`: `{ group, metrics, width, subject = { kind, id } | nil, newItemRow(), open(kind, id) }`
+--- (`group` the open tab, GR.OpenTab's by default). Answers how many matches it lists.
 --- @param f table the window
 --- @param lists table
 --- @param o table
---- @return number total, boolean grouped
+--- @return number total
 function GR.Paint(f, lists, o)
-    f.groupOpts = o
     f.groupPool = f.groupPool or NS.Pool.New()
     NS.Pool.ReleaseAll(f.matchPool)
     NS.Pool.ReleaseAll(f.groupPool)
     local m, w = o.metrics, o.width
     local h = m.height
-    local grouped = B.Grouped(lists)
+    local group = o.group or openTab
     local sub = o.subject or {}
-    local y, total = 0, 0
-    for _, group in ipairs(B.GROUPS) do
-        local rows = lists[group] or {}
-        local hd = f.groupHeads and f.groupHeads[group]
-        total = total + #rows
-        if grouped and #rows > 0 then
-            hd = head(f, group)
-            paintHead(hd, group, #rows, B.SORT_LABEL[group][o.sortOf(group)], w, y)
-            y = y + ISG.HEADER_H
-        elseif hd then
-            hd:Hide()
+    local rows = lists[group] or {}
+    local y = 0
+    for i, r in ipairs(rows) do
+        local row
+        local selected = sub.kind == B.KIND[group] and sub.id == r.id
+        if group == "items" then
+            row = NS.Pool.Acquire(f.matchPool, o.newItemRow)
+            ISG.PaintMatch(row, r, i, w, h, selected, m)
+        else
+            row = NS.Pool.Acquire(f.groupPool, function() return newRow(f.matchContent) end)
+            row._open = o.open
+            GR.PaintRow(row, group, r, i, w, h, selected, m)
         end
-        if not (grouped and GR.IsFolded(group)) then
-            for i, r in ipairs(rows) do
-                local row
-                local selected = sub.kind == B.KIND[group] and sub.id == r.id
-                if group == "items" then
-                    row = NS.Pool.Acquire(f.matchPool, o.newItemRow)
-                    ISG.PaintMatch(row, r, i, w, h, selected, m)
-                else
-                    row = NS.Pool.Acquire(f.groupPool, function() return newRow(f.matchContent) end)
-                    row._open = o.open
-                    GR.PaintRow(row, group, r, i, w, h, selected, m)
-                end
-                row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", f.matchContent, "TOPLEFT", 0, -y)
-                row:SetSize(w, h)
-                y = y + h
-            end
-        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", f.matchContent, "TOPLEFT", 0, -y)
+        row:SetSize(w, h)
+        y = y + h
     end
     f.matchContent:SetSize(w, math.max(1, y))
-    return total, grouped
+    return #rows
 end
 
 --- The creature and quest rows the list draws now, in order (for the tests).

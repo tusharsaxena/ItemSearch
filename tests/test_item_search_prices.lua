@@ -361,6 +361,51 @@ test("item search prices: the diagnostics name ForeverDB_Full's state and its co
     assertTrue(line:find("fullDB=window", 1, true) ~= nil, line)
 end)
 
+-- LibKa0s#155 (ForeverDB 9.2.2): after a failed LoadFull, FullStatus() answers "failed" for the session.
+-- Item Search reads it as "Full will not load": no ask, the row disabled, the footer and diagnostics say so.
+test("item search prices: Full failed to load (FullStatus failed): no ask, the row and the footer say so (IR-IS-ADOPT, #155)", function()
+    local NS, m, fake = enabled({ full = "loadfails" })
+    local IS = NS.ItemSearch
+    -- another addon's LoadFull failed first: the status is kept for the session
+    NS.ForeverDB.LoadFull()
+    assertEqual(NS.ForeverDB.FullStatus(), "failed")
+    local loads = fake.fullLoads
+    NS.ItemSearchWindow.Open()
+    m.advance(0)
+    -- red under: a TryFull that reads only "available" and leaves the ask hanging, never done
+    assertEqual(fake.fullLoads, loads, "no second try")
+    local st = IS.FullState()
+    assertTrue(st.done, "the ask is settled"); assertFalse(st.ok); assertEqual(st.reason, "failed")
+    assertTrue(NS.SchemaRuntime.FindRow("fullDB").disabledIf(), "the row is disabled: Full will not load")
+    assertEqual(NS.ItemSearchView.FooterText("loaded", "1.2", "failed"), "ForeverDB 1.2 · loaded · Full did not load")
+    local lines = {}
+    local out = { add = function(_, _, fmt, ...)
+        local args = { ... }
+        for i = 1, select("#", ...) do args[i] = tostring(args[i]) end
+        lines[#lines + 1] = fmt:format(unpack(args))
+    end, joined = function() end, list = function() end, nonDefaults = function() end }
+    for _, sec in ipairs(NS.Diagnostics.Sections()) do if sec[1] == "search" then sec[2](out) end end
+    local line
+    for _, l in ipairs(lines) do if l:find("foreverDB: full=", 1, true) then line = l end end
+    assertTrue(line:find("full=failed", 1, true) ~= nil, line)
+    assertTrue(line:find("fullReason=failed", 1, true) ~= nil, "the reason Item Search stopped asking: " .. line)
+end)
+
+test("item search prices: a stand-down withdraws the window's pending Full ask; the stand-up asks again (IR-IS-ADOPT, #155)", function()
+    local NS, m, fake = enabled({ full = "present" })
+    NS.ItemSearchWindow.Open()
+    assertEqual(fake.fullLoads, 0, "armed for the next frame")
+    NS.SchemaRuntime.Set("enabled", false)
+    m.advance(0)
+    -- red under: no WithdrawLoad (the armed 80 MB load lands for a stood-down Item Search)
+    assertEqual(fake.fullLoads, 0, "withdrawn: Full did not load")
+    NS.SchemaRuntime.Set("enabled", true)
+    NS.ItemSearchWindow.Open()
+    m.advance(0)
+    assertEqual(fake.fullLoads, 1, "the next open asks again and it loads")
+    assertTrue(NS.ItemSearch.FullState().ok)
+end)
+
 test("item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)", function()
     local NS = enabled()
     NS.db.global.prices = { [IDS.vendor] = { [IDS.blade] = { 900, 1, 0 }, [IDS.blade + 1] = { 5, 1, 0 } } }

@@ -155,6 +155,9 @@ tick = function()
             step.dirty and "a rebuild" or "nothing to build")
     end
     if done then return finish() end
+    -- a search tab that says "Indexing..." searches again once its index is built (LibKa0s#156, R6)
+    local WS = NS.ItemSearchWindowSearch
+    if WS and WS.IndexStep then WS.IndexStep() end
     if reason == "pending" then step.dirty = true; return arm() end
     if reason == "combat" then step.waitCombat = true; return end
     step.fresh = true
@@ -268,11 +271,49 @@ function NPC.QuestState(questID)
     return Compat.QuestReady(questID) == true and "ready" or "log"
 end
 
+-- The objectives read per quest under the verdict's generation (IR-IS-T2): every quest log event
+-- moves it (IVD.Generation), so a hover held over a creature reads each in-log quest's objectives
+-- once, and the next kill or loot reads them again. `false` keeps a quest no rung answered.
+local objectivesKept, objectivesGen = {}, nil
+
+--- A quest's objectives in the log (NS.Compat.QuestObjectives' list) or nil, read once per quest
+--- per quest-log generation; none while test mode is on (its quests are canned, never in the log).
+--- @param questID number
+--- @return table|nil
+function NPC.Objectives(questID)
+    if NS.TestMode and NS.TestMode.QuestState(questID) then return nil end
+    local gen = NS.ItemSearchVerdict.Generation()
+    if gen ~= objectivesGen then objectivesKept, objectivesGen = {}, gen end
+    local kept = objectivesKept[questID]
+    if kept == nil then
+        local list, rung = NS.Compat.QuestObjectives(questID)
+        kept = list or false
+        objectivesKept[questID] = kept
+        NS.Debug("SEARCH", "quest %s objectives: %d (%s)", tostring(questID), list and #list or 0, tostring(rung))
+    end
+    return kept or nil
+end
+
 -- ── the contexts ────────────────────────────────────────────────────────────────────────────
 
-local function staticContext()
+-- A drop's Auctionator price for the worth per kill (R5, IR-IS-T4): a canned item's in test mode
+-- (NS.TestMode.ClientFacts: Auctionator counts as loaded there), else Auctionator's on the client's
+-- link (`info`, the sell price's read) or the id. Every drop counts at the best of it and the vendor's.
+local function auctionPrice(itemID, info)
+    local canned = NS.TestMode.ClientFacts(itemID)
+    if canned then return canned.auctionPrice end
+    return NS.Compat.AuctionPrice(type(info) == "table" and info.link or nil, itemID)
+end
+
+-- The static context, filled into `into` when given (NPC.Static's one table: the model reads it
+-- during the call and keeps none of it), else a new one.
+local function staticContext(into)
     local IS = NS.ItemSearch
-    return { fdb = IS.State(), db = IS.Reader(), clientItem = NS.Compat.ItemInfoByID, recipes = NS.Recipes }
+    local ctx = into or {}
+    ctx.fdb, ctx.db, ctx.clientItem, ctx.recipes = IS.State(), IS.Reader(), NS.Compat.ItemInfoByID, NS.Recipes
+    local priced = (NS.IsTestMode and NS.IsTestMode()) or NS.Compat.AuctionatorLoaded()
+    ctx.auctionPrice = priced and auctionPrice or nil
+    return ctx
 end
 
 -- The collection answers kept per item under the verdict's generation (NS-FIX-8: a hover's Still need
@@ -342,6 +383,7 @@ function NPC.Me(opts)
     local me = {
         level = Compat.UnitLevel("player"), race = race, class = class, faction = Compat.PlayerFactionLetter(),
         ranks = Compat.SkillLineRanks(), knows = Compat.SpellKnown, questState = NPC.QuestState, collect = collect,
+        objectives = NPC.Objectives,
         order = opts.order, rows = opts.rows, otherFaction = opts.otherFaction, groupRepeat = opts.groupRepeat,
         hideGray = opts.hideGray, worldDrops = opts.worldDrops, stillNeed = opts.stillNeed,
         stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,
@@ -398,14 +440,23 @@ end
 
 -- ── the model, cached ───────────────────────────────────────────────────────────────────────
 
+-- The auction scan stamp the kept static facts were priced under (NS.ItemSearchAuction.Stamp, R5,
+-- IR-IS-T4), and NPC.Static's one context table.
+local cacheStamp, staticCtx = 0, {}
+
 --- The static facts about creature `npcID` (NPC.StaticFacts'), kept for the session once ForeverDB is
---- loaded and the reader could answer in full; nil for no creature id.
+--- loaded and the reader could answer in full; nil for no creature id. The kept facts are keyed on
+--- the auction scan stamp too: their drops are priced at Auctionator's, so once the house shuts
+--- (the stamp moves) they are emptied and each is worked out again on its next ask, a new table (the
+--- lines caches, keyed on it, miss).
 --- @param npcID number
 --- @return table|nil
 function NPC.Static(npcID)
+    local stamp = NS.ItemSearchAuction.Stamp()
+    if stamp ~= cacheStamp then cache, cacheStamp = {}, stamp end
     local static = cache[npcID]
     if static then return static end
-    static = NPC.StaticFacts(npcID, staticContext())
+    static = NPC.StaticFacts(npcID, staticContext(staticCtx))
     if static and static.fdb == "loaded" and not static.partial then cache[npcID] = static end
     return static
 end

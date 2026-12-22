@@ -573,9 +573,188 @@ whose `ItemSources` now reads each vendor's limit from `vlim` and adds `stack` a
 `vendorInfo` row. COLD's ceiling moves to 26514 (the largest run plus 24). WARM and the other
 scenarios did not move.
 
+### The LibKa0s v1.138.0 re-vendor (IR-RV-ItemSearch, 2026-12-22)
+
+No Item Search code changed; every figure below is the library's, the same over five runs.
+
+- **The item-name index is stepped** (ForeverDBCreatures 3, LibKa0s#156). `itemNames` joins the stepped
+  build, first, and once a host steps `SearchItems` never builds it on first use: before it is built a
+  name search answers nothing and `IndexReady("itemNames")` answers `false, "pending"`. The suites and
+  `tests/perf_budgets.lua` now wait for the index before they search (the window's "Indexing..." note and
+  its search again once ready are IR-IS-W2 of Ka0sAddonsCommonTasks `docs/2026-12-21-IS_REDESIGN_LK140/`).
+  `npcIndexStep` (the budget check) moves from 1 step to 48, with its bytes (3,564,053) and API calls
+  (5,083), since it now builds the 30,000 invented names too; its largest step stays under the step
+  budget. The table's `npcIndexBuild` and `npcIndexStep` rise to 14217 and 35945 for the same reason
+  (14192.5 and 35920.5 plus 24). `reportDiagnostics` writes 50 lines, one more: `IndexStatus` names
+  `itemNames`.
+- **A load waiter is a table** (ForeverDBLoad 2, LibKa0s#155: `{ host, fn }`, so `WithdrawLoad` can find
+  a host's asks). `isLoadFrame1` moves from 2240 to 4800 bytes and `tipHoverLoadFrame` to 3840; ceilings
+  4900 and 4000.
+- **The header title is bounded** (LibKa0s#140: WidgetsHeader 8, SkinPaintTitle 1). `foldDown` moves to
+  2410 bytes and `unfoldPendingSearch` to 4078; ceilings 2500 and 4200.
+
+### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
+
+Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4). The
+edge cannot be inline markup, so each icon is a small frame of the tooltip's own that the shared
+TooltipBlock hangs on its line (`block:Hang`), kept per tooltip and reused, its size, inset, tone and
+art set again only when they moved (`modules/ItemSearchTipIcons.lua`). The hang approach is within the
+tooltip budget, so the spec's fallback (a tinted square glyph after the name) was not needed:
+
+- `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (added): the 200-drop creature with
+  the badge on and every drop past the top rows a collectible you lack, so a hover draws 3 Top drops and
+  3 Still need rows and hangs six icons. The first block on a fresh tooltip makes the six frames (11 to
+  13 ms offline, against the 16 ms frame budget, most of it the creature's first facts); a cold hover
+  5 ms and a warm one 0.6 ms (7,663 bytes, 2 API calls).
+- `npcHoverCold` makes its three icon frames on the tooltip's first block (frames 0 to 3) and allocates
+  833,441 bytes (788,900 before); `npcHoverWarm` 5,023 bytes (about 4,600): each refill's clear marks the
+  hung icons' record stale and arms the block's next-frame sweep, as the item block's badge does. The
+  table's `npcTipCold` and `npcTipWarm` rise to 9252 and 7161 for the same reason (9227.8 and 7136.7
+  plus 24).
+
+### The creature tooltip's roles and section rules (IR-IS-T5, 2026-12-22)
+
+The tooltip draws by LibKa0s-TooltipBlock-1.0's line roles and lays a rule between every two sections
+of the creature block (LibKa0s#142, spec §2.5). The roles cost nothing on a warm hover: each role's
+colors are read once a skin and kept (`roleRGB` in `modules/ItemSearchTip.lua`), and a line sets its
+role after its constructor, so it keeps its four-slot table (a role line leaves its tone nil);
+`itemSearchTipCold` stays at 26,364 bytes. The rules are the cost: each is a spacer line more and a
+`block:Rule` claim, kept per tooltip and swept like the separator. With the rules left out the same
+runs read 9,082.4 and 7,136.7 bytes for `npcTipCold` and `npcTipWarm`; with them 11,086.3 and 8,784.7,
+so their ceilings rise to 11,111 and 8,809. In the frame budgets, `npcHoverCold` and
+`npcHoverIconsFirst` make the rules' textures and edges on the tooltip's first block (API calls 461 to
+470 and 285 to 296; ceilings 480 and 302), and `npcHoverIconsWarm` claims them again on each refill
+(7,663 to 8,127 bytes; ceiling 8,300). Every frame stays far under its 16 ms budget.
+
+### The search tabs (IR-IS-W2, 2026-12-22)
+
+The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the
+open tab's search in a keystroke's frame; the other two follow, one a frame, on a cancelable
+next-frame handle (`modules/ItemSearchWindowSearch.lua`), and a deliberate search (Enter, `/is search`,
+a Search finds switch) runs all three at once. Over the 30,000 invented names `searchKeystroke` (the
+debounce's frame, the Items tab open) takes about 6 ms, against 11.5 ms for `searchTwoLetters` (all
+three); `searchTabLater` (the next tab's search) about 0.3 ms, because a tab out of view paints its
+count alone and leaves the list. A search repaints the right pane from its last build (a search never
+changes the subject), so the item tab transitions fell about 3 KB each. The strip paints only when the
+open tab, a count, its width or the skin moved, so a full repaint adds no API call.
+
+Ceilings moved (three runs, the same figures each time): `isFirstOpen` makes the strip and its three
+tabs (frames 104 to 110, 3,870,537 bytes, 657 API calls); `searchClearMark` and `unfoldSearchFrame`
+repaint the strip as the counts move (API 76 and 177); `itemTab_vendors` reads 75,272 bytes with no new
+call. `groupFold` went with the fold-away groups; `searchTabSwitch`, `searchKeystroke` and
+`searchTabLater` were added.
+
+### The verdict panel for every item and a creature's drop (IR-IS-W3, 2026-12-22)
+
+The window's verdict panel (ruling R7, spec §3.3) now shows for every item shown, held or not, and on a
+creature for its top drop or the Drops row clicked, so a show, a tab, a sort, a filter or a reset of an
+item or creature works out (from its kept breakdown when fresh) and paints the panel where it used to
+hide it for an item the fixture's character holds none of. A creature's drop is judged through the same
+breakdown as an item's (one engine entry, the badges' none), and its uncached item is asked for through
+the badges' once-a-show record (`NS.NPCSearchBadges.Ask`), so no item is asked for twice. Every frame
+stays under 2 ms against its 16 ms budget (`itemShowColdMany` 12 ms, as before).
+
+Ceilings moved (three runs, the same figures each time): the item scenarios' bytes rise 1 to 10%
+(`itemShowCold` 117,535 and 82 API calls, `itemShowWarm` 104,959 and 76, `itemShowColdMany` 6,662,788
+and 1,377, the six item tabs, sort, filter and reset 56 to 79 KB) and the window repaints' (`isRepaint`,
+`isReopen`, `isApplySettings`, `searchTabSwitch`) about 2%; the creature scenarios' about 1 to 4%
+(`npcShowCold` 1,626,247, `npcShowWarm` 989,799 and 350, `npcRelatedRead` 59,100 and 30, the tabs, sort
+and filter). In `tests/perf.lua`'s table `npcWindowShowRelated` rises from 71,560 to 76,575.8 bytes a
+show, its ceiling 78,100.
+
+### The creature's Drops columns (IR-IS-W4, 2026-12-22)
+
+The creature's Drops tab (ruling R8, spec §3.4) folds Vendor, Auction and Per kill into one Value
+column, puts the pin last and draws each item's icon before its name. A Drops row's build drops its
+Vendor and Auction cells and the per-row Auctionator read the pane's context used to make (the price is
+the model's, read once into the kept facts since IR-IS-T4); the Value cell's hover is built only when
+hovered (`cellTips`, a shared function of the row), and the icon is read at paint (`iconItem`), so a
+creature of 600 drops reads 28 icons, not 600. Each painted row now places its icon (the client's icon
+read and LibKa0s-Core's crop) and its Value hover overlay (both made once per pooled row), so the
+paints call a little more. Every frame stays under 7 ms against its 16 ms budget.
+
+Ceilings moved (three runs, the same figures each time): API calls for `npcShowCold` 889, `npcShowWarm`
+374, `npcWorldFlip` 213, `historyBack` 214, `historyForward` 217 and `npcBadgesInView` 486; bytes and
+API calls for `npcTab_npcDrops` (144,614 and 185), `npcSort` (146,756 and 186) and `npcFilter` (146,176
+and 187), each plus about 2%.
+
+### One column grammar on every tab (IR-IS-W5, 2026-12-22)
+
+Every item, creature and quest tab (ruling R9, spec §3.5) puts the name with its icon first and the
+pin last. The icons are read at paint (`iconItem`, `iconSpell`), so only the painted rows read one.
+A creature's quest rows now work out the giver's nearest spawn for the pin and the tooltip's Need
+words; a Related row's pin is lazy (`lazySpot`, its spawn read at its first paint and kept on the
+row), so a Related list of 2,200 rows still builds no spot; Skinned into and Rewards work out their
+few items' verdict badges as the tab builds. Each costs bytes on its tab's first show and a few API
+calls (the icon reads); every frame stays under 2 ms against its 16 ms budget.
+
+Ceilings moved (three runs, the same figures each time): bytes for `itemSort` (66,688: a sort moves
+the container row with its icon into other pooled rows) and `npcTab_npcQuests` (124,420); bytes and
+API calls for `npcTab_npcRelated` (96,742 and 62), `npcTab_npcSkins` (83,453 and 69) and
+`questTab_questRewards` (54,856 and 56), each plus about 2%.
+
+### Lazy item tabs (IR-IS-W6, 2026-12-22, LibKa0s#157)
+
+An item show (spec §3.6) now reads every tab's count from the cached facts with no row built
+(`ISC.Counts`) and builds the open tab's rows alone; each other tab builds on its first pick and is kept
+for the item's later picks, as the creature pane's tabs have since IS13-8. The counts are the facts'
+list sizes, which the tests hold equal to the built rows, so a label never moves when its tab is
+built; ForeverDB's `ItemSourceCounts` is not read, because the facts already hold every source and the
+tabs split the library's kinds their own way (`docs/ARCHITECTURE.md`). The new `itemShowColdMixed`
+check is a cold show of an invented item whose 300 sources fill two tabs (150 creatures drop it, 150
+sell it): 5.4 to 6.8 ms and 1,030,614 bytes, where building every tab took 6.8 ms and 1,445,320 bytes;
+`itemTabFirstBuild`, Sold by's first pick after it, 2.9 to 3.7 ms and 561,680 bytes. `itemShowColdMany`
+(300 creatures, one tab: the open tab is all there is to build) stays at 12 to 13 ms, within the 16 ms
+transition budget before the factor of 2.
+
+Ceilings moved (three runs, the same figures each time): `itemTab_vendors` and `itemTab_quests` bytes
+(88,020 and 71,496: the tab's rows are built on its pick now, not at the show), each plus about 2%;
+`itemShowColdMixed` and `itemTabFirstBuild` were added. `itemShowCold` and `itemShowWarm` fell (105,327
+and 92,751 bytes) and keep their ceilings.
+
+### The library adoptions (IR-IS-ADOPT, 2026-12-22)
+
+The last item of the Item Search redesign moves four host pieces onto LibKa0s v1.138.0 (Ka0sAddonsCommonTasks
+`docs/2026-12-21-IS_REDESIGN_LK140/`, spec §1.4 and LibKa0s#141, #155, #160, #161). Every frame stays far
+under its budget; the figures below are three runs, the same each time.
+
+- **Waypoints on the shared list** (LibKa0s#141). TomTom is told by its folder name, a
+  `C_AddOns.IsAddOnLoaded` read under pcall where it was a bare global read, so a table paint reads the
+  method once, at its first pinned row (`WP.PinMethod`), not once a row. `searchTabSwitch` (97),
+  `searchClearMark` (79), `itemTab_vendors` (60), `npcTab_npcQuests` (76), `npcTab_npcWhere` (59, the
+  Nearest spawn button's read too) and `npcTab_npcSells` (67) each gain one or two API calls;
+  `settingsWaypointsTab` 6 -> 29, one read per arrow row's dimming predicate as the tab draws (1.2-1.5 ms).
+- **The stand-down withdraws** (LibKa0s#155): `WithdrawLoad` once a stand-down; nothing in a measured
+  frame moves.
+- **Section order on the pooled list** (LibKa0s#161). The list is built once with its host: the
+  Contents tab's first visit makes the list's own frame too (`settingsContentsTab` frames 21, API 38,
+  bytes 1,235,444 against 1,447,100 before), and a render of the tab makes no row and binds the six
+  sections again. The new `settingsSectionOrderRepaint` (a structural render of the Contents tab)
+  holds `built` 0 and `binds` 6 exactly, 1.6 ms and 942,848 bytes.
+- **Kept bodies** (LibKa0s#160). The Item Search and Creatures pages render with `keep`; a tab you
+  return to is re-shown with no widget made. `settingsCreaturesFirst` records the body it draws:
+  190,750 bytes (188,854), ceiling 194,600.
+- **The icon crop** (R10): Core's `SetIcon` on the window's item header and match rows adds no API
+  call the checks count.
+
+### Review fixes (IR-IS-REV, 2026-12-22)
+
+- The verdict box judges a creature's drop from the badge's lighter facts (`IS.BadgeFacts`, the fields
+  the verdict reads) instead of `IS.Get`'s full build, so a creature whose top drop many creatures drop
+  (Linen Cloth) no longer builds and sorts every source of that drop in the show's frame, and the
+  drop's full facts no longer fill `IS.Get`'s cache. `npcShowCold` fell from 1,526,623 bytes and 889 API
+  calls to 1,519,135 and 885 (the fixture's top drop has few sources; a widely dropped one saves more).
+- `npcHoverColdAuction` (added): the cold hover over the 200-drop creature with Auctionator loaded,
+  every counted drop priced through its API v1 for the worth per kill (R5). 858,432 bytes, 475 API
+  calls, 3.4 to 4.2 ms offline over three runs (`npcHoverCold`: 836,810 bytes, 470 calls, 3.4 to
+  3.7 ms), far under the 16 ms budget.
+- A keystroke drops the last query's later tab searches, and an index that is ready while the window
+  is closed runs no search on the hidden window (the next open runs it, the frame after), so no
+  stepped search runs once the window has hidden.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 62 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 71 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -586,20 +765,20 @@ and group rows), ForeverDB loads, AceGUI widgets, report lines or steps. The fix
 plus 30,000 invented item names (every one holding "in") and an invented creature with 200 drops, all
 in the client's cache; ForeverDB_Full's fake is present. `itemShowColdMany` runs on an instance of its own
 whose fixture adds an invented item 300 invented creatures drop (more creatures would move every index
-and search figure the other checks hold).
+and search figure the other checks hold), and one that 150 of them drop and the other 150 sell (IR-IS-W6).
 
 | Surface | Checks |
 |---|---|
 | Window | `isFirstOpen` (the frame, chrome, panes and its partial state: `fdbLoads` 0), `isLoadFrame1` (the scheduler's base load: `fdbLoads` 1), `isLandedFrame` (the after-load work and repaint), `isFullLoadFrame` (Full alone: `fdbLoads` 1), `isRepaint`, `isClose`, `isReopen`, `isApplySettings` |
-| Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `groupFold`, `foldDown`, `unfoldPendingSearch` (the unfold itself, which keeps the search the fold held for the next frame), `unfoldSearchFrame` (that next frame: the kept search runs) |
-| Item | `itemShowCold`, `itemShowColdMany` (a cold show of an item 300 invented creatures drop, the audit's row 12), `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
+| Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `searchTabSwitch` (a search tab's click), `searchKeystroke` (a keystroke's frame: the open tab's search alone, IR-IS-W2), `searchTabLater` (the frame after it: the next tab's search, its count painted alone), `foldDown`, `unfoldPendingSearch` (the unfold itself, which keeps the search the fold held for the next frame), `unfoldSearchFrame` (that next frame: the kept search runs) |
+| Item | `itemShowCold`, `itemShowColdMany` (a cold show of an item 300 invented creatures drop, the audit's row 12), `itemShowColdMixed` (a cold show of an item whose 300 sources fill two tabs: the open tab built alone, IR-IS-W6), `itemTabFirstBuild` (the other tab's first pick), `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
 | Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcRelatedRead` (the frame after a cold show: its related groups read), `npcSort`, `npcFilter`, `npcWorldFlip` |
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
 | Wowhead | `wowheadFirstOpen` |
-| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
-| Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 49 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
+| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
+| Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
 | Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
-| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14) |
+| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3), `npcHoverColdAuction` (the cold creature hover with Auctionator loaded, every drop priced; IR-IS-REV) |
 
 Recorded for step 3 of the run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`): the
 second frame after the first open's load builds the item-name index over the 30,000 names in one frame,
@@ -645,6 +824,10 @@ now arms the search for the next frame (`ISW.SearchSoon`, the debounce's own can
 unfold is 0.08 ms and 3,806 bytes offline, and the search's frame (`unfoldSearchFrame`) is the old cost,
 8.8 ms and 720,504 bytes over the 30,000 names.
 
+*Narrowed 2026-12-22 (IR-IS-W2, LibKa0s#156): a keystroke runs only the open search tab's search
+(`searchKeystroke`, about 6 ms) and the other two follow a frame each (`searchTabLater`); a deliberate
+search (Enter, `/is search`, a Search finds switch) still runs the three in one frame (`searchTwoLetters`,
+about 11.5 ms offline), which the paragraph below describes.*
 **Deviation.** The three groups (items, creatures, quests) still run in one frame, so a two-letter
 search over the real name lists stays a single frame (`searchTwoLetters`, about 20 ms offline, audit
 row 8). Splitting them over successive frames changes what Enter and the slash verb's first match can
@@ -660,6 +843,10 @@ painted from, and `ISW.Groups` keeps its sorted copies until the matches or a gr
 52,770; the creature tab checks some 600 bytes less. The budget fixture's list holds no match during
 these checks, so a long list saves more.
 
+**Deviation: a cold item show (audit row 12).** *Closed 2026-12-22 (IR-IS-W6): the item show builds the
+open tab's rows alone and each other tab on its first pick, its labels from `ISC.Counts`; see "Lazy item
+tabs" above. A cold show of an item whose sources sit on one tab still builds and sorts them all, which
+`itemShowColdMany` holds at 12 to 13 ms; an in-game capture over a widely dropped item is still owed.*
 **Deviation: a cold item show (audit row 12).** The item show still builds every tab's rows at once
 (`ISC.Build`); a lazy per-tab build like the creature pane's (IS13-8) was not made. The cost is mostly
 the library's `ItemSources`, which builds and sorts every source before any tab is drawn, so a lazy
@@ -718,7 +905,13 @@ and with debug logging on each load the library made writes a `[TIMING]` line wi
 moment (`IS.TimeLoad`). `npcBadgeFill`'s API ceiling moved from 7460 to 7694: the badge pass's frame
 check (`IS.LoadedThisFrame`) now also reads the Stepper's `FrameFree`, one `GetTime` a step.
 
-**Deviation: the item-name index.** SearchItems' name index (LibKa0s-ForeverDB-1.0's `nameIndexFor`, one
+*Closed 2026-12-22 (LibKa0s v1.138.0, LibKa0s#156; IR-RV-ItemSearch and IR-IS-W2): `itemNames` is
+the first index of the library's stepped build (`PrepareIndexesStep`, at most 5 ms a step), so no frame
+builds it whole; a search typed before it is ready shows "Indexing..." and runs again when
+`IndexReady("itemNames")` answers true. `IS.WarmNames` still runs its one `SearchItems` in a frame of
+its own after the load, which over a built index is an ordinary search.*
+**Deviation: the item-name index** (the library steps it from LibKa0s v1.138.0, see *The LibKa0s v1.138.0
+re-vendor*; this paragraph stands until IR-IS-W2 retires `IS.WarmNames`). SearchItems' name index (LibKa0s-ForeverDB-1.0's `nameIndexFor`, one
 pass over every item name plus a sort) has no stepped form, and Item Search cannot step a library build.
 It now runs in a frame of its own, idle after the load, once the creature indexes' stepper is done, out
 of combat and never in a load's frame (`IS.WarmNames`), so no search pays for it. Over the 30,000

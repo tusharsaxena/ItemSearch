@@ -33,6 +33,17 @@ local addonName, NS = ...
 -- chat (NS.ItemSearchGrid.LinkItem). The pin column's button, a dim map pin lit on its row's hover,
 -- sets the waypoint (TomTom's or Item Search's arrow, modules/ItemSearchWaypoint.lua).
 --
+-- A CELL'S ICON AND A CELL'S HOVER (IR-IS-W4, spec §3.4 of Ka0sAddonsCommonTasks
+-- docs/2026-12-21-IS_REDESIGN_LK140). A text cell with `iconItem` (or `iconSpell`, IR-IS-W5) draws that
+-- item's (spell's) icon (the client's, read at paint, so a build of hundreds of rows reads none) at the
+-- cell's left, cropped 0.08 through LibKa0s-Core's SetIcon (skinning-§11), the text after it; a drag of
+-- the window moves the icon with its text. THE ONE COLUMN GRAMMAR (IR-IS-W5, spec §3.5): a text cell's
+-- `mark` (a quest's state mark) or `craft` (a recipe's glyph) is drawn before its text, its `tag` (a
+-- creature's rank, in its tone) after it; a row's `lazySpot(r)` names its place on its first paint. A row with `cellTips` (a column key to a
+-- `{ title, rows, hints }` tip, or to a function of the row answering one) gets a pooled overlay
+-- over each such cell with that tip under the Ka0s rules; its click is the row's click, so a select
+-- or an open behaves the same over it.
+--
 -- THE MATCH ROW (spec §5.2): the icon, the name in its quality color and the id dim at the right;
 -- the stripe, the hover wash, and the selected look on the item the right pane shows: a wash and a
 -- left edge in the selection color (NS.SelectedColor: Ka0s Default's gold in every skin, the
@@ -46,9 +57,10 @@ local L    = NS.L
 
 local Compat = NS.Compat
 local K = C.WINDOW
+local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 
 ISG.HEADER_H = 22
-ISG.CELLS = 8          -- a row's most text cells (Quests has eight columns)
+ISG.CELLS = 8          -- a row's most text cells (no tab has more than six columns since IR-IS-W5)
 ISG.SEL_ALPHA = 0.26   -- the selected row's wash over the selection color (Ka0s Default's list.sel)
 ISG.SEL_EDGE = 2       -- the selected row's left edge, in pixels
 ISG.MARK_REST, ISG.MARK_HOT = "icon.tint", "text.link"
@@ -57,6 +69,7 @@ ISG.NOTE_GAP = 6             -- the note's gap left of the leftmost shown mark
 ISG.HEADER_BG, ISG.HEADER_TEXT = "list.header.bg", "list.header.text"
 ISG.ARROW_HINT_ALPHA = 0.5   -- the next-sort triangle's alpha on a hovered label that is not the sort
 ISG.ARROW_SIZE = 10          -- the triangle's size when the label's line height is not measured yet
+ISG.ICON_GAP = 4             -- a cell icon's gap before its text
 
 local function TM() return NS.TipMarks end
 
@@ -215,12 +228,18 @@ end
 
 -- ── a table row ─────────────────────────────────────────────────────────────────────────────
 
-local function rowTip(row)
-    local tip = row._tip
-    if type(tip) ~= "table" or tip.item then return end
+-- A `{ title, rows, hints }` tip as the tooltip's lines (title, label and value rows, dim hints).
+local function tipLines(tip)
     local out = { tip.title or "" }
     for _, r in ipairs(tip.rows or {}) do out[#out + 1] = TM().Row(r[1], r[2]) end
     for _, h in ipairs(tip.hints or {}) do out[#out + 1] = TM().Hint(h) end
+    return out
+end
+
+local function rowTip(row)
+    local tip = row._tip
+    if type(tip) ~= "table" or tip.item then return end
+    local out = tipLines(tip)
     if row._npc and row._openNPC then out[#out + 1] = TM().Hint(L["Click: show this creature"]) end
     if row._quest and row._openQuest then out[#out + 1] = TM().Hint(L["Click: show this quest"]) end
     return unpack(out)
@@ -241,7 +260,33 @@ local function onRowClick(row)
         if row._quest and row._openQuest then row._openQuest(row._quest) end
         return
     end
-    if Compat.ShiftDown() then ISG.LinkItem(id) elseif row._open then row._open(id) end
+    if Compat.ShiftDown() then return ISG.LinkItem(id) end
+    -- a table that selects (a creature's Drops, R7): the first click selects the row, the selected
+    -- row's click opens its item
+    if row._select and not row.isSelected then return row._select(row._row) end
+    if row._open then row._open(id) end
+end
+
+-- The selected look (a table row's and a match row's): a wash and a left edge in the selection color
+-- (NS.SelectedColor: Ka0s Default's gold in every skin, the 2026-11-24 ruling, W5).
+local function paintSelected(row)
+    local r, g, b = NS.SelectedColor()
+    if r then
+        row.selected:SetColorTexture(r, g, b, ISG.SEL_ALPHA)
+        row.edge:SetColorTexture(r, g, b)
+    end
+end
+
+local function selectedLook(row)
+    row.selected = row:CreateTexture(nil, "BACKGROUND")
+    row.selected:SetAllPoints(row)
+    row.selected:Hide()
+    row.edge = row:CreateTexture(nil, "ARTWORK")
+    row.edge:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    row.edge:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+    row.edge:SetWidth(ISG.SEL_EDGE)
+    row.edge:Hide()
+    NS.SkinPaint(row, paintSelected)
 end
 
 -- THE PIN (Item Search feedback spec §6, W11): a map-pin icon (Phosphor `map-pin`), dim at rest
@@ -281,6 +326,27 @@ local function newPin(row)
     return pin
 end
 
+-- A cell hover's lines: the painted row's `cellTips[key]`, a tip or a function of the row answering one.
+local function hoverTip(row, key)
+    local r = row._row
+    local tip = type(r) == "table" and type(r.cellTips) == "table" and r.cellTips[key] or nil
+    if type(tip) == "function" then tip = tip(r) end
+    if type(tip) ~= "table" then return end
+    return unpack(tipLines(tip))
+end
+
+-- One pooled cell hover of `row` (A CELL'S HOVER): its tip, the row's click, the pin lit as on the row.
+local function newHover(row)
+    local b = CreateFrame("Button", nil, row)
+    b:SetScript("OnClick", function() onRowClick(row) end)
+    NS.Chrome.AttachTooltip(b, function() return hoverTip(row, b.key) end)
+    b:HookScript("OnEnter", function() ISG.PinHot(row, true) end)
+    b:HookScript("OnLeave", function() ISG.PinHot(row, false) end)
+    b:Hide()
+    row.hovers[#row.hovers + 1] = b
+    return b
+end
+
 -- The overlay over a cell that stands for an item (a recipe's Makes): its game tooltip and its link.
 local function newLink(row)
     local b = CreateFrame("Button", nil, row)
@@ -303,6 +369,7 @@ function ISG.NewRow(parent)
     row.stripe = row:CreateTexture(nil, "BACKGROUND")
     row.stripe:SetAllPoints(row)
     NS.SkinPaint(row.stripe, function(t) t:SetColorTexture(NS.SkinColor("list.stripe")) end)
+    selectedLook(row)
     row.cells = {}
     for i = 1, ISG.CELLS do row.cells[i] = { text = cellText(row) } end
     row.barBack = row:CreateTexture(nil, "ARTWORK")
@@ -310,6 +377,7 @@ function ISG.NewRow(parent)
     NS.SkinPaint(row.barBack, function(t) t:SetColorTexture(NS.SkinColor("list.stripe")) end)
     row.pin = newPin(row)
     row.link = newLink(row)
+    row.hovers = {}
     NS.Chrome.AttachTooltip(row, function() return rowTip(row) end)
     row:HookScript("OnEnter", onRowEnter)
     row:HookScript("OnEnter", function(self) ISG.PinHot(self, true) end)
@@ -319,16 +387,64 @@ function ISG.NewRow(parent)
     return row
 end
 
-local function place(fs, row, at, h, justify)
+local function placeAt(fs, row, x, w, h, justify)
     fs:ClearAllPoints()
-    fs:SetPoint("LEFT", row, "LEFT", at.x, 0)
-    fs:SetSize(math.max(1, at.w), h)
+    fs:SetPoint("LEFT", row, "LEFT", x, 0)
+    fs:SetSize(math.max(1, w), h)
     fs:SetJustifyH(justify or "LEFT")
     fs:Show()
 end
 
-local function paintText(fs, cell)
-    fs:SetText(cell.text or "")
+local function place(fs, row, at, h, justify) placeAt(fs, row, at.x, at.w, h, justify) end
+
+-- Whether a text cell draws an icon at its left (A CELL'S ICON): an item's or a spell's.
+local function hasIcon(cell) return cell.iconItem ~= nil or cell.iconSpell ~= nil end
+
+-- The geometry of an icon cell: the slot's icon (made on its first use) at the cell's left, the text
+-- after it. Answers the icon texture.
+local function placeIcon(row, slot, at, h, justify)
+    local tex = slot.icon
+    if not tex then
+        tex = row:CreateTexture(nil, "ARTWORK")
+        slot.icon = tex
+    end
+    local size = math.max(8, h - 4)
+    tex:ClearAllPoints()
+    tex:SetPoint("LEFT", row, "LEFT", at.x, 0)
+    tex:SetSize(size, size)
+    local skip = size + ISG.ICON_GAP
+    placeAt(slot.text, row, at.x + skip, at.w - skip, h, justify)
+    return tex
+end
+
+-- A text cell with `iconItem` or `iconSpell` (A CELL'S ICON): that item's or spell's icon at the cell's
+-- left, cropped 0.08 through LibKa0s-Core's SetIcon, the text placed after it.
+local function placeIconText(row, slot, at, h, cell, justify)
+    local tex = placeIcon(row, slot, at, h, justify)
+    local art = cell.iconItem ~= nil and Compat.ItemIcon(cell.iconItem) or nil
+    if not art and cell.iconSpell ~= nil then art = Compat.SpellIcon(cell.iconSpell) end
+    art = art or NS.Icon("gi:help")
+    if Core and Core.SetIcon then Core.SetIcon(tex, art) else tex:SetTexture(art) end
+    tex:Show()
+end
+
+-- A text cell's words (the one column grammar, IR-IS-W5): its quest mark (`mark`, through
+-- opts.questMark) or recipe glyph (`craft`) before its text, its tag (`tag`, a creature's rank in its
+-- tone) after it.
+local function cellWords(cell, opts)
+    local text = cell.text or ""
+    if cell.mark ~= nil and opts.questMark then
+        text = opts.questMark(cell.mark) .. " " .. text
+    elseif cell.craft ~= nil then
+        text = NS.ItemSearchTip.CraftMark(cell.craft) .. " " .. text
+    end
+    local tag = cell.tag
+    if type(tag) == "table" and tag.text then text = text .. "  " .. NS.Colored(tag.text, toneRGB(tag.tone)) end
+    return text
+end
+
+local function paintText(fs, cell, opts)
+    fs:SetText(cellWords(cell, opts or {}))
     local r, g, b
     if cell.quality ~= nil then r, g, b = NS.QualityColor(cell.quality) end
     if r then fs:SetTextColor(r, g, b) else NS.Rows.SetTone(fs, cell.tone or "plain") end
@@ -359,9 +475,21 @@ local function paintBar(row, fs, at, h, cell, opts)
     NS.Rows.SetTone(fs, cell.known and "plain" or "muted")
 end
 
+-- A row's place: its `spot`, else the one its `lazySpot(r)` reads on the first paint, kept on the row
+-- (false for none), so a tab of thousands of rows reads only the ones painted (IR-IS-W5).
+local function spotOf(r)
+    local spot = r.spot
+    if spot == nil and type(r.lazySpot) == "function" then
+        spot = r.lazySpot(r) or false
+        r.spot = spot
+    end
+    return spot or nil
+end
+ISG.SpotOf = spotOf
+
 local function paintPin(row, at, r, opts)
     local pin = row.pin
-    local spot = r.spot
+    local spot = spotOf(r)
     local how = spot and opts.canPin(spot) or nil
     pin.spot, pin.title, pin.how = spot, r.tip and r.tip.title or nil, how
     pin.where = spot and ("%s %.1f, %.1f"):format(Compat.MapName(spot.map) or L["Map %d"]:format(spot.map),
@@ -376,30 +504,50 @@ function ISG.PlacePin(row, at)
     row.pin:SetPoint("LEFT", row, "LEFT", at.x + math.floor((at.w - C.ITEM_SEARCH.WINDOW.PIN) / 2), 0)
 end
 
--- One cell of a row, by its column's kind.
-local function paintCell(row, fs, c, at, h, r, opts)
+-- One cell of a row, by its column's kind, in text slot `slot` (`{ text, icon }`).
+local function paintCell(row, slot, c, at, h, r, opts)
     local cell = r.cells[c.key]
     if c.kind == "pin" then return paintPin(row, at, r, opts) end
     if cell == nil then return end
+    local fs = slot.text
     if c.kind == "bar" then return paintBar(row, fs, at, h, cell, opts) end
-    place(fs, row, at, h, c.justify)
-    if c.kind == "glyph" then
-        fs:SetText(NS.ItemSearchTip.CraftMark(cell.craft))
-    elseif c.kind == "mark" then
-        fs:SetText(opts.questMark(cell.mark))
-    elseif cell.parts then
+    if hasIcon(cell) then placeIconText(row, slot, at, h, cell, c.justify) else place(fs, row, at, h, c.justify) end
+    if cell.parts then
         fs:SetText(partsText(cell.parts))
     else
-        paintText(fs, cell)
+        paintText(fs, cell, opts)
     end
 end
 
 local function blank(row)
-    for _, f in ipairs(row.cells) do f.text:Hide() end
+    for _, f in ipairs(row.cells) do
+        f.text:Hide()
+        if f.icon then f.icon:Hide() end
+    end
+    for _, b in ipairs(row.hovers) do b:Hide() end
     row.barBack:Hide()
     row.barFill:Hide()
     row.pin:Hide()
     row.link:Hide()
+end
+
+-- A cell hover over each cell the row has a tip for (A CELL'S HOVER), pooled on the row.
+local function placeHovers(row, cols, layout, r, h)
+    local tips = r.cellTips
+    if type(tips) ~= "table" then return end
+    local used = 0
+    for _, c in ipairs(cols) do
+        local at = layout[c.key]
+        if at and tips[c.key] ~= nil then
+            used = used + 1
+            local b = row.hovers[used] or newHover(row)
+            b.key = c.key
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", row, "LEFT", at.x, 0)
+            b:SetSize(math.max(1, at.w), h)
+            b:Show()
+        end
+    end
 end
 
 local function placeLink(row, layout, r, h)
@@ -414,22 +562,29 @@ end
 
 --- Paint one table row: `r` (an ISC row) across `cols` laid out as `layout`, `i` its place (the
 --- stripe on every other one). `opts`: { barColor() -> r, g, b, canPin(spot), questMark(status),
---- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID) }: a row with an
---- `npcID` (a creature source) opens that creature on a click, one with a `questID` that quest.
+--- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID), onSelect(r),
+--- isSelected(r) }: a row with an `npcID` (a creature source) opens that creature on a click, one with a
+--- `questID` that quest. With `onSelect` (a creature's Drops, R7) an item row's first click selects it
+--- (the selected look while `isSelected(r)`), and the selected row's click opens its item.
 function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     blank(row)
     row.stripe:SetShown(i % 2 == 0)
+    local sel = opts.isSelected ~= nil and opts.isSelected(r) == true
+    row.selected:SetShown(sel)
+    row.edge:SetShown(sel)
+    row.isSelected = sel
     row._tip, row._item, row._row = r.tip, r.itemID, r
-    row._pin, row._open = opts.onPin, opts.onOpen
+    row._pin, row._open, row._select = opts.onPin, opts.onOpen, opts.onSelect
     row._npc, row._openNPC = r.npcID, opts.onOpenNPC
     row._quest, row._openQuest = r.questID, opts.onOpenQuest
     local n = 0
     for _, c in ipairs(cols) do
         local at = layout[c.key]
         if at and c.kind ~= "pin" then n = n + 1 end
-        if at then paintCell(row, row.cells[math.max(1, n)].text, c, at, h, r, opts) end
+        if at then paintCell(row, row.cells[math.max(1, n)], c, at, h, r, opts) end
     end
     placeLink(row, layout, r, h)
+    placeHovers(row, cols, layout, r, h)
 end
 
 -- ── the table ───────────────────────────────────────────────────────────────────────────────
@@ -675,11 +830,14 @@ local function placeRow(row, cols, layout, h)
         local at = layout[c.key]
         if at and c.kind ~= "pin" then n = n + 1 end
         local cell = at and r.cells[c.key]
-        local fs = row.cells[math.max(1, n)].text
+        local slot = row.cells[math.max(1, n)]
+        local fs = slot.text
         if at and c.kind == "pin" then
             ISG.PlacePin(row, at)
         elseif cell ~= nil and c.kind == "bar" then
             placeBar(row, fs, at, h, cell)
+        elseif cell ~= nil and hasIcon(cell) then
+            placeIcon(row, slot, at, h, c.justify)   -- the icon moves with its text
         elseif cell ~= nil then
             place(fs, row, at, h, c.justify)
         end
@@ -734,14 +892,6 @@ end
 
 -- ── a match row ─────────────────────────────────────────────────────────────────────────────
 
-local function paintSelected(row)
-    local r, g, b = NS.SelectedColor()
-    if r then
-        row.selected:SetColorTexture(r, g, b, ISG.SEL_ALPHA)
-        row.edge:SetColorTexture(r, g, b)
-    end
-end
-
 --- One pooled match row (the left pane's list): icon, name, id, the stripe, the selected look, the
 --- item's game tooltip on hover and a shift-click that links it. `open(id)` is the plain click's.
 --- @param parent table
@@ -753,13 +903,7 @@ function ISG.MatchRow(parent, open)
     row.stripe = row:CreateTexture(nil, "BACKGROUND")
     row.stripe:SetAllPoints(row)
     NS.SkinPaint(row.stripe, function(t) t:SetColorTexture(NS.SkinColor("list.stripe")) end)
-    row.selected = row:CreateTexture(nil, "BACKGROUND")
-    row.selected:SetAllPoints(row)
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-    row.edge:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
-    row.edge:SetWidth(ISG.SEL_EDGE)
-    NS.SkinPaint(row, paintSelected)
+    selectedLook(row)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
     row.cells = { name = { text = cellText(row) }, id = { text = cellText(row) } }
@@ -784,7 +928,9 @@ function ISG.PaintMatch(row, r, i, width, h, selected, m)
     NS.Rows.ApplyRowFont(row, m.fontSize, m.font)
     local iconSize = math.max(8, h - 4)
     row.icon:SetSize(iconSize, iconSize)
-    row.icon:SetTexture(r.icon or Compat.ItemIcon(r.id) or NS.Icon("gi:help"))
+    -- the item's icon cropped by the library (skinning-§11); the missing-icon glyph drawn whole
+    local art = r.icon or Compat.ItemIcon(r.id) or NS.Icon("gi:help")
+    if Core and Core.SetIcon then Core.SetIcon(row.icon, art) else row.icon:SetTexture(art) end
     local idW = 56
     local name, id = row.cells.name.text, row.cells.id.text
     name:ClearAllPoints()

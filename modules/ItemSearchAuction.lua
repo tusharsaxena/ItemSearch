@@ -22,7 +22,7 @@ local _, NS = ...
 -- badge's look key (keep, hold, auction, vendor, toss), IAU.Word its word, IAU.PriceLines the
 -- reason's price lines ("Vendor: 80s", then "Auction: ~1g 20s"), IAU.Money the score's money part
 -- (R6-DW-07) and IAU.MoneyLine its panel line (R6-DW-08), IAU.HelpLines and IAU.ScoreHelp the (?)
--- help's lines, from the live settings.
+-- help's lines, from the live settings. IAU.Stamp is the auction scan stamp (IR-IS-T4).
 
 NS.ItemSearchAuction = NS.ItemSearchAuction or {}
 local IAU = NS.ItemSearchAuction
@@ -150,6 +150,26 @@ function IAU.Rule()
     rule.cut = within(S("auction.cut"), 0, A.CUT_MAX, A.CUT)
     rule.margin = within(S("auction.margin"), 0, A.MARGIN_MAX, A.MARGIN)
     return rule
+end
+
+-- ── the scan stamp ──────────────────────────────────────────────────────────────────────────
+
+-- Moves each time Auctionator's prices can have moved (R5, IR-IS-T4): the auction house shutting,
+-- its scans done (Forever's Auctionator has no database-update callback). What a creature's kept
+-- static facts priced at Auctionator's (the worth per kill, NS.NPCSearch's NPC.Static) is worked out
+-- again under a new stamp.
+local stamp = 0
+
+--- The auction scan stamp: kept answers priced at Auctionator's are stale under another one.
+--- @return number
+function IAU.Stamp()
+    return stamp
+end
+
+--- Move the stamp (ItemSearchVerdict's AUCTION_HOUSE_CLOSED handler): only while Auctionator is
+--- loaded, so without it nothing priced is worked out again for nothing.
+function IAU.Touch()
+    if NS.Compat.AuctionatorLoaded() then stamp = stamp + 1 end
 end
 
 -- ── the words ───────────────────────────────────────────────────────────────────────────────

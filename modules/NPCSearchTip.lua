@@ -33,18 +33,31 @@ local _, NS = ...
 --   * Top drops, in creatures.order (chance by default; the order word on the heading's right), the
 --     creature's own drops unless creatures.worldDrops is on (ItemSearch#13: a drop with no chance or one
 --     under 0.1% that no quest wants is a world drop, left out of Top drops): the
---     verdict badge's glyph, a quest mark on a quest drop (orange `!` when its quest is in your log,
---     the row orange too and "for <quest> (in your log)" under it), the name in its quality color;
---   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), a green check; the
+--     item's own icon (IR-IS-T3, R4; NS.ItemSearchTipIcons), its 1 px edge in the verdict's tone
+--     (neutral with the badge off), no quest mark (a drop for a quest in your log is orange, with
+--     "for <quest> (in your log)" under it), the name in its quality color;
+--   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), the item's icon
+--     edged in Keep's tone, no check mark (it read as a completed quest's); the
 --     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
 --     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
---   * Worth per kill: drops (chance x sell price) plus money's average, with the two parts under it;
+--   * Worth per kill: drops (chance x the best of the vendor and auction prices, R5) plus money's
+--     average, with the two parts under it;
 --   * Sells N: the vendor's stock, best for you first, its price, limited stock marked;
 --   * Trains N: how many you can learn now and the next one;
 --   * Skinned into: what it skins into, with the skill it needs on the heading's right (red above
 --     your rank);
 --   * the item block's key hint.
 -- A creature with no row in any switched-on section gets no block at all.
+--
+-- THE ROLES AND RULES (IR-IS-T5, LibKa0s#142, spec §2.5). Every line names a LibKa0s-TooltipBlock-1.0
+-- line role: a section heading `heading`, a quest, drop, vendor, trainer or skin row `row`, the line
+-- under a row ("for <quest>", Worth's two parts) `subrow`, "and N more" `note`, the key hint
+-- `hint-action` with the key in `hint-key`. A side with no tone takes its role's color (IST.Paint);
+-- a meaning keeps its own tone and wins (in your log orange, done green, too low red, a quest's level
+-- color, a dim qualifier, an item's quality color in its name). The label line is the addon's own,
+-- not a role. The sizes stay the block's settings (label, heading, body), a note and the hint a step
+-- under the body (NS.ItemSearchTipFonts). With the Separator line setting on, a rule (block:Rule) lies
+-- on a spacer line between every two sections, the separator above the label as before.
 --
 -- THE LINES ARE KEPT per tooltip (NS.NPCSearchTipCache, modules/NPCSearchTipCache.lua), so a refill
 -- of a held creature paints the kept lines without NPC.Live or NT.Lines.
@@ -76,7 +89,9 @@ NT.MODIFIERS = { "always", "shift", "ctrl", "alt" }
 -- none for a section with no item twin.
 local HEAD_ICON = { quests = "quests", drops = "drops", vendor = "vendors", trainer = "crafting", skins = "skinned" }
 
-local RELATION = { kill = L["kill"], drop = L["its drop"], gives = L["gives"], ends = L["ends"] }
+-- A quest's short verb for this creature (IR-IS-T2, ruling R2): it is an objective to kill, it drops
+-- an objective's item, it starts or it ends the quest.
+local RELATION = { kill = L["kill"], drop = L["loot"], gives = L["starts"], ends = L["ends"] }
 local ORDER_WORD = { chance = L["by chance"], quality = L["by quality"], value = L["by value"],
     quests = L["quests first"] }
 local SUB = "      "   -- a row's second line, under its text
@@ -119,25 +134,68 @@ end
 
 -- ── the sections ────────────────────────────────────────────────────────────────────────────
 
+-- A section's heading (the library's heading role, through P.heading), with a rule on a spacer line
+-- above it when a section is already written and the separator setting is on (IR-IS-T5, LibKa0s#142).
 local function heading(out, text, key, o, right, rightTone)
+    if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
     P.heading(out, text, HEAD_ICON[key] or key, o)
     local line = out[#out]
     line.right, line.rightTone = right, rightTone
 end
 
-local function questMarkOf(q)
-    if q.inLog then return IST.QuestMark(q.status == "ready" and "ready" or "inLog") end
-    if q.status == "done" then return IST.QuestMark("done") end
-    return IST.QuestMark("log")
+-- A row in the library's `role` (IR-IS-T5): a side with no tone takes the role's color.
+local function add(out, text, tone, right, rightTone, role)
+    P.add(out, text, tone, right, rightTone, role or "row")
+end
+
+-- A quest status' mark in the game's convention (IR-IS-T1, R1), through the window's own map
+-- (NS.NPCSearchCells.MARK, read at call time: it loads after this file): in your log the `?`, ready the
+-- green `?`, completed the green check, to pick up the `!`, too low the dim `!`.
+local function markOf(status)
+    local NC = NS.NPCSearchCells
+    return IST.QuestMark(NC and NC.MARK[status] or "can")
+end
+
+local function questMarkOf(q) return markOf(q.status) end
+
+-- A quest in your log's progress from this creature (NPC.QuestProgress): "<verb> a/b" per objective it
+-- answers, joined by " · ", a finished one green; the whole in green once every one is. Nil for none.
+local function progressRight(progress)
+    if type(progress) ~= "table" or #progress == 0 then return nil end
+    local parts, open = {}, false
+    for i, p in ipairs(progress) do
+        local verb = RELATION[p.relation] or ""
+        parts[i] = (p.have and p.need) and L["%s %d/%d"]:format(verb, p.have, p.need) or verb
+        open = open or not p.finished
+    end
+    if open then
+        for i, p in ipairs(progress) do
+            if p.finished then parts[i] = P.colored(parts[i], "good") end
+        end
+    end
+    return table.concat(parts, " · "), open and "inLog" or "good"
 end
 
 local function questRight(q)
     local why = RELATION[q.relation] or ""
-    if q.inLog then return L["%s · in your log"]:format(why), "inLog" end
+    if q.status == "ready" then return L["%s · turn in"]:format(why), "good" end
+    if q.inLog then
+        local text, tone = progressRight(q.progress)
+        if text then return text, tone end
+        return L["%s · in your log"]:format(why), "inLog"
+    end
     if q.grouped and (q.count or 0) > 1 then return L["repeatable (%d)"]:format(q.count), "muted" end
+    if q.status == "later" and q.minLevel then return L["%s · from level %d"]:format(why, q.minLevel), "muted" end
     if q.level then return L["%s · level %d"]:format(why, q.level), "muted" end
     return why, "muted"
 end
+
+--- A creature's quest row's right side, in the tooltip's words (IR-IS-T2, ruling R2): "loot 3/10",
+--- "kill · level 45", "starts · turn in", and its tone. The window's Need column says the same
+--- (IR-IS-W5, spec §3.5).
+--- @param q table a NPC.LiveQuests row
+--- @return string text, string tone
+NT.QuestNeed = questRight
 
 local function questLines(f, o, _, out, me)
     local rows = {}
@@ -152,21 +210,31 @@ local function questLines(f, o, _, out, me)
         local text = P.bullet() .. questMarkOf(q) .. " " .. (q.title or L["Quest %d"]:format(q.id))
         local tone = q.inLog and "inLog" or NS.ItemSearchCells.LevelTone(q.level, me and me.level)
         local right, rightTone = questRight(q)
-        P.add(out, text, tone, right, rightTone)
+        add(out, text, tone, right, rightTone)
     end
     P.more(out, rest)
 end
 
-local function dropLine(out, d)
-    local mark = ""
-    if d.forQuest then mark = IST.QuestMark("inLog") .. " " elseif d.questDrop then mark = IST.QuestMark("log") .. " " end
+-- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with its
+-- edge in `iconTone` (NS.ItemSearchTipIcons), then the name; the chance on the right. `tone` nil: the
+-- row role's colors (IR-IS-T5); an unknown chance dim.
+local function itemRow(out, d, name, tone, iconTone)
+    add(out, name, tone, IS.Percent(d.chance) or P.unknownRate, not d.chance and "muted" or tone)
+    local line = out[#out]
+    line.icon, line.iconTone = NS.ItemSearchTipIcons.Icon(d.id), iconTone
+end
+
+-- A drop row (IR-IS-T3, R4): the item's icon edged in its verdict's tone (neutral with the badge off),
+-- no quest mark (a quest drop in your log says so on its "for <quest>" line), the name in its quality
+-- color, or orange for an in-log quest's drop.
+local function dropLine(out, d, o)
     local name = itemName(d)
     if not d.forQuest then name = qualityName(name, d.quality) end
-    local tone = d.forQuest and "inLog" or "plain"
-    P.add(out, P.bullet() .. NT.BadgeGlyph(d.badge) .. mark .. name, tone,
-        IS.Percent(d.chance) or P.unknownRate, d.chance and tone or "muted")
+    local tone = d.forQuest and "inLog" or nil
+    itemRow(out, d, name, tone, NS.ItemSearchTipIcons.ToneOf(o.badge and d.badge or nil))
     if d.forQuest then
-        P.add(out, SUB .. L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog")
+        add(out, SUB .. L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
+            nil, nil, "subrow")
     end
 end
 
@@ -175,7 +243,7 @@ local function dropsLines(f, o, co, out)
     if #rows == 0 then return end
     heading(out, L["Top drops"], "drops", o, ORDER_WORD[co.order] or ORDER_WORD.chance, "muted")
     local shown, rest = P.capped(rows, o.rows)
-    for i = 1, shown do dropLine(out, rows[i]) end
+    for i = 1, shown do dropLine(out, rows[i], o) end
     P.more(out, rest)
 end
 
@@ -186,20 +254,24 @@ local function stillNeedLines(f, o, _, out)
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do
         local d = rows[i]
-        P.add(out, P.bullet() .. IST.QuestMark("done") .. " " .. qualityName(itemName(d), d.quality), "plain",
-            IS.Percent(d.chance) or P.unknownRate, d.chance and "plain" or "muted")
+        -- a collectible you lack: Keep's edge (neutral with the badge off), no check mark (IR-IS-T3, R4)
+        local edge = o.badge and C.ITEM_SEARCH.BADGE.TONE.keep or C.ITEM_SEARCH.TIP_ICON.NEUTRAL
+        itemRow(out, d, qualityName(itemName(d), d.quality), nil, edge)
     end
     P.more(out, rest)
 end
 
-local function worthLines(f, _, _, out)
+local function worthLines(f, o, _, out)
     local w = f.worth
     if type(w) ~= "table" or (w.total or 0) <= 0 then return end
-    P.add(out, L["Worth per kill"], "mutedGold", Compat.CoinText(w.total), "plain")
+    if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
+    add(out, L["Worth per kill"], nil, Compat.CoinText(w.total), nil, "heading")
     out[#out].heading = true
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then
-        P.add(out, P.bullet() .. L["in drops"], "muted", Compat.CoinText(w.drops), "muted")
-        P.add(out, P.bullet() .. L["money (average)"], "muted", Compat.CoinText(w.money), "muted")
+        -- an auction price counted for a drop (R5): the sum is the best of the two prices, and says so
+        local word = w.best and L["in drops (best of vendor and auction)"] or L["in drops"]
+        add(out, P.bullet() .. word, nil, Compat.CoinText(w.drops), nil, "subrow")
+        add(out, P.bullet() .. L["money (average)"], nil, Compat.CoinText(w.money), nil, "subrow")
     end
 end
 
@@ -216,7 +288,7 @@ local function vendorLines(f, o, _, out)
     local shown, rest = P.capped(v.rows, o.rows)
     for i = 1, shown do
         local row = v.rows[i]
-        P.add(out, P.bullet() .. qualityName(itemName(row), row.quality), "plain", vendorRight(row), "plain")
+        add(out, P.bullet() .. qualityName(itemName(row), row.quality), nil, vendorRight(row))
     end
     P.more(out, rest)
 end
@@ -225,11 +297,11 @@ local function trainerLines(f, o, _, out)
     local t = f.trainer
     if type(t) ~= "table" then return end
     heading(out, L["Trains %d"]:format(t.total), "trainer", o)
-    P.add(out, P.bullet() .. L["%d you can learn now"]:format(t.now), t.now > 0 and "good" or "muted")
+    add(out, P.bullet() .. L["%d you can learn now"]:format(t.now), t.now > 0 and "good" or "muted")
     local n = t.next
     if type(n) == "table" then
         local need = n.level and L["level %d"]:format(n.level) or n.skill and L["skill %d"]:format(n.skill) or nil
-        P.add(out, P.bullet() .. L["Next: %s"]:format(n.name or L["Spell %d"]:format(n.id or 0)), "muted", need, "muted")
+        add(out, P.bullet() .. L["Next: %s"]:format(n.name or L["Spell %d"]:format(n.id or 0)), "muted", need, "muted")
     end
 end
 
@@ -240,13 +312,13 @@ local function skinsLines(f, o, _, out)
     if type(sk) == "table" and sk.need then
         right = L["Skinning %d"]:format(sk.need)
         if sk.yours then right = right .. L[" (you %d)"]:format(sk.yours) end
-        tone = (sk.yours or 0) >= sk.need and "plain" or "red"
+        tone = (sk.yours or 0) < sk.need and "red" or nil
     end
     heading(out, L["Skinned into"], "skins", o, right, tone)
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do
         local s = rows[i]
-        P.add(out, P.bullet() .. itemName(s), "plain", IS.Percent(s.chance) or P.unknownRate, s.chance and "plain" or "muted")
+        add(out, P.bullet() .. itemName(s), nil, IS.Percent(s.chance) or P.unknownRate, not s.chance and "muted" or nil)
     end
     P.more(out, rest)
 end
@@ -300,7 +372,7 @@ function NT.Lines(facts, o, co, keyText, me)
     if #body == 0 then return body end
     local out = head(facts, o, co)
     for _, line in ipairs(body) do out[#out + 1] = line end
-    if o.hint and keyText then P.add(out, L["%s: open in Item Search"]:format(keyText), "muted") end
+    if o.hint and keyText then P.hint(out, keyText) end
     return out
 end
 

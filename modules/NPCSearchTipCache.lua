@@ -11,7 +11,8 @@ local _, NS = ...
 -- (ItemSearch#14: a hover back and forth between creatures builds nothing) and what each was built
 -- from. The key, each part compared, never hashed:
 --   * the creature id and its kept static facts' table (NS.NPCSearch.Kept: a new table after
---     IS.Invalidate: ForeverDB's state, ForeverDB_Full, test mode, a recipe learned). Facts that are
+--     IS.Invalidate: ForeverDB's state, ForeverDB_Full, test mode, a recipe learned; and after the
+--     auction scan stamp moves, IR-IS-T4: the drops' worth is priced at Auctionator's). Facts that are
 --     not kept are never cached;
 --   * the verdict memo's generation (NS.ItemSearchVerdict.Generation: every quest log, quest turned
 --     in, skill, trade skill, level, recipe, spell learned and collectible event moves it, and those are what the live

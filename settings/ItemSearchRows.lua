@@ -252,7 +252,7 @@ local function itemTooltipTab()
     M.bool("tooltip.shiftOnly", T.shiftOnly, L["Only while holding Shift"],
         L["Add the block only while you hold Shift as the tooltip opens. Needs Add Item Search to item tooltips."], sub)
     M.bool("tooltip.header", T.header, L["Separator line"],
-        L["Draw a thin line across the tooltip above Item Search's block. Needs Add Item Search to item tooltips."], sub)
+        L["Draw a thin line across the tooltip above Item Search's block, and one between the sections of a creature's block. Needs Add Item Search to item tooltips."], sub)
     M.bool("tooltip.craftSkill", T.craftSkill, L["Show recipe skill levels"],
         L["On each recipe row of the Crafting section, show the skill levels where the recipe's orange, yellow, green and gray start, each in its color, the band your rank is in bracketed, in place of the profession's name. Needs Add Item Search to item tooltips."], sub)
     textSizes(sub)
@@ -322,7 +322,11 @@ local function window()
     }), L["Load ForeverDB (Full)"],
         L["ForeverDB (Full) knows where far more creatures and vendors stand than ForeverDB alone, so more rows get a zone and a waypoint pin. It is large (some 80 MB while loaded), so it loads only on the Item Search window's first open of a session, never in combat and never from a tooltip, or never. Unavailable while ForeverDB_Full is not installed. Needs Enable the Item Search window."],
         M.with(at, {
-            disabledIf = function() return on() or NS.ForeverDB.FullStatus() == "missing" end,
+            -- "failed" (LibKa0s#155): a load this session failed, so Full will not load until a /reload.
+            disabledIf = function()
+                local st = NS.ForeverDB.FullStatus()
+                return on() or st == "missing" or st == "failed"
+            end,
             onChange = function() if NS.ItemSearch.TryFull then NS.ItemSearch.TryFull() end end,
         }))
     local bars = M.with(at, { subgroup = L["Bars"] })
@@ -346,20 +350,21 @@ end
 -- Search's arrow's own rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) follow on this tab,
 -- composed after the Options instance exists (settings/ItemSearchArrowRows.lua).
 Settings.ITEM_SEARCH_WAYPOINTS = L["Waypoints"]
+Settings.ITEM_SEARCH_MAP_PINS = L["Map pins"]   -- its afterSubgroup takes the kept body's probe (settings/Pages.lua)
 
 local function waypoints()
-    local at = { page = PAGE, group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = L["Map pins"] }
+    local at = { page = PAGE, group = Settings.ITEM_SEARCH_WAYPOINTS, subgroup = Settings.ITEM_SEARCH_MAP_PINS }
     local WP = NS.ItemSearchWaypoint
     M.bool("window.pins", D.window.pins, L["Waypoint pins"],
         L["Show a map pin on each row of the Item Search window with a known spot. Clicking it sets a waypoint there, with the arrow Waypoints names. Needs Enable the Item Search window (Item Search > Item Search window)."],
         M.with(at, { onChange = repaintSearchWindow }))
-    M.pick(WP.SETTING, D.waypoints, M.choices({
-        "auto", L["Automatic"], "tomtom", L["TomTom"], "arrow", L["Item Search's arrow"],
-    }), L["Waypoints"],
+    -- The shared list (LibKa0s-WaypointArrow-1.0's ProviderValues, LibKa0s#141): Automatic, TomTom,
+    -- Item Search's arrow, Chat only, in the library's order and Item Search's words.
+    M.pick(WP.SETTING, D.waypoints, WP.Values(), L["Waypoints"],
         -- A function tooltip (LibKa0s#133, Options 40): read on each hover, so it names who draws now.
         -- WP.Method and WP.MethodLabel are pure reads.
         function()
-            return L["Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."]
+            return L["Who shows a waypoint pin's way. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Chat only names the place in one chat line and draws no arrow. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."]
                 .. " " .. L["Now: %s."]:format(WP.MethodLabel(WP.Method()))
                 .. " " .. L["Needs Waypoint pins."]
         end,

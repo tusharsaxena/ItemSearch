@@ -3,8 +3,8 @@ local _, NS = ...
 -- frame edge (NPC Search, ItemSearch#10, NS-IS-04; the run's spec, Ka0sAddonsCommonTasks
 -- docs/2026-12-18-NPC_SEARCH/03_SPEC.md §5, mockup boards NPCWindow and NPCTabs). The pane's header
 -- (icon, name, line) is modules/ItemSearchSubject.lua's; this file hangs the rest under it: the
--- Worth per kill figure and the Nearest spawn button at the header's right, then a tab strip, a
--- section header and a table of the window's own kind (modules/ItemSearchGrid.lua), filled from
+-- Worth per kill figure's words and hover in the header's facts line (IR-IS-W5), the Nearest spawn
+-- button at the header's right, then a tab strip, a section header and a table of the window's own kind (modules/ItemSearchGrid.lua), filled from
 -- modules/NPCSearchCells.lua's rows and modules/NPCSearchTabs.lua's tabs.
 --
 -- THE LOOK is the item tabs' (modules/ItemSearchWindow.lua): the skin's tab look with each tab's count,
@@ -30,9 +30,16 @@ local _, NS = ...
 -- every view-only repaint after it reuses that build. The tab label counts the rows built.
 --
 -- ROW CLICKS go through the window's history (NS.ItemSearchWindow.ShowItem, ShowCreature, ShowQuest):
--- a drop, stock, skin, trained recipe, objective or reward item opens that item; a related creature,
+-- a stock, skin, trained recipe, objective or reward item opens that item; a related creature,
 -- a quest giver or a creature objective opens that creature; a quest row opens the quest view. A
 -- shift-click on an item row links it in chat (the grid's own).
+--
+-- THE SELECTED DROP (R7, IR-IS-W3; the run's spec §3.3). A creature's Drops row's click selects it (the
+-- grid's selected look) and stays on the creature: the window's verdict panel judges that drop
+-- (NP.VerdictItem). The selected row's click opens its item. Until a row is clicked the panel judges
+-- the top drop, the best chance (the facts' own order). The selection lasts while the pane's last build
+-- is that creature's (a sort, a filter, a tab, or a step to the item and back keeps it); a creature or a
+-- quest shown in between forgets it. A selected drop the facts no longer hold (the World drops filter) falls back to the top.
 --
 -- NEAREST SPAWN (spec §5): the button sets the waypoint at the creature's nearest spawn through the
 -- window's pin path (ISW.SetPin: TomTom or Item Search's arrow, the `waypoints` setting); its tooltip
@@ -62,6 +69,7 @@ local reuseNext = false -- the next paint may reuse `built` (a sort, filter, Res
 local shownTab          -- the tab on screen now
 local badgesLeft        -- the badges the Badge sort's fill still has to read (NS-FIX-9), or nil
 local relatedTimer      -- the next-frame read of a shown creature's related groups (PL-R-ItemSearch), or nil
+local selected = {}     -- { key, id }: the Drops row clicked (THE SELECTED DROP), its creature's build key
 
 local function TM() return NS.TipMarks end
 local function ISW() return NS.ItemSearchWindow end
@@ -82,7 +90,7 @@ local function repaintView()
 end
 
 -- The Drops tab's start order (window.dropsSort, the Creatures page): its setting's word as the tab's
--- sort key ("value" is the Per kill column; "chance" is the tab's "best", the Sort mark's Chance).
+-- sort key ("value" is the Value column, key perKill; "chance" is the tab's "best", the Sort mark's Chance).
 NP.DROPS_SORT = { chance = "best", quality = "quality", value = "perKill", quests = "quests" }
 
 --- A tab's start state: TABS' default, the Drops tab in window.dropsSort's order (a column or extra
@@ -288,7 +296,7 @@ local function worthTip(p)
     end
     local out = { L["Worth per kill"] }
     for _, r in ipairs(NC.WorthRows(facts, { coin = Compat.CoinText })) do out[#out + 1] = TM().Row(r[1], r[2]) end
-    out[#out + 1] = TM().Hint(L["Drops: each drop's chance times what a vendor pays for it"])
+    out[#out + 1] = TM().Hint(L["Drops: each drop's chance times the best of its vendor and auction prices"])
     return unpack(out)
 end
 
@@ -315,13 +323,9 @@ function NP.Build(f, p)
     p.nearest:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
     NS.Chrome.AttachTooltip(p.nearest, function() return nearestTip(p) end, "chrome")
     p.nearest:Hide()
-    p.worth = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    NS.Skin.Font(p.worth)
-    NS.Skin.Text(p.worth, "text.muted")
-    p.worth:SetJustifyH("RIGHT")
-    p.worth:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -(K.CONTROL_H + 4))
+    -- the worth is in the header's facts line (IR-IS-W5): the line's hover lists its parts
     p.worthButton = CreateFrame("Button", nil, p)
-    p.worthButton:SetAllPoints(p.worth)
+    p.worthButton:SetAllPoints(p.line)
     NS.Chrome.AttachTooltip(p.worthButton, function() return worthTip(p) end)
     p.tabStrip = CreateFrame("Frame", nil, p)
     p.tabStrip:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -(WIN.ICON + 10))
@@ -370,12 +374,6 @@ local function badgeText(v)
     return NS.NPCSearchTip.BadgeGlyph(v) .. verdictWord(NS.ItemSearchAuction.Look(v))
 end
 
-local function auctionPrice(itemID)
-    if not NT.auction then return nil end
-    local info = Compat.ItemInfoByID(itemID)
-    return Compat.AuctionPrice(type(info) == "table" and info.link or nil, itemID)
-end
-
 --- The player now, for the rows: NS.NPCSearch.Me's (race, class, faction, known spells, quest
 --- states) with NS.ItemSearch.Me's zone, continent and spots.
 --- @return table
@@ -390,9 +388,13 @@ end
 --- @return table
 function NP.Context(me, related)
     local loaded = NS.ItemSearch.State() == "loaded"
+    -- the Skinned into and Rewards tabs' Verdict (IR-IS-W5): their few items' badges, worked out when the
+    -- tab is first built, with the window's scratch (`window`: an uncached item is asked for, THE UNCACHED)
+    local scratch = { window = true }
     return {
         spots = loaded and me.spots or nil, mapName = Compat.MapName, coin = Compat.CoinText,
-        yards = WP().Yards, auction = auctionPrice, badgeText = badgeText,
+        yards = WP().Yards, badgeText = badgeText,
+        badge = loaded and function(id) return NS.NPCSearchBadges.Badge(id, scratch) end or nil,
         quest = loaded and NS.NPCSearch.Quest or nil, related = related,
     }
 end
@@ -400,7 +402,6 @@ end
 -- A new build for `subject`: the player and the rows' context read now and kept for the tabs built
 -- later, every tab's count (no row built yet: rowsOf builds a tab's when it is shown, IS13-8).
 local function buildFor(subject, facts)
-    NT.auction = Compat.AuctionatorLoaded() == true and NS.GetSetting("window.auctionColumn") ~= false
     local me = NP.Me()
     local out = { key = subject.kind .. ":" .. subject.id, kind = subject.kind, id = subject.id, facts = facts,
         me = me, rows = {} }
@@ -636,16 +637,56 @@ tabsFor = function()
     return tabs
 end
 
+-- The drop the verdict panel judges for the last build when it is creature `key`'s: the selected one
+-- while the facts still hold it, else the top drop (THE SELECTED DROP); nil without a drop.
+local function verdictDrop(key)
+    if not (built.key == key and built.kind == "npc" and type(built.facts) == "table") then return nil end
+    local drops = built.facts.drops
+    if type(drops) ~= "table" or not drops[1] then return nil end
+    if selected.key == key and selected.id then
+        for _, d in ipairs(drops) do
+            if d.id == selected.id then return d.id end
+        end
+    end
+    return drops[1].id
+end
+
+--- The item the window's verdict panel judges on creature `subject` (R7): the Drops row clicked, else
+--- the top drop; nil for a quest, a creature not built yet or one with no drop.
+--- @param subject table|nil `{ kind, id }`
+--- @return number|nil
+function NP.VerdictItem(subject)
+    if not (subject and subject.kind == "npc") then return nil end
+    return verdictDrop("npc:" .. tostring(subject.id))
+end
+
+--- Select creature drop row `r` (a Drops row's first click, R7): its rows in view repaint with the
+--- selected look and the window's verdict panel judges its item; the creature stays shown.
+--- @param r table an ISG row's data (`itemID`)
+function NP.SelectDrop(r)
+    if not (r and r.itemID and built.kind == "npc") then return end
+    selected = { key = built.key, id = r.itemID }
+    local p, W = NP.frame, ISW()
+    if p and p.grid then ISG.RepaintRows(p.grid) end
+    if W.IsShown() then NS.ItemSearchVerdictPanel.Paint(W.Frame(), W.VerdictItem(), NS.Rows.Metrics()) end
+end
+
+local function isSelected(r)
+    return selected.key == built.key and r.itemID == selected.id
+end
+
 local function tableOpts(tab, st, m)
     local W, o = ISW(), ISW().Options()
+    local drops = tab == "npcDrops" and built.kind == "npc"
     return {
         metrics = m, sort = st.sort, onSort = function(key) NP.SortBy(tab, key) end,
         barColor = function() return W.BarColor(o) end,
-        canPin = function(spot) return o.pins and type(spot.map) == "number" and WP().Method() or nil end,
+        canPin = WP().PinMethod(o.pins),
         questMark = function(status) return NS.ItemSearchTip.QuestMark(status, C.ITEM_SEARCH.MARK_SIZE) end,
         onPin = function(spot, title) W.SetPin(spot, title) end,
         onOpen = function(id) W.ShowItem(id) end, onOpenNPC = function(id) W.ShowCreature(id) end,
         onOpenQuest = function(id) W.ShowQuest(id) end,
+        onSelect = drops and NP.SelectDrop or nil, isSelected = drops and isSelected or nil,
         empty = L["No rows match these filters."],
         onView = function(t, first, last) NP.InView(tab, t, first, last) end,
     }
@@ -668,17 +709,24 @@ local function paintTable(p, key, rows, m)
     NS.Timing.Sub("table")
 end
 
+--- The worth's words in the creature header's facts line (IR-IS-W5, spec §3.5: "Worth per kill" moves
+--- into the one facts line, the buttons alone on the right): "Worth per kill: <money>", "Reading
+--- ForeverDB..." while the creature indexes still build (NS-FIX-3's stepper: its drops, stock and skins
+--- are not in yet, so a worth from them would be wrong; the stepper's finish repaints with the real
+--- figure), nil for nothing to say.
+--- @param facts table|nil a creature's facts
+--- @return string|nil
+function NP.WorthText(facts)
+    if type(facts) ~= "table" then return nil end
+    if facts.partial then return L["Reading ForeverDB..."] end
+    return NC.WorthText(facts.worth, { coin = Compat.CoinText })
+end
+
 local function paintHeader(p, b)
     local facts = b.facts or {}
     p._facts, p._nearest = b.kind == "npc" and facts or nil, b.nearest
     p._title = facts.npc and facts.npc.name or nil
-    local worth = b.kind == "npc" and NC.WorthText(facts.worth, { coin = Compat.CoinText }) or nil
-    -- the creature indexes still building (NS-FIX-3's stepper): its drops, stock and skins are not in
-    -- yet, so a worth from them would be wrong; the stepper's finish repaints with the real figure
-    if b.kind == "npc" and facts.partial then worth = L["Reading ForeverDB..."] end
-    p.worth:SetText(worth or "")
-    p.worth:SetShown(worth ~= nil)
-    p.worthButton:SetShown(worth ~= nil)
+    p.worthButton:SetShown(b.kind == "npc" and NP.WorthText(facts) ~= nil)
     local pins = ISW().Options().pins
     p.nearest:SetShown(b.nearest ~= nil and pins and WP().Method() ~= nil)
 end
@@ -698,6 +746,7 @@ function NP.Paint(p, subject, facts, m, reuse)
     -- a creature's facts built afresh (the World drops filter flipped: NP.Kept answered nil) build afresh
     local same = subject.kind ~= "npc" or built.facts == facts
     if not (reuse and built.key == key and built.rows and same) then
+        if built.key ~= key then selected = {} end   -- another subject: its own top drop (THE SELECTED DROP)
         built = buildFor(subject, facts)
         if built.relatedPending then armRelated() else cancelRelated() end
     end

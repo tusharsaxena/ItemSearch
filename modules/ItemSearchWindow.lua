@@ -76,7 +76,8 @@ local addonName, NS = ...
 -- show is pushed on a session history of 50 (NS.ItemSearchHistory) that the title bar's back and
 -- forward marks walk (modules/ItemSearchSubject.lua, which also draws the creature and quest pane).
 -- The search box finds items as before, and creatures and quests too (window.searchNPCs,
--- window.searchQuests; modules/ItemSearchBrowse.lua), laid out in groups by modules/ItemSearchGroups.lua.
+-- window.searchQuests; modules/ItemSearchBrowse.lua), one search tab each (Items, NPCs, Quests, R6) under
+-- the box, the open tab's matches listed (modules/ItemSearchGroups.lua, modules/ItemSearchWindowSearch.lua).
 -- A creature source row (Drops from, Sold by, Skinned from) opens that creature.
 
 NS.ItemSearchWindow = NS.ItemSearchWindow or {}
@@ -94,6 +95,7 @@ local C    = NS.Constants
 local L    = NS.L
 
 local Compat = NS.Compat
+local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)   -- SetIcon: the item icon's crop (skinning-§11)
 local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
 local WIN = C.ITEM_SEARCH.WINDOW
 local K   = C.WINDOW
@@ -111,7 +113,8 @@ local shownTab              -- the tab on screen now
 -- a sort or filter click, Reset or a tab pick changes only how the rows are shown, so it re-lays
 -- the table from these rows instead of reading the facts and ranking every section again (the
 -- feedback review's resize finding). Every other repaint builds afresh and replaces them.
-local lastBuild = { item = nil, facts = nil, rows = nil }
+-- `rows` holds the tabs built so far (each on its first pick) and `counts` every tab's count (IR-IS-W6).
+local lastBuild = { item = nil, facts = nil, rows = nil, counts = nil }
 local viewOnly = false      -- the next ISW.Refresh may reuse lastBuild (repaintView sets it)
 local pendingSearch = false -- a fold stopped the search debounce: the expand runs it (THE FOLD)
 local retryUncached         -- defined under "showing an item"; the expand restarts the chain
@@ -457,12 +460,15 @@ local function buildSearch(f)
     f.searchBox = box
 end
 
+-- The Matches header's Sort: the open search tab's (each tab keeps its own).
+local function sortLabel() return NS.ItemSearchBrowse.SORT_LABEL[GR.OpenTab()][WS.SortOf(GR.OpenTab())] end
+
 local function matchSortRows()
-    local rows = {}
+    local rows, group = {}, GR.OpenTab()
     for _, key in ipairs(ISV.MATCH_SORTS) do
-        rows[#rows + 1] = { value = key, label = ISV.MATCH_SORT_LABEL[key], radio = true,
-            selected = function() return WS.SortMode() == key end,
-            onClick = function() ISW.SortMatches(key) end }
+        rows[#rows + 1] = { value = key, label = NS.ItemSearchBrowse.SORT_LABEL[group][key], radio = true,
+            selected = function() return WS.SortOf(group) == key end,
+            onClick = function() ISW.SortMatches(key, group) end }
     end
     return rows
 end
@@ -472,11 +478,12 @@ local function buildLeft(f)
         { key = "sort", icon = "ph:arrows-down-up", glyph = "=",
           onClick = function(self) NS.ContextMenu(self, matchSortRows()) end,
           tip = function()
-              return L["Sort the matches"], TM().Row(L["Now"], ISV.MATCH_SORT_LABEL[WS.SortMode()]),
+              return L["Sort the matches"], TM().Row(L["Now"], sortLabel()),
                   TM().Hint(L["Click: pick an order"])
           end },
     })
-    f.matchHead:SetPoint("TOPLEFT", f.searchBox, "BOTTOMLEFT", 0, -8)
+    GR.BuildTabs(f, f.searchBox, WIN.LEFT_W, WS.OpenTab)   -- the search tabs (R6)
+    f.matchHead:SetPoint("TOPLEFT", f.searchTabs, "BOTTOMLEFT", 0, -WIN.SEARCH_TABS.GAP)
     f.matchHead:SetWidth(WIN.LEFT_W)
     f.matchScroll, f.matchContent = ISG.ScrollArea(f)
     f.matchScroll:SetPoint("TOPLEFT", f.matchHead, "BOTTOMLEFT", 0, -2)
@@ -715,7 +722,7 @@ end
 -- ── the fold (THE FOLD) ─────────────────────────────────────────────────────────────────────
 
 -- What hangs under the title bar. The fold hides the ones shown and gives back exactly those.
-local FOLD_BODY = { "strip", "searchBox", "matchHead", "matchScroll", "matchNote", "verdict",
+local FOLD_BODY = { "strip", "searchBox", "searchTabs", "matchHead", "matchScroll", "matchNote", "verdict",
     "icon", "name", "nameButton", "line", "linkHint", "notice", "noFacts", "empty", "tabStrip", "section",
     "subjectPane", "wowheadButton", "foot" }
 
@@ -894,16 +901,14 @@ end
 
 local function paintLeft(m)
     local f = frame
-    local total, grouped = GR.Paint(f, ISW.Groups(), { metrics = m, width = WIN.LEFT_W - K.SCROLL_W,
-        subject = subject, newItemRow = newMatchRow, open = WS.Open, sortOf = WS.SortOf,
-        onSort = function(group, mode) ISW.SortMatches(mode, group) end, onChange = function() ISW.Refresh() end })
-    -- "No item by that name." says nothing while a creature or quest group lists rows
-    local note = not (grouped and WS.Note() == "none") and ISV.NoteText(WS.Note()) or nil
+    GR.PaintTabs(f, WS.Counts())
+    local total = GR.Paint(f, ISW.Groups(), { group = GR.OpenTab(), metrics = m, width = WIN.LEFT_W - K.SCROLL_W,
+        subject = subject, newItemRow = newMatchRow, open = WS.Open })
+    local note = total == 0 and ISV.NoteText(WS.NoteOf(GR.OpenTab())) or nil
     f.matchNote:SetText(note or "")
     f.matchNote:SetShown(note ~= nil)
     ISG.PaintHeader(f.matchHead, { title = L["Matches"], count = total > 0 and tostring(total) or nil,
-        note = total > 1 and ISV.MATCH_SORT_LABEL[WS.SortMode()] or nil,
-        marks = { sort = { shown = total > 1 } } })
+        note = total > 1 and sortLabel() or nil, marks = { sort = { shown = total > 1 } } })
 end
 
 --- The match rows the list draws now, in order (for the tests).
@@ -919,7 +924,9 @@ end
 local function itemHeader(facts)
     local f = frame
     local item = facts and facts.item or { id = shownItem }
-    f.icon.art:SetTexture(item.icon or Compat.ItemIcon(item.id) or NS.Icon("gi:help"))
+    -- the item's icon cropped by the library (skinning-§11); the missing-icon glyph drawn whole
+    local art = item.icon or Compat.ItemIcon(item.id) or NS.Icon("gi:help")
+    if Core and Core.SetIcon then Core.SetIcon(f.icon.art, art) else f.icon.art:SetTexture(art) end
     f.name:SetText(item.name or L["Item %d"]:format(item.id))
     local qr, qg, qb = NS.QualityColor(item.quality)
     if qr == nil then qr, qg, qb = toneRGB("plain") end
@@ -992,7 +999,7 @@ local function tableOpts(tab, st, m, o)
     return {
         metrics = m, sort = st.sort, onSort = function(key) ISW.SortBy(tab, key) end,
         barColor = function() return barColor(o) end,
-        canPin = function(spot) return o.pins and type(spot.map) == "number" and WP().Method() or nil end,
+        canPin = WP().PinMethod(o.pins),
         questMark = questMark, onPin = function(spot, title) ISW.SetPin(spot, title) end,
         onOpen = function(id) ISW.ShowItem(id) end, onOpenNPC = function(id) ISW.ShowCreature(id) end,
         empty = L["No rows match these filters."],
@@ -1006,18 +1013,30 @@ local function showTabs(on)
     f.grid.frame:SetShown(on)
 end
 
-local function paintTab(built, m)
+-- The open tab's rows, built on its first pick (IR-IS-W6, spec §3.6, LibKa0s#157): a show builds no
+-- other tab, and each one built is kept in the last build for the item's later picks.
+local function builtTab(b, key)
+    if b.rows[key] == nil then
+        local facts = b.facts
+        b.rows[key] = ISC.Build(facts, IS.Me(facts and facts.ranks), cellsContext(), key)[key]
+    end
+    return b.rows[key]
+end
+
+local function paintTab(b, m)
     local f = frame
-    local tabs = TABS.Tabs(built, stateOf("crafting").filters.mine == true)
+    -- the labels from the counts (ISC.Counts), for the tabs not built yet
+    local tabs = TABS.Tabs(b.rows, stateOf("crafting").filters.mine == true, b.counts)
     local key = TABS.Pick(tabs, ISW.PickedTab())
     shownTab = key
     showTabs(key ~= nil)
     f.noFacts:SetShown(key == nil and fdbState() == "loaded")
     if not key then return end
+    local all = builtTab(b, key)
     paintTabs(tabs, key)
     local st = stateOf(key)
-    local rows = TABS.View(key, built[key], st)
-    paintSection(key, st, TABS.Count(rows), TABS.Count(built[key]))
+    local rows = TABS.View(key, all, st)
+    paintSection(key, st, TABS.Count(rows), TABS.Count(all))
     local w = width() - rightX() - K.INSET - K.SCROLL_W
     f.grid._w = math.max(1, w)
     ISG.PaintTable(f.grid, key, rows, math.max(1, w), tableOpts(key, st, m, ISW.Options()))
@@ -1041,11 +1060,12 @@ local function paintDetail(m, reuse)
     if not (reuse and lastBuild.item == shownItem and lastBuild.rows) then
         local facts = IS.Get(shownItem)
         lastBuild.item, lastBuild.facts = shownItem, facts
-        lastBuild.rows = ISC.Build(facts, IS.Me(facts and facts.ranks), cellsContext())
+        -- every tab's count now, each tab's rows on its first pick (paintTab, IR-IS-W6)
+        lastBuild.rows, lastBuild.counts = {}, ISC.Counts(facts, IS.Me(facts and facts.ranks))
     end
     NS.Timing.Sub("rows")
     itemHeader(lastBuild.facts)
-    paintTab(lastBuild.rows, m)
+    paintTab(lastBuild, m)
     NS.Timing.Sub("table")
 end
 
@@ -1054,7 +1074,8 @@ local function paintFooter()
     local st = NS.ForeverDB.Status()
     local meta = IS.State() == "loaded" and IS.Reader().Meta() or nil
     local version = (meta and meta.version) or (type(st) == "table" and st.version) or nil
-    local full = IS.State() == "loaded" and NS.ForeverDB.FullStatus() == "loaded"
+    local fs = IS.State() == "loaded" and NS.ForeverDB.FullStatus() or nil
+    local full = fs == "loaded" or (fs == "failed" and "failed") or false
     f.foot:SetLeft(ISV.FooterText(fdbState(), version, full))
     f.foot:SetRight("")
 end
@@ -1075,20 +1096,22 @@ local function leftCurrent(m)
     local s, groups = leftStamp, ISW.Groups()
     local key = subject and (subject.kind .. ":" .. tostring(subject.id)) or ""
     local same = s.groups == groups and s.key == key and s.w == frame._w and s.h == frame._h and s.rowH == m.height
-        and s.test == NS.IsTestMode()
-    s.groups, s.key, s.w, s.h, s.rowH, s.test = groups, key, frame._w, frame._h, m.height, NS.IsTestMode()
+        and s.test == NS.IsTestMode() and s.tab == GR.OpenTab()
+    s.groups, s.key, s.w, s.h, s.rowH, s.test, s.tab = groups, key, frame._w, frame._h, m.height, NS.IsTestMode(),
+        GR.OpenTab()
     return same
 end
 
+-- The verdict panel paints after the right pane (R7): on a creature it judges a drop of that pane's build.
 local function paint(reuse)
     paintTitle()
     local m = NS.Rows.Metrics()
-    VP().Paint(frame, shownItem, m)
     SP.PaintNav(frame, HIST.CanBack(history), HIST.CanForward(history))
+    paintDetail(m, reuse)
+    VP().Paint(frame, ISW.VerdictItem(), m)
     NS.Timing.Sub("panel")   -- a window show's paint parts (NS-DBG-2; nothing outside a show)
     if not (leftCurrent(m) and reuse) then paintLeft(m) end
     NS.Timing.Sub("matches")
-    paintDetail(m, reuse)
     paintFooter()
     NS.Timing.Sub("footer")
 end
@@ -1115,6 +1138,10 @@ function ISW.Refresh()
     if not ok then error(err, 0) end
 end
 
+--- Repaint after the search moved (modules/ItemSearchWindowSearch.lua): the matches list and its tabs; the
+--- right pane is re-laid from its last build (a search never changes the subject).
+function ISW.RefreshMatches() repaintView() end
+
 --- The table's rows on screen now (ISG rows: `_tip`, `cells`), for the tests.
 --- @return table
 function ISW.TableRows()
@@ -1127,7 +1154,7 @@ function ISW.ClearForTest()
     shownItem, subject = nil, nil
     HIST.Clear(history)
     GR.Reset()
-    lastBuild.item, lastBuild.facts, lastBuild.rows = nil, nil, nil
+    lastBuild.item, lastBuild.facts, lastBuild.rows, lastBuild.counts = nil, nil, nil, nil
     ISW.Clear()
 end
 
@@ -1172,6 +1199,7 @@ local function show(s, push)
     NS.Timing.Mark(t, "ForeverDB")
     NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
     NS.NPCSearch.PrepareSoon()
+    WS.Shown()
     ISW.Refresh()
     NS.Timing.Mark(t, "paint")
     if shownItem then retryUncached(shownItem) end
@@ -1237,8 +1265,17 @@ end
 --- @return number|nil
 function ISW.ShownItem() return shownItem end
 
---- A pin's click: set a waypoint at `spot` through NS.ItemSearchWaypoint (TomTom's, or Drop
---- Watcher's arrow; Item Search feedback spec §6), and say so in chat. Answers the method used, or nil.
+--- The item the verdict panel judges (R7, IR-IS-W3): the item shown; on a creature the Drops row
+--- clicked, else its top drop (NS.NPCSearchPane.VerdictItem); nil on a quest or with nothing shown.
+--- @return number|nil
+function ISW.VerdictItem()
+    if shownItem then return shownItem end
+    return NS.NPCSearchPane.VerdictItem(subject)
+end
+
+--- A pin's click: set a waypoint at `spot` through NS.ItemSearchWaypoint (TomTom's, Drop Watcher's
+--- arrow or chat alone; Item Search feedback spec §6, LibKa0s#141), and say so in chat in the
+--- library's one line (WP.SetLine). Answers the method used, or nil.
 --- @param spot table|nil { map, x, y }
 --- @param title string|nil
 --- @return string|nil
@@ -1246,9 +1283,9 @@ function ISW.SetPin(spot, title)
     if type(spot) ~= "table" or type(spot.map) ~= "number" then return nil end
     local zone = Compat.MapName(spot.map) or L["Map %d"]:format(spot.map)
     local how = WP().Set(spot, title, zone)
-    if how then
-        NS.Print(L["Waypoint set: %s (%s, %.1f, %.1f), shown by %s."]:format(tostring(title or ""), zone,
-            spot.x * 100, spot.y * 100, WP().MethodLabel(how)))
+    local line = how and WP().SetLine(spot, title, zone, how)
+    if line then
+        NS.Print(line)
     elseif WP().Method() == nil then
         NS.Print(L["No waypoint: TomTom is not loaded and Item Search's arrow is not available."])
     else
@@ -1287,6 +1324,7 @@ function ISW.Open(opts)
     NS.Timing.Mark(t, "ForeverDB")
     NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
     NS.NPCSearch.PrepareSoon()
+    WS.Shown()
     ISW.Refresh()
     NS.Timing.Mark(t, "paint")
     NS.Timing.Done(t)

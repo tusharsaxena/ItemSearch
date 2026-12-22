@@ -12,8 +12,7 @@ local _, NS = ...
 --     the block's and the window's Drops tab's default, so it never dims with the block's switch); Quests
 --     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins).
 --   * Item Search window: Search finds (Items, Creatures, Quests: what the Item Search window's search box lists);
---     Drops table (the order a creature's Drops tab starts in, the Auction column while Auctionator is
---     loaded).
+--     Drops table (the order a creature's Drops tab starts in).
 -- Rows per section is the item block's (tooltip.rows, Item Search > Item tooltip > Display); the
 -- creature block's tooltips say so rather than drawing it twice. The in-log highlight is the skin's
 -- owner token is.inLog (core/SkinSetup.lua), beside the quest marks: a skin color, not a setting.
@@ -43,7 +42,7 @@ local SECTIONS = {
     { key = "stillNeed", label = L["Recipes and collectibles you still need"],
       tip = L["The drops you would collect, whatever their chance: a recipe for one of your professions you do not know, a pet, mount or toy you lack."] },
     { key = "worth", label = L["Worth per kill"],
-      tip = L["What a kill brings on average: each drop's chance times its vendor price, plus the money it drops."] },
+      tip = L["What a kill brings on average: each drop's chance times the best of its vendor and auction prices, plus the money it drops."] },
     { key = "vendor", label = L["Vendor stock"],
       tip = L["What a vendor sells, the best three for you first (a recipe you lack, a reagent your recipes use, food, drink and ammunition for your level), with the price and limited stock marked."] },
     { key = "trainer", label = L["Trainer spells"],
@@ -146,13 +145,10 @@ local function window()
         L["The search box lists the quests whose title matches, or the quest with that id, under Quests."] .. needs, finds)
     local drops = M.with(finds, { subgroup = L["Drops table"], onChange = repaintSearchWindow })
     M.pick("window.dropsSort", W.dropsSort, M.choices({
-        "chance", L["Chance"], "quality", L["Quality"], "value", L["Per kill"], "quests", L["Quests first"],
+        "chance", L["Chance"], "quality", L["Quality"], "value", L["Value"], "quests", L["Quests first"],
     }), L["Drops table starts sorted by"],
         L["The order a creature's Drops tab starts in each session; a column's title or the Sort mark changes it while you look, and Reset puts this one back."]
             .. needs, M.with(drops, { onChange = restartDrops }))
-    M.bool("window.auctionColumn", W.auctionColumn, L["Show the Auction column with Auctionator"],
-        L["Add an Auction column to a creature's Drops tab with the price Auctionator last saw for each item. Needs the Auctionator addon: while it is not loaded the column is not drawn."]
-            .. needs, drops)
 end
 
 NS.SchemaRuntime.AddRows(M.Collect(function()

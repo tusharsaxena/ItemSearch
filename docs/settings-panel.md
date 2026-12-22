@@ -101,7 +101,7 @@ What Item Search shows, in the tooltip and the window alike.
 | Subsection | Rows |
 |---|---|
 | Sections shown | one switch per section (`tooltip.sections.drops`, `.gathered`, `.vendors`, `.quests`, `.crafting`, `.skinned`; Quests lists every quest the item ties to, each line labeled with its relation, IS-9), Hide completed quests (`tooltip.hideCompleted`); each dims with the tooltip block off and says so with its location (options-ui-§21) |
-| Section order | the library's ReorderList over `tooltip.order` (a map row, skipRender, written whole through the seam) under its own heading, drawn by the subsection's afterSubgroup hook (`settings/ItemSearchPage.lua`); its one-line help keeps the row gap above the list (`O.TextRow`'s `gapBelow`, LibKa0s#127) |
+| Section order | the library's pooled ReorderPool (LibKa0s#161, IR-IS-ADOPT: built once with its host, bound again on every render, `IsDragging` the drag's read) over `tooltip.order` (a map row, skipRender, written whole through the seam) under its own heading, drawn by the subsection's afterSubgroup hook (`settings/ItemSearchPage.lua`); its one-line help keeps the row gap above the list (`O.TextRow`'s `gapBelow`, LibKa0s#127) |
 | Section icons | one LibKa0s `O.IconChooser` per section (IS-7, ItemSearch#7: preview, Choose icon..., Reset icon, Icon color) over `tooltip.icons` and `tooltip.iconColors` (map rows, skipRender, written whole through `NS.ItemSearchHeadIcons`), drawn by the subsection's afterSubgroup hook (`settings/ItemSearchPage.lua` `ISP.SectionIcons`). The browser is the Options instance's own lease (Game icons, Markers, Glyphs, search), built on the first click; a color is kept only for a glyph; Reset icon puts the shipped icon back (`C.ITEM_SEARCH.HEAD_ICONS`), and so does the page's Defaults. Not dimmed with the tooltip block: the window's section header draws the same icon. The addon's stand-down closes the browser (`O.IconChooserStandDown`) |
 | Filters and data | Only professions you know (`myProfessionsOnly`), Hide the other faction's vendors (`hideOtherFaction`), Record vendor prices (`recordPrices`): each shapes the tooltip and the Item Search window alike |
 
@@ -121,19 +121,28 @@ What Item Search shows, in the tooltip and the window alike.
 
 ### Waypoints
 
-Map pins: Waypoint pins (`window.pins`), then Waypoints (`waypoints`: Automatic, TomTom, Item
-Search's arrow). Only a pin's click sets a waypoint, so the pins lead and each tooltip names the row
+Map pins: Waypoint pins (`window.pins`), then Waypoints (`waypoints`: LibKa0s-WaypointArrow-1.0's
+shared list, LibKa0s#141: Automatic, TomTom, Item Search's arrow, Chat only; the library's
+`ProviderValues` in this addon's words). Chat only draws no arrow: a pin's click writes the one chat
+line alone. Only a pin's click sets a waypoint, so the pins lead and each tooltip names the row
 it needs: Waypoint pins ends "Needs Enable the Item Search window (Item Search > Item Search window).",
 Waypoints "Needs Waypoint pins." (options-ui-§21, *Dependent rows*). Then the arrow's own blocks,
 LibKa0s-WaypointArrow-1.0's WaypointArrowSettings at `arrow.*` (Arrow look, Arrow text, Arrow
 position with its Reset position button); the look block's heading is this addon's `subgroup`
 argument, so Skill Master may name the same block differently. The arrow's blocks show while
 Waypoints is Automatic or Item Search's arrow, the choices that can pick the arrow, and are hidden
-while it is TomTom, Reset position with them (`shownWhen`, options-ui-§22). Under Automatic they
+while it is TomTom or Chat only, Reset position with them (`shownWhen`, options-ui-§22). Under Automatic they
 are dimmed while TomTom is loaded, since TomTom then draws the way. Waypoints' tooltip is a function
 (LibKa0s#133, Options 40), read on each hover: after its fixed sentence it names who draws now,
-"Now: TomTom." or "Now: Item Search's arrow." (`WP.Method`, `WP.MethodLabel`), then its
-dependent-row tail.
+"Now: TomTom.", "Now: Item Search's arrow." or "Now: Chat only." (`WP.Method`, `WP.MethodLabel`), then
+its dependent-row tail.
+
+Kept bodies (LibKa0s#160, R17): the Item Search and Creatures pages render with `keep`, so a tab click,
+a skin change and a profile switch re-show a tab's body and run its refreshers. Map pins' afterSubgroup
+hook draws nothing and takes the body's probe on the Waypoints choice (`ISP.WaypointsProbe`): a profile
+with another choice builds the Waypoints tab anew, since the arrow's rows' `shownWhen` is a shape no
+refresher redraws. The Keep or Sell page is not kept (LibKa0s-Verdict-1.0's host tabs vouch for no
+faithful re-show).
 
 ## Creatures
 
@@ -170,7 +179,7 @@ that row and its location.
 | Subsection | Rows |
 |---|---|
 | Search finds | Items (`window.searchItems`), Creatures (`window.searchNPCs`), Quests (`window.searchQuests`), all on: what the window's search box lists; a change searches again at once |
-| Drops table | Drops table starts sorted by (`window.dropsSort`: Chance (the default), Quality, Per kill, Quests first; the start of each session's Drops tab and what its Reset goes back to), Show the Auction column with Auctionator (`window.auctionColumn`, on; no column while Auctionator is not loaded) |
+| Drops table | Drops table starts sorted by (`window.dropsSort`: Chance (the default), Quality, Value, Quests first; the start of each session's Drops tab and what its Reset goes back to). The Auction column's switch went with the column (IR-IS-W4: one Value column, per kill at the best of the vendor and auction prices) |
 
 The page's Defaults resets these rows alone.
 

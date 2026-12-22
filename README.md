@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-816%2F816_passing-green)
+![Tests](https://img.shields.io/badge/Tests-867%2F867_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -82,9 +82,11 @@ right-click menu open the window too, and `/is search linen` (or an item id, as 
 
 In the window, search by name or item id, then move between the Drops from, Gathered from, Sold by, Quests, Crafting and Skinned from tabs. Each one is a
 table you can sort by any column, filter and reset. The map pin on a row sets a waypoint: TomTom's
-arrow when TomTom is installed, Item Search's own when it isn't. Settings → Item Search → Waypoints
-lets you choose and sets how Item Search's arrow looks. When you hold the item, the
-bottom of the left column shows the badge again with its reasons spelled out. Drag the window by its
+arrow when TomTom is installed, Item Search's own when it isn't, or only a chat line naming the place
+if you pick Chat only. Settings → Item Search → Waypoints lets you choose and sets how Item Search's
+arrow looks. The bottom of the left column shows the
+item's badge again with its reasons spelled out and how many you have, held or not. On a creature it
+judges the top drop until you click a row on its Drops tab; click the selected row again to open that item. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
 holds it in place and hides the corner grip until you unlock it, and the minimize mark beside it folds the window to its title bar and back. It
 remembers its size, its spot, the tab you were on and whether it was folded. The window fades in when
@@ -107,7 +109,10 @@ top drops with their badges (a drop one of your quests needs comes first, with t
 the recipes and collectibles you still lack from it, what a kill is worth on average, and what it
 sells, trains or skins into. Press the Item Search key over a creature, or type `/is npc` and a
 name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
-into tabs, and a Nearest spawn button that sets a waypoint. A creature lists its own drops: the ones
+into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows the item's icon and
+name, its chance, the quest it is for, its verdict and its Value: what it adds to a kill on average,
+its chance times the better of its vendor and Auctionator prices. Hover a Value to see both prices.
+A creature lists its own drops: the ones
 with a chance of 0.1% or more, and every quest drop. The world drops that ForeverDB gives every creature
 of a level band (no chance, or under 0.1%) stay hidden until you turn on the Drops tab's World drops
 filter, or Show world drops on Settings → Creatures. The window's search lists items,

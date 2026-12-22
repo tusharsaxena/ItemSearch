@@ -184,7 +184,8 @@ test("item search key: a bound ALT-CTRL-S that is not ours is left alone, and th
     tdp.hide(tip)
     tdp.show(tip, IDS.blade)
     local texts = tdp.texts(tip)
-    assertEqual(texts[#texts], "Ctrl-Alt-Shift-F: open in Item Search")
+    -- the key in the library's hint-key color (IR-IS-T5)
+    assertEqual((texts[#texts]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "Ctrl-Alt-Shift-F: open in Item Search")
 end)
 
 test("item search key: a binding that already has a key keeps it", function()

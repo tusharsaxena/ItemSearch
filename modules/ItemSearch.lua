@@ -394,6 +394,14 @@ function IS.TryFull()
     local FDB = NS.ForeverDB
     local status = FDB.FullStatus()
     if status == "loaded" then onFull(false); return true end
+    -- "failed" (ForeverDB 9.2.2, LibKa0s#155): a LoadFull this session, Item Search's or another
+    -- addon's, failed and the library keeps it. Full will not load this session: the ask is settled,
+    -- the fullDB row dims and the footer and the diagnostics say why.
+    if status == "failed" then
+        full.done, full.ok, full.reason, full.requested = true, false, "failed", false
+        NS.Debug("SEARCH", "ForeverDB_Full will not load this session: an earlier load failed")
+        return false
+    end
     if status ~= "available" or full.requested then return false end
     IS.Schedule()
     local ok, how = FDB.RequestLoad({ host = HOST, full = true, onDone = fullLanded })
@@ -699,15 +707,20 @@ function NS.addon.OnItemSearchRegen()
 end
 
 -- A stand-down cancels every one-shot this file armed (slash-commands-§7), drops the window's ask for
--- Full and tells the scheduler Item Search wants no load (a load the scheduler already armed is the
--- library's: it lands, and Item Search's after-load work waits for the stand-up). The stand-up records
--- the wish again (the idle moment, once a session) and notices a Full another addon loaded meanwhile.
+-- Full, tells the scheduler Item Search wants no load, then withdraws Item Search's pending asks
+-- (ForeverDB 9.2.2's WithdrawLoad, LibKa0s#155): with no other waiter and no idle wish left, the armed
+-- load is canceled, so nothing loads for a stood-down Item Search. A load another host still waits on
+-- lands (the library's), and Item Search's after-load work waits for the stand-up. The stand-up
+-- records the wish again (the idle moment, once a session) and notices a Full another addon loaded
+-- meanwhile; its next ask asks afresh.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     cancel("warm"); cancel("full"); cancel("landed")
     warmWait = false
     load.waitCombat, load.deferred = false, false
-    full.asked, full.waitCombat = false, false
+    full.asked, full.waitCombat, full.requested = false, false, false
     IS.Schedule()
+    local F = NS.ForeverDB
+    if type(F.WithdrawLoad) == "function" then F.WithdrawLoad(HOST) end
 end
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function()

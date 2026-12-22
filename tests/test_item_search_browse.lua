@@ -1,6 +1,7 @@
 -- tests/test_item_search_browse.lua — the window as one browser (NPC Search, ItemSearch#10, NS-IS-03; the
 -- run's spec §5): the history (modules/ItemSearchHistory.lua), the search over creatures and quests
--- (modules/ItemSearchBrowse.lua), the left pane's groups (modules/ItemSearchGroups.lua), the creature and
+-- (modules/ItemSearchBrowse.lua), the left pane's search tabs (modules/ItemSearchGroups.lua and
+-- modules/ItemSearchWindowSearch.lua; R6, LibKa0s#156, IR-IS-W2), the creature and
 -- quest pane and the back and forward marks (modules/ItemSearchSubject.lua), the cross-links from an
 -- item's creature sources, and the Item Search key over a creature tooltip. Every ForeverDB value is the
 -- kit fake's invented data (tests/_kit/mock_foreverdb.lua).
@@ -104,7 +105,6 @@ test("browse search: creatures and quests are searched only once ForeverDB is lo
     assertEqual(asked[#asked], "npc:990001:nil", "an id is asked for too")
     -- red under: a reader without the members (test mode's canned one) raising
     assertEqual(#B.Quests("wolf", { state = "loaded", db = {} }), 0)
-    assertFalse(B.Grouped({ items = { {} } })); assertTrue(B.Grouped({ items = {}, quests = { {} } }))
     assertEqual(B.NameText("quests", { id = 4 }), "Quest 4"); assertEqual(B.NameText("creatures", { id = 4 }), "Creature 4")
 end)
 
@@ -118,76 +118,159 @@ test("browse words: the creature and quest panes' lines", function()
     assertEqual(B.QuestLine(q), "Level 12 · Requires level 8 · In your log · id 8")
 end)
 
--- ── the window: the grouped search ──────────────────────────────────────────────────────────
+test("browse tabs: which tab a new query opens, each tab's label and note, and Indexing", function()
+    local NS = T.newAddon()
+    local B = NS.ItemSearchBrowse
+    -- red under: a pick that leaves an empty open tab, or that jumps before the tabs ahead have answered
+    assertEqual(B.PickTab("items", { items = 3, creatures = 0, quests = 2 }), "items", "the open tab has rows: it stays")
+    assertEqual(B.PickTab("items", { items = 0, creatures = 0, quests = 2 }), "quests", "the first with rows")
+    assertEqual(B.PickTab("quests", { items = 0, creatures = 4 }), "creatures", "in order, not the open one's")
+    assertNil(B.PickTab("items", { items = 0 }), "the NPCs' search still to run: wait")
+    assertEqual(B.PickTab("items", { items = 0, creatures = false, quests = 1 }), "quests", "a switched-off tab is passed")
+    assertEqual(B.PickTab("creatures", { items = 0, creatures = 0, quests = 0 }), "creatures", "none has rows: it stays")
+    assertEqual(B.PickTab("items", { items = 0, creatures = 2, quests = 0 }, { items = true }), "items",
+        "a tab whose index is building holds")
+    assertEqual(B.TabLabel("creatures", 8), "NPCs 8"); assertEqual(B.TabLabel("quests", nil), "Quests")
+    local ctx = { state = "loaded", on = true }
+    assertEqual(B.GroupNote("creatures", {}, "wolf", ctx), "noCreature")
+    assertEqual(B.GroupNote("quests", {}, "990201", ctx), "noQuest")
+    assertNil(B.GroupNote("quests", { {} }, "wolf", ctx), "rows: no note")
+    assertEqual(B.GroupNote("quests", {}, "w", ctx), "short")
+    assertEqual(B.GroupNote("creatures", {}, "wolf", { state = "loading" }), "loading")
+    assertEqual(B.GroupNote("creatures", {}, "wolf", { state = "loaded", indexing = true }), "indexing")
+    assertNil(B.GroupNote("creatures", {}, "wolf", { state = "loaded", on = false }), "switched off")
+    assertEqual(NS.ItemSearchView.NoteText("indexing"), "Indexing…")
+    assertEqual(NS.ItemSearchView.NoteText("noQuest"), "No quest by that title or id.")
+    local pending = { IndexReady = function(name) return false, name == "npcNames" and "pending" or "unbuilt" end }
+    assertTrue(B.Indexing(pending, "creatures")); assertFalse(B.Indexing(pending, "items"), "unbuilt: the lookup builds")
+    assertFalse(B.Indexing({}, "items"), "a reader without IndexReady never waits")
+end)
 
-test("browse window: one box finds items, creatures and quests, each under its own header", function()
+-- ── the window: the search tabs ─────────────────────────────────────────────────────────────
+
+local function tabText(f, group) return f.searchTabs.tabs[group].label:GetText() end
+
+test("browse window: tabs under the box count each group; the list shows the open tab's matches alone", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.SlashSearch("fixture")
     local g = W.Groups()
-    assertTrue(#g.items > 0, "items")
-    -- red under: a search box that finds items alone
-    assertEqual(#g.creatures, 8, "every Fixture creature"); assertEqual(#g.quests, 5, "every Fixture quest")
     local f = W.Frame()
-    assertEqual(f.matchHead.title:GetText(), "Matches")
-    assertEqual(f.matchHead.count:GetText(), "· " .. (#g.items + 13), "the header counts every group")
-    for _, group in ipairs({ "items", "creatures", "quests" }) do
-        local h = f.groupHeads[group]
-        assertTrue(h ~= nil and h:IsShown(), group .. "'s header")
-        assertEqual(h.title:GetText(), NS.ItemSearchBrowse.TITLE[group])
-        assertEqual(h.count:GetText(), "· " .. #g[group])
-        assertTrue(h.marks.sort:IsShown(), group .. "'s Sort mark")
-    end
-    assertEqual(f.groupHeads.creatures.title:GetText(), "Creatures")
-    assertEqual(#W.MatchRows(), #g.items, "the item rows are the grid's match rows")
+    -- red under: the fold-away groups (every group's rows under its own header in one list)
+    assertEqual(tabText(f, "items"), "Items " .. #g.items)
+    assertEqual(tabText(f, "creatures"), "NPCs 8", "every Fixture creature")
+    assertEqual(tabText(f, "quests"), "Quests 5", "every Fixture quest")
+    assertTrue(f.searchTabs:IsShown()); assertNil(f.groupHeads, "no group headers")
+    assertEqual(NS.ItemSearchGroups.OpenTab(), "items")
+    assertEqual(#W.MatchRows(), #g.items); assertEqual(#NS.ItemSearchGroups.Rows(f), 0, "the open tab's rows alone")
+    assertEqual(f.matchHead.title:GetText(), "Matches"); assertEqual(f.matchHead.count:GetText(), "· " .. #g.items)
+    f.searchTabs.tabs.creatures:__fire("OnClick", "LeftButton")
+    assertEqual(NS.ItemSearchGroups.OpenTab(), "creatures")
+    assertEqual(#W.MatchRows(), 0); assertEqual(#NS.ItemSearchGroups.Rows(f), 8)
+    assertEqual(f.matchHead.count:GetText(), "· 8")
     local rows = NS.ItemSearchGroups.Rows(f)
-    assertEqual(#rows, 13, "the creature and quest rows")
     assertEqual(rows[1].cells.right.text:GetText(), NS.ItemSearchBrowse.RightText("creatures", g.creatures[1]))
     local tip = NS.Chrome.TooltipOf(rows[1])
     assertEqual(tip[1], g.creatures[1].name)
     assertTrue(table.concat(tip, "\n"):find("Click: show this creature", 1, true) ~= nil)
+    assertEqual(NS.Chrome.TooltipOf(f.searchTabs.tabs.quests)[1], "Quests")
 end)
 
-test("browse window: a search that finds items alone looks as it always did; the switches leave a group out", function()
+test("browse window: a new query keeps the open tab while it has rows, else the first with rows; an empty tab is dimmed and still opens", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
+    local GR = NS.ItemSearchGroups
     W.SlashSearch("blade")
     local f = W.Frame()
-    -- red under: group headers over a list of items alone
-    assertEqual(f.matchHead.count:GetText(), "· 3")
-    assertTrue(f.groupHeads == nil or not f.groupHeads.items:IsShown(), "no Items header")
-    NS.db.profile.window.searchNPCs = false
-    NS.db.profile.window.searchQuests = false
-    W.SlashSearch("fixture")
-    assertEqual(#W.Groups().creatures, 0); assertEqual(#W.Groups().quests, 0)
-    assertTrue(f.groupHeads == nil or not f.groupHeads.creatures:IsShown(), "no Creatures header with the switch off")
-    NS.db.profile.window.searchQuests = true
-    W.SlashSearch("errand")
-    assertEqual(ids(W.Groups().quests), IDS.errand .. "," .. IDS.gone)
+    assertEqual(GR.OpenTab(), "items")
+    -- red under: an empty tab drawn like the others, or one that takes no click
+    assertEqual(f.searchTabs.tabs.creatures.label:GetAlpha(), GR.DIM_ALPHA, "no creature: dimmed")
+    assertEqual(f.searchTabs.tabs.items.label:GetAlpha(), 1)
+    f.searchTabs.tabs.creatures:__fire("OnClick", "LeftButton")
+    assertEqual(GR.OpenTab(), "creatures")
+    assertEqual(f.matchNote:GetText(), "No creature by that name or id.")
+    W.SlashSearch("fixture gnoll")
+    assertEqual(GR.OpenTab(), "creatures", "it has rows: it stays")
+    W.SlashSearch("blade")
+    -- red under: an open tab kept empty while another lists the query's rows
+    assertEqual(GR.OpenTab(), "items", "no creature: the first tab with rows")
+    W.SlashSearch("fixture hunt")
+    assertEqual(GR.OpenTab(), "quests")
+    W.Close(); W.Open()
+    assertEqual(GR.OpenTab(), "quests", "kept for the session")
 end)
 
-test("browse window: a group folds away and back; each group sorts on its own", function()
+test("browse window: a keystroke searches the open tab alone; the other tabs follow, a frame each", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local db = NS.ForeverDB
+    local asked = { npc = 0, quest = 0 }
+    local npcs, quests = db.SearchNPCs, db.SearchQuests
+    db.SearchNPCs = function(...) asked.npc = asked.npc + 1; return npcs(...) end
+    db.SearchQuests = function(...) asked.quest = asked.quest + 1; return quests(...) end
+    W.Open()
+    W.SetQuery("fixture")
+    m.__fireTimers()   -- the debounce's frame
+    local f = W.Frame()
+    -- red under: a keystroke frame that runs all three searches
+    assertTrue(#W.Groups().items > 0, "the open tab's rows")
+    assertEqual(asked.npc, 0); assertEqual(asked.quest, 0)
+    assertEqual(tabText(f, "creatures"), "NPCs", "no count before its search")
+    m.__fireTimers()
+    assertEqual(asked.npc, 1); assertEqual(asked.quest, 0, "one tab a frame")
+    assertEqual(tabText(f, "creatures"), "NPCs 8")
+    m.__fireTimers()
+    assertEqual(asked.quest, 1); assertEqual(tabText(f, "quests"), "Quests 5")
+    m.__fireTimers()
+    assertEqual(asked.npc, 1, "nothing more"); assertEqual(asked.quest, 1)
+    W.SetQuery("fixture hunt")
+    m.__fireTimers(); m.__fireTimers(); m.__fireTimers()
+    assertEqual(NS.ItemSearchGroups.OpenTab(), "quests", "the pick waits for the tabs ahead, then opens Quests")
+    W.SetQuery("fixture")
+    m.__fireTimers()   -- the open tab's (Quests) search; Items and NPCs to follow
+    W.ToggleFold()
+    m.__fireTimers()
+    assertEqual(asked.npc, 2, "a fold stops the later searches too")
+    W.ToggleFold()
+end)
+
+-- IR-IS-REV: a key typed while the last query's other tabs still wait their frame drops those
+-- searches; they never search the new text into the old text's matches and pick its tab from them.
+test("browse window: a keystroke drops the last query's later tab searches; the new query picks its own tab", function()
+    local NS, m = enabled()
+    local W, GR = NS.ItemSearchWindow, NS.ItemSearchGroups
+    W.Open()
+    assertEqual(GR.OpenTab(), "items")
+    W.SetQuery("fixture")
+    m.__fireTimers()   -- the debounce: the Items search; NPCs and Quests wait a frame each
+    assertTrue(#W.Groups().items > 0)
+    W.SetQuery("fixture hunt")   -- typed before the NPCs search's frame
+    for _ = 1, 4 do m.__fireTimers() end
+    -- red under: the NPCs search for "fixture hunt" run into "fixture"'s matches, Items kept on their stale
+    -- count and the pick locked for the new query, so its own search never picks again
+    assertEqual(#W.Groups().items, 0, "no item by that name")
+    assertEqual(GR.OpenTab(), "quests", "the first tab with rows opens")
+end)
+
+test("browse window: each tab sorts on its own; the Matches mark sorts the open tab", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.SlashSearch("fixture")
-    local f = W.Frame()
-    local before = #NS.ItemSearchGroups.Rows(f)
-    f.groupHeads.creatures.foldButton:__fire("OnClick", "LeftButton")
-    -- red under: a fold click that leaves the rows listed
-    assertEqual(#NS.ItemSearchGroups.Rows(f), before - 8, "the creatures folded away")
-    assertEqual(f.groupHeads.creatures.count:GetText(), "· 8", "the header still counts them")
-    f.groupHeads.creatures.foldButton:__fire("OnClick", "LeftButton")
-    assertEqual(#NS.ItemSearchGroups.Rows(f), before)
     local items = ids(W.Groups().items)
     W.SortMatches("id", "creatures")
-    local c = W.Groups().creatures
-    assertEqual(c[1].id, IDS.gnoll, "the creatures by id")
+    assertEqual(W.Groups().creatures[1].id, IDS.gnoll, "the creatures by id")
     assertEqual(ids(W.Groups().items), items, "the items keep their order")
-    W.SortMatches("name")
-    assertEqual(W.Groups().quests[1].name, "Fixture Errand", "the Matches mark sorts every group")
+    local f = W.Frame()
+    f.searchTabs.tabs.quests:__fire("OnClick", "LeftButton")
+    -- red under: a Matches mark that sorts the items whatever tab is open
+    assertEqual(f.matchHead.note:GetText(), "Best match")
+    W.SortMatches("name", NS.ItemSearchGroups.OpenTab())
+    assertEqual(W.Groups().quests[1].name, "Fixture Errand")
+    assertEqual(ids(W.Groups().items), items, "the items still keep theirs")
+    assertEqual(f.matchHead.note:GetText(), "Name")
 end)
 
-test("browse window: Enter shows the first item, else the first creature, else the first quest", function()
+test("browse window: Enter shows the first row of the open tab, the tab a new query picks", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.Open()
@@ -196,9 +279,95 @@ test("browse window: Enter shows the first item, else the first creature, else t
     -- red under: an Enter that only ever shows items
     assertEqual(W.Subject().kind, "npc"); assertEqual(W.Subject().id, IDS.gnoll)
     assertNil(W.ShownItem())
+    W.SetQuery("fixture")
+    W.ShowFirst()
+    -- red under: an Enter that shows the first item while the NPCs tab is open
+    assertEqual(W.Subject().kind, "npc", "the NPCs tab stays open and has rows")
     W.SetQuery("fixture hunt")
     W.ShowFirst()
     assertEqual(W.Subject().kind, "quest")
+end)
+
+test("browse window: a search typed while the item-name index builds says Indexing, and runs again once it is ready", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local db = NS.ForeverDB
+    local building = true
+    local ready, search = db.IndexReady, db.SearchItems
+    db.IndexReady = function(name)
+        if building and name == "itemNames" then return false, "pending" end
+        return ready(name)
+    end
+    db.SearchItems = function(...) if building then return {} end return search(...) end
+    W.Open()
+    W.SetQuery("blade")
+    m.__fireTimers(); m.__fireTimers(); m.__fireTimers()
+    local f = W.Frame()
+    -- red under: "No item by that name." for an item the index has not reached yet
+    assertEqual(W.Matches().note, "indexing")
+    assertEqual(f.matchNote:GetText(), "Indexing…")
+    assertEqual(NS.ItemSearchGroups.OpenTab(), "items", "the tab waits for its index")
+    assertFalse(NS.ItemSearchWindowSearch.IndexStep(), "still building: nothing runs")
+    building = false
+    -- red under: a search that stays empty once the index is built
+    assertTrue(NS.ItemSearchWindowSearch.IndexStep(), "the index is ready: the search runs again")
+    assertEqual(#W.Matches().rows, 3)
+    assertFalse(f.matchNote:IsShown())
+end)
+
+-- IR-IS-REV: the stepped work stops with the window. An index that is ready while the window is closed runs
+-- no search on the hidden window; the next open runs it (the frame after), so the tab is not left on
+-- "Indexing...".
+test("browse window: an index ready while the window is closed searches on the next open, never hidden", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local db = NS.ForeverDB
+    local building, searched = true, 0
+    local ready, search = db.IndexReady, db.SearchItems
+    db.IndexReady = function(name)
+        if building and name == "itemNames" then return false, "pending" end
+        return ready(name)
+    end
+    db.SearchItems = function(...)
+        searched = searched + 1
+        if building then return {} end
+        return search(...)
+    end
+    W.Open()
+    W.SetQuery("blade")
+    m.__fireTimers(); m.__fireTimers(); m.__fireTimers()
+    assertEqual(W.Matches().note, "indexing")
+    W.Close(); m.__fireTimers()
+    building = false
+    local before = searched
+    -- red under: the hidden window's search run again, its other tabs' searches chained after it
+    assertFalse(NS.ItemSearchWindowSearch.IndexStep(), "the window is closed: nothing runs")
+    assertFalse(NS.ItemSearchWindowSearch.Pending(), "no later tab's search armed")
+    assertEqual(searched, before)
+    W.Open()
+    m.__fireTimers()
+    assertEqual(#W.Matches().rows, 3, "the open runs the search the index waited on")
+    assertFalse(W.Frame().matchNote:IsShown())
+end)
+
+test("browse window: the Search finds switches leave a tab out", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    NS.db.profile.window.searchNPCs = false
+    NS.db.profile.window.searchQuests = false
+    W.SlashSearch("fixture")
+    local f = W.Frame()
+    assertEqual(#W.Groups().creatures, 0); assertEqual(#W.Groups().quests, 0)
+    -- red under: a tab drawn for a search that is switched off
+    assertFalse(f.searchTabs.tabs.creatures:IsShown()); assertFalse(f.searchTabs.tabs.quests:IsShown())
+    assertTrue(f.searchTabs.tabs.items:IsShown())
+    NS.db.profile.window.searchQuests = true
+    W.SlashSearch("errand")
+    assertEqual(ids(W.Groups().quests), IDS.errand .. "," .. IDS.gone)
+    assertEqual(NS.ItemSearchGroups.OpenTab(), "quests")
+    NS.db.profile.window.searchQuests = false
+    W.SlashSearch("blade")
+    assertEqual(NS.ItemSearchGroups.OpenTab(), "items", "the open tab switched off: the first still on opens")
 end)
 
 -- ── the window: the subject, the history and the pane ───────────────────────────────────────
@@ -207,7 +376,7 @@ test("browse window: a creature match shows the creature pane; back and forward 
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.ShowItem(IDS.blade)
-    W.SlashSearch("fixture gnoll")
+    W.SlashSearch("fixture gnoll")   -- no item: the NPCs tab opens
     local f = W.Frame()
     assertFalse(f.forwardButton._can); assertFalse(f.backButton._can, "one subject: nowhere to go")
     local row = NS.ItemSearchGroups.Rows(f)[1]

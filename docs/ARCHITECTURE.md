@@ -64,7 +64,8 @@ holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCa
 per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.0 block), its text
 sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws; the library
 block puts every font string back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
-one builder for the tooltip's pill and the verdict panel's), the badge, the window and its pure halves, the UI helpers, test mode and
+one builder for the tooltip's pill and the verdict panel's), the creature block's hung item icons
+(`modules/ItemSearchTipIcons.lua`, IR-IS-T3), the badge, the window and its pure halves, the UI helpers, test mode and
 the diagnostics sections, and NPC Search's files (the creature model `modules/NPCSearchModel.lua` and
 its cache `modules/NPCSearch.lua`, the creature block `modules/NPCSearchTip.lua` and its lines cache,
 the window's history, groups and subject pane, the creature's tabs, rows and pane, test mode's canned
@@ -75,8 +76,10 @@ the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.137.0, whole, its icon catalog
-included (`LibKa0s icons: all`, IS-7: the Section icons rows' browser offers every glyph). The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.138.0, whole, its icon catalog
+included (`LibKa0s icons: all`, IS-7: the Section icons rows' browser offers every glyph), and its WoW Forever
+data files too (`LibKa0s forever: yes`: `libs\LibKa0s\LibKa0sForever.xml`, listed in the TOC right after
+`LibKa0s.xml`, loads ForeverDB, Recipes and the gathering nodes; library-stack-§7). The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
 DebugLog, Slash, Options, Launcher, Compat (`IsSecret`), ForeverDB, Verdict, Recipes (the recipe table and the gathering nodes, through
 `core/RecipesSetup.lua`), Tooltip (the placers,
 `PlaceOr`, `FollowGrowth` and `HideFor`, through `modules/RowTooltip.lua`), TooltipBlock (the item
@@ -84,10 +87,17 @@ tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearch
 block is a second `HookType`, for the Unit data type, drawn through the same block,
 `modules/NPCSearchTip.lua`),
 IconBrowser (the section headings' icons, `core/IconBrowserSetup.lua`; the browser is Options'
-`O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
+`O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow, and since IR-IS-ADOPT the shared
+waypoint list of LibKa0s#141: `Resolve` over auto, tomtom, arrow and chat, TomTom told by its folder
+name, `AddTomTomWaypoint`, the one chat line `SetLine`, `ProviderValues` for the Waypoints row and
+`MigrateProvider` for schema step 5; `modules/ItemSearchWaypoint.lua`). Game icon art is cropped by
+the library's `ICON_CROP` (0.08, skinning-§11, R10): Core's `SetIcon` on the window's item header,
+match rows and tab cells and the tooltip's hung drop icons, Widgets' `IconText` for a section
+heading's game icon (`modules/ItemSearchHeadIcons.lua`); glyphs are drawn whole. The window's section headers carry their Filter, Sort and Reset
 marks on Widgets' `HeaderButtons` strip (`modules/ItemSearchGrid.lua`), and the block's `Separator` takes its
 pixel from Core's `PixelSize`. Optional addons, each presence-guarded at its one read
-([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom.
+([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn; TomTom is read
+through LibKa0s-WaypointArrow-1.0 (by its folder name, its `AddWaypoint` under pcall).
 
 ### Per-client features
 
@@ -118,10 +128,22 @@ NPC Search's rows (schema v3, 2026-12-18): the creature block's `creatures.*` (i
 `tooltip.enabled`; the modifier, always / Shift / Ctrl / Alt; the top drops order; Hide gray drops;
 Show world drops (`creatures.worldDrops`, ItemSearch#13: the block's and the window's Drops tab's default);
 leave out other factions', races' and classes' quests; group repeatable turn-ins; one switch per
-section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort` and
-`.auctionColumn`, on the Creatures page. Rows per section stays the item block's `tooltip.rows`. The
-v2 → v3 step is a no-op that stamps the version: the rows arrive with their defaults and no stored
-value moves.
+section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests` and `.dropsSort`, on the
+Creatures page. Rows per section stays the item block's `tooltip.rows`. The v2 → v3 step is a no-op
+that stamps the version: the rows arrive with their defaults and no stored value moves. The v3 → v4
+step (IR-IS-W4, ruling R8) removes `window.auctionColumn` from every stored profile: the Drops tab's
+Vendor, Auction and Per kill columns folded into one Value column, so the Auction column's switch went
+with its row. The v4 → v5 step (IR-IS-ADOPT, LibKa0s#141, R14) runs a stored `waypoints` through
+LibKa0s-WaypointArrow-1.0's `MigrateProvider` with the ItemSearch map: auto, tomtom and arrow keep their
+meaning, anything off the shared list reads as auto, and nothing stored writes nothing.
+
+Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17): the Item Search and Creatures pages render with
+`keep` (`settings/Pages.lua`), so a tab click, a skin change and a profile switch (`reloadProfile`
+refreshes the panels under `O.ViewSwitch(nil, ...)`) re-show a tab's body and run its refreshers.
+Section order's list is LibKa0s-Widgets-1.0's pooled `ReorderPool` (LibKa0s#161), built once with its
+host and bound again on each render; the Waypoints tab takes a `KeepProbe` on the choice whose value
+shows or hides the arrow's rows. The Keep or Sell page is not kept: its Weights and Unwanted types
+tabs are LibKa0s-Verdict-1.0's host tabs, which vouch for no faithful re-show (a library follow-up).
 
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size`, `.tab` and
 `.minimized` (owner `modules/ItemSearchWindow.lua`; `minimized` is the window folded to its title bar by
@@ -169,8 +191,8 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
-| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`); `QUEST_LOG_UPDATE` and `QUEST_TURNED_IN` are quest-only bumps, so a creature's drop badge that reads no quest state is kept (NS-FIX-12) |
-| `QUEST_LOG_UPDATE` | `modules/NPCSearch.lua` | `OnNPCSearchQuestLog` | NPC Search's set of quest ids in your log goes stale; it is read again once, on its next ask (`NS.Compat.QuestLogIDs`), so a burst of updates costs one read |
+| `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | `AUCTION_HOUSE_CLOSED` also moves the auction scan stamp (`NS.ItemSearchAuction.Stamp`, IR-IS-T4), so a creature's kept static facts are priced again for its worth per kill; the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`); `QUEST_LOG_UPDATE` and `QUEST_TURNED_IN` are quest-only bumps, so a creature's drop badge that reads no quest state is kept (NS-FIX-12) |
+| `QUEST_LOG_UPDATE` | `modules/NPCSearch.lua` | `OnNPCSearchQuestLog` | NPC Search's set of quest ids in your log goes stale; it is read again once, on its next ask (`NS.Compat.QuestLogIDs`), so a burst of updates costs one read; the verdict's generation moves, so each in-log quest's objectives (`NS.NPCSearch.Objectives`, the creature tooltip's progress, IR-IS-T2) are read again once on the next hover |
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
 
@@ -200,7 +222,12 @@ shared load scheduler does, out of combat, on a frame of its own, never inside a
 window open (performance-§14). `IS.Schedule` gives it Item Search's wish at the stand-up (the base at the
 idle moment some 5 s after login, Full on use) and `IS.Ask` turns a hover, a key or an open into a
 `RequestLoad` that lands on a later frame. Only an open window asks for ForeverDB_Full: its close and the stand-down withdraw the ask (`IS.UnwantFull`), so a
-hover never loads Full, even after a window opened and closed in test mode (IS-27). The settings
+hover never loads Full, even after a window opened and closed in test mode (IS-27). The stand-down also
+calls the library's `WithdrawLoad(host)` (LibKa0s#155) after recording the "never" wish, so a base or
+Full load still armed for Item Search alone is canceled rather than landing for a stood-down addon. A
+`FullStatus()` of "failed" (a `LoadFull` this session failed, Item Search's or another addon's) settles
+the window's ask: Full is not asked again until a `/reload`, the Load ForeverDB (Full) row dims, the
+footer reads "Full did not load" and the diagnostics line carries `fullReason`. The settings
 panel never opens in combat (the library refuses, options-ui-§2).
 
 The creature block (NPC Search) keeps the same rules on the Unit post call. The creature id comes from
@@ -247,6 +274,19 @@ rows in view again in place when their data changed (a badge came in), with noth
 A row keeps every behavior it had (its tooltip, click, link, pin, font, stripe and the window's
 selection look), since it is painted by the same `ISG.PaintRow`. `ISG.Rows` (the tests' `TableRows`)
 answers the rows painted now.
+
+**One column grammar (IR-IS-W5, ruling R9, spec §3.5).** Every tab of the three modes reads the
+name with its icon first, then kind, level, zone, the number, For you, and the pin last on a tab whose
+rows have a place; the shared widths live in `TABS.WIDTH` (Level 64, Chance 120, money 84, For you 110,
+Verdict 76, pin 28). The grid paints a text cell's extras at paint, never at build: `iconItem` or
+`iconSpell` (the icon at the cell's left, cropped 0.08 through LibKa0s-Core's `SetIcon`), `mark` (the
+quest mark before the title), `craft` (the recipe's skill-up glyph before its name) and `tag` (a word
+after the text in its tone: `ISC.CreatureCell`'s Rare, Elite, Rare Elite or Boss). A row's pin takes
+its `spot`, or a `lazySpot` (a function and its two arguments) worked out at the row's first paint and
+kept on the row (`ISG.SpotOf`), so a Related list of thousands of rows builds no spot. The creature's
+Worth per kill joined its header's one facts line (`NP.WorthText`, `B.CreatureLine`'s `worth`), its
+hover button laid over that line. Crafting has no pin: neither ForeverDB nor LibKa0s maps a recipe to
+the trainers who teach it.
 
 **The window's creature badges (NS-FIX-8, NS-FIX-9).** The owner's `[TIMING]` log of 2026-12-19
 measured Ctrl-Alt-S over a creature with 540 drops at 11.7 s in one frame, 11.2 s of it the verdict
@@ -311,7 +351,7 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
 - *The show.* The window's creature view (`NP.CreatureFacts`) works out at most
   `C.ITEM_SEARCH.BADGE_STEP.FIRST` (20) badges in its own frame, and none once `SHOW_BUDGET` (8) ms of
   them are spent on the real clock (`NPC.Me`'s `badgeBudget`); it reads the kept ones past them and
-  marks the rest `badgePending` (a muted `...` in the Badge column, no sort key, so the Badge sort puts
+  marks the rest `badgePending` (a muted `...` in the Verdict column, no sort key, so the Verdict sort puts
   them last).
 - *The pass, for the rows in view only.* Each paint of the Drops tab's rows in view, a scroll's
   included (the grid's `onView`), hands the pending drops on screen, in the view's order, to the pass
@@ -357,9 +397,15 @@ objectives, and its rewards with money and experience each counted once above 0)
 count equal to the built tab's rows. The Related count needs the related groups, so `NPC.RelatedOf` is
 still read at the show (kept per creature for the session). The remembered tab and `TABS.Pick`'s fallback
 read the counts, and the badge pass reads the Drops tab's rows only while that tab is shown and built. An
-item's tabs (`ISC.Build` in `modules/ItemSearchWindow.lua`'s `paintDetail`) are still built together: an
-item's counts need the rows (Crafting's count with My professions, the World drop row that is not a
-source), the rows are few, and the window file is at the 1500-line cap.
+item's tabs are lazy the same way (IR-IS-W6, spec §3.6, LibKa0s#157): a show reads every tab's count
+from the cached facts with no row built (`ISC.Counts`: each tab's input list's size, the World drop row,
+the quest links or the one "quest unknown" row, and Crafting's My professions count through
+`ISC.HasProfession`), and `paintTab` builds the open tab's rows alone (`ISC.Build(facts, me, ctx, key)`),
+keeping each tab built in the last build for the item's later picks; the tests hold each count equal to
+the built tab's rows. The counts come from the facts and not from ForeverDB's `ItemSourceCounts`: the
+facts the tooltip and the verdict panel read already hold every source, described, and the tabs split the
+library's kinds their own way (a gathering node's object is Gathered from, a test-named source and a
+nameless object are left out, named objects are merged), so only the facts give the counts the rows will.
 
 **World drops (ItemSearch#13).** ForeverDB gives every creature of a level band its world drops: the
 band's recipes, ores and gems under 0.1%, and the world epics, blues and set greens with no chance at
@@ -478,9 +524,13 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
 - The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or
   less: (level - 10) x 10, at least 1; above 20: level x 5), since ForeverDB has no column for it.
   WoW Forever's own requirement is not probed.
-- Worth per kill is each drop's chance times its vendor sell price (the client's, else ForeverDB's
-  `iprice`; quest items and unpriced items count 0) plus the money ForeverDB's `gold` table records as
-  the average per kill. It is an average over the recorded kills, not a forecast; the window's hover
+- Worth per kill is each drop's chance times the best of its vendor sell price (the client's, else
+  ForeverDB's `iprice`) and, with Auctionator loaded, its last scanned auction price (ruling R5,
+  IR-IS-T4; quest items and unpriced items count 0) plus the money ForeverDB's `gold` table records as
+  the average per kill. The auction price is Auctionator's raw price, before the cut and deposit the
+  verdict's Auction rule charges, and it is read whatever Compare with Auctionator prices says. A
+  creature's kept figure is priced again only when the auction house closes (Forever's Auctionator
+  has no database-update callback), so a scan's new prices reach it then. It is an average over the recorded kills, not a forecast; the window's hover
   on the figure shows the smallest-to-largest range and the kill count.
 - The Related tab's "Same family" is a heuristic: creatures that share the first word of the name and
   a spawn zone. It can pair unrelated creatures that share a first word.

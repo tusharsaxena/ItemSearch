@@ -37,7 +37,7 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (6)
+### test_database.lua (8)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -45,6 +45,8 @@ Total.
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - database: v2 folds the tooltip's old also section into Quests, in every stored profile (IS-9)
 - database: v3 stamps the creature settings' arrival and moves no stored value (NPC Search)
+- database: v4 retires the Drops table's Auction column switch in every stored profile (IR-IS-W4, R8)
+- database: v5 maps a stored Waypoints choice onto the library's shared list, once (IR-IS-ADOPT, LibKa0s#141)
 
 ### test_bus.lua (3)
 
@@ -74,7 +76,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (42)
+### test_item_search.lua (44)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -87,6 +89,7 @@ Total.
 - item search: an entry the shipped table now covers is dropped from the learned store
 - compat search: a quest's log and completion reads, nil for no API or a secret
 - compat search: QuestReady tries ReadyForTurnIn, then IsComplete, then the log title's flag; each guarded
+- compat search: QuestObjectives tries GetQuestObjectives, then GetQuestObjectiveInfo, then the leader board; each guarded (IR-IS-T2)
 - item search: a quest's state is done, then ready, then in the log, else not picked up
 - compat search: the skill-line ranks answer a child line under its parent, else the professions
 - compat search: a known spell reads IsPlayerSpell, then C_SpellBook, then IsSpellKnown
@@ -100,7 +103,8 @@ Total.
 - item search: test mode's canned reader stands in, so an ask under it asks nothing
 - item search: without ForeverDB the state says so, nothing loads, and crafting still answers
 - item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
-- item search: a stand-down withdraws the idle wish; a load already armed lands, and the after-load work waits for the stand-up
+- item search: a stand-down withdraws the idle wish: no idle load, and the stand-up records it again
+- item search: a stand-down withdraws Item Search's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)
 - item search: after the load the creature steps run first, then the item-name warm alone in a later frame, once
 - item search: switched off, another addon's ForeverDB load builds no index; switched on, the after-load work runs
 - item search: ForeverDB loaded by another addon while stood down: the stand-up runs the after-load work
@@ -145,19 +149,25 @@ Total.
 - item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
 - item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
 
-### test_npc_search_model.lua (29)
+### test_npc_search_model.lua (35)
 
 - npc model: the rank word, a rare's rank over the npc row's
 - npc model: the classic skinning rule, floored at 1
 - npc model: spawn counts per map, bad entries skipped
 - npc model: worth per kill sums chance x sell price plus the money average
+- npc model: worth per kill keeps the vendor-only sum and says when an auction price won (R5, IR-IS-T4)
 - npc model: a rare's static facts: header, rank word, spawns from rarenpc, money, drops, skins
 - npc model: the client's sell price comes before iprice's
+- npc model: a drop counts at the best of its vendor and auction prices (R5, IR-IS-T4)
+- npc glue: the kept static facts price drops at Auctionator's, worked out again once the house closes (R5, IR-IS-T4)
+- npc glue: without Auctionator the house closing keeps the static facts
 - npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members
 - npc model: a lookup refused in combat leaves the static facts partial
 - npc model: quests leave out gone, unobtainable and other side's, and say why
 - npc model: quest status and order: in your log first, then available, later, done, repeatables last
 - npc model: one row per quest, its relations merged, kill before drop before gives
+- npc model: a quest's progress from this creature: its kill and loot objectives matched by name (IR-IS-T2, R2)
+- npc model: LiveQuests reads the objectives of a quest in your log only, and a grouped repeatable keeps them
 - npc model: repeatables with one title become one row, every id kept; on ask each its own
 - npc model: the kit's gnoll: its gone quest left out, its giver and drop quests kept
 - npc model: in-log quest drops always first and their quest named, then by chance
@@ -211,7 +221,7 @@ Total.
 - source quest: a race or class mask filters a source quest like an objective
 - source quest: a reader without the member (an older library) reads objectives alone, no error
 
-### test_item_search_prices.lua (19)
+### test_item_search_prices.lua (21)
 
 - item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
 - item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
@@ -227,6 +237,8 @@ Total.
 - item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
 - item search prices: an open before the idle moment asks for the base, then Full, each on a frame of its own
 - item search prices: the diagnostics name ForeverDB_Full's state and its cost
+- item search prices: Full failed to load (FullStatus failed): no ask, the row and the footer say so (IR-IS-ADOPT, #155)
+- item search prices: a stand-down withdraws the window's pending Full ask; the stand-up asks again (IR-IS-ADOPT, #155)
 - item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
 - item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
 - item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
@@ -300,7 +312,7 @@ Total.
 
 ### test_item_search_tip_fonts.lua (7)
 
-- item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, the spacer untouched
+- item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, a note 10, the spacer untouched
 - item search tip: the client's own lines above the block are never touched
 - item search tip: every font string the block sized is put back on a clear and on a hide
 - item search tip: a repost or a refill never compounds a size; a moved label line goes back to normal
@@ -321,12 +333,13 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (21)
+### test_npc_search_tip.lua (36)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
 - npc tip compat: the modifier setting's key: always, Shift, Ctrl, Alt
 - npc tip: a rare's hover draws the label with its facts and its sections in the spec's order
+- npc tip: worth per kill counts a drop at its auction price when that beats the vendor's (R5, IR-IS-T4)
 - npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show
 - npc tip: the first creature hover loads ForeverDB the next frame; the indexes build the frame after; then the block
 - npc tip: the indexes are never built in combat; the hover after it builds them
@@ -337,13 +350,27 @@ Total.
 - npc tip: never twice: a second post call for the same creature without a clear writes nothing
 - npc tip: each section switches off; every section off is no block at all
 - npc tip: rows stop at tooltip.rows with "and N more"
-- npc tip: a quest in your log is orange with its `!`, first, and names its drop
-- npc tip: the verdict badge's glyph on the shown drops
+- npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop
+- npc tip: a quest in your log shows its progress from the quest log: "loot 3/10" (IR-IS-T2, R2, R3)
+- npc tip: every objective done is green, and the progress moves with the quest log (IR-IS-T2, R2)
+- npc tip: the objectives are read once per quest log generation, not per refill (IR-IS-T2)
+- npc tip: a quest ready to turn in is the green `?` with "turn in" (IR-IS-T1, R1)
+- npc tip: a quest not picked up is the `!`; too low the dim `!` "from level N" (IR-IS-T1, R1)
+- npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)
+- npc tip: each drop row starts with its item icon, cropped 0.08, edged in its verdict's tone (IR-IS-T3, R4)
+- npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)
+- npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)
+- npc tip: fewer drop rows hide the icons past them at once; a warm refill sets nothing again (IR-IS-T3)
+- npc tip: Still need rows carry the item icon in Keep's tone and no check mark (IR-IS-T3, R4)
 - npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again
 - npc tip: the options read the defaults, and an unknown order or modifier falls back
 - npc tip: a vendor's stock and a trainer's counts
 - npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)
 - npc tip: learning a trainer's spells moves its counts on the next hover (SPELLS_CHANGED)
+- npc tip roles: each line names its library role; a role's side has no tone, a meaning tone stays (IR-IS-T5, #142)
+- npc tip roles: the painter draws a role's side in the library's role color, a meaning tone in its own (IR-IS-T5)
+- npc tip roles: a note and the hint draw one point under the body size, at the role's step (IR-IS-T5)
+- npc tip rules: a rule on a spacer between sections, none before the first; the separator switch takes them (IR-IS-T5, #142)
 
 ### test_item_search_verdict.lua (38)
 
@@ -476,7 +503,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (52)
+### test_item_search_window.lua (58)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -491,7 +518,8 @@ Total.
 - item search window: ForeverDB installed but not loading: the matches note agrees with the notice
 - item search window: the first open loads ForeverDB; opened in combat, a search says loading until combat's end
 - item search window: the title is the short brand, the footer ForeverDB alone, and the lock holds the title-bar drag
-- item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size
+- item search window: it opens at 1180 x 680, resizes from the corner down to 900 x 520, and keeps its size
+- item search window: a saved size under the new default is kept; only the minimum clamps (R9)
 - item search window: a wider window gives the tables' flex columns the room
 - item search window: every text takes the table font and the one row height
 - item search window: recent searches are gone: no list and no store
@@ -512,8 +540,12 @@ Total.
 - item search window: Sold by's Only my faction starts at Hide the other faction's vendors, and Reset returns to it (R4-DW-08)
 - item search window: the Crafting tab's filter follows Only professions you know when the setting moves
 - item search window: a corner drag, a sort click or a tab pick re-lays the table without building it again
-- item search waypoints: who draws the way, by the setting and what is loaded (pure)
+- item search window: a show builds the open tab's rows alone; each other tab builds on its first pick (IR-IS-W6)
+- item search waypoints: who draws the way is the library's shared list, by the setting and what is loaded (LibKa0s#141)
+- item search waypoints: a TomTom global without the TomTom folder loaded is not TomTom (LibKa0s#141)
+- item search window: Chat only names the place in the library's one line and draws no arrow (LibKa0s#141)
 - item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's
+- item search window: TomTom refusing the point falls to Item Search's arrow, else to chat
 - item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom
 - item search window: a pin is a dim map pin, lit on its row's hover, and its tooltip names the arrow
 - item search window: a stand-down takes Item Search's arrow down
@@ -530,33 +562,41 @@ Total.
 - item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)
 - item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
 - item search window: a view-only change leaves the matches list unpainted; the sorted groups are kept
+- item search window: the header's and the matches' item icons are cropped by the library's ICON_CROP (skinning-§11, IR-IS-ADOPT)
 
-### test_item_search_browse.lua (13)
+### test_item_search_browse.lua (19)
 
 - browse history: a push drops the forward, a repeat is not pushed, back and forward walk it
 - browse history: it keeps 50 subjects, the oldest dropped first
 - browse search: creatures and quests are searched only once ForeverDB is loaded, and each can be off
 - browse words: the creature and quest panes' lines
-- browse window: one box finds items, creatures and quests, each under its own header
-- browse window: a search that finds items alone looks as it always did; the switches leave a group out
-- browse window: a group folds away and back; each group sorts on its own
-- browse window: Enter shows the first item, else the first creature, else the first quest
+- browse tabs: which tab a new query opens, each tab's label and note, and Indexing
+- browse window: tabs under the box count each group; the list shows the open tab's matches alone
+- browse window: a new query keeps the open tab while it has rows, else the first with rows; an empty tab is dimmed and still opens
+- browse window: a keystroke searches the open tab alone; the other tabs follow, a frame each
+- browse window: a keystroke drops the last query's later tab searches; the new query picks its own tab
+- browse window: each tab sorts on its own; the Matches mark sorts the open tab
+- browse window: Enter shows the first row of the open tab, the tab a new query picks
+- browse window: a search typed while the item-name index builds says Indexing, and runs again once it is ready
+- browse window: an index ready while the window is closed searches on the next open, never hidden
+- browse window: the Search finds switches leave a tab out
 - browse window: a creature match shows the creature pane; back and forward walk the history
 - browse window: a quest shows the quest pane, its title in the in-log color while it is in your log
 - browse window: without ForeverDB a creature shows by its id, with the notice, and no error
 - browse links: a creature source row (Drops from, Sold by, Skinned from) opens that creature
 - browse key: over a creature tooltip the key opens the window on that creature
 
-### test_npc_search_pane.lua (13)
+### test_npc_search_pane.lua (14)
 
-- npc tabs: extra sorts, a tab's own best label, a column shown only while its `when` holds
+- npc tabs: extra sorts, a tab's own best label; Drops is Item, Chance, Quest, Verdict, Value, pin (R8)
+- npc tabs: every creature and quest tab reads the one column grammar, name first and the pin last (R9, IR-IS-W5)
 - npc cells: the nearest spawn by distance, else your zone's, else the busiest map, another continent named
 - npc cells: the creature's rows, each tab in its order with its cells and sort keys
 - npc cells: the quest view's rows, who gives and takes it, its objectives and rewards
 - npc words: the creature's line with its reaction and zone, the quest's with faction and status
 - npc pane: a creature's tabs, each only with rows; the Drops tab in chance order with its sorts and filters
-- npc pane: the Auction column shows only with Auctionator loaded
-- npc pane: row clicks open items, creatures and quests through the history
+- npc pane: one Value column, the same with or without Auctionator; its hover names both prices (R8)
+- npc pane: row clicks open items (a drop on its second click), creatures and quests through the history
 - npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item
 - npc pane: the header's worth with its money range, the Nearest spawn button, the con color
 - npc pane: while the creature indexes still build, the header says ForeverDB is being read
@@ -661,12 +701,14 @@ Total.
 - npc lazy: NP.Kept answers the last build's facts while only one tab is built
 - npc lazy: a quest's view builds the shown tab alone and the rest on selection, with their counts
 
-### test_item_search_tabs.lua (20)
+### test_item_search_tabs.lua (25)
 
 - item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
-- item search tabs: each tab draws exactly the spec's columns, less the two with no client data
+- item search tabs: each tab draws the one column grammar: name first, then kind, level, zone, number, For you, pin last (IR-IS-W5)
+- item search tabs: every tab of every mode takes the shared widths: Level 64, Chance 120, money 84, For you 110, pin 28 (R9)
 - item search tabs: fixed columns keep their width, the flex ones share the rest, a narrow table scales the fixed
-- item search tabs: the columns start TABS.INSET in and end TABS.INSET short; glyphs and marks are centered
+- item search tabs: a flex column's weight shares the room in proportion, 1 by default (IR-IS-W4)
+- item search tabs: the columns start TABS.INSET in and end TABS.INSET short
 - item search tabs: a column's click sorts by it, a second flips it; Best for you is the default
 - item search tabs: the view sorts by a column with unknowns last, ties by the ranking, the World drop row last
 - item search tabs: each tab's filters narrow its view; the funnel fills and Reset shows while one moved
@@ -682,7 +724,10 @@ Total.
 - item search cells: Known, Learn at N and No <profession> keep their Status; the last two still open the recipe item
 - item search cells: the Skill cue: the orange start always, your band bracketed and bright, the rest dimmed
 - item search cells: a gathering line names its profession; a learned-only recipe's Skill is ? with a tip
+- item search cells: a creature's name says Rare and Elite one way, a level is in its difficulty color, a container carries its icon (R9)
 - item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank
+- item search cells: Counts gives every tab's rows, sources and My professions count, with no row built (IR-IS-W6)
+- item search cells: Build with a tab key builds that tab alone; the others stay unbuilt (IR-IS-W6)
 
 ### test_item_search_header_marks.lua (6)
 
@@ -736,16 +781,19 @@ Total.
 - head icons: Contents draws Section icons, one icon chooser per section; the page's Defaults resets the picks
 - head icons: the addon's stand-down stands the icon browser down until the stand-up
 
-### test_item_search_panel.lua (15)
+### test_item_search_panel.lua (18)
 
 - verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
 - verdict panel: shown when the item is only in your bank (the client's cached count, bank closed)
-- verdict panel: hidden when you hold none, the Matches list down to the footer
+- verdict panel: shown when you hold none, You have 0 (R7, IR-IS-W3); hidden with no item and on a quest
+- verdict panel: on a creature it judges the top drop, then the clicked Drops row, which stays selected
+- verdict panel: a creature's drop is judged from the badge facts, never IS.Get's full build
+- verdict panel: a creature with no drops shows no panel
 - verdict panel: its lines are the verdict module's breakdown, in order, adding up to the score
 - verdict panel: + points green, - points red, the word's line in plain words, then How sure (R5-DW-04..06, R6-DW-08)
 - verdict panel: a (?) beside the badge explains the score from the scorer's own numbers (R5-DW-07)
 - verdict panel: the tooltip's pill, the panel's pill and its (?) are one size, within a tooltip line (R6-DW-02)
-- verdict panel: a bag change for the item repaints it, throttled, and its hiding restores the Matches height
+- verdict panel: a bag change for the item repaints it, throttled, down to You have 0
 - verdict panel: the Matches list keeps its 5 rows; the panel takes every other pixel, so a resize moves the panel alone (R6-DW-05)
 - verdict panel: a corner drag re-lays it without working the breakdown out again
 - verdict panel: while the item's info is still loading it is worked out again on its own, four times at most
@@ -762,7 +810,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (22)
+### test_item_search_settings.lua (25)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -772,7 +820,7 @@ Total.
 - item search settings: the switches reach the load, and the window's switch closes an open window
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
-- item search settings: a render parks the list first; its host never rides a released placeholder
+- item search settings: a render parks the list first; its host never rides a released placeholder; the pooled list is kept
 - item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
 - item search settings: each tab's subsections in strip order; none restates its tab's name or a stem
 - item search settings: the pins and the Waypoints choice each name the row they need (options-ui-§21)
@@ -783,9 +831,12 @@ Total.
 - comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
 - comparison: the noStats import line names no addon (the library's string, in this addon's locale)
 - item search settings: no tab has a note flush on the control under it (LibKa0s#127)
+- item search settings: Waypoints offers the library's shared list, Chat only included (LibKa0s#141)
 - item search settings: Waypoints names TomTom while Automatic resolves to it
 - item search settings: Waypoints names Item Search's arrow without TomTom
 - item search settings: Waypoints names the forced choice under TomTom or arrow
+- item search settings: a tab click and a profile switch re-show the kept Contents body, refreshed (IR-IS-ADOPT, #160)
+- item search settings: a profile whose Waypoints choice hides the arrow's rows builds the tab anew (IR-IS-ADOPT, #160 probe)
 
 ### test_npc_search_settings.lua (12)
 
@@ -797,7 +848,7 @@ Total.
 - npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default
 - npc settings: Search finds Items off lists no item; Creatures and Quests still list theirs
 - npc settings: the Drops tab starts in window.dropsSort's order, and Reset puts that order back
-- npc settings: Show the Auction column off keeps it off even with Auctionator
+- npc settings: the Drops table's start order offers Value, the per kill column's word (R8)
 - npc settings: /is npc is in the slash table, after search
 - npc settings: /is npc <id> shows that creature, /is npc <name> its first match, with the search listed
 - npc settings: /is npc with the window switched off says so and opens nothing
@@ -1033,22 +1084,22 @@ Total.
 | test_loadorder.lua | 8 |
 | test_schema.lua | 7 |
 | test_locale.lua | 5 |
-| test_database.lua | 6 |
+| test_database.lua | 8 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 42 |
+| test_item_search.lua | 44 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
-| test_npc_search_model.lua | 29 |
+| test_npc_search_model.lua | 35 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
-| test_item_search_prices.lua | 19 |
+| test_item_search_prices.lua | 21 |
 | test_item_search_auction.lua | 16 |
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 21 |
+| test_npc_search_tip.lua | 36 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1056,9 +1107,9 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 52 |
-| test_item_search_browse.lua | 13 |
-| test_npc_search_pane.lua | 13 |
+| test_item_search_window.lua | 58 |
+| test_item_search_browse.lua | 19 |
+| test_npc_search_pane.lua | 14 |
 | test_debug_timing.lua | 6 |
 | test_npc_search_step.lua | 11 |
 | test_npc_search_badges.lua | 14 |
@@ -1066,15 +1117,15 @@ Total.
 | test_npc_search_uncached.lua | 6 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_lazy.lua | 7 |
-| test_item_search_tabs.lua | 20 |
+| test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
 | test_item_search_grip_lock.lua | 8 |
 | test_item_search_fade.lua | 7 |
 | test_item_search_head_icons.lua | 6 |
-| test_item_search_panel.lua | 15 |
+| test_item_search_panel.lua | 18 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 22 |
+| test_item_search_settings.lua | 25 |
 | test_npc_search_settings.lua | 12 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
@@ -1098,4 +1149,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **816** |
+| **Total** | **867** |

@@ -221,8 +221,8 @@ test("test mode: with the window switched off every surface refuses, once, and s
     assertFalse(NS.ItemSearchWindow.IsShown(), "no window opened")
 end)
 
--- TS-1 (docs/test-sim/2026-12-09): the verdict panel shows only while you hold the item, so test mode
--- holds its own canned items; a character with none of them still sees the window's second region.
+-- TS-1 (docs/test-sim/2026-12-09): test mode holds its own canned items, so the verdict panel's count
+-- reads them on a character with none (the panel shows for every item since R7, IR-IS-W3).
 test("test mode: the verdict panel shows for the first canned item with none held", function()
     local NS = enabled()
     local W, TM = NS.ItemSearchWindow, NS.TestMode
@@ -236,7 +236,7 @@ test("test mode: the verdict panel shows for the first canned item with none hel
     NS.ToggleTestMode()
     -- red under: a held count that outlives test mode
     W.ShowItem(TM.FIRST)
-    assertFalse(f.verdict:IsShown(), "off: the client's count again, and it holds none")
+    assertEqual(f.verdict.head.note:GetText(), NS.L["You have %d"]:format(0), "off: the client's count again, and it holds none")
 end)
 
 -- ── the canned set's coverage (docs/test-sim/2026-12-09, TS-2 to TS-7, TS-9, TS-13) ──────────────

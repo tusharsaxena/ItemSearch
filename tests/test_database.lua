@@ -59,12 +59,49 @@ test("database: v3 stamps the creature settings' arrival and moves no stored val
     } }
     A.addon:OnInitialize()
     -- red under: a SCHEMA_VERSION left at 2, or a step that rewrites what the player stored
-    assertEqual(A.db.global.schemaVersion, 3)
+    assertEqual(A.db.global.schemaVersion, A.SCHEMA_VERSION)
     assertEqual(A.db.profile.window.searchNPCs, false, "a stored value stays")
     assertEqual(A.db.profile.tooltip.rows, 5)
     -- the new rows read their defaults
     assertEqual(A.db.profile.window.searchItems, true)
     assertEqual(A.db.profile.window.dropsSort, "chance")
-    assertEqual(A.db.profile.window.auctionColumn, true)
     assertEqual(A.db.profile.creatures.enabled, true)
+end)
+
+test("database: v4 retires the Drops table's Auction column switch in every stored profile (IR-IS-W4, R8)", function()
+    local A = T.newAddon()
+    _G.ItemSearchDB = { global = { schemaVersion = 3 }, profiles = {
+        Main = { window = { auctionColumn = false, dropsSort = "value" } },
+        Alt = { window = { auctionColumn = true } },
+        Bare = {},
+    } }
+    A.addon:OnInitialize()
+    local p = _G.ItemSearchDB.profiles
+    -- red under: no step 4 (the retired switch left in the store, with no row to change it)
+    assertEqual(A.db.global.schemaVersion, A.SCHEMA_VERSION)
+    T.assertNil(rawget(p.Main.window, "auctionColumn")); T.assertNil(rawget(p.Alt.window, "auctionColumn"))
+    assertEqual(rawget(p.Main.window, "dropsSort"), "value", "the start order stays; value is the Value column")
+    T.assertNil(rawget(p.Bare, "window"), "a profile with no window table gets none")
+    A:RunMigrations()
+    T.assertNil(rawget(p.Main.window, "auctionColumn"), "idempotent")
+end)
+
+test("database: v5 maps a stored Waypoints choice onto the library's shared list, once (IR-IS-ADOPT, LibKa0s#141)", function()
+    local A = T.newAddon()
+    _G.ItemSearchDB = { global = { schemaVersion = 4 }, profiles = {
+        Tom = { waypoints = "tomtom" }, Arrow = { waypoints = "arrow" }, Auto = { waypoints = "auto" },
+        Old = { waypoints = "client" }, Bare = {},
+    } }
+    A.addon:OnInitialize()
+    local p = _G.ItemSearchDB.profiles
+    -- red under: no step 5 (a value off the shared list left in the store, which the row then refuses)
+    assertEqual(A.SCHEMA_VERSION, 5)
+    assertEqual(A.db.global.schemaVersion, 5)
+    assertEqual(rawget(p.Tom, "waypoints"), "tomtom", "TomTom keeps its meaning")
+    assertEqual(rawget(p.Arrow, "waypoints"), "arrow", "the arrow keeps its meaning")
+    assertEqual(rawget(p.Auto, "waypoints"), "auto")
+    assertEqual(rawget(p.Old, "waypoints"), "auto", "a value off the list reads as Automatic")
+    T.assertNil(rawget(p.Bare, "waypoints"), "nothing stored: nothing written, the default stands")
+    A:RunMigrations()
+    assertEqual(rawget(p.Tom, "waypoints"), "tomtom", "idempotent")
 end)

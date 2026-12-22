@@ -59,7 +59,7 @@ local _, NS = ...
 --     gold, then, below a High confidence, the fix, muted ("Open your profession window to rank
 --     recipes");
 --   * the switched-on sections in the settings' order (IST.ORDER by default), each a heading in
---     the tooltip label's muted gold, unbulleted, and its rows, an empty section left out. Every
+--     the library's heading role (gtip.title, IR-IS-T5), unbulleted, and its rows, an empty section left out. Every
 --     row, "and N more" and the "+N ..." count lines included, starts with the badge reasons' bullet,
 --     "  · " with the dot in muted gold (the owner, 2026-11-28); a quest's mark and a recipe's glyph
 --     come after the bullet. Every section's rows
@@ -106,7 +106,7 @@ local _, NS = ...
 --       Skinned from  the creatures (name in its rank's color, level range; chance on the right);
 --   * the hint "<key>: open in Item Search", naming the key bound to C.ITEM_SEARCH.BINDING as the
 --     client writes it (GetBindingKey through GetBindingText, so `ALT-CTRL-D` reads `Alt-Ctrl-D`),
---     left out when nothing is bound (the "Show the key hint" setting, feedback spec §1).
+--     the key in the hint-key role's color in a hint-action line (IR-IS-T5), left out when nothing is bound (the "Show the key hint" setting, feedback spec §1).
 -- An item with no row in any switched-on section gets no block at all, title and hint included.
 --
 -- THE SIZES (the owner, 2026-11-28; NS.ItemSearchTipFonts, modules/ItemSearchTipFonts.lua): IST.Paint
@@ -115,6 +115,13 @@ local _, NS = ...
 -- object of the block's per role in the face and flags of the line's own (never a font set on the
 -- client's string, review F-002), and the tooltip's clear or hide points every font string it changed
 -- back at its own font object; the client's lines above the block are never touched.
+--
+-- THE ROLES (IR-IS-T5, LibKa0s#142). A line may name a LibKa0s-TooltipBlock-1.0 line role (`role`):
+-- a side with no tone is drawn in the role's color (block:RoleColor, kept until the skin changes),
+-- a tone given wins. Both blocks share the parts that carry one: a section heading (`heading`),
+-- "and N more" (`note`, a step under the body) and the key hint (`hint-action`, the key in
+-- `hint-key`). The creature block names one on every line (modules/NPCSearchTip.lua) and asks for a
+-- rule between its sections (`sectionRule`, block:Rule in the separator's look).
 --
 -- THE MARKS are texture escapes, tinted through the escape: the tooltip's face draws no check mark,
 -- arrow or padlock (the glyph guard's safe set), as NS.TipMarks' verdict marks. The recipe glyphs
@@ -167,8 +174,6 @@ local QUEST_MARK = {
     log   = { gossip = "Incomplete", fallback = "?", fallbackTone = "muted" },
     ready = { gossip = "Active", tint = "good", fallback = "?", fallbackTone = "good" },
     done  = { icon = "ph:check-fat", tint = "good", fallback = "+", fallbackTone = "good" },
-    -- the creature block's quest in your log (ItemSearch#10): the `!` in the owner token is.inLog
-    inLog = { gossip = "Available", tint = "inLog", fallback = "!", fallbackTone = "inLog" },
 }
 local DIM = 0.5
 local INDENT = "  "
@@ -206,11 +211,14 @@ local tipMe = {}   -- the hover's ranking context, refilled by IS.Me on each pos
 -- tier and score, each reason's line per reason text and each confidence line per tier and fix (at
 -- most C.ITEM_SEARCH.VERDICT.LINE_CAP reason lines, then emptied). They go with the skin's tones.
 local markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo, relationMemo = {}, {}, {}, {}, {}, {}, {}
+-- The library roles' colors (IR-IS-T5, LibKa0s#142), per role, each side its own, read once a skin.
+local roleMemo, roleMemoRight = {}, {}
 local reasonCount = 0
 local bulletText   -- the rows' bullet (bullet(), below), built on first use
 local looksGeneration = 0   -- moves on every skin switch: the lines cache's key (ItemSearch#4)
 local function forgetLooks()
     markMemo, partsMemo, badgeMemo, reasonMemo, hintMemo, rightMemo, relationMemo = {}, {}, {}, {}, {}, {}, {}
+    roleMemo, roleMemoRight = {}, {}
     reasonCount, bulletText = 0, nil
     looksGeneration = looksGeneration + 1
     if block then block:Repaint() end   -- the separator in the new skin's is.tipRule
@@ -246,6 +254,29 @@ end
 
 local function colored(text, tone)
     return NS.Colored(text, rgb(tone))
+end
+
+-- A library line role's color for `side` ("right" its value side, else its label side;
+-- LibKa0s-TooltipBlock-1.0's ROLES through the block, so the skin's gtip tokens), kept until the
+-- skin's looks change. Plain when the block reads no color for it.
+local function roleRGB(role, side)
+    local memo = side == "right" and roleMemoRight or roleMemo
+    local c = memo[role]
+    if not c then
+        local r, g, b
+        if block then r, g, b = block:RoleColor(role, side) end
+        if type(r) ~= "number" then r, g, b = rgb("plain") end
+        c = { r, g, b }
+        memo[role] = c
+    end
+    return c[1], c[2], c[3]
+end
+
+-- A line side's color (IR-IS-T5): its tone when the line gives one (a meaning: in your log, good,
+-- a quest's level, a dim qualifier), else its role's (`role`), else plain.
+local function sideRGB(role, tone, side)
+    if tone == nil and role then return roleRGB(role, side) end
+    return rgb(tone)
 end
 
 -- The bullet every section row and the badge's reasons start with (the owner, 2026-11-28: "use the
@@ -539,16 +570,22 @@ end
 
 -- ── the lines (pure over the facts and the options) ────────────────────────────────────────
 
--- A line: { text, tone, right, rightTone }.
-local function add(out, text, tone, right, rightTone)
-    out[#out + 1] = { text = text, tone = tone, right = right, rightTone = rightTone }
+-- A line: { text, tone, right, rightTone, role }. `role` names a LibKa0s-TooltipBlock-1.0 line role
+-- (IR-IS-T5, LibKa0s#142): a side with no tone takes the role's color (IST.Paint), and a note or a
+-- hint the small size (NS.ItemSearchTipFonts.Role).
+-- The role is set after the constructor, so a line keeps its four-slot table (a role line leaves its
+-- tone nil, a free slot): a cold build allocates no more than before roles.
+local function add(out, text, tone, right, rightTone, role)
+    local line = { text = text, tone = tone, right = right, rightTone = rightTone }
+    if role then line.role = role end
+    out[#out + 1] = line
 end
 
 -- A section's heading (Drops from, Crafting, ...): its icon (the player's pick or the shipped one,
--- NS.ItemSearchHeadIcons; IS-7), then the text, unbulleted, in the label's muted gold, drawn at the
--- heading size (IST.Paint, NS.ItemSearchTipFonts).
+-- NS.ItemSearchHeadIcons; IS-7), then the text, unbulleted, in the library's heading role (gtip.title,
+-- IR-IS-T5), drawn at the heading size (IST.Paint, NS.ItemSearchTipFonts).
 local function heading(out, text, key, o)
-    add(out, NS.ItemSearchHeadIcons.Title(key, text, o.icons, o.iconColors), "mutedGold")
+    add(out, NS.ItemSearchHeadIcons.Title(key, text, o.icons, o.iconColors), nil, nil, nil, "heading")
     out[#out].heading = true
 end
 
@@ -558,8 +595,16 @@ local function levelRange(s)
     return (" (%d)"):format(s.minLevel)
 end
 
+-- "and N more" under a capped section: the library's note role (IR-IS-T5).
 local function more(out, n)
-    if n > 0 then add(out, bullet() .. L["and %d more"]:format(n), "muted") end
+    if n > 0 then add(out, bullet() .. L["and %d more"]:format(n), nil, nil, nil, "note") end
+end
+
+-- The key hint closing a block (both blocks): the key in the hint-key role's color inside a
+-- hint-action line (IR-IS-T5, the library's one-line hint).
+local function hint(out, keyText)
+    local key = block and block:RoleText("hint-key", keyText) or keyText
+    add(out, L["%s: open in Item Search"]:format(key), nil, nil, nil, "hint-action")
 end
 
 -- Each section writes from `f` (the facts) and `r` (IS.Ranked's answer for them), capped at o.rows.
@@ -803,7 +848,7 @@ end
 -- The line helpers the creature block (modules/NPCSearchTip.lua, ItemSearch#10) writes with, so both
 -- blocks share one bullet, heading, cap and "and N more" (and their memos, emptied on a skin switch).
 IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, add = add, heading = heading, more = more,
-    capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
+    hint = hint, capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
 
 local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendorLines, quests = questLines, crafting = craftingLines,
     skinned = skinnedLines }
@@ -847,7 +892,7 @@ function IST.Lines(facts, o, keyText, me, verdict)
     if #body == 0 then return body end
     local out = head(o, verdict)
     for _, line in ipairs(body) do out[#out + 1] = line end
-    if o.hint and keyText then add(out, L["%s: open in Item Search"]:format(keyText), "muted") end
+    if o.hint and keyText then hint(out, keyText) end
     return out
 end
 
@@ -1103,8 +1148,12 @@ oneRow[1] = row
 -- badge's room). Answers the line's index, or nil when the tooltip's line count is not a plain number.
 local function addTo(tip, line, text, right)
     row.left, row.right = text or line.text, right or line.right
-    row.lr, row.lg, row.lb = rgb(line.tone)
-    if row.right then row.rr, row.rg, row.rb = rgb(line.rightTone) else row.rr, row.rg, row.rb = nil, nil, nil end
+    row.lr, row.lg, row.lb = sideRGB(line.role, line.tone)
+    if row.right then
+        row.rr, row.rg, row.rb = sideRGB(line.role, line.rightTone, "right")
+    else
+        row.rr, row.rg, row.rb = nil, nil, nil
+    end
     local n = block:AppendRows(tip, oneRow, nil, 1)
     return type(n) == "number" and n or nil
 end
@@ -1169,21 +1218,30 @@ function IST.RepaintFonts()
 end
 
 -- One line onto `tip`: its text (a badge line with its pill's room reserved), drawn at its role's
--- size, and the separator, the badge or a crafting column claimed for it. `p` carries the pass's
--- state: the badge `bt`, whether a rule was claimed `rule`, the columns `ct`, the columns claimed so
--- far `k`, the item `key`, the sizes (NS.ItemSearchTipFonts.Sizes) and the tooltip's font record `rec`
--- (IST.RepaintFonts'; its key nil for a paint with no item).
+-- size, and the separator, the badge, an item icon (IR-IS-T3) or a crafting column claimed for it.
+-- `p` carries the pass's state: the badge `bt`, whether a rule was claimed `rule`, the columns `ct`,
+-- the columns claimed so far `k`, the item icons claimed `ik`, the item `key`, the sizes
+-- (NS.ItemSearchTipFonts.Sizes) and the tooltip's font record `rec` (IST.RepaintFonts'; its key nil
+-- for a paint with no item).
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
     local n
     if line.badge and p.bt then
         n = addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
         claimBadge(tip, p.bt, n)
+    elseif line.icon then
+        -- a creature row's item icon (IR-IS-T3): the text after its room, the icon hung on the line
+        local ISTI, size = NS.ItemSearchTipIcons, NS.ItemSearchTipIcons.Size(p.sizes.body)
+        n = addTo(tip, line, ISTI.Spaced(line, size))
+        p.ik = p.ik + 1
+        ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, size)
     else
         n = addTo(tip, line)
     end
     sizeLine(tip, line, p, n)
     if line.rule then p.rule = block:Separator(tip, n, RULE) or p.rule end
+    -- a rule between two sections (IR-IS-T5, LibKa0s#142): as many as asked, in the separator's look
+    if line.sectionRule and n then block:Rule(tip, n, RULE) end
     if not line.col then return end
     p.ct = p.ct or columnsOf(tip)
     if p.ct then
@@ -1208,10 +1266,11 @@ local pass = {}
 function IST.Paint(tip, lines, filling, key)
     if not block then return end
     local p = pass
-    p.bt, p.rule, p.ct, p.k, p.key, p.sizes = nil, false, nil, 0, key, F.Sizes()
+    p.bt, p.rule, p.ct, p.k, p.ik, p.key, p.sizes = nil, false, nil, 0, 0, key, F.Sizes()
     p.rec = drawRecord(tip, key)
     for _, line in ipairs(lines) do paintLine(tip, line, p) end
     settleColumns(tip, p.k)
+    NS.ItemSearchTipIcons.Settle(tip, p.ik)
     if not p.rule then block:Separator(tip, nil) end
     if not p.bt and badges[tip] then badges[tip].frame:Hide() end
     if not filling and type(tip.IsShown) == "function" and tip:IsShown() and type(tip.Show) == "function" then

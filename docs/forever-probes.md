@@ -24,6 +24,23 @@ the sell slot. A different share is a change to those two constants.
 
 Result:
 
+## Quest log
+
+**P-Q1. Which rung reads a quest's objectives (IR-IS-T2; closes IS-7's quest probe).** With a kill or
+loot quest in your log, run `/dump C_QuestLog.GetQuestObjectives, GetQuestObjectiveInfo,
+GetNumQuestLeaderBoards, GetQuestLogLeaderBoard` and `/dump C_QuestLog.GetQuestObjectives(<questID>)`,
+then `/is debug on` and hover the quest's creature: the console's "quest <id> objectives: N (<rung>)"
+line names the rung that answered. Also `/dump C_QuestLog.ReadyForTurnIn, C_QuestLog.IsComplete,
+GetQuestLogTitle` and which answers true for a finished quest (`Compat.QuestReady`). Smoke NS-TIP-15
+walks it.
+
+*Safe default until it answers:* `Compat.QuestObjectives` (`core/CompatSearch.lua`) tries
+`C_QuestLog.GetQuestObjectives`, then `GetQuestObjectiveInfo` per slot, then the leader board's
+"Name: a/b" text, each in pcall and IsSecret-guarded; with no rung answering, the creature tooltip's
+quest row reads "<verb> · in your log" as before.
+
+Result:
+
 ## Localized clients
 
 **P-LOC1. The gathering nodes on a non-English client.** On a deDE or frFR WoW Forever client, hover

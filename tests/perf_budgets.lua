@@ -23,9 +23,13 @@
 --               (30,000 invented names, the audit's row 6, over budget) runs unmeasured: the runner
 --               has no expected-over mark (docs/performance.md, its deviation)
 --   Search      a two-letter query over the 30,000 names (W4), the box's clear mark (W6), the matches'
---               sort and a group fold (W5), the fold and an unfold that runs a pending search (W14)
+--               sort (W5), the fold and an unfold that runs a pending search (W14); the search tabs
+--               (IR-IS-W2): a tab's click, a keystroke's frame (the open tab's search alone) and the
+--               frame after it (the next tab's)
 --   Item        a cold and a warm show (W3), a cold show of an item 300 invented creatures drop
---               (the audit's row 12), each of the six tabs (W7), sort, filter and reset (W8)
+--               (the audit's row 12), each of the six tabs (W7), sort, filter and reset (W8); a cold
+--               show of an item whose 300 sources fill two tabs and its other tab's first pick
+--               (IR-IS-W6: the lazy tabs)
 --   Creature    a cold and a warm show of an invented creature with 200 drops (W3), each of its
 --               seven tabs on its first selection (W9), the frame after a cold show that reads its
 --               related groups (`npcRelatedRead`), sort and filter (W10), the World drops flip (W11)
@@ -38,7 +42,9 @@
 --   Reports     `/is diagnostics` (walks the saved variables) and `/is list` (every setting, in chat)
 --   Test mode   its start and its end (`/is test`; Item Search ships no simulator)
 --   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1); a
---               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14)
+--               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14);
+--               a hover with 3 Top drops and 3 Still need rows and their hung item icons, its first
+--               block, cold and warm (IR-IS-T3)
 --   Stepped     the creature index build (PrepareIndexesStep), the badges for the rows in view and
 --               the Badge sort's fill (W16), each on a clock that reads 0.05 ms more at every
 --               debugprofilestop call, so the step count is the same on every run
@@ -51,75 +57,164 @@
 -- re-measured and itemShowColdMany added the same way at the review (PL-R-ItemSearch, 2026-12-20).
 -- Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows, fdbLoads,
 -- widgets, lines, steps) take the 2% rounded down, so a small count is held exactly.
+-- Re-measured at the LibKa0s v1.138.0 re-vendor (IR-RV-ItemSearch, 2026-12-22; five runs, the same
+-- figures each time), the library's changes and no host change:
+--   isLoadFrame1, tipHoverLoadFrame  a load waiter is now a `{ host, fn }` table (ForeverDBLoad 2, #155)
+--   foldDown, unfoldPendingSearch    the header title's bounding on a fold (#140: WidgetsHeader 8,
+--                                    SkinPaintTitle 1)
+--   reportDiagnostics                one more index line: IndexStatus names `itemNames` (ForeverDB 10.3.2)
+--   npcIndexStep                     the item-name index over the 30,000 names now builds in the stepped
+--                                    run, first (#156): 48 steps where it was 1, its bytes and API calls
+--                                    with it; its largest step stays under the step budget
+-- Moved by the creature tooltip's item icons (IR-IS-T3, 2026-12-22; three runs, the same figures each
+-- time; reason in docs/performance.md):
+--   npcHoverCold       the session's first block on the tooltip makes its three icon frames (frames 3;
+--                      later hovers reuse them) and the hung icons' record
+--   npcHoverWarm       each refill's clear marks the hung icons stale and arms the block's sweep
+--   npcHoverIcons*     added: a hover with 3 Top drops and 3 Still need rows, the badge on
+-- Moved by the creature tooltip's section rules (IR-IS-T5, LibKa0s#142, 2026-12-22; five runs, the same
+-- figures each time; reason in docs/performance.md): a rule between every two sections, on a spacer
+-- line of its own:
+--   npcHoverCold, npcHoverIconsFirst  the first block makes its rules' textures and edges (API 470, 296, plus 2%)
+--   npcHoverIconsWarm                 each refill claims its rules again and arms their sweep (8,127 bytes)
+-- Moved by the left pane's search tabs (IR-IS-W2, R6, LibKa0s#156, 2026-12-22; three runs, the same
+-- figures each time; reason in docs/performance.md): groupFold went with the fold-away groups;
+--   isFirstOpen                       the tab strip and its three tabs (frames 110, their skin regions)
+--   searchClearMark, unfoldSearchFrame  the tabs' counts move with the matches, so the strip paints again
+--   itemTab_vendors                   bytes 75,272 (+1.5 KB, no new call; the other item tabs fell ~3 KB)
+--   searchTabSwitch, searchKeystroke, searchTabLater  added: a tab's click; a keystroke's frame (the open
+--                                     tab's search alone, 6 ms over the 30,000 names); the frame after it
+--                                     (the next tab's search, its count painted alone)
+-- Moved by the verdict panel for every item shown and a creature's drop (IR-IS-W3, R7, 2026-12-22; three
+-- runs, the same figures each time; reason in docs/performance.md): the panel now works out and paints
+-- the breakdown of an item you hold none of (every item scenario's fixture item) and of a creature's
+-- top drop, so every item and creature show, tab, sort, filter and reset repaint it (bytes +1 to +7%;
+-- itemShowCold, itemShowWarm, npcShowWarm, npcRelatedRead and itemShowColdMany its API calls too):
+--   isRepaint, isReopen, isApplySettings, searchTabSwitch, itemShowCold, itemShowWarm, itemTab_*,
+--   itemSort, itemFilter, itemReset, itemShowColdMany, npcShowCold, npcShowWarm, npcTab_npcDrops,
+--   npcTab_npcQuests, npcTab_npcWhere, npcTab_npcRelated, npcTab_npcSkins, npcRelatedRead, npcSort,
+--   npcFilter
+-- Moved by the creature's Drops columns (IR-IS-W4, R8, 2026-12-22; three runs, the same figures each
+-- time; reason in docs/performance.md): each painted Drops row draws its item's icon (the client's
+-- icon read and LibKa0s-Core's crop, made once per pooled row) and places its Value cell's hover
+-- overlay (made once per pooled row); the Vendor and Auction cells went, so the build allocates less
+-- but each paint calls more:
+--   npcShowCold, npcShowWarm, npcWorldFlip, historyBack, historyForward, npcBadgesInView  API calls
+--   npcTab_npcDrops, npcSort, npcFilter                                         bytes and API calls
+-- Moved by the one column grammar (IR-IS-W5, R9, 2026-12-22; three runs, the same figures each time;
+-- reason in docs/performance.md): a container drop, a creature's Related detail, its skins and a quest's
+-- item rewards draw their item's icon (made once per pooled row, so a sort that moves the container row
+-- into other pooled rows makes their icons); a creature's quest rows read the giver's spawn for the pin
+-- and the tooltip's Need words; a Related row's pin reads its spawn on its first paint; Skinned into and
+-- Rewards work out their few items' verdict badges when the tab is first built:
+--   itemSort, npcTab_npcQuests                                                  bytes
+--   npcTab_npcRelated, npcTab_npcSkins, questTab_questRewards                   bytes and API calls
+-- Moved by the lazy tabs (IR-IS-W6, spec §3.6, LibKa0s#157, 2026-12-22; three runs, the same figures
+-- each time; reason in docs/performance.md): a show counts every tab and builds the open tab's rows
+-- alone, so a tab's first pick builds its rows in its own frame:
+--   itemTab_vendors, itemTab_quests     bytes (88,020 and 71,496: the tab's rows built on its pick)
+--   itemShowColdMixed, itemTabFirstBuild  added: a cold show of an item whose 300 sources fill two tabs
+--                                     (Drops from 150, Sold by 150; 1,030,614 bytes, 1,445,320 when
+--                                     every tab was built), and Sold by's first pick (561,680 bytes)
+-- Moved by the shared waypoint list (IR-IS-ADOPT, LibKa0s#141, 2026-12-22; three runs, the same figures
+-- each time; reason in docs/performance.md): TomTom is told by its folder name, one
+-- C_AddOns.IsAddOnLoaded read a table paint with a pinned row (WP.PinMethod) and one more for a
+-- creature's Nearest spawn, and one a dimming read on the Waypoints tab's arrow rows:
+--   searchTabSwitch, searchClearMark, itemTab_vendors, npcTab_npcQuests, npcTab_npcWhere,
+--   npcTab_npcSells, settingsWaypointsTab                                       API calls
+-- Moved by the pooled section order list (IR-IS-ADOPT, LibKa0s#161, 2026-12-22; three runs, the same
+-- figures each time; reason in docs/performance.md): the list is built once with its host, so the
+-- Contents tab's first visit makes its own frame too and every later render makes none:
+--   settingsContentsTab                 frames 21 and API calls 38 (the list's frame and its first Refresh)
+--   settingsSectionOrderRepaint         added: a render of the Contents tab, `built` 0 and `binds` 6 exact
+-- Moved by the kept bodies (IR-IS-ADOPT, LibKa0s#160, 2026-12-22; three runs, the same figures each
+-- time): the Creatures page renders with `keep`, so its first open records the body it draws:
+--   settingsCreaturesFirst              bytes (190,750)
+-- Added by the review fixes (IR-IS-REV, 2026-12-22; three runs, the same figures each time): the cold
+-- creature hover with Auctionator loaded, every counted drop priced through its API v1 (R5):
+--   npcHoverColdAuction                 858,432 bytes, 475 API calls, 3.4 to 4.2 ms (the cold hover's 836,810)
 local CEIL = {
-    isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
-    isLoadFrame1             = { bytes = 2300, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
+    isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
+    isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
     isLandedFrame            = { bytes = 9000, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
     isFullLoadFrame          = { bytes = 5000, api = 20, frames = 0, rows = 0, fdbLoads = 1 },
-    isRepaint                = { bytes = 92200, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    isRepaint                = { bytes = 95900, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
     isClose                  = { bytes = 800, api = 0, frames = 0, rows = 0, fdbLoads = 0 },
-    isReopen                 = { bytes = 92300, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
-    isApplySettings          = { bytes = 92600, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    isReopen                 = { bytes = 96000, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    isApplySettings          = { bytes = 96600, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
     searchTwoLetters         = { bytes = 4894900, api = 1037, frames = 60, rows = 57, fdbLoads = 0 },
     matchSort                = { bytes = 151500, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
-    groupFold                = { bytes = 151400, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
-    searchClearMark          = { bytes = 93000, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
-    foldDown                 = { bytes = 1900, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
-    unfoldPendingSearch      = { bytes = 3900, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
-    unfoldSearchFrame        = { bytes = 735000, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
-    itemShowCold             = { bytes = 108400, api = 77, frames = 0, rows = 5, fdbLoads = 0 },
-    itemShowColdMany         = { bytes = 6257900, api = 1284, frames = 86, rows = 28, fdbLoads = 0 },
-    itemShowWarm             = { bytes = 95000, api = 71, frames = 0, rows = 5, fdbLoads = 0 },
-    itemTab_drops            = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemTab_gathered         = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemTab_vendors          = { bytes = 73700, api = 59, frames = 1, rows = 2, fdbLoads = 0 },
-    itemTab_quests           = { bytes = 63900, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
-    itemTab_crafting         = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemTab_skinned          = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemSort                 = { bytes = 57000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemFilter               = { bytes = 55500, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemReset                = { bytes = 58000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    npcShowCold              = { bytes = 1623300, api = 876, frames = 0, rows = 28, fdbLoads = 0 },
-    npcShowWarm              = { bytes = 984300, api = 349, frames = 0, rows = 28, fdbLoads = 0 },
-    npcTab_npcDrops          = { bytes = 137700, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
-    npcTab_npcQuests         = { bytes = 117700, api = 74, frames = 1, rows = 2, fdbLoads = 0 },
-    npcTab_npcWhere          = { bytes = 78900, api = 57, frames = 1, rows = 1, fdbLoads = 0 },
-    npcTab_npcRelated        = { bytes = 82600, api = 61, frames = 1, rows = 2, fdbLoads = 0 },
-    npcTab_npcSells          = { bytes = 77200, api = 66, frames = 1, rows = 2, fdbLoads = 0 },
+    searchTabSwitch          = { bytes = 180300, api = 97, frames = 2, rows = 6, fdbLoads = 0 },
+    searchKeystroke          = { bytes = 715600, api = 181, frames = 0, rows = 55, fdbLoads = 0 },
+    searchTabLater           = { bytes = 27100, api = 14, frames = 0, rows = 0, fdbLoads = 0 },
+    searchClearMark          = { bytes = 93000, api = 79, frames = 0, rows = 5, fdbLoads = 0 },
+    foldDown                 = { bytes = 2500, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
+    unfoldPendingSearch      = { bytes = 4200, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
+    unfoldSearchFrame        = { bytes = 735000, api = 181, frames = 0, rows = 57, fdbLoads = 0 },
+    itemShowCold             = { bytes = 119900, api = 84, frames = 0, rows = 5, fdbLoads = 0 },
+    itemShowColdMany         = { bytes = 6796100, api = 1405, frames = 86, rows = 28, fdbLoads = 0 },
+    itemShowColdMixed        = { bytes = 1051300, api = 286, frames = 1, rows = 28, fdbLoads = 0 },
+    itemTabFirstBuild        = { bytes = 573000, api = 55, frames = 1, rows = 28, fdbLoads = 0 },
+    itemShowWarm             = { bytes = 107100, api = 78, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_drops            = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_gathered         = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_vendors          = { bytes = 89800, api = 60, frames = 1, rows = 2, fdbLoads = 0 },
+    itemTab_quests           = { bytes = 73000, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
+    itemTab_crafting         = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemTab_skinned          = { bytes = 57900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemSort                 = { bytes = 68000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemFilter               = { bytes = 57500, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    itemReset                = { bytes = 60000, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
+    npcShowCold              = { bytes = 1658800, api = 907, frames = 0, rows = 28, fdbLoads = 0 },
+    npcShowWarm              = { bytes = 1009600, api = 382, frames = 0, rows = 28, fdbLoads = 0 },
+    npcTab_npcDrops          = { bytes = 147600, api = 189, frames = 0, rows = 28, fdbLoads = 0 },
+    npcTab_npcQuests         = { bytes = 126900, api = 76, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcWhere          = { bytes = 83400, api = 59, frames = 1, rows = 1, fdbLoads = 0 },
+    npcTab_npcRelated        = { bytes = 98700, api = 63, frames = 1, rows = 2, fdbLoads = 0 },
+    npcTab_npcSells          = { bytes = 77200, api = 67, frames = 1, rows = 2, fdbLoads = 0 },
     npcTab_npcTrains         = { bytes = 61700, api = 54, frames = 1, rows = 2, fdbLoads = 0 },
-    npcTab_npcSkins          = { bytes = 77800, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
-    npcRelatedRead           = { bytes = 54800, api = 28, frames = 0, rows = 0, fdbLoads = 0 },
-    npcSort                  = { bytes = 139600, api = 165, frames = 0, rows = 28, fdbLoads = 0 },
-    npcFilter                = { bytes = 139100, api = 167, frames = 0, rows = 28, fdbLoads = 0 },
-    npcWorldFlip             = { bytes = 920400, api = 193, frames = 0, rows = 28, fdbLoads = 0 },
+    npcTab_npcSkins          = { bytes = 85200, api = 70, frames = 1, rows = 1, fdbLoads = 0 },
+    npcRelatedRead           = { bytes = 60300, api = 31, frames = 0, rows = 0, fdbLoads = 0 },
+    npcSort                  = { bytes = 149700, api = 190, frames = 0, rows = 28, fdbLoads = 0 },
+    npcFilter                = { bytes = 149100, api = 191, frames = 0, rows = 28, fdbLoads = 0 },
+    npcWorldFlip             = { bytes = 920400, api = 218, frames = 0, rows = 28, fdbLoads = 0 },
     questShow                = { bytes = 90800, api = 60, frames = 1, rows = 3, fdbLoads = 0 },
     questTab_questPeople     = { bytes = 43500, api = 50, frames = 0, rows = 3, fdbLoads = 0 },
     questTab_questObjectives = { bytes = 73800, api = 60, frames = 1, rows = 2, fdbLoads = 0 },
-    questTab_questRewards    = { bytes = 49500, api = 47, frames = 0, rows = 5, fdbLoads = 0 },
-    historyBack              = { bytes = 924500, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
-    historyForward           = { bytes = 921300, api = 195, frames = 0, rows = 28, fdbLoads = 0 },
+    questTab_questRewards    = { bytes = 56000, api = 57, frames = 0, rows = 5, fdbLoads = 0 },
+    historyBack              = { bytes = 924500, api = 219, frames = 0, rows = 28, fdbLoads = 0 },
+    historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
-    reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 49 },
+    reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 50 },
     reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
-    settingsContentsTab      = { bytes = 1447100, api = 37, frames = 20, widgets = 94 },
-    settingsWaypointsTab     = { bytes = 667400, api = 6, frames = 0, widgets = 64 },
-    settingsCreaturesFirst   = { bytes = 190200, api = 7, frames = 4, widgets = 12 },
+    settingsContentsTab      = { bytes = 1447100, api = 38, frames = 21, widgets = 94 },
+    settingsSectionOrderRepaint = { bytes = 953400, api = 1, frames = 0, widgets = 94, built = 0, binds = 6 },
+    settingsWaypointsTab     = { bytes = 667400, api = 29, frames = 0, widgets = 64 },
+    settingsCreaturesFirst   = { bytes = 194600, api = 7, frames = 4, widgets = 12 },
     settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
-    npcIndexStep             = { bytes = 31400, api = 29, frames = 0, rows = 0, fdbLoads = 0, steps = 1 },
-    npcBadgesInView          = { bytes = 230600, api = 480, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
+    npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
+    npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
-    tipHoverLoadFrame        = { bytes = 1400, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
-    npcHoverCold             = { bytes = 788900, api = 465, frames = 0, rows = 0, fdbLoads = 0 },
-    npcHoverWarm             = { bytes = 4700, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
+    npcHoverCold             = { bytes = 850200, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
+    npcHoverWarm             = { bytes = 5200, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverColdAuction      = { bytes = 875700, api = 485, frames = 3, rows = 0, fdbLoads = 0 },
+    npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
+    npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverIconsWarm        = { bytes = 8300, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
 -- An item many creatures drop (the audit's row 12, F7: a cold item show over many sources): WIDE_SOURCES
 -- invented creatures from FIRST_DROPPER, each dropping the invented item WIDE.
 local WIDE, FIRST_DROPPER, WIDE_SOURCES = 9850001, 990500, 300
+-- An item with 300 sources over two tabs (IR-IS-W6, spec §3.6, LibKa0s#157): the first half of those
+-- creatures drop it, the second half sell it, so a cold show builds Drops from's 150 rows alone and Sold
+-- by's 150 on its first pick.
+local MIXED = 9850002
 
 return function()
     local PB = dofile("tests/_kit/perf_budget.lua")
@@ -157,6 +252,13 @@ return function()
             list[#list + 1], list[#list + 2] = id, 10 + (i * 37) % 9000
         end
         D.drop[WIDE] = list
+        D.item[MIXED] = { "Widely Found Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
+        local drops, sellers = {}, {}
+        for i = 1, WIDE_SOURCES / 2 do
+            drops[#drops + 1], drops[#drops + 2] = FIRST_DROPPER + i - 1, 10 + (i * 37) % 9000
+            sellers[#sellers + 1] = FIRST_DROPPER + WIDE_SOURCES / 2 + i - 1
+        end
+        D.drop[MIXED], D.vend[MIXED] = drops, sellers
         return D
     end
 
@@ -216,11 +318,16 @@ return function()
     B:frame("isLoadFrame1", function() m.__fireTimers() end, spec("isLoadFrame1", { counters = k }))
     B:frame("isLandedFrame", function() m.__fireTimers() end, spec("isLandedFrame", { counters = k }))
     B:frame("isFullLoadFrame", function() m.__fireTimers() end, spec("isFullLoadFrame", { counters = k }))
-    -- The creature indexes' steps, then the item-name index over the 30,000 names in a frame of its own
-    -- once they are done (the audit's row 6, 45 ms offline: one library pass with no stepped form, a
-    -- recorded deviation in docs/performance.md until LibKa0s steps it; unmeasured here, since the
-    -- runner has no expected-over mark), and every other follow-up.
+    -- The stepped indexes, the item-name index over the 30,000 names among them (from LibKa0s v1.138.0,
+    -- ForeverDB 10.3.2, LibKa0s#156, it is stepped and built first, and once the host steps SearchItems
+    -- never builds it: IndexReady("itemNames")), and every other follow-up, frame by frame until the
+    -- item names are ready, so the search checks below measure a search and not an empty index.
     for _ = 1, 40 do m.__fireTimers() end
+    for _ = 1, 400 do
+        if NS.ForeverDB.IndexReady("itemNames") then break end
+        m.__fireTimers()
+    end
+    assert(NS.ForeverDB.IndexReady("itemNames"), "perf budgets: the item-name index never became ready")
     W.ShowItem(IDS.blade)
     rawset(f.grid.scroll, "GetHeight", function() return SEEN end)
     B:repaint("isRepaint", function() W.Refresh() end, spec("isRepaint", { iters = 10, counters = k }))
@@ -236,9 +343,17 @@ return function()
         spec("searchTwoLetters", { iters = 5, counters = k, setup = function() W.Clear() end }))
     B:repaint("matchSort", function() W.SortMatches("name") end, spec("matchSort", { iters = 5, counters = k,
         setup = function() W.SortMatches("best") end }))
-    B:transition("groupFold", function() NS.ItemSearchGroups.SetFolded("items"); W.Refresh() end,
-        spec("groupFold", { iters = 6, counters = k }))
-    NS.ItemSearchGroups.SetFolded("items", false); W.Refresh()
+    -- the search tabs (R6, LibKa0s#156, IR-IS-W2): a tab's click over a search every tab ran, and a
+    -- keystroke's frame (the debounce's: the open tab's search alone) and the frame after (the next tab's)
+    B:transition("searchTabSwitch", function() W.Frame().searchTabs.tabs.creatures:__fire("OnClick", "LeftButton") end,
+        spec("searchTabSwitch", { iters = 6, counters = k, setup = function()
+            W.Frame().searchTabs.tabs.items:__fire("OnClick", "LeftButton")
+        end }))
+    W.Frame().searchTabs.tabs.items:__fire("OnClick", "LeftButton")
+    B:frame("searchKeystroke", function() m.__fireTimers() end, spec("searchKeystroke", { iters = 5, counters = k,
+        setup = function() W.Clear(); m.__fireTimers(); W.SetQuery("in") end }))
+    B:frame("searchTabLater", function() m.__fireTimers() end, spec("searchTabLater", { iters = 5, counters = k,
+        setup = function() W.Clear(); m.__fireTimers(); W.SetQuery("in"); m.__fireTimers() end }))
     B:frame("searchClearMark", function() f.searchBox.clear:__fire("OnClick", "LeftButton") end,
         spec("searchClearMark", { iters = 5, counters = k,
             setup = function() f.searchBox:SetText("in"); W.SetQuery("in"); W.SearchNow() end }))
@@ -377,6 +492,14 @@ return function()
             spec("settingsItemSearchFirst", { counters = ks }))
         B:transition("settingsContentsTab", tabTo(ctx, "Contents"), spec("settingsContentsTab", { iters = 3,
             counters = ks, setup = tabTo(ctx, "Item tooltip") }))
+        -- The section order's pooled list (ReorderPool, LibKa0s#161): a render of the tab it sits on
+        -- makes no row and binds the six sections again (`built` 0, `binds` 6 exactly).
+        local function pool(field)
+            return function() local l = ctx.isSectionList; return l and l:Stats()[field] or 0 end
+        end
+        B:repaint("settingsSectionOrderRepaint", tabTo(ctx, "Contents"), spec("settingsSectionOrderRepaint",
+            { iters = 3, counters = { api = k.api, frames = k.frames, widgets = ks.widgets,
+                built = pool("built"), binds = pool("binds") } }))
         B:transition("settingsWaypointsTab", tabTo(ctx, "Waypoints"), spec("settingsWaypointsTab", { iters = 3,
             counters = ks, setup = tabTo(ctx, "Contents") }))
         ctx.panel:Hide()
@@ -444,6 +567,60 @@ return function()
             counters = k3 }))
     end
 
+    -- ── the creature tooltip's cold hover with Auctionator loaded (R5, IR-IS-T4; IR-IS-REV) ──────────
+    -- the worth per kill prices every counted drop through Auctionator's public API v1 (a double that
+    -- prices each of the HOARDER's DROPS by link, so each drop makes one read), on an instance of its own
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp, reads = nil, 0
+        local api = {
+            GetAuctionPriceByItemLink = function(_, link)
+                reads = reads + 1
+                local id = tonumber(tostring(link):match("item:(%d+)"))
+                return id and 100 + id % 50 or nil
+            end,
+            GetAuctionPriceByItemID = function(_, id) reads = reads + 1; return 100 + id % 50 end,
+        }
+        local NS7, m7, _, k7 = boot(function(mm)
+            tdp = TDP.install(mm, { fonts = true })
+            mm.Auctionator = { API = { v1 = api } }
+        end)
+        NS7.db.profile.tooltip.badge = false
+        NS7.ForeverDB.Available()
+        assert(NS7.Compat.AuctionatorLoaded(), "perf budgets: the Auctionator double is not seen")
+        assert(NS7.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local tip = tdp.tooltip("GameTooltip")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
+        B:frame("npcHoverColdAuction", function() tdp.showUnit(tip, guid) end, spec("npcHoverColdAuction", {
+            iters = 5, counters = k7, setup = function() NS7.ItemSearch.Invalidate(); m7.__fireTimers() end }))
+        assert(reads >= DROPS, "perf budgets: the cold hover read " .. reads .. " Auctionator prices, not every drop's")
+    end
+
+    -- ── the creature tooltip's item icons: 3 Top drops and 3 Still need rows (IR-IS-T3, R4) ──────
+    -- The badge on (each edge in its verdict's tone) and every drop past the top rows judged a
+    -- collectible you lack (the verdict engine's PeekJudge answered newCollect: the fixture's invented
+    -- trinkets are no recipe, pet, mount or toy), so the hover hangs six icon frames. FIRST is a fresh
+    -- tooltip's first block (the six frames made); COLD and WARM as above.
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS6, m6, _, k6 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end)
+        NS6.db.profile.tooltip.badge = true
+        NS6.ItemSearchVerdict.PeekJudge = function() return { collect = true, verdict = "newCollect" } end
+        NS6.ForeverDB.Available()
+        assert(NS6.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
+        local tip
+        B:frame("npcHoverIconsFirst", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsFirst", { iters = 1,
+            counters = k6, setup = function() tip = tdp.tooltip("GameTooltip") end }))
+        local icons = NS6.ItemSearchTipIcons.Of(tip)
+        assert(icons and #icons == 6, "perf budgets: the 3+3 hover hung " .. tostring(icons and #icons) .. " icons, not 6")
+        B:frame("npcHoverIconsCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsCold", { iters = 5,
+            counters = k6, setup = function() NS6.ItemSearch.Invalidate(); m6.__fireTimers() end }))
+        B:frame("npcHoverIconsWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsWarm", { iters = 10,
+            counters = k6 }))
+    end
+
     -- ── the audit's row 12 (F7): a cold show of an item WIDE_SOURCES invented creatures drop ─────────
     -- every source built and sorted in the show's frame (the library's ItemSources), on an instance of
     -- its own
@@ -456,6 +633,19 @@ return function()
         rawset(W4.Frame().grid.scroll, "GetHeight", function() return SEEN end)
         B:transition("itemShowColdMany", function() W4.ShowItem(WIDE) end, spec("itemShowColdMany", { iters = 5,
             counters = k4, setup = function() W4.ShowItem(IDS.pebble); IS4.Invalidate() end }))
+        -- the lazy tabs (IR-IS-W6, spec §3.6): a cold show of the item whose 300 sources fill two tabs
+        -- builds the open tab's rows alone (Drops from, picked before the pebble shows), then Sold by's
+        -- first pick builds its own
+        local function coldMixed()
+            W4.SelectTab("drops"); W4.ShowItem(IDS.pebble); IS4.Invalidate()
+        end
+        B:transition("itemShowColdMixed", function() W4.ShowItem(MIXED) end, spec("itemShowColdMixed", { iters = 5,
+            counters = k4, setup = coldMixed }))
+        assert(W4.ShownTab() == "drops", "perf budgets: the mixed item opened " .. tostring(W4.ShownTab()))
+        B:transition("itemTabFirstBuild", function() W4.Frame().tabs.vendors:__fire("OnClick", "LeftButton") end,
+            spec("itemTabFirstBuild", { iters = 5, counters = k4,
+                setup = function() coldMixed(); W4.ShowItem(MIXED) end }))
+        assert(W4.ShownTab() == "vendors", "perf budgets: Sold by's pick showed " .. tostring(W4.ShownTab()))
     end
 
     B:finish(true)

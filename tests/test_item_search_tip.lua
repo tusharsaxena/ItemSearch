@@ -202,11 +202,12 @@ test("item search tip: the hint names the bound key as the client writes it, and
     m.GetBindingText = function(key) return key == "ALT-CTRL-S" and "Alt-Ctrl-S" or key end
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
-    local b = block(tdp, tip)
-    assertEqual(b[#b], "Ctrl-Alt-S: open in Item Search")
+    -- the key in the library's hint-key role, inside a hint-action line (IR-IS-T5, LibKa0s#142)
+    local IST = NS.ItemSearchTip
+    assertEqual(tip.__lines[#tip.__lines].text, IST.Block:RoleText("hint-key", "Ctrl-Alt-S") .. ": open in Item Search")
     tipSettings(NS).hint = false
     tdp.show(tip, IDS.blade)
-    b = block(tdp, tip)
+    local b = block(tdp, tip)
     assertTrue(find(b, "open in Item Search") == nil, "the hint's switch")
 end)
 

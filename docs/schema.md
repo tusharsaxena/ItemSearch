@@ -16,7 +16,7 @@ starts fresh here, and Drop Watcher deletes its own copy.
 ```
 ItemSearchDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (3)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (5)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
     prices = { [npcID] = { [itemID] = { p, q, t } } }   -- recorded vendor prices; no default
     learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
@@ -44,7 +44,6 @@ ItemSearchDB
       searchNPCs = true,         --   ... Creatures
       searchQuests = true,       --   ... Quests
       dropsSort = "chance",      -- a creature's Drops tab starts in: "chance" | "quality" | "value" | "quests"
-      auctionColumn = true,      -- the Drops tab's Auction column while Auctionator is loaded
       -- drag-, resize- and pick-only state, no default (see Writers): point, size, tab
     }
     myProfessionsOnly = true     -- Only professions you know (tooltip and window)
@@ -78,7 +77,7 @@ ItemSearchDB
     recordPrices = true          -- Record vendor prices
     fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"
     auction = { enabled = true, duration = 8, cut = 5, margin = 10 }   -- 2 / 8 / 24 h; 0..50 %; 0..200 %
-    waypoints = "auto"           -- "auto" | "tomtom" | "arrow"
+    waypoints = "auto"           -- "auto" | "tomtom" | "arrow" | "chat" (LibKa0s-WaypointArrow-1.0's shared list)
     arrow = { ... }              -- LibKa0s-WaypointArrow-1.0's settings at its own key names (its DEFAULTS)
     comparison = {               -- the verdict's six (LibKa0s-Verdict-1.0's Settings.DEFAULTS, R10)
       scorer = "auto", weights = {}, sidegradeBand = 0, compareOwned = false,
@@ -94,7 +93,7 @@ ItemSearchDB
 
 Session-only rows (never stored): `state.debugConsole` (the console checkbox) and `state.testMode`.
 NPC Search keeps its window state for the session alone and never stores it: the history of
-subjects (`modules/ItemSearchHistory.lua`, 50 entries), each left-pane group's fold and sort
+subjects (`modules/ItemSearchHistory.lua`, 50 entries), the open search tab and each tab's sort
 (`modules/ItemSearchGroups.lua`), each creature or quest tab's sort and filters and the tab picked
 last per subject kind (`modules/NPCSearchPane.lua`). `window.tab` stays the item's tab.
 The Minimap button row's path is `global.minimap.shown`; its get/set invert onto `global.minimap.hide`.
@@ -127,6 +126,8 @@ writers (architecture-§5):
 | 0 → 1 | pre-versioning | nothing to reshape; the stamp itself |
 | 1 → 2 | `foldAlso`, per profile (IS-9, ItemSearch#9) | the tooltip's "also" section (Reward from / starts quest) folded into Quests: `tooltip.sections.also` removed, Quests switched on when it was on, and "also" taken out of `tooltip.order` (Quests keeps its place) |
 | 2 → 3 | a no-op (NPC Search, ItemSearch#10) | the stamp: `creatures.*` (`creatures.worldDrops` too, ItemSearch#13, added before v3 shipped) and `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort`, `.auctionColumn` arrive with their defaults; no stored value moves or changes meaning |
+| 3 → 4 | `retireAuctionColumn`, per profile (IR-IS-W4, ruling R8) | `window.auctionColumn` removed: the creature's Drops tab folds Vendor, Auction and Per kill into one Value column (per kill at the best of the vendor and auction prices), so the Auction column's switch has nothing left to show or hide; every other `window.*` value stays (`dropsSort = "value"` is the Value column) |
+| 4 → 5 | `migrateWaypoints`, per profile (IR-IS-ADOPT, LibKa0s#141, ruling R14) | a stored `waypoints` goes through LibKa0s-WaypointArrow-1.0's `MigrateProvider` with the ItemSearch map: auto, tomtom and arrow keep their meaning, anything off the shared list (auto, tomtom, arrow, chat) reads as auto; nothing stored writes nothing (the default stands); without the library the value is left as it is |
 
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
 raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's

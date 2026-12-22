@@ -3,13 +3,16 @@ local _, NS = ...
 -- R4-DW-11): the score and verdict of the item the window shows, explained, at the bottom of the
 -- left column under Matches.
 --
--- WHEN IT SHOWS. Only while this character holds the item shown, in the bags or the bank: the bank
--- counted from the client's cached count (NS.Compat.ItemCount, C_Item.GetItemCount with the bank),
--- so it works with the bank closed; what you wear is not held. Otherwise it hides and the Matches
--- list takes the full height again. In test mode a canned item is held in the canned count
--- (NS.TestMode.Held, TS-1), so the panel shows on a character that holds none of them.
+-- WHEN IT SHOWS (R7, IR-IS-W3; the run's spec §3.3). For every item the window judges, held or not
+-- (NS.ItemSearchWindow.VerdictItem): the item shown; on a creature the Drops row clicked, else its top
+-- drop (modules/NPCSearchPane.lua, THE SELECTED DROP). Hidden on a quest, on a creature with no drop
+-- and with nothing shown, the Matches list then taking the full height again. "You have N" counts the
+-- bags and the bank, 0 included: the bank from the client's cached count (NS.Compat.ItemCount,
+-- C_Item.GetItemCount with the bank), so it works with the bank closed; what you wear is not held. In
+-- test mode a canned item is held in the canned count (NS.TestMode.Held, TS-1).
 --
--- WHAT IT SHOWS. A section header ("Verdict", "You have N"), then the tooltip's badge (the same pill,
+-- WHAT IT SHOWS. A section header ("Verdict", or "Verdict · <item name>" on a creature, where the
+-- right pane does not name the item; "You have N"), then the tooltip's badge (the same pill,
 -- a (?) beside it whose tooltip explains how the verdict and its score work, R5-DW-07, R6-DW-08:
 -- NS.ItemSearchVerdict.ScoringHelp; R5-DW-02, from the one builder: NS.ItemSearchTip.MakeBadge,
 -- .Badge, .FillBadge, .PlaceBadge), then two sections under muted gold headers (R6-DW-08, the
@@ -65,11 +68,12 @@ local function IST() return NS.ItemSearchTip end
 local BADGE_TOP = ISG.HEADER_H + P.GAP
 local LINES_TOP = BADGE_TOP + B.HEIGHT + P.GAP
 
--- The left column's top part above the Matches list (the title band, the search box, the Matches
--- header, their gaps: modules/ItemSearchWindow.lua's buildTitle, buildSearch and buildLeft), and
--- the footer's room below it.
+-- The left column's top part above the Matches list (the title band, the search box, the search tabs,
+-- the Matches header, their gaps: modules/ItemSearchWindow.lua's buildTitle, buildSearch and buildLeft,
+-- modules/ItemSearchGroups.lua's BuildTabs), and the footer's room below it.
 local function columnTop()
-    return 1 + K.TITLE_H + 8 + K.CONTROL_H + 8 + ISG.HEADER_H + 2
+    local T = WIN.SEARCH_TABS
+    return 1 + K.TITLE_H + 8 + K.CONTROL_H + T.TOP + T.H + T.GAP + ISG.HEADER_H + 2
 end
 
 local function columnBottom()
@@ -264,7 +268,8 @@ end
 -- What the panel drew last: the item, the count, the verdict generation, the gear signature it was
 -- judged under (gear only), the breakdown and its rows, whether it was settled and, while it was not
 -- and retries were left, when to work it out again.
-local kept = { item = nil, total = nil, gen = nil, gearSig = nil, b = nil, rows = nil, settled = true, retryAt = nil }
+local kept = { item = nil, total = nil, gen = nil, gearSig = nil, b = nil, rows = nil, settled = true, retryAt = nil,
+    name = nil }
 -- The retries spent on the item shown; a new item shown (IVP.Paint) starts them again.
 local tries = 0
 
@@ -282,22 +287,34 @@ end
 
 -- An unsettled breakdown (the item's info or its gear verdict still loading): ask the client for the
 -- item and repaint C.ITEM_SEARCH.VERDICT.RETRY seconds on, at most PANEL.RETRIES times each time the
--- item is shown.
+-- item is shown. A creature's drop is asked for through the badges' once-a-show record (R7).
 local repaint
 -- The panel's two one-shots, cancelable handles the stand-down cancels (slash-commands-§7, IS-26).
 local retryTimer, throttleTimer
 local function retryLater(itemID)
     if tries >= P.RETRIES then return nil end
     tries = tries + 1
-    Compat.RequestItem(itemID)
+    -- a creature's drop (R7) is asked for once a window show, with the badges' asks (NS.NPCSearchBadges.Ask)
+    local W = NS.ItemSearchWindow
+    if W and W.ShownItem() ~= itemID then NS.NPCSearchBadges.Ask(itemID) else Compat.RequestItem(itemID) end
     if retryTimer then retryTimer:Cancel() end
     retryTimer = C_Timer.NewTimer(C.ITEM_SEARCH.VERDICT.RETRY, function() retryTimer = nil; repaint() end)
     return now() + C.ITEM_SEARCH.VERDICT.RETRY
 end
 
+-- The facts the breakdown reads: the item shown's IS.Get (its pane built them), a creature's drop the
+-- badge's lighter IS.BadgeFacts (the fields the verdict reads, NS-FIX-8), so a creature show never builds
+-- every source of a widely dropped drop into IS.Get's cache (IR-IS-REV).
+local function factsFor(itemID)
+    local W = NS.ItemSearchWindow
+    if W and W.ShownItem() ~= itemID then return IS.BadgeFacts(itemID) end
+    return IS.Get(itemID)
+end
+
 local function breakdownFor(itemID, total)
     if fresh(itemID, total) then return kept.b, kept.rows end
-    local facts = IS.Get(itemID)
+    local facts = factsFor(itemID)
+    kept.name = facts and facts.item and facts.item.name or nil
     local b, settled, gearSig = IVD.Breakdown(itemID, facts, IS.Me(facts and facts.ranks))
     kept.item, kept.total, kept.gen, kept.gearSig = itemID, total, IVD.Generation(), gearSig
     kept.b, kept.rows, kept.settled = b, rowsOf(b), settled
@@ -327,9 +344,17 @@ local function hide(f)
     return false
 end
 
---- Paint the panel on the window `f` for `itemID` (the item the window shows, or nil) at the row
---- metrics `m` (NS.Rows.Metrics'): shown while you hold the item, the Matches list above it;
---- hidden otherwise, the Matches list to the footer. Answers whether it shows.
+-- The header's title: "Verdict" on an item shown, "Verdict · <name>" on a creature's drop (R7).
+local function titleFor(itemID)
+    local W = NS.ItemSearchWindow
+    if W and W.ShownItem() == itemID then return L["Verdict"] end
+    return L["Verdict · %s"]:format(kept.name or L["Item %d"]:format(itemID))
+end
+
+--- Paint the panel on the window `f` for `itemID` (the item the window judges, NS.ItemSearchWindow
+--- .VerdictItem's, or nil) at the row metrics `m` (NS.Rows.Metrics'): shown for any item, held or not
+--- (R7), the Matches list above it; hidden for nil, the Matches list to the footer. Answers whether
+--- it shows.
 --- @param f table the Item Search window (IVP.Build's `f.verdict` on it)
 --- @param itemID number|nil
 --- @param m table
@@ -339,12 +364,12 @@ function IVP.Paint(f, itemID, m)
     if not itemID then return hide(f) end
     local total = NS.TestMode.Held(itemID)
     if not total then total = select(2, Compat.ItemCount(itemID)) end
-    if total <= 0 then return hide(f) end
+    total = math.max(0, total or 0)
     local p = f.verdict
     if p._item ~= itemID then tries = 0 end
     local b, rows = breakdownFor(itemID, total)
     p:SetHeight(IVP.Height(f, m.height))
-    ISG.PaintHeader(p.head, { title = L["Verdict"], note = L["You have %d"]:format(total) })
+    ISG.PaintHeader(p.head, { title = titleFor(itemID), note = L["You have %d"]:format(total) })
     paintBadge(p, b)
     paintLines(p, rows, m)
     p._item, p._total, p._breakdown = itemID, total, b
@@ -395,17 +420,17 @@ local pending = false
 function repaint()
     pending, throttleTimer = false, nil
     local W = NS.ItemSearchWindow
-    if not (W and W.IsShown()) then return end
+    if not (W and W.IsShown()) or W.IsFolded() then return end   -- folded: the expand repaints it
     local f = W.Frame()
-    IVP.Paint(f, W.ShownItem(), NS.Rows.Metrics())
+    IVP.Paint(f, W.VerdictItem(), NS.Rows.Metrics())
 end
 
 --- A bag, bank or verdict event: repaint the panel alone, at most once each
---- C.ITEM_SEARCH.PANEL.THROTTLE seconds, and only while the window shows an item.
+--- C.ITEM_SEARCH.PANEL.THROTTLE seconds, and only while the window judges an item (R7: a creature's drop too).
 function NS.addon.OnItemSearchPanelEvent()
     if pending then return end
     local W = NS.ItemSearchWindow
-    if not (W and W.IsShown() and W.ShownItem()) then return end
+    if not (W and W.IsShown() and W.VerdictItem()) then return end
     pending = true
     throttleTimer = C_Timer.NewTimer(P.THROTTLE, repaint)
 end

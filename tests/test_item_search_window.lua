@@ -48,6 +48,9 @@ local function enabled(opts)
     if opts.load ~= false then
         m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
         NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
+        -- the indexes built, the item names included: from LibKa0s v1.138.0 (ForeverDB 10.3.2) a host
+        -- that steps never has SearchItems build on first use (IndexReady("itemNames"))
+        NS.ForeverDB.PrepareIndexes()
     end
     return NS, m, fake
 end
@@ -293,7 +296,7 @@ test("item search window: the title is the short brand, the footer ForeverDB alo
     assertEqual(moved, 1, "unlocked: it moves by its title bar")
 end)
 
-test("item search window: it opens at 980 x 600, resizes from the corner down to 760 x 440, and keeps its size", function()
+test("item search window: it opens at 1180 x 680, resizes from the corner down to 900 x 520, and keeps its size", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.Open()
@@ -302,8 +305,9 @@ test("item search window: it opens at 980 x 600, resizes from the corner down to
     assertTrue(f.resizeGrip ~= nil, "a resize grip")
     assertTrue(f:IsResizable())
     local minW, minH = f:GetResizeBounds()
-    assertEqual(minW, 760); assertEqual(minH, 440)
-    assertEqual(f:GetWidth(), 980); assertEqual(f:GetHeight(), 600)
+    -- red under: the pre-R9 980 x 600 window with a 760 x 440 floor (IR-IS-W1)
+    assertEqual(minW, 900); assertEqual(minH, 520)
+    assertEqual(f:GetWidth(), 1180); assertEqual(f:GetHeight(), 680)
     f.resizeGrip:__fire("OnMouseDown", "LeftButton")
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", nil, "BOTTOMLEFT", 120, 640)
@@ -317,6 +321,23 @@ test("item search window: it opens at 980 x 600, resizes from the corner down to
     assertEqual(f:GetWidth(), 1200, "the saved size comes back")
 end)
 
+test("item search window: a saved size under the new default is kept; only the minimum clamps (R9)", function()
+    local NS = enabled()
+    local W = NS.ItemSearchWindow
+    local K = NS.Constants.ITEM_SEARCH.WINDOW
+    assertEqual(K.LEFT_W, 260, "the left pane is 260 wide")
+    NS.db.profile.window.size = { 1000, 600 }
+    W.Open()
+    local f = W.Frame()
+    -- red under: a saved size grown to the new 1180 x 680 default
+    assertEqual(f:GetWidth(), 1000, "a saved width under the default is not grown")
+    assertEqual(f:GetHeight(), 600, "a saved height under the default is not grown")
+    NS.db.profile.window.size = { 800, 480 }
+    W.ApplySettings()
+    assertEqual(f:GetWidth(), 900, "a saved width under the minimum clamps")
+    assertEqual(f:GetHeight(), 520, "a saved height under the minimum clamps")
+end)
+
 test("item search window: a wider window gives the tables' flex columns the room", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
@@ -328,7 +349,7 @@ test("item search window: a wider window gives the tables' flex columns the room
     f.resizeGrip:__fire("OnMouseUp", "LeftButton")
     -- red under: fixed columns that never use the room (W8)
     assertTrue(f.grid.layout.source.w > narrow, "the Source column grew")
-    assertEqual(f.grid.layout.chance.w, 150, "a fixed column keeps its width")
+    assertEqual(f.grid.layout.chance.w, 120, "a fixed column keeps its width (R9: Chance 120 on every tab)")
 end)
 
 test("item search window: every text takes the table font and the one row height", function()
@@ -473,6 +494,9 @@ test("item search window: the header's icon and name show the item's tooltip and
     NS.Compat.ItemIcon = icon
     assertEqual(f.icon.art:GetTexture(), NS.Icon("gi:help"))
     assertTrue(NS.Icon("gi:help"):find("game-icons\\help", 1, true) ~= nil, tostring(NS.Icon("gi:help")))
+    -- the glyph drawn whole: the crop of the item icon before it was reset (skinning-§11)
+    local l, r = f.icon.art:GetTexCoord()
+    assertEqual(l, 0); assertEqual(r, 1)
     W.ShowItem(IDS.pebble)
     m.shift = true
     f.icon:__fire("OnClick", "LeftButton")
@@ -501,7 +525,10 @@ test("item search window: the blade has a tab per section with rows, its count i
     assertEqual(NS.Chrome.TooltipOf(f.tabs.drops)[1], "Drops from")
     f.tabs.quests:__fire("OnClick", "LeftButton")
     assertEqual(W.ShownTab(), "quests")
-    assertEqual(W.TableRows()[1].cells[2].text:GetText(), "Fixture Errand", "the reward row, with its Role")
+    -- the quest's mark before its title in the first cell (R9), its Role after it
+    local first = W.TableRows()[1]
+    assertTrue(first.cells[1].text:GetText():find(" Fixture Errand$") ~= nil, first.cells[1].text:GetText())
+    assertEqual(first.cells[2].text:GetText(), "Reward from", "the reward row, with its Role")
     W.ShowItem(IDS.leather)
     -- red under: the tab picked last forgotten for the next item that has it
     assertEqual(W.ShownTab(), "quests")
@@ -529,8 +556,9 @@ test("item search window: the Quests tab's marks are the tooltip's, game-style a
     W.Frame().tabs.quests:__fire("OnClick", "LeftButton")
     local marks, titles = {}, {}
     for _, row in ipairs(W.TableRows()) do
-        marks[#marks + 1] = row.cells[1].text:GetText()
-        titles[#titles + 1] = row.cells[2].text:GetText()
+        -- the mark sits in the Quest cell, before the title (R9, IR-IS-W5)
+        local mark, title = row.cells[1].text:GetText():match("^(.-|t) (.*)$")
+        marks[#marks + 1], titles[#titles + 1] = mark, title
     end
     -- red under: the window's own mark mapping (a `?` for can, the old `!` for the log)
     assertEqual(marks[1], IST.QuestMark("ready", C.ITEM_SEARCH.MARK_SIZE), "ready to turn in ranks first")
@@ -667,13 +695,13 @@ test("item search window: Linen's Crafting tab: the glyphs, the My professions c
     assertTrue(label:find("^Crafting %d+ ") ~= nil and label:find("/ %d+") ~= nil, label)
     assertTrue(f.section.chip:IsShown()); assertEqual(f.section.chip.label:GetText(), "My professions")
     for _, row in ipairs(W.TableRows()) do
-        assertTrue(row.cells[3].text:GetText() == "First Aid", "only First Aid's recipes")
-        assertTrue(row.cells[1].text:GetText() ~= "", "a glyph")
-        -- round 3 spec §4.1: the tooltip's glyph at its explicit size, centered in its column
-        assertTrue(row.cells[1].text:GetText():find(":%d+:14:0:0:") ~= nil, "the glyph GLYPH_SIZE wide, as in the tooltip")
-        assertEqual(row.cells[1].text:GetJustifyH(), "CENTER", "the glyph column centered")
+        assertTrue(row.cells[2].text:GetText() == "First Aid", "only First Aid's recipes")
+        -- round 3 spec §4.1: the tooltip's glyph at its explicit size; R9: before the recipe's name, in its
+        -- cell, after the recipe's icon
+        assertTrue(row.cells[1].text:GetText():find("^|T.-:%d+:14:0:0:") ~= nil, "the glyph GLYPH_SIZE wide, as in the tooltip")
+        assertTrue(row.cells[1].icon ~= nil and row.cells[1].icon:IsShown(), "the recipe's icon")
     end
-    assertEqual(f.grid.layout.glyph.x, NS.ItemSearchTabs.INSET, "the first column inset off the table's edge")
+    assertEqual(f.grid.layout.recipe.x, NS.ItemSearchTabs.INSET, "the first column inset off the table's edge")
     local shown = #W.TableRows()
     f.section.chip:__fire("OnClick", "LeftButton")
     assertEqual(f.section.chip.label:GetText(), "All professions")
@@ -697,7 +725,8 @@ test("item search window: a known recipe with no skill-up draws the tooltip's th
         assertTrue(not text:find("arrows-horizontal", 1, true), "no two-way arrow in the window")
         if text:find("icons\\dash:", 1, true) then
             dashes = dashes + 1
-            assertEqual(text, NS.ItemSearchTip.CraftMark({ known = true, color = "gray" }), "the tooltip's own dash")
+            local dash = NS.ItemSearchTip.CraftMark({ known = true, color = "gray" })
+            assertEqual(text:sub(1, #dash), dash, "the tooltip's own dash, before the recipe's name")
         end
     end
     assertTrue(dashes > 0, "a known First Aid recipe at rank 300 reads no skill-up")
@@ -797,28 +826,86 @@ test("item search window: a corner drag, a sort click or a tab pick re-lays the 
     ISC.Build = real
 end)
 
+test("item search window: a show builds the open tab's rows alone; each other tab builds on its first pick (IR-IS-W6)", function()
+    local NS = enabled()
+    local W, ISC = NS.ItemSearchWindow, NS.ItemSearchCells
+    local built, real = {}, ISC.BUILDERS
+    ISC.BUILDERS = {}
+    for key, fn in pairs(real) do
+        ISC.BUILDERS[key] = function(...) built[#built + 1] = key return fn(...) end
+    end
+    W.ShowItem(IDS.blade)
+    local f = W.Frame()
+    -- red under: every tab built for the show (#157: the cost of an item with hundreds of sources)
+    assertEqual(table.concat(built, ","), "drops", "the open tab alone")
+    -- the labels' counts came first, from the counts: the same as the built rows give
+    assertEqual(tabLabels(f), "Drops from 4,Sold by 2,Quests 1")
+    f.tabs.vendors:__fire("OnClick", "LeftButton")
+    assertEqual(table.concat(built, ","), "drops,vendors", "Sold by built on its first pick")
+    assertEqual(#W.TableRows(), 2, "its rows drawn")
+    f.tabs.drops:__fire("OnClick", "LeftButton")
+    f.tabs.vendors:__fire("OnClick", "LeftButton")
+    -- red under: a tab built again on every pick
+    assertEqual(table.concat(built, ","), "drops,vendors", "a built tab is kept")
+    assertEqual(tabLabels(f), "Drops from 4,Sold by 2,Quests 1")
+    -- another item: its own open tab alone (Sold by, the one picked last, which the ore has)
+    built = {}
+    W.ShowItem(IDS.ore)
+    assertEqual(W.ShownTab(), "vendors")
+    assertEqual(table.concat(built, ","), "vendors")
+    ISC.BUILDERS = real
+end)
+
 -- ── the window: pins ────────────────────────────────────────────────────────────────────────
 
--- Item Search feedback spec §6 (ISF-DW-07): TomTom or Item Search's arrow, never the client's own
--- user waypoint. `m.waypoints` records every C_Map.SetUserWaypoint call, which must stay empty.
+-- Item Search feedback spec §6 (ISF-DW-07): TomTom, Item Search's arrow or chat, never the client's own
+-- user waypoint. `m.waypoints` records every C_Map.SetUserWaypoint call, which must stay empty. TomTom
+-- is told by its folder name (LibKa0s#141): the TomTom global with the folder loaded.
 local function withTomTom(m)
     local added = {}
     m.TomTom = { AddWaypoint = function(_, map, x, y, opts) added[#added + 1] = { map, x, y, opts.title } end }
+    m.loadedAddons.TomTom = true
     return added
 end
 
-test("item search waypoints: who draws the way, by the setting and what is loaded (pure)", function()
-    local NS = T.newAddon()
-    local R = NS.ItemSearchWaypoint.Resolve
-    -- red under: Automatic preferring the arrow over a loaded TomTom (the spec's W12 call)
-    assertEqual(R("auto", true, true), "tomtom")
-    assertEqual(R("auto", false, true), "arrow")
-    assertEqual(R("arrow", true, true), "arrow", "the arrow even with TomTom loaded")
-    assertEqual(R("tomtom", true, true), "tomtom")
-    assertEqual(R("tomtom", false, true), "arrow", "TomTom not loaded: Item Search's arrow instead")
-    assertEqual(R("arrow", true, false), "tomtom", "no arrow library: TomTom")
-    assertNil(R("auto", false, false), "neither: no pin")
-    assertEqual(R("bogus", false, true), "arrow", "an unknown choice reads as Automatic")
+test("item search waypoints: who draws the way is the library's shared list, by the setting and what is loaded (LibKa0s#141)", function()
+    local NS, m = enabled()
+    local WP = NS.ItemSearchWaypoint
+    local set = function(v) assertTrue((NS.SchemaRuntime.Set("waypoints", v)), v) end
+    -- red under: Item Search's own Resolve and TomTom adapter kept beside the library's
+    assertNil(WP.Resolve, "the library's Resolve decides")
+    assertNil(NS.Compat.TomTomLoaded, "TomTom is the library's"); assertNil(NS.Compat.AddTomTomWaypoint)
+    assertEqual(table.concat(WP.CHOICES, ","), "auto,tomtom,arrow,chat", "the shared list")
+    assertEqual(WP.Method(), "arrow", "Automatic without TomTom")
+    set("tomtom"); assertEqual(WP.Method(), "arrow", "TomTom not loaded: Item Search's arrow instead")
+    set("chat"); assertEqual(WP.Method(), "chat")
+    withTomTom(m)
+    set("auto"); assertEqual(WP.Method(), "tomtom", "Automatic prefers a loaded TomTom (the spec's W12 call)")
+    set("arrow"); assertEqual(WP.Method(), "arrow", "the arrow even with TomTom loaded")
+    set("chat"); assertEqual(WP.Method(), "chat", "Chat only even with TomTom loaded")
+end)
+
+test("item search waypoints: a TomTom global without the TomTom folder loaded is not TomTom (LibKa0s#141)", function()
+    local NS, m = enabled()
+    local called = 0
+    m.TomTom = { AddWaypoint = function() called = called + 1 end }
+    -- red under: TomTom told by its global alone (Item Search's old Compat.TomTomLoaded)
+    assertFalse(NS.ItemSearchWaypoint.TomTomLoaded())
+    assertEqual(NS.ItemSearchWaypoint.Method(), "arrow")
+    assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "arrow")
+    assertEqual(called, 0, "the stand-in is never handed the point")
+end)
+
+test("item search window: Chat only names the place in the library's one line and draws no arrow (LibKa0s#141)", function()
+    local NS, m = enabled()
+    local added = withTomTom(m)
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "chat")))
+    -- red under: no chat choice, or a chat line in a format of Item Search's own
+    assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "chat")
+    assertEqual(m.prints[#m.prints]:match("Waypoint set:.*$"),
+        "Waypoint set: Fixture Gnoll (Fixture Vale, 10.0, 20.0), shown by Chat only.")
+    assertEqual(#added, 0, "TomTom is not called"); assertEqual(#m.waypoints, 0)
+    assertNil(NS.ItemSearchWaypoint.Instance():Target(), "the arrow points nowhere")
 end)
 
 test("item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's", function()
@@ -834,6 +921,27 @@ test("item search window: with TomTom loaded, Automatic sets TomTom's waypoint a
     local line = m.prints[#m.prints]
     assertTrue(line:find("Fixture Vale", 1, true) ~= nil and line:find("TomTom", 1, true) ~= nil,
         "one chat line names the zone and the arrow: " .. line)
+end)
+
+-- IR-IS-REV: TomTom refusing the point (its AddWaypoint raising, under the library's pcall) never leaves a
+-- pin doing nothing: the arrow takes it when it can draw, else the chat line.
+test("item search window: TomTom refusing the point falls to Item Search's arrow, else to chat", function()
+    local NS, m = enabled()
+    local WP = NS.ItemSearchWaypoint
+    local tries = 0
+    m.TomTom = { AddWaypoint = function() tries = tries + 1; error("TomTom: bad map") end }
+    m.loadedAddons.TomTom = true
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
+    assertEqual(WP.Method(), "tomtom")
+    -- red under: a refused point answered nil (the pin did nothing and printed no line)
+    assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "arrow")
+    assertEqual(tries, 1, "TomTom was asked first")
+    assertEqual(WP.Instance():Target().mapID, IDS.mapA, "the arrow points at the spot")
+    assertTrue(m.prints[#m.prints]:find("Item Search's arrow", 1, true) ~= nil, "the line names the arrow")
+    local available = WP.ArrowAvailable
+    WP.ArrowAvailable = function() return false end
+    assertEqual(WP.Set({ map = IDS.mapB, x = 0.3, y = 0.4 }, "Fixture Kobold"), "chat", "no arrow: the chat line")
+    WP.ArrowAvailable = available
 end)
 
 test("item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom", function()
@@ -1004,6 +1112,8 @@ local function chromeOf(f)
     local chrome = { [f.section.chip] = "the My professions chip",
         [f.matchHead.chip] = "the matches' chip", [f.verdict.head.chip] = "the verdict panel's chip" }
     for key, tab in pairs(f.tabs) do chrome[tab] = "the " .. key .. " tab" end
+    -- the left pane's search tabs (R6, IR-IS-W2)
+    for key, tab in pairs(f.searchTabs.tabs) do chrome[tab] = "the " .. key .. " search tab" end
     for key, b in pairs(f.section.marks) do chrome[b] = "the section's " .. key .. " mark" end
     for key, b in pairs(f.matchHead.marks) do chrome[b] = "the matches' " .. key .. " mark" end
     -- the title bar's back and forward marks (NPC Search, NS-IS-03)
@@ -1320,4 +1430,26 @@ test("item search window: a view-only change leaves the matches list unpainted; 
     W.SearchNow()
     assertTrue(W.Groups() ~= g2, "a new search's matches are sorted afresh")
     GR.Paint = real
+end)
+
+test("item search window: the header's and the matches' item icons are cropped by the library's ICON_CROP (skinning-§11, IR-IS-ADOPT)", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local crop = m.LibStub("LibKa0s-Core-1.0").ICON_CROP
+    W.ShowItem(IDS.blade)
+    local art = W.Frame().icon.art
+    -- red under: the header's art drawn with its built-in border (no SetTexCoord)
+    local l, r, t, b = art:GetTexCoord()
+    assertEqual(l, crop); assertEqual(r, 1 - crop); assertEqual(t, crop); assertEqual(b, 1 - crop)
+    W.SlashSearch("blade")
+    local rows = W.MatchRows()
+    local seen = 0
+    for _, row in ipairs(rows) do
+        if row:IsShown() and row.icon and NS.Compat.ItemIcon(row.itemID) then
+            seen = seen + 1
+            l, r = row.icon:GetTexCoord()
+            assertEqual(l, crop, "a match row's item icon"); assertEqual(r, 1 - crop)
+        end
+    end
+    assertTrue(seen > 0, "a match row drew an item icon")
 end)

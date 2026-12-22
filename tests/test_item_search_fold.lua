@@ -20,11 +20,14 @@ local function enabled(opts)
     end }
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
     NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
+    -- the indexes built, the item names included: from LibKa0s v1.138.0 (ForeverDB 10.3.2) a host
+    -- that steps never has SearchItems build on first use (IndexReady("itemNames"))
+    NS.ForeverDB.PrepareIndexes()
     return NS, m
 end
 
 -- What hangs under the title bar: every part of the body a fold hides and an expand gives back.
-local BODY = { "searchBox", "matchHead", "matchScroll", "icon", "name", "line", "tabStrip",
+local BODY = { "searchBox", "searchTabs", "matchHead", "matchScroll", "icon", "name", "line", "tabStrip",
     "section", "foot" }
 
 local function bodyShown(f)
@@ -53,7 +56,7 @@ test("item search fold: an open window shows its title bar, its body and its gri
     assertTrue(f.titleBar:IsShown(), "the title bar")
     assertTrue(allShown(f), "the body: " .. bodyShown(f))
     assertTrue(f.resizeGrip ~= nil and f.resizeGrip:IsShown(), "the grip")
-    assertEqual(f:GetHeight(), 600); assertEqual(f:GetWidth(), 980)
+    assertEqual(f:GetHeight(), 680); assertEqual(f:GetWidth(), 1180)
 end)
 
 test("item search fold: a settings pass leaves the saved size and point as they were", function()
@@ -98,7 +101,7 @@ test("item search fold: the minimize mark folds the window to its title bar and 
     assertTrue(NS.db.profile.window.minimized == true, "stored in the profile, like the lock")
     assertTrue(mark:GetMinimized(), "folded: the expand face")
     assertEqual(f:GetHeight(), foldedHeight(NS), "the title bar and its edges")
-    assertEqual(f:GetWidth(), 980, "the width is never touched")
+    assertEqual(f:GetWidth(), 1180, "the width is never touched")
     assertTrue(f.titleBar:IsShown(), "the title bar stays")
     assertTrue(noneShown(f), "the body hides: " .. bodyShown(f))
     assertFalse(f.resizeGrip:IsShown(), "the grip hides")
@@ -107,7 +110,7 @@ test("item search fold: the minimize mark folds the window to its title bar and 
     assertFalse(W.IsFolded(), "expanded")
     assertTrue(NS.db.profile.window.minimized == false)
     assertFalse(mark:GetMinimized())
-    assertEqual(f:GetHeight(), 600, "the height it had")
+    assertEqual(f:GetHeight(), 680, "the height it had")
     assertTrue(allShown(f), "the body comes back: " .. bodyShown(f))
     assertEqual(f.notice:IsShown(), noticeShown, "a part that was hidden stays hidden")
     assertTrue(f.resizeGrip:IsShown(), "the grip comes back")

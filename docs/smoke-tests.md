@@ -13,10 +13,10 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..60 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
-| NS-TIP-1..11 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down |
-| NS-WIN-1..15 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts, filters and Auction column, the quest view, row clicks through the history |
-| NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order and Auction column, `/is npc` |
+| IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
+| NS-TIP-1..24 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5) |
+| NS-WIN-1..25 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
+| NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
@@ -99,6 +99,10 @@ free number in its theme, and a retired number is never reused.
   Shard (at `<0.1%`) and Greater Shadow Protection Potion (no chance), its two world drops, so the shard's
   Drops from tab now lists Sample Gnoll Scout too, beside the lockbox and the crate, and the potion's
   lists it with a `?` chance. The result above was recorded before that change.
+  *Note 2026-12-22 (IR-IS-W5, R9):* Light Leather's Quests tab now reads Quest (its mark before the
+  title), Role, Level, Giver, For you and the pin; under level 60 its For you cell says *from level 60*
+  where it said *Requires level 60*, and the Min column is gone. The result above was recorded before
+  that change; IS-62 checks the new columns.
 - **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
   its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
   player row). Result: pass (owner-marked 2026-12-16)
@@ -538,6 +542,88 @@ free number in its theme, and a retired number is never reused.
   open the window (`fullDB` at "window") → a `ForeverDB_Full load: N ms, heap +X MB` line and a
   `ForeverDB_Full loaded: X MB, N ms` line, and no "already loaded by another addon" line. Failure: the
   "another addon" line for Item Search's own load, no cost line, or a Lua error. Result:
+- **IS-61. The window's new size (IR-IS-W1, R9).** With no saved size (a new profile made in
+  Profiles; Reset position keeps the size), open the window → it opens at 1180 x 680 with the left pane 260
+  wide; drag the corner grip inward as far as it goes → it stops at 900 x 520 and the tables reflow.
+  A profile that saved a size between the minimum and 1180 x 680 (for example 1000 x 600) opens at that
+  size, not grown. Failure: the old 980 x 600 default, a floor of 760 x 440, a saved size grown to the
+  default, or a Lua error. Result:
+- **IS-62. The item tabs' one column grammar (IR-IS-W5, R9).** At the default 1180 px width, show
+  items that fill each tab and read the columns left to right: Drops from → Source, Type, Level, Zone,
+  Chance, pin (a container source, e.g. the Ornate Bronze Lockbox in test mode, starts with its icon);
+  Gathered from → Node, Profession, Skill, Zone, Chance, pin; Sold by → Vendor, Level, Zone, Faction,
+  Price, pin, each vendor's level in the color of how hard it is for you and a rare or elite vendor's
+  name followed by its rank word (Rare, Elite, Rare Elite) in that rank's color; Quests → Quest (the
+  game's mark before the title), Role, Level (colored), Giver, For you, pin, with "from level N" in For
+  you for a quest you are too low for and no Min or mark column; Crafting (Linen Cloth) → Recipe (the
+  spell's icon, then its skill-up glyph, then the name), Profession, Makes (the made item's icon before
+  its name), Skill, For you, with no Uses column and "Uses: N of this item" on the row's hover;
+  Skinned from (Light Leather) → Creature (a rare beast with its rank word), Level, Zone, Skill, Chance,
+  pin. Every Chance column is the same width on every tab, every pin is the last column, and every
+  icon is cropped (no gray border). Failure: a column out of that order, a pin not last, an icon
+  missing or uncropped, a white level, a mark column left of the Quest column, or a Lua error.
+  Result:
+- **IS-63. Lazy tabs: counts first, a tab's rows on its first pick (IR-IS-W6, spec §3.6, LibKa0s#157).**
+  `/reload`, open the window and show an item with sources on several tabs (Linen Cloth, or any item
+  both dropped and sold) → every tab's label carries its count at once ("Drops
+  from 4", "Sold by 2", Crafting's count under My professions), the open tab's rows are drawn, and the
+  show feels no slower than before. Pick each other tab → its rows appear in the same click, and the
+  count in its label does not change when it does; pick back and forth → no flicker and no hitch. Show
+  an item that very many creatures drop (for example a cloth or a common reagent) with `/is debug on`
+  → the show's timing line stays under 16 ms where it used to run over. Failure: a tab missing from the
+  strip until it is clicked, a label count that changes on the first pick, an empty table after a pick,
+  a tab that shows the previous item's rows, a hitch on the show, or a Lua error.
+  Result:
+- **IS-64. Waypoints: the shared list and Chat only (IR-IS-ADOPT, LibKa0s#141, R14).** Settings → Item
+  Search → Waypoints: the Waypoints dropdown offers Automatic, TomTom, Item Search's arrow and Chat
+  only, in that order. Pick Chat only, open the window and click a row's map pin → one chat line,
+  "Waypoint set: <name> (<zone>, x, y), shown by Chat only.", and no arrow (neither TomTom's nor Item
+  Search's); the arrow's settings blocks are hidden while Chat only is picked; the pin's tooltip says
+  "Arrow: Chat only". Pick Automatic again and click a pin → the arrow (TomTom's when it is loaded)
+  and the same line naming it. Failure: no Chat only choice, an arrow drawn under Chat only, a chat
+  line in another shape, or a Lua error. Result:
+- **IS-65. TomTom by its folder, and the saved choice kept (IR-IS-ADOPT, LibKa0s#141).** Before
+  updating, note your profile's Waypoints choice (TomTom or Item Search's arrow, if you changed it).
+  After the update and `/reload`, Settings → Item Search → Waypoints shows the same choice. With the
+  TomTom addon enabled and Automatic picked, a pin uses TomTom and `/is diagnostics` reads
+  `TomTom=true`; disable TomTom in the addon list, `/reload` → a pin uses Item Search's arrow and the
+  diagnostics read `TomTom=false`. Failure: the choice reset to Automatic, TomTom used while its
+  addon is disabled, or a Lua error. Result:
+- **IS-66. A stand-down withdraws Item Search's pending ForeverDB load (IR-IS-ADOPT, LibKa0s#155).**
+  With no other ForeverDB addon enabled (TradeCraft off), `/is debug on`, `/reload` and enter combat
+  at once (a training dummy) before the idle load: hover an item (the block asks for ForeverDB, which
+  waits for the combat's end), then `/is disable`, then leave combat → no `ForeverDB load` line and no
+  hitch. `/is enable` → ForeverDB loads a few seconds later, out of combat, and the block works.
+  Failure: ForeverDB loading right after the combat while Item Search is disabled, or a Lua error.
+  Result:
+- **IS-67. ForeverDB_Full that failed to load (IR-IS-ADOPT, LibKa0s#155).** Only where ForeverDB_Full
+  can be made to fail its load (for example a copy whose dependency is missing, so the client refuses
+  it): open the window → the footer reads "ForeverDB <version> · loaded · Full did not load", Settings →
+  Item Search → Item Search window → Load ForeverDB (Full) is dimmed, closing and reopening the window
+  tries nothing again, and `/is diagnostics` reads `full=failed` with `fullReason=failed`. Note in the
+  result if the failure could not be made. Failure: a retry on each open, no word in the footer, or a
+  Lua error. Result:
+- **IS-68. Section order on the pooled list (IR-IS-ADOPT, LibKa0s#161).** Settings → Item Search →
+  Contents → Section order: six rows, each with its drag handle. Drag Quests to the top → the rows show
+  the new order and an item's tooltip writes its sections in it. Click another tab and back, switch
+  profile and back, and press Defaults → each time the rows show the order in force, with their
+  handles, no doubled or missing row and no hitch. Start a drag and press Escape (or close the
+  panel) mid-drag → the ghost goes and nothing moves. Failure: a missing handle, a stale order, a row
+  left behind after closing, or a Lua error. Result:
+- **IS-69. Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17).** Settings → Item Search: click
+  through every tab and back; then Creatures' tabs → a tab you return to shows at once, its values
+  current. Make a second profile with Waypoints set to TomTom and another section order; with the
+  Waypoints tab shown, switch to it → the arrow's blocks hide; switch back → they show; on Contents
+  the section order follows each profile. The Keep or Sell page still draws its Weights and Unwanted
+  types tabs current after a profile switch. Failure: a tab showing the other profile's values or
+  rows, the arrow's blocks shown under TomTom, an empty tab, or a Lua error. Result:
+- **IS-70. Game icons cropped at 0.08 (IR-IS-ADOPT, R10, skinning-§11).** Open the window and search
+  `cloth` → each match row's item icon and the shown item's header icon draw without the game's
+  bevelled border (a thin inset, as the tooltip's drop icons); a section heading whose icon you picked
+  from the game's icons (Settings → Item Search → Contents → Section icons) draws the same in the
+  tooltip and the window's tab header. A glyph icon (the shipped ones, the missing-icon ring) draws
+  whole. Failure: a bevel or dark border on an item icon, a glyph clipped at its edge, or a Lua error.
+  Result:
 
 ## NPC Search tooltip
 
@@ -553,19 +639,20 @@ creature a quest in your log names.
   above your Skinning), then the key hint. Each section at most 3 rows and "and N more". Failure: a
   section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result:
 - **NS-TIP-2. Quests in your log (orange).** With a quest in your log that needs a kill or a drop of
-  the hovered creature → its row first, in orange with an orange `!`, "kill · in your log" or "its drop
-  · in your log" on the right; the drop that quest needs heads Top drops, orange, with "for <quest>
+  the hovered creature → its row first, in orange with the game's `?` (IR-IS-T1, R1), and on the right
+  the objective's progress from the quest log, "kill 4/8" or "loot 3/10" (IR-IS-T2, R2; NS-TIP-15); the drop that quest needs heads Top drops, orange, after its item icon (no quest mark since IR-IS-T3), with "for <quest>
   (in your log)" under it. Turn the quest in and hover again → the row is no longer orange (a done
   quest is left out while Hide completed quests is on). Failure: an in-log quest not first or not
   orange, or the drop not marked. Result:
-- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the gray `?` and "<why>
-  · level N"; the other faction's, race's and class's quests are absent; a creature that takes cloth
+- **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the yellow `!` (IR-IS-T1, R1) and "<verb>
+  · level N" (the verb `kill`, `loot`, `starts` or `ends`, IR-IS-T2); the other faction's, race's and class's quests are absent; a creature that takes cloth
   turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
   character (or the reverse), or each turn-in on its own row. Result:
-- **NS-TIP-4. The badge glyph on drops.** Each shown drop row starts with the Keep / Hold / Auction /
-  Vendor / Toss icon in its color (the item tooltip's badge, as a glyph), then the name in its quality
-  color. Switch Show the badge off → the glyphs go. Failure: a glyph on a row past the first 3, or a
-  glyph that disagrees with that item's own tooltip badge. Result:
+- **NS-TIP-4. The verdict on drops (since IR-IS-T3, the icon's edge; NS-TIP-17).** Each shown drop
+  row's item icon has its edge in the Keep / Hold / Auction / Vendor / Toss color (the item tooltip's
+  badge), then the name in its quality color; no glyph of its own. Switch Show the badge off → the
+  icons stay, their edges neutral gray. Failure: an edge that disagrees with that item's own tooltip
+  badge, or the icons gone with the badge off. Result:
 - **NS-TIP-5. The first hover after login.** Log in, open nothing, hover a creature → no block (and no
   hitch); hover it again a moment later → the block shows (ForeverDB loaded and the creature indexes
   built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result:
@@ -592,9 +679,100 @@ creature a quest in your log names.
   or no block on the second hover. Result:
 - **NS-TIP-11. A quest under a collapsed log header.** Take a kill or drop quest, collapse its zone's
   header in the quest log, then hover the quest's creature → the quest is still first, orange with its
-  `!` and "· in your log", and its drop still says "for <quest> (in your log)"; the window's Quests
-  tab does not call it Available. Failure: the gray `?` and "· level N" while the header is collapsed.
+  `?` and its progress ("loot 3/10"), and its drop still says "for <quest> (in your log)"; the window's Quests
+  tab does not call it Available. Failure: the yellow `!` and "· level N" while the header is collapsed.
   Result:
+- **NS-TIP-12. A quest ready to turn in (IR-IS-T1, R1).** Finish a kill or drop quest's objectives,
+  keep it in your log, and hover its creature → the quest row still first and orange, with the green
+  `?` (the game's turn-in mark) and "kill · turn in" or "loot · turn in" on the right in green;
+  its drop in Top drops carries its item icon, no `?` (IR-IS-T3). Failure: the gray `?`, an orange `!`, or "in your
+  log" on a quest ready to hand in. Result:
+- **NS-TIP-13. A quest too low for you (IR-IS-T1, R1).** On a character below a quest's minimum
+  level, hover a creature that quest names → the quest row has the dim (gray) `!` and "<why> · from
+  level N" on the right, N the level the quest can be picked up at (not the quest's own level); a
+  quest you can take has the yellow `!` and "<why> · level N". Failure: the yellow `!` on a quest you
+  cannot take yet, or "level N" showing the quest's level instead of the pick-up level. Result:
+- **NS-TIP-14. A completed quest (IR-IS-T1, R1).** Hover a creature named by a quest you have turned
+  in → the quest is absent while Item tooltip → Hide completed quests is on; switch it off and hover
+  again → the quest shows last, with the green check. Failure: a completed quest shown with the
+  setting on, or any mark but the check. Result:
+- **NS-TIP-15. Quest progress from the quest log (IR-IS-T2, R2, R3).** Take a quest that needs an
+  item this creature drops (or needs it killed), loot or kill one, and hover the creature → the quest
+  row's right side reads "loot 1/10" (or "kill 1/8"), in orange, the count the quest log shows; loot
+  or kill one more and hover again → the count moves on with no `/reload`. A quest that needs both
+  this creature killed and its drop shows both, "kill 4/8 · loot 3/10", a finished one in green; with
+  every objective from this creature done (the quest not yet ready) the whole right side is green.
+  No line of its own under the row, and nothing like Questie's block is added. Failure: "in your
+  log" where the log has a count, a count that lags the quest log, or another creature's or item's
+  count. **Probe (closes IS-7's quest probe on WoW Forever)**: with the quest in your log, run
+  `/dump C_QuestLog.GetQuestObjectives, GetQuestObjectiveInfo, GetNumQuestLeaderBoards, GetQuestLogLeaderBoard`
+  and `/dump C_QuestLog.GetQuestObjectives(<questID>)`, and with `/is debug on`
+  hover the creature: the line "quest <id> objectives: N (<rung>)" names the rung that answered
+  (`GetQuestObjectives`, `GetQuestObjectiveInfo` or `GetQuestLogLeaderBoard`). Record the rung, and
+  for IS-7's turn-in read, `/dump C_QuestLog.ReadyForTurnIn, C_QuestLog.IsComplete, GetQuestLogTitle`
+  with which answers true for a finished quest. Result:
+- **NS-TIP-16. The short verbs (IR-IS-T2, R2).** Hover creatures whose quests you have not taken →
+  each quest row's right side starts with `kill` (the creature is an objective), `loot` (it drops an
+  objective's item), `starts` (it gives the quest) or `ends` (it takes it in), then " · level N", or
+  " · from level N" in gray while the quest is above your level. Failure: the old words "its drop" or
+  "gives", or a raw `%s`/`%d`. Result:
+- **NS-TIP-17. Item icons on Top drops (IR-IS-T3, R4).** With Show the badge on, hover a creature with
+  drops → each Top drops row starts with the item's own icon, a little in from the tooltip's left, as
+  tall as the line, its art cropped (no gray built-in border inside it), with a 1 px edge in the item's
+  verdict color: green Keep, yellow Hold, amber Vendor, blue Auction, red Toss (compare each with that
+  item's own tooltip badge), then the name a small gap after it, every name starting at the same x; no
+  `!`, `?` or verdict glyph before the name. A drop for a quest in your log is orange, with "for
+  <quest> (in your log)" under it. An item the client has no icon for shows the question-mark glyph,
+  whole. Failure: an icon off its line or overlapping the name, a blurred or 2 px edge, an edge that
+  disagrees with the badge, or a quest mark on a drop row. Result:
+- **NS-TIP-18. Item icons on Still need, no check (IR-IS-T3, R4).** On a character with a crafting
+  profession, hover a creature that drops a recipe you lack (NS-WD-8's) → each Still need row starts with
+  the item's icon edged in Keep's green, then the name and its chance; no green check (it read as a
+  completed quest's). Switch Show the badge off → the icons stay, edged neutral gray. Failure: a check
+  mark, a missing icon, or a non-green edge with the badge on. Result:
+- **NS-TIP-19. The icons follow the tooltip (IR-IS-T3).** Hover a creature with 3 drops, then one with
+  1, then an item, a player and the first creature again; hold one for ten seconds while its health
+  changes; change the UI scale (System → Graphics → UI Scale) and hover again → each icon sits on its
+  row, none left behind on another tooltip or past the rows shown, no flicker on a held tooltip, and
+  the edge still one crisp pixel after the scale change. With `/is debug on`, the session's first
+  creature hover's `[TIMING]` line shows no hitch beyond NS-TIP-5's. Failure: a stray icon, a blink,
+  or an edge that smears or vanishes. Result:
+- **NS-TIP-20. Worth per kill at the best of vendor and auction (IR-IS-T4, R5).** With Auctionator
+  loaded and a scan done, hover a creature whose drops include an item that sells on the auction house
+  for more than a vendor pays (e.g. a cloth or a potion) → Worth per kill is higher than with
+  Auctionator disabled, and its sub-line reads "in drops (best of vendor and auction)". Hover a creature
+  whose drops are all worth more to a vendor (or disable Auctionator and `/reload`) → the sub-line reads
+  plain "in drops". Failure: the same figure with and without Auctionator over an auction-priced drop,
+  or the "best of" words with no auction price counted. Result:
+- **NS-TIP-21. The worth follows a new scan (IR-IS-T4, R5).** Hover a creature from NS-TIP-20 and note
+  its Worth per kill; open the auction house, run Auctionator's full or item scan so a drop's price
+  moves, close the house, and hover the creature again → the figure follows the new price. While the
+  house stays open the figure does not move. Failure: the old figure after the house closed, or a
+  hitch on the hover after the close beyond NS-TIP-5's first-hover cost. Result:
+- **NS-TIP-22. The library's line roles (IR-IS-T5, LibKa0s#142).** Under Ka0s Default, hover a creature
+  with quests, drops, Worth per kill and a vendor or skins section → each section heading is in the
+  tooltip title's gold (`gtip.title`; the role wins, so it is brighter than the "Item Search" label's
+  muted gold, which stays as it was); a row's label is in the body color and its value (a chance, a
+  price) in the value color; Worth's "in drops" and "money (average)" lines are a softer gray; "and N
+  more" is one point smaller in the footer gray; the key hint is one point smaller, the key in the
+  emphasis yellow and the rest muted. The meaning colors are unchanged: a quest in your log orange,
+  "turn in" and finished objectives green, a too-high Skinning need red, a quest's level color, item
+  names in their quality color. Hover an item → its block's headings, "and N more" and hint take the
+  same roles. Switch to another skin and back → every role color follows. Failure: a heading still in
+  the muted gold, a meaning color lost to a role, or a color that keeps the old skin. Result:
+- **NS-TIP-23. Rules between the sections (IR-IS-T5, LibKa0s#142).** With Separator line on, hover a
+  creature with three sections or more → a thin rule, in the separator's look, lies on a line of its
+  own between every two sections; none between the label line and the first section; the separator
+  above the label as before. Hold the tooltip over the creature for a few seconds → no blink. Hover a
+  creature with fewer sections, then an item, then a player → no rule left over from the last block.
+  Change the UI scale → each rule stays one crisp pixel. Switch Separator line off → no separator, no
+  section rules and no blank lines. Failure: a missing or doubled rule, a stray rule on another
+  tooltip, a rule off its blank line, or a blank line with no rule. Result:
+- **NS-TIP-24. The role sizes follow the Text size settings (IR-IS-T5).** On the Item tooltip tab, move
+  the body text size from 11 to 13 → the rows draw at 13 and "and N more" and the key hint at 12; set
+  the heading size to 15 → the headings follow; set the body size to its smallest (8) → the note and
+  the hint stay at 8. Each change shows on the tooltip at once. Failure: a note or hint at the body
+  size, under 8, or a heading that ignores its setting. Result:
 
 ## NPC Search window
 
@@ -602,20 +780,103 @@ Each check needs ForeverDB enabled. NS-WIN-1..8 came with the window as one brow
 NS-WIN-9..15 with the creature's tabs and the quest view (NS-IS-04), which replaced the panes'
 one-line summaries.
 
-- **NS-WIN-1. One box, three groups (ItemSearch#10).** Open the window and type `kurzen` → the list
-  shows "Matches · n" and under it an "Items · n" header (if any item matches), a "Creatures · n"
-  header with each Kurzen creature and its level range on the right, and a "Quests · n" header with
-  each quest whose title holds the word and its level on the right; each header has its own Sort mark.
-  Type `linen cloth` → items alone, under "Matches · n" with no group headers, as before. Failure: a
-  group without a header, a header with no count, or a Lua error. Result:
-- **NS-WIN-2. Folds and sorts.** With `kurzen` typed, click the "Creatures" header's title → its rows
-  fold away and the caret turns; click again → they come back. Pick Name on the Quests header's Sort
-  mark → the quests sort by title and the creatures keep their order; pick Item id on the "Matches"
-  header's mark → every group sorts by id. Failure: a fold that leaves rows, or one group's sort
-  moving another's. Result:
+- **NS-WIN-1. One box, three tabs (ItemSearch#10; tabs IR-IS-W2, R6).** Open the window and type
+  `kurzen` → under the search box three tabs read "Items n", "NPCs n" and "Quests n" (Items' count
+  first, the other two filling in a frame or two later); the list under "Matches · n" shows only the
+  open tab's rows: no group headers, no carets. Click NPCs → each Kurzen creature with its level range
+  on the right; click Quests → each quest whose title holds the word, its level on the right. A tab
+  with no rows is dimmed and still opens on a click, its note "No creature by that name or id." or
+  "No quest by that title or id.". Failure: a group header or caret, a count that never fills in, a
+  dimmed tab that takes no click, or a Lua error. Result:
+- **NS-WIN-2. Which tab a query opens, and each tab's Sort (IR-IS-W2, R6).** With Items open, type
+  `linen cloth` → Items stays open. Type `kurzen jungle` (or any creature name no item carries) →
+  once the counts fill in, the NPCs tab opens on its own. Click Quests, then type another word with
+  quests → Quests stays open; close and open the window → the same tab is still open. Pick Name on
+  the "Matches" header's Sort mark with Quests open → the quests sort by title; open NPCs → the
+  creatures keep their own order, and the header's note names the open tab's sort. Failure: an empty
+  open tab while another lists rows, a tab that resets on a close, or one tab's sort moving
+  another's. Result:
+- **NS-WIN-17. Enter opens the open tab's first row (IR-IS-W2, R6).** Type `kurzen` and click NPCs,
+  then press Enter → the first creature shows in the right pane, not the first item. Type a word
+  that finds only quests and press Enter → the Quests tab opens and its first quest shows. Failure:
+  Enter showing an item while NPCs or Quests is open. Result:
+- **NS-WIN-18. Indexing while the name index builds (IR-IS-W2, LibKa0s#156).** `/reload`, open the
+  window at once and type `linen` before the indexes finish (the debug console's `[TIMING] index
+  step` lines still running) → the list says "Indexing…" rather than "No item by that name.", the
+  Items tab stays open, and once the item-name index is built the matches appear on their own, with
+  no key pressed. Note the frame cost of a keystroke in `/is perf` (it should stay at or under
+  16 ms). Failure: "No item by that name." for an item that exists, matches that never come without
+  typing again, or a keystroke frame over 16 ms. Result:
+- **NS-WIN-21. The Drops tab's columns and its Value (IR-IS-W4, R8).** At the default 1180 px width,
+  show a creature with many drops (Kurzen Jungle Fighter, 937) → the Drops tab's columns read Item,
+  Chance, Quest, Verdict, Value and the pin, the pin last (at the right edge). Each Item cell starts
+  with the item's own icon, cropped (no gray border), its name after it; the Item column is wider than
+  Quest (about 3 to 2) and long names fit far better than before. There is no Vendor, Auction or Per
+  kill column, with or without Auctionator loaded. Hover a Value → a tooltip titled Value lists
+  Vendor, then Auction when Auctionator knows a price, then Chance and Per kill (the cell's own
+  figure); without an auction price it has no Auction line. Click a Value cell → the row selects as
+  a click anywhere on it does; click it again → the item opens. Sort by Value → highest first. Drag
+  the window to its 900 px minimum → the Item and Quest columns keep their names readable and nothing
+  runs past the right edge. Failure: a Vendor or Auction column, the pin first, no icon or an
+  uncropped one, a Value hover with the wrong figures, a click on Value that does nothing, or a Lua
+  error. Result:
+- **NS-WIN-22. The creature and quest tabs' one column grammar and the header line (IR-IS-W5, R9).**
+  At the default 1180 px width, show a creature and read each tab left to right: Quests → Quest (the
+  game's mark before the title), Need, Level (colored), Given by, For you, pin; click a quest's pin →
+  a waypoint at its giver, not at the creature. Related (Kurzen Jungle Fighter, 937) → Creature (a
+  rare or elite one followed by its rank word in that rank's color), Level, Why, Detail (a quest
+  item's icon before its name), pin; scroll the list fast → no hitch, each pin sets a waypoint at that
+  creature. Sells (a vendor) → Item (its icon), Price, Stack, Stock, For you. Trains (a trainer) →
+  Spell (the spell's or the made item's icon), Level (colored), Skill, Cost, For you. Skinned into (a
+  skinnable beast) → Item (its icon), Skill, Chance, Verdict (the item tooltip's verdict word; "..."
+  while it is worked out). Then show a quest: Start and end → Name, Role, Zone, pin; Objectives →
+  Name (a collect item with its icon), Kind, Dropped by, Chance; Rewards → Reward (an item with its
+  icon), Kind, Verdict. Every tab label carries its row count. The creature's header reads its icon,
+  its name and one facts line ("Level a-b · <rank> · Hostile · Worth per kill: <money> · <zone> · N
+  spawns · id N"), and the buttons alone on the right; hover the facts line → the worth's tooltip.
+  Every Chance, Level, money, For you and Verdict column is the same width on every tab it shows on.
+  Failure: a column out of that order, a pin not last or setting a waypoint at the wrong place, an
+  icon missing or uncropped, Worth per kill on the header's right, a "..." that never changes after a
+  reopen, or a Lua error. Result:
+- **NS-WIN-23. The worth stays in view at the minimum width (IR-IS-REV).** Shrink the window to its
+  900 x 520 minimum and show a rare elite with a long zone name (Un'Goro Crater, a creature with many
+  spawns) → the facts line reads "Level a-b · Rare Elite · Hostile · Worth per kill: <money> · ..." with
+  the figure in full; only the zone, spawns or id at the line's end are cut with "...". Hover the line
+  → the worth's tooltip. Failure: the worth cut or missing, the line wrapping onto the tabs, or a Lua
+  error. Result:
+- **NS-WIN-24. The Drops tab's Item header says what a click does (IR-IS-REV, R7).** On a creature's
+  Drops tab hover the Item header → its tip reads "the item; hover it for the item, click it to judge
+  it in the Verdict box, click it again to show it". Click a row → the row is selected and the Verdict
+  box judges it; click it again → the item shows. Failure: the tip still saying a click shows the item,
+  or a Lua error. Result:
+- **NS-WIN-25. A search the index finished while the window was closed (IR-IS-REV).** Right after
+  `/reload`, open the window and type `wolf` at once → a tab says "Indexing..."; press Escape before it
+  fills. Wait a few seconds (the index builds), then enter combat and leave it, and open the window
+  again → within a frame the tabs show their counts and the list its rows, with no "Indexing..." left;
+  no hitch while the window was closed or in the combat. Then type `wol`, pause briefly, and type `f`
+  → the tab that opens is one with rows for `wolf` (Items when an item matches, else NPCs, else
+  Quests). Failure: "Indexing..." left after the reopen, an empty tab open while another has rows, a
+  hitch with the window closed, or a Lua error. Result:
+- **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7).** Search `linen cloth`
+  on a character with none in the bags or the bank and click it → under Matches the panel shows,
+  headed "Verdict" with "You have 0", the badge and its breakdown; the Matches list keeps its five
+  rows above it. Buy or loot one → within a moment the note reads "You have 1"; sell it → "You have
+  0" again, and the panel stays. Click a quest row → the panel hides and Matches runs to the footer.
+  Failure: no panel for an item you hold none of, a panel left on a quest, or a Lua error. Result:
+- **NS-WIN-20. The verdict panel on a creature's drop (IR-IS-W3, R7).** Show a creature with
+  several drops (Ctrl-Alt-S over one, or click it in NPCs) → the panel shows the top drop (the best
+  chance), headed "Verdict · <its name>", with "You have N". Click another row on the Drops tab →
+  the row wears the selection (the gold wash and left edge), the creature stays shown and the panel
+  judges that drop. Sort the tab or switch tabs and back → the same row is still selected. Click the
+  selected row again → that item opens in the right pane (the panel headed plain "Verdict"); Back →
+  the creature, the same drop still selected. Shift-click a drop → it links in chat and selects
+  nothing. Show another creature → its own top drop. A creature with no drops (a trainer) shows no
+  panel. Failure: a click that leaves the creature on its first press, a selection that moves to
+  another row, a panel judging an item the creature does not drop, or a Lua error. Result:
 - **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
   creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
-  creature's tabs (NS-WIN-9); the item header, its tabs and the verdict panel are gone, and the row wears the selection.
+  creature's tabs (NS-WIN-9); the item header and its tabs are gone, the verdict panel judges the creature's top drop
+  (NS-WIN-20), and the row wears the selection.
   Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
   item parts left on screen, an empty pane, or a Lua error. Result:
 - **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
@@ -646,8 +907,10 @@ one-line summaries.
 - **NS-WIN-9. The creature's header.** Show a creature well below your level (e.g. a Kobold Vermin
   at 10+) → its name is gray; one at your level yellow, one well above red. Its line says Hostile (or
   Friendly for a guard of your faction) and the zone you are in when it spawns there. At the right,
-  "Worth per kill: <money>"; hover it → Drops, Money, "Money range: <smallest> to <largest>" and
+  "Worth per kill: <money>"; hover it → Drops (vendor), Money, "Money range: <smallest> to <largest>" and
   Kills recorded. Failure: a white name on a creature with levels, or no range on the hover. Result:
+  *Note 2026-12-22 (IR-IS-W5, R9):* Worth per kill moved from the header's right into its one facts
+  line, before "id N"; the header's right holds the buttons alone (NS-WIN-22). The hover is the same.
 - **NS-WIN-10. Nearest spawn.** With a creature that spawns in your zone, hover Nearest spawn →
   "At <zone> x, y", "Distance: N yd" and the arrow that will draw; click it → chat says "Waypoint
   set: ..." and TomTom's or Item Search's arrow points the way. Show a creature on another continent
@@ -657,30 +920,38 @@ one-line summaries.
   a quest wants it), Where, Related; a vendor → Sells; a trainer → Trains; a skinnable beast →
   Skinned into. No empty tab shows. Click Skinned into, then show another skinnable beast → it opens
   on Skinned into. Failure: an empty tab, or a missing one with rows. Result:
-- **NS-WIN-12. Drops: sorts, filters, Auction.** On a creature's Drops tab the header says "sorted:
-  Chance"; the quest drops for quests in your log sit first, their Quest cell orange. The Sort mark
-  offers Chance, the columns, Quality and Quests first; Quality puts the best quality first. Filter →
-  Quest drops only leaves the quest drops; Hide gray drops the gray ones; Reset puts it back. With
-  Auctionator loaded, an Auction column shows its last prices; without it, no Auction column. Each
-  row's Badge is the item tooltip's verdict. Failure: a missing column, a filter that changes nothing.
-  Result:
-- **NS-WIN-13. Quests, Where, Related, Sells, Trains.** Quests: each quest's mark, level, why this
-  creature (Kill it, Drops <item>, Gives it, Takes it in), its giver and For you (In your log,
-  Available, Too high, Completed; the cloth turn-ins grouped as "N repeatables"); Filter → Other
-  faction's quests shows the other side's. Where: each zone with its spawns, your zone first, Nearest
-  in yards and a pin. Related: "Drops your quest items", "Same family", "Same name" rows. Sells: price,
-  stack, limited stock with its restock, and "A recipe you lack" / "Reagent for your recipes" / "For
-  your level". Trains: Learn now, Skill N, Level N, Known. Failure: a wrong status, a pin that sets
-  nothing. Result:
+- **NS-WIN-12. Drops: sorts, filters, Verdict (columns IR-IS-W4).** On a creature's Drops tab the
+  header says "sorted: Chance"; the quest drops for quests in your log sit first, their Quest cell
+  orange. The Sort mark offers Chance, the columns, Quality and Quests first; Quality puts the best
+  quality first. Filter → Quest drops only leaves the quest drops; Hide gray drops the gray ones; Reset
+  puts it back. Each row's Verdict is the item tooltip's verdict. Failure: a missing column, a filter
+  that changes nothing. Result:
+- **NS-WIN-13. Quests, Where, Related, Sells, Trains (columns IR-IS-W5).** Quests: each quest's mark
+  before its title, Need (the tooltip's words: loot, kill, starts, ends, with your progress while it
+  is in your log), its level, Given by and For you (In your log, Available, Too high, Completed;
+  the cloth turn-ins grouped as "N repeatables"), the pin last; Filter → Other faction's quests shows
+  the other side's. Where: each zone with its spawns, your zone first, Nearest in yards and a pin.
+  Related: "Drops your quest items", "Same family", "Same name" rows. Sells: price, stack, limited
+  stock with its restock, and "A recipe you lack" / "Reagent for your recipes" / "For your level".
+  Trains: Learn now, Skill N, Level N, Known. Failure: a wrong status, a pin that sets nothing.
+  Result: *(reworded 2026-12-22 for IR-IS-W5; NS-WIN-22 checks the columns)*
 - **NS-WIN-14. The quest view.** Show a quest → Start and end (who gives it and takes it in, a pin
   each), Objectives (Kill, Collect with its best dropper and chance, every dropper on the hover; Use
-  for an object) and Rewards (money, experience, You choose and You get items). Failure: a missing
-  giver, or an objective with no dropper where one is known. Result:
+  for an object) and Rewards (money, experience, You choose and You get items, each item with its
+  Verdict). Failure: a missing giver, or an objective with no dropper where one is known. Result:
 - **NS-WIN-15. Clicks through the history.** From a creature's Drops click an item → the item; Back →
   the creature, on Drops. Click a Quests row → the quest view; click its ender → that creature; Back
   twice → the creature. A Rewards item, a Sells item, a Skinned into item and a trained recipe's row
   open their item; a Related row opens that creature. Shift-click an item row → it links in chat and
   nothing opens. Failure: a click that does nothing, or a history step missing. Result:
+- **NS-WIN-16. The worth and Per kill at the best of vendor and auction (IR-IS-T4, R5).** With
+  Auctionator loaded, show NS-TIP-20's creature → the header's Worth per kill matches its tooltip;
+  hover it → "Drops (vendor)", then "Drops (best)" (the higher), then Money, the range and Kills
+  recorded, and the hint names the best of the vendor and auction prices. On the Drops tab, an
+  auction-priced drop's Value is its chance times its Auction price, not its Vendor price, and the
+  Value sort follows it; the column's header tooltip names the best of the two prices. Without
+  Auctionator the hover shows "Drops (vendor)" and Money only. Failure: Value at the vendor's price
+  over a higher auction price, or "Drops (best)" with no auction price counted. Result:
 
 ## NPC Search settings and slash
 
@@ -691,7 +962,7 @@ NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is np
   unheaded; Display: Show it, Top drops order), Contents (Sections shown: eight switches and Hide gray
   drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
   one row), Item Search window (Search finds: Items, Creatures, Quests; Drops table: Drops table starts
-  sorted by, Show the Auction column with Auctionator). Hover each row → its tooltip. Failure: a row
+  sorted by; no Auction column switch since IR-IS-W4). Hover each row → its tooltip. Failure: a row
   on the wrong tab, a missing tooltip, or a Lua error. Result:
 - **NS-SET-2. The switches and Show it.** Untick Add Item Search to creature tooltips → hover a creature:
   no block, and every other General and Contents row dims. Tick it; set Show it to While holding Shift
@@ -711,10 +982,10 @@ NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is np
 - **NS-SET-5. Search finds.** Type `kurzen` in the window: untick Items → no item listed, the
   creatures and quests stay; untick Creatures → the Creatures group goes at once; untick Quests → the
   Quests group goes. Failure: a group that stays listed, or a search that needs retyping. Result:
-- **NS-SET-6. Drops table.** Set Drops table starts sorted by to Per kill → open a creature: its Drops
-  tab says "sorted: Per kill, high to low"; sort by Quality, then press Reset → Per kill again. With
-  Auctionator loaded untick Show the Auction column ... → the Auction column goes; tick → it is back.
-  Failure: a start order that ignores the setting, or a Reset to another order. Result:
+- **NS-SET-6. Drops table.** Set Drops table starts sorted by to Value → open a creature: its Drops
+  tab says "sorted: Value, high to low"; sort by Quality, then press Reset → Value again. A profile
+  that had Show the Auction column off before IR-IS-W4 loads with no error and no such row. Failure: a
+  start order that ignores the setting, or a Reset to another order. Result:
 - **NS-SET-7. `/is npc`.** `/is help` lists `npc`. `/is npc kurzen jungle fighter` → the window opens on
   that creature with the search listed on the left; `/is npc 937` → that creature by id; `/is npc` →
   the window opens. With the window switched off → one chat line saying it is switched off. Failure:
@@ -1013,10 +1284,10 @@ build may move them a little.
   cold line's `collect(Judge)` part shows again. Failure: a `collect(Judge)` part with the section off,
   no Still need with it on, or a Lua error. Result:
 - **NS-WD-13. A profile switch takes the new Drops sort (IS13-R2).** In profile A set Settings → Creatures
-  → Item Search window → Drops table starts sorted by to Per kill, and Show world drops on; in profile B set it
-  to Quality, and Show world drops off. In A, open 7448 (sorted by Per kill, `Drops 505`). With the window
+  → Item Search window → Drops table starts sorted by to Value, and Show world drops on; in profile B set it
+  to Quality, and Show world drops off. In A, open 7448 (sorted by Value, `Drops 505`). With the window
   open, switch to B → the Drops tab is sorted by Quality, reads `Drops 11`, World drops is unchecked, and
-  the header shows no Reset mark. Switch back to A → Per kill, `Drops 505`, no Reset. Failure: the old
+  the header shows no Reset mark. Switch back to A → Value, `Drops 505`, no Reset. Failure: the old
   profile's sort kept, a Reset mark showing right after the switch, or a Lua error. Result:
 - **NS-WD-14. The filter tooltip on a creature with nothing hidden (IS13-R2).** Show world drops off, open
   a creature with no world drop (as NS-WD-11: its funnel is plain) and hover the Drops tab's funnel → the
@@ -1178,6 +1449,8 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-WIN-23 .. NS-WIN-25, NS-WIN-22, NS-WIN-20 | IR-IS-REV, the review fixes of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the worth ahead of the zone in the creature's facts line, the Drops Item header's words, a keystroke dropping the last query's later tab searches, an index finished while the window was closed searched on the next open, a creature's drop judged from the badge facts | NS-WIN-22's facts line order changed; the worth at 900 px, the header tip, the reopen after the index and the typed-over pick are not yet run in the client; NS-WIN-20's breakdown should read as before |
+| IS-64 .. IS-70 | IR-IS-ADOPT, the library adoptions of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the shared waypoint list with Chat only, TomTom by its folder and the saved choice migrated (LibKa0s#141, R14); the stand-down's WithdrawLoad and a failed Full (LibKa0s#155); the section order on the pooled ReorderPool (LibKa0s#161); kept settings bodies with the Waypoints probe (LibKa0s#160, R17); game icons cropped 0.08 (R10) | none is yet run in the client |
 | IS-59 .. IS-60 | PL-R-ItemSearch review fixes (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): no after-load work while switched off, Item Search's own Full load named | not yet run in the client |
 | IS-58 | PL-IS-14, the section icon browser's bare title (Ka0sAddonsCommonTasks docs/2026-12-18-WINDOW_TITLES, follow-up 3) | the title bar is not yet seen in the client |
 | IS-57 | PL-IS-14, the first creature tooltip's long frame named and cut (ItemSearch#14, 2026-12-20) | the A/B against a disabled Item Search, the first block's parts and the next-frame line are not yet run in the client |
@@ -1205,6 +1478,17 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| NS-WIN-1, NS-WIN-2, NS-WIN-17, NS-WIN-18 | IR-IS-W2, the search tabs (Items, NPCs, Quests) under the box, one tab's search a keystroke, Enter on the open tab and "Indexing…" (ruling R6, LibKa0s#156, spec §3.2, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | NS-WIN-1 and NS-WIN-2 were rewritten from the fold-away groups, so any earlier result is cleared; the tabs, their counts and dimming, the pick, the session's tab, Enter and the Indexing note are not yet run in the client |
+| NS-WIN-21, NS-WIN-12, NS-WIN-16, NS-SET-1, NS-SET-6, NS-WD-13 | IR-IS-W4, the creature's Drops tab as Item (with its icon, flex weight 3), Chance 120, Quest (flex weight 2), Verdict 76, Value 84 and the pin last; Vendor, Auction and Per kill folded into Value with its hover; the Auction column's switch retired by schema step 4 (ruling R8, spec §3.4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | NS-WIN-12, NS-WIN-16, NS-SET-1, NS-SET-6 and NS-WD-13 were reworded from the Auction and Per kill columns, so any earlier result is cleared; the new columns, the icons, the Value hover and click, the widths at 900 px and the retired switch are not yet run in the client |
+| IS-63 | IR-IS-W6, lazy item tabs: every tab's count from the cached facts with no row built, the open tab's rows alone at the show and each other tab on its first pick (spec §3.6, LibKa0s#157, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the labels before a pick, the counts that hold on the first pick, a pick's rows and the cold show of a widely dropped item are not yet run in the client |
+| IS-62, NS-WIN-22, NS-WIN-9, NS-WIN-13, NS-WIN-14, WINDOW-8 | IR-IS-W5, one column grammar on every item, creature and quest tab (the name with its icon first, the pin last, shared widths: Level 64, Chance 120, money 84, For you 110, Verdict 76, pin 28), the quest mark and the recipe glyph in the name cell, rank words on creature names, Worth per kill in the creature header's facts line (ruling R9, spec §3.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | NS-WIN-13 and NS-WIN-14 were reworded from the old columns, so any earlier result is cleared; NS-WIN-9 and WINDOW-8 carry a dated note; the new columns, icons, rank words, pins (a quest's at its giver, Related's), verdicts and the header line are not yet run in the client |
+| NS-WIN-19, NS-WIN-20 | IR-IS-W3, the verdict panel for every item shown, held or not, and on a creature for its top drop or the Drops row clicked (ruling R7, spec §3.3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22); NS-WIN-3 now expects the panel on a creature | the panel for an item you hold none of, "You have 0", the quest pane hiding it, the drop row's selection, the second click opening the item and the kept selection are not yet run in the client |
+| IS-61 | IR-IS-W1, the window's default 1180 x 680, minimum 900 x 520 and 260 px left pane (ruling R9, spec §3.1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the new default on a fresh profile, the grip's new floor and a smaller saved size kept are not yet run in the client |
+| NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |
+| NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |
+| NS-TIP-2, NS-TIP-4, NS-TIP-12, NS-TIP-17 .. NS-TIP-19 | IR-IS-T3, item icons with the verdict edge on Top drops and Still need, no quest mark on drops and no check on Still need (ruling R4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the hung icons, their crop and 1 px edge in each verdict's tone, the neutral edge with the badge off, and the icons on a held, switched and rescaled tooltip are not yet run in the client |
+| NS-TIP-2, NS-TIP-3, NS-TIP-11, NS-TIP-12, NS-TIP-15, NS-TIP-16 | IR-IS-T2, the creature block's short verbs and quest-log progress (`Compat.QuestObjectives`; rulings R2 and R3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the verbs, "loot 3/10" and "kill 4/8 · loot 3/10", the green finished objective and the rung that answers on WoW Forever (IS-7's open probe) are not yet run in the client |
+| NS-TIP-2, NS-TIP-3, NS-TIP-11 .. NS-TIP-14 | IR-IS-T1, the creature block's quest marks in the game's convention (ruling R1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the `?` in your log, the green `?` and "turn in", the yellow and dim `!` with "from level N", and the check are not yet run in the client |
 | IS-42 .. IS-45 | IS-9, quest relations in the tooltip and the window (ItemSearch#9, 2026-12-13) | the labeled lines, the unknown-quest line and the schema v2 fold are not yet run in the client |
 | IS-49 | NS-FIX-6, a quest's source item names its quest (ForeverDB `qx` position 18, LibKa0s QuestsSourcingItem; the owner's smoke of 2026-12-18) | the carried quest item's Used in quest line, its Keep and the Quests tab's row and click are not yet run in the client |
 | IS-46 .. IS-48 | IS-7, the section headings' icons (ItemSearch#7, 2026-12-14) | the shipped icons on WoW Forever, the browser, the picks and the stand-down are not yet run in the client |

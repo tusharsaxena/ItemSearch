@@ -48,7 +48,6 @@ local ROWS = {
     { "window.searchNPCs",            "Item Search window", "Search finds" },
     { "window.searchQuests",          "Item Search window", "Search finds" },
     { "window.dropsSort",             "Item Search window", "Drops table" },
-    { "window.auctionColumn",         "Item Search window", "Drops table" },
 }
 
 local function rowOf(NS, path) return NS.FindSchemaRow(path) end
@@ -84,7 +83,9 @@ test("npc settings: the spec's defaults: on, always, chance, every section, gray
     end
     assertFalse(G("creatures.hideGray")); assertTrue(G("creatures.hideOther")); assertTrue(G("creatures.groupRepeat"))
     assertTrue(G("window.searchItems")); assertTrue(G("window.searchNPCs")); assertTrue(G("window.searchQuests"))
-    assertEqual(G("window.dropsSort"), "chance"); assertTrue(G("window.auctionColumn"))
+    assertEqual(G("window.dropsSort"), "chance")
+    -- red under: the retired Auction column's switch still in the tree (IR-IS-W4, R8: one Value column)
+    assertNil(G("window.auctionColumn"))
 end)
 
 test("npc settings: the choices check their values; a bad one is refused through the seam", function()
@@ -178,17 +179,13 @@ test("npc settings: the Drops tab starts in window.dropsSort's order, and Reset 
     NS.SetByPath("window.dropsSort", "chance")
 end)
 
-test("npc settings: Show the Auction column off keeps it off even with Auctionator", function()
-    local NS = enabled()
-    NS.Compat.AuctionatorLoaded = function() return true end
-    local W = NS.ItemSearchWindow
-    W.ShowCreature(IDS.gnoll)
-    assertTrue(NS.NPCSearchTabs.auction, "on: the column with Auctionator")
-    NS.SetByPath("window.auctionColumn", false)
-    W.Refresh()
-    -- red under: a column drawn while its setting is off
-    assertFalse(NS.NPCSearchTabs.auction, "off: no Auction column")
-    W.Close()
+test("npc settings: the Drops table's start order offers Value, the per kill column's word (R8)", function()
+    local NS = enabled({ load = false })
+    local labels = {}
+    for _, c in ipairs(rowOf(NS, "window.dropsSort").values) do labels[#labels + 1] = c.text end
+    assertEqual(table.concat(labels, ","), "Chance,Quality,Value,Quests first")
+    -- red under: the old "Per kill" word for a column now titled Value (IR-IS-W4)
+    assertTrue(rowOf(NS, "window.auctionColumn") == nil, "no Show the Auction column row")
 end)
 
 -- ── /is npc ─────────────────────────────────────────────────────────────────────────────────

@@ -182,7 +182,11 @@ local function reloadProfile()
     -- open window repaints.
     if NS.NPCSearchPane and NS.NPCSearchPane.RestartDrops then NS.NPCSearchPane.RestartDrops() end
     NS.Window.ApplySettings()
-    if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end
+    -- under a view switch (LibKa0s#160): a shown page re-shows its kept body and runs its refreshers
+    local H = NS.Helpers
+    if H and H.RefreshAllPanels then
+        if H.ViewSwitch then H.ViewSwitch(nil, H.RefreshAllPanels) else H.RefreshAllPanels() end
+    end
     NS.MaybeShowSkinPicker()
 end
 

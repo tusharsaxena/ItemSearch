@@ -285,13 +285,20 @@ test("item search settings: the section order is a drag list in the stored order
     -- red under: the list's own plain label beside (or instead of) the subsection heading
     assertEqual(table.concat(found, ","), "Heading", "one Section order heading")
     assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from")
-    assertTrue(ctx.isSectionList ~= nil, "a ReorderList controller for this render")
+    local list = ctx.isSectionList
+    -- red under: a ReorderList controller made afresh each render (LibKa0s#161)
+    assertTrue(list ~= nil and type(list.Stats) == "function", "the library's pooled ReorderPool")
+    assertFalse((list:IsDragging()), "no drag in flight")
+    local built = list:Stats().built
     assertTrue(ISP.Move(1, 3))
     assertEqual(table.concat(NS.GetSetting("tooltip.order"), ","), "gathered,vendors,drops,quests,crafting,skinned")
     assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), "gathered,vendors,drops,quests,crafting,skinned",
         "the tooltip writes the sections in the new order")
     NS.Helpers.RefreshPanel(ctx, true)
     assertEqual(labels(ctx), "Gathered from,Sold by,Drops from,Quests,Crafting,Skinned from", "repainted")
+    assertTrue(ctx.isSectionList == list, "the same list across renders")
+    assertEqual(list:Stats().built, built, "a render makes no row")
+    assertEqual(list:Stats().count, 6)
     -- The page's Defaults puts the default order back.
     NS.Helpers.RestoreDefaults("itemSearch", ctx)
     assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), table.concat(NS.ItemSearchTip.ORDER, ","))
@@ -307,18 +314,20 @@ test("item search settings: Moved is a pure splice, and an index outside the lis
     assertEqual(table.concat(o, ""), "abcd", "the input is not changed")
 end)
 
-test("item search settings: a render parks the list first; its host never rides a released placeholder", function()
+test("item search settings: a render parks the list first; its host never rides a released placeholder; the pooled list is kept", function()
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
     local ctx = openPage(NS, "Contents")
     local host = ctx.isSectionOrder.host
     assertTrue(host:IsShown())
+    local list = ctx.isSectionList
     ISP.Park(ctx)
-    -- red under: a Park that leaves the controller (its handles stay on the rows) or the host
-    assertNil(ctx.isSectionList, "the controller canceled")
+    -- red under: a Park that leaves the host on its placeholder, or a drag left in flight
+    assertFalse((list:IsDragging()), "no drag survives the park")
     assertFalse(host:IsShown()); assertTrue(host:GetParent() == ctx.panel, "parked on the panel")
     NS.Helpers.RefreshPanel(ctx, true)
-    assertTrue(host:IsShown(), "re-hosted on the next render"); assertTrue(ctx.isSectionList ~= nil)
+    assertTrue(host:IsShown(), "re-hosted on the next render")
+    assertTrue(ctx.isSectionList == list, "the pooled list is kept, not rebuilt (LibKa0s#161)")
     assertTrue(ctx.isSectionOrder.host == host, "built once")
 end)
 
@@ -529,7 +538,7 @@ end)
 
 -- ── Waypoints names its pick (LibKa0s#133, Options 40: a row's tooltip may be a function) ─────
 
-local WAYPOINTS_TIP = "Who points the way to a waypoint pin. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."
+local WAYPOINTS_TIP = "Who shows a waypoint pin's way. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Chat only names the place in one chat line and draws no arrow. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."
 
 -- The dependent-row tail (options-ui-§21), after who draws now: only a pin's click sets a waypoint.
 local NEEDS_PINS = " Needs Waypoint pins."
@@ -547,7 +556,19 @@ end
 
 local function withTomTom(m)
     m.TomTom = { AddWaypoint = function() return {} end }
+    m.loadedAddons.TomTom = true   -- told by its folder name (LibKa0s#141)
 end
+
+test("item search settings: Waypoints offers the library's shared list, Chat only included (LibKa0s#141)", function()
+    local NS = enabled()
+    local row = NS.SchemaRuntime.FindRow("waypoints")
+    local out = {}
+    for i, v in ipairs(row.values) do out[i] = v.value .. "=" .. v.text end
+    -- red under: Item Search's own three choices (no chat)
+    assertEqual(table.concat(out, ","), "auto=Automatic,tomtom=TomTom,arrow=Item Search's arrow,chat=Chat only")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "chat")))
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Chat only." .. NEEDS_PINS)
+end)
 
 test("item search settings: Waypoints names TomTom while Automatic resolves to it", function()
     local NS, m = enabled()
@@ -571,4 +592,48 @@ test("item search settings: Waypoints names the forced choice under TomTom or ar
     assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow." .. NEEDS_PINS, "the arrow, with TomTom loaded")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
     assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom." .. NEEDS_PINS, "TomTom picked and loaded")
+end)
+
+-- ── kept bodies (LibKa0s#160, the owner's R17) ─────────────────────────────────────────────
+
+-- The scroll's widgets, in order (a kept body re-shown is the same objects).
+local function scrollKids(NS, ctx)
+    local out = {}
+    for i, w in ipairs(NS.Helpers.EnsureScroll(ctx).children or {}) do out[i] = w end
+    return out
+end
+
+test("item search settings: a tab click and a profile switch re-show the kept Contents body, refreshed (IR-IS-ADOPT, #160)", function()
+    local NS = enabled()
+    local home = NS.db:GetCurrentProfile()
+    NS.db:SetProfile("IR160 Other")
+    assertTrue(NS.SchemaRuntime.Set("tooltip.order", { "quests", "drops", "gathered", "vendors", "crafting", "skinned" }))
+    NS.db:SetProfile(home)
+    local ctx = openPage(NS, "Contents")
+    local kids = scrollKids(NS, ctx)
+    NS.Helpers.SelectTab("itemSearch", "Item tooltip")
+    NS.Helpers.SelectTab("itemSearch", "Contents")
+    -- red under: no `keep` on the page (every tab click builds the body anew)
+    assertTrue(scrollKids(NS, ctx)[1] == kids[1], "the tab click re-showed the kept body")
+    assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from")
+    NS.db:SetProfile("IR160 Other")
+    -- red under: a profile switch outside a view switch (the body released and built anew)
+    assertTrue(scrollKids(NS, ctx)[1] == kids[1], "the profile switch re-showed the kept body")
+    assertEqual(labels(ctx), "Quests,Drops from,Gathered from,Sold by,Crafting,Skinned from", "refreshed to the profile's order")
+    NS.db:SetProfile(home)
+end)
+
+test("item search settings: a profile whose Waypoints choice hides the arrow's rows builds the tab anew (IR-IS-ADOPT, #160 probe)", function()
+    local NS = enabled()
+    local home = NS.db:GetCurrentProfile()
+    NS.db:SetProfile("IR160 Tom")
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
+    NS.db:SetProfile(home)
+    local ctx = openPage(NS, "Waypoints")
+    assertTrue(drawnWords(NS, ctx)["Arrow style"], "Automatic: the arrow's rows")
+    NS.db:SetProfile("IR160 Tom")
+    -- red under: a kept body re-shown with the arrow's rows a TomTom profile hides (no probe)
+    assertNil(drawnWords(NS, ctx)["Arrow style"], "TomTom: the arrow's rows are hidden")
+    NS.db:SetProfile(home)
+    assertTrue(drawnWords(NS, ctx)["Arrow style"], "back: shown again")
 end)

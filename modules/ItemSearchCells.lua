@@ -12,8 +12,11 @@ local _, NS = ...
 -- `best` is the row's place in the section's ranking (IS.Rank.<section>, spec §3: "Best for you",
 -- the tables' default sort). A cell is `{ text, tone }` (a C.TONE key), `{ text, quality }` (an
 -- item's name in its quality color), `{ parts = { { text, tone } } }` (the skill breakpoints),
--- `{ pct, fraction, known }` (a chance bar), `{ craft = row }` (the recipe glyph, NS.ItemSearchTip's
--- CraftMark) or `{ mark }` (a quest's state mark). `sort` holds each sortable column's value (a
+-- `{ pct, fraction, known }` (a chance bar). A text cell may also carry (IR-IS-W5, the one column
+-- grammar): `mark` (a quest's state mark, drawn before its text), `craft` (the recipe glyph,
+-- NS.ItemSearchTip's CraftMark, drawn before its text), `iconItem` or `iconSpell` (that item's or spell's
+-- icon at the cell's left, read at paint) and `tag` (`{ text, tone }`, after its text: a creature's
+-- rank, ISC.CreatureCell). `sort` holds each sortable column's value (a
 -- number or a lower-cased string; nil sorts last). `tip` is `{ title, rows = { { label, value } },
 -- hints }`, or `{ item = id }` for the item's own game tooltip (a container, spec §5.6). A row's
 -- flags are what the tabs' filters read: `kind`, `here` (a spot in your zone), `band` (in your
@@ -122,6 +125,25 @@ local function levelCell(minLevel, maxLevel, myLevel)
     local text = ISV.LevelText(minLevel, maxLevel)
     if not text then return { text = DASH, tone = "muted" } end
     return { text = text, tone = ISC.LevelTone(minLevel, myLevel) }
+end
+
+-- ── a creature's name (IR-IS-W5, ruling R9: Rare and Elite said the same way everywhere) ───────
+
+local RANK_WORD = { [1] = L["Elite"], [2] = L["Rare Elite"], [3] = L["Boss"], [4] = L["Rare"] }
+
+--- A creature's name cell: its name in `tone` (plain by default), and for an Elite, Rare, Rare Elite or
+--- Boss its rank word after it as the cell's `tag`, in the rank's Type color (NS.ItemSearch.TypeTone,
+--- the Drops from tab's Type column's): every table that names a creature but has no Type column says
+--- its rank this one way. The dim dash with no name.
+--- @param name string|nil
+--- @param rank number|nil ForeverDB's npc rank (0 normal, 1 elite, 2 rare elite, 3 boss, 4 rare)
+--- @param tone string|nil
+--- @return table cell
+function ISC.CreatureCell(name, rank, tone)
+    local cell = textCell(name, tone)
+    local word = name and RANK_WORD[num(rank) or 0]
+    if word then cell.tag = { text = word, tone = IS.TypeTone("npc", rank) } end
+    return cell
 end
 
 -- ── where a source stands ───────────────────────────────────────────────────────────────────
@@ -267,7 +289,8 @@ local function dropRow(s, i, top, me, ctx)
         itemID = s.kind == "item" and s.id or nil, npcID = s.kind == "npc" and s.id or nil,
         here = where ~= nil and me.mapID ~= nil and where.map == me.mapID,
         band = (s.kind == "npc" and hasLevel) and IS.InBand(s.minLevel, s.maxLevel, me.level) or nil,
-        cells = { source = { text = s.name, tone = s.named and "plain" or "muted" },
+        cells = { source = { text = s.name, tone = s.named and "plain" or "muted",
+                iconItem = s.kind == "item" and s.id or nil },   -- a container is an item: its icon (IR-IS-W5)
             type = { text = typeText, tone = IS.TypeTone(s.kind, s.rank) },
             level = levelCell(s.minLevel, s.maxLevel, me.level), zone = ISC.ZoneCell(where), chance = chance },
         sort = { source = lower(s.name), type = typeOrder, level = num(s.minLevel), zone = lower(where and where.zone),
@@ -438,11 +461,10 @@ local function vendorRow(v, i, me, ctx)
     local price = num(v.price)
     local priceText = price and (call(ctx.coin, price) or tostring(price)) or nil
     local faction = ISC.FactionCell(v, me)
-    local level = ISV.LevelText(v.minLevel, v.maxLevel)
     local other = IS.OtherSide(v, me)
     return {
         best = i, id = v.id, npcID = v.id, spot = where and where.spot or nil, other = other,
-        cells = { vendor = textCell(v.name), level = textCell(level), zone = ISC.ZoneCell(where), faction = faction,
+        cells = { vendor = ISC.CreatureCell(v.name, v.rank), level = levelCell(v.minLevel, v.maxLevel, me.level), zone = ISC.ZoneCell(where), faction = faction,
             price = textCell(priceText) },
         sort = { vendor = lower(v.name), level = num(v.minLevel), zone = lower(where and where.zone),
             faction = lower(faction.text), price = IS.UnitPrice(v) },
@@ -490,7 +512,7 @@ local function statusText(status, minLevel)
     if status == "ready" then return L["Ready to turn in"] end
     if status == "log" then return L["In your log"] end
     if status == "done" then return L["Completed"] end
-    if status == "high" then return L["Requires level %d"]:format(minLevel) end
+    if status == "high" then return L["from level %d"]:format(minLevel) end
     return L["Can pick up"]
 end
 
@@ -511,7 +533,7 @@ end
 local function unknownQuestRow()
     local text = L["Quest item (quest unknown)"]
     return { best = 1, unknown = true, cells = { quest = textCell(text, "muted"), role = textCell(nil),
-            level = textCell(nil), min = textCell(nil), status = textCell(nil), giver = textCell(nil) },
+            level = textCell(nil), status = textCell(nil), giver = textCell(nil) },
         sort = { quest = lower(text) }, tip = { title = text, rows = {}, hints = { L["ForeverDB ties this quest item to no quest."] } } }
 end
 
@@ -542,7 +564,7 @@ local function questTip(q, title, status, giver, where)
     local rows, hints = { { L["Role"], ISC.ROLE_LABEL[q.role] } }, {}
     local level = q.level and tostring(q.level) or DASH
     rows[#rows + 1] = { L["Level"], q.minLevel and L["%s, from %d"]:format(level, q.minLevel) or level }
-    rows[#rows + 1] = { L["Status"], statusText(status, q.minLevel) }
+    rows[#rows + 1] = { L["For you"], statusText(status, q.minLevel) }
     if giver then rows[#rows + 1] = { L["Giver"], giverText(giver, where) } end
     pinHint(hints, where)
     return { title = title, rows = rows, hints = hints }
@@ -556,9 +578,13 @@ local function fillQuest(q, info)
     q.minLevel = q.minLevel or num(info.minLevel)
 end
 
+-- The quest's mark sits in its Quest cell (`mark`, drawn before the title) and its minimum level in For
+-- you ("from level N"), the one column grammar (IR-IS-W5, ruling R9).
 local function questCells(q, status, title, giver, where, me)
-    return { mark = { mark = status }, quest = textCell(title, ISC.LevelTone(q.level, me.level)),
-        role = textCell(ISC.ROLE_LABEL[q.role]), level = textCell(numText(q.level)), min = textCell(numText(q.minLevel)),
+    local quest = textCell(title, ISC.LevelTone(q.level, me.level))
+    quest.mark = status
+    return { quest = quest,
+        role = textCell(ISC.ROLE_LABEL[q.role]), level = textCell(numText(q.level), ISC.LevelTone(q.level, me.level)),
         status = textCell(statusText(status, q.minLevel), STATUS_TONE[status] or "muted"),
         giver = giver and textCell(giverText(giver, where)) or textCell(nil) }
 end
@@ -571,8 +597,8 @@ local function questRow(q, i, me, ctx, info)
     return {
         best = i, id = q.id, questID = q.id, state = q.state, role = q.role, spot = where and where.spot or nil,
         cells = questCells(q, status, title, giver, where, me),
-        sort = { mark = STATUS_ORDER[status], quest = lower(title), role = IS.RelationOrder(q.role), level = q.level,
-            min = q.minLevel, status = STATUS_ORDER[status], giver = lower(giver) },
+        sort = { quest = lower(title), role = IS.RelationOrder(q.role), level = q.level,
+            status = STATUS_ORDER[status], giver = lower(giver) },
         tip = questTip(q, title, status, giver, where),
     }
 end
@@ -782,13 +808,18 @@ local function skillCell(r, parts)
     return textCell(nil)
 end
 
+-- The Recipe cell carries the recipe's spell icon and its glyph before its name (`iconSpell`, `craft`), the
+-- Makes cell the made item's icon (`iconItem`); Uses is on the row's hover (IR-IS-W5, ruling R9).
 local function craftCells(r, name, profession, status, tone, ctx)
     local product, quality = productOf(r, ctx)
     local parts = ISC.SkillParts(r)
     local makes = textCell(product)
     makes.quality = quality
-    return { glyph = { craft = r }, recipe = textCell(name, r.known and "plain" or "muted"),
-        profession = textCell(profession, profession and C.PROFESSION_TONE[r.skillLine or 0] or nil), uses = textCell(num(r.count) and L["×%d"]:format(r.count) or nil),
+    if product then makes.iconItem = num(r.made) end
+    local recipe = textCell(name, r.known and "plain" or "muted")
+    recipe.craft, recipe.iconSpell = r, num(r.spell)
+    return { recipe = recipe,
+        profession = textCell(profession, profession and C.PROFESSION_TONE[r.skillLine or 0] or nil),
         makes = makes, skill = skillCell(r, parts), status = textCell(status, tone) }, product, parts
 end
 
@@ -802,8 +833,8 @@ local function craftRow(r, i, me, ctx)
         best = i, spell = r.spell, known = r.known == true, mine = ISC.HasProfession(r, me.ranks),
         makesID = num(r.made), itemID = source and source.item or nil,
         cells = cells,
-        sort = { glyph = i, recipe = lower(name), profession = lower(profession), uses = num(r.count),
-            makes = lower(product), skill = num(r.yellow), status = order },
+        sort = { recipe = lower(name), profession = lower(profession), makes = lower(product), skill = num(r.yellow),
+            status = order },
         tip = craftTip(r, profession, product, num(r.rank), source, parts),
     }
 end
@@ -858,7 +889,7 @@ local function skinRow(c, i, top, me, ctx)
     return {
         best = i, id = c.id, npcID = c.id, spot = where and where.spot or nil,
         here = where ~= nil and me.mapID ~= nil and where.map == me.mapID,
-        cells = { creature = { text = c.name, tone = "plain" }, level = levelCell(c.minLevel, c.maxLevel, me.level),
+        cells = { creature = ISC.CreatureCell(c.name, c.rank), level = levelCell(c.minLevel, c.maxLevel, me.level),
             skill = skinSkillCell(need, rank), zone = ISC.ZoneCell(where), chance = chanceCell(c.chance, top) },
         sort = { creature = lower(c.name), level = num(c.minLevel), skill = need, zone = lower(where and where.zone),
             chance = num(c.chance) },
@@ -882,14 +913,59 @@ end
 ISC.BUILDERS = { drops = ISC.Drops, gathered = ISC.Gathered, vendors = ISC.Vendors, quests = ISC.Quests,
     crafting = ISC.Crafting, skinned = ISC.Skinned }
 
---- Every tab's rows for `facts`: `{ drops, gathered, vendors, quests, crafting, skinned }`, each best
---- first.
+--- The tabs' rows for `facts`: `{ drops, gathered, vendors, quests, crafting, skinned }`, each best
+--- first. `only` (a tab key, or a set of them) builds those tabs alone and leaves every other key
+--- absent (nil: not built, never "no rows"); without it every tab is built (IR-IS-W6, spec §3.6:
+--- the window builds the open tab's rows and each other tab on its first pick, LibKa0s#157).
 --- @param facts table|nil
 --- @param me table|nil
 --- @param ctx table|nil
+--- @param only string|table|nil
 --- @return table
-function ISC.Build(facts, me, ctx)
+function ISC.Build(facts, me, ctx, only)
+    if type(only) == "string" then only = { [only] = true } end
     local out = {}
-    for key, build in pairs(ISC.BUILDERS) do out[key] = facts and build(facts, me, ctx) or {} end
+    for key, build in pairs(ISC.BUILDERS) do
+        if not only or only[key] then out[key] = facts and build(facts, me, ctx) or {} end
+    end
+    return out
+end
+
+-- ── every tab's count, no row built (IR-IS-W6) ──────────────────────────────────────────────
+
+-- Each tab's inputs, the arrays its builder turns into rows one for one (the builders rank them,
+-- never filter them).
+local INPUTS = { drops = "drops", gathered = "gathered", vendors = "vendors", crafting = "crafting",
+    skinned = "skinnedFrom" }
+
+local function questCount(facts)
+    local n = #list(facts.questLinks or IS.QuestLinks(facts))
+    if n == 0 and facts.fdb == "loaded" and IS.IsQuestItem(facts.item) then return 1 end   -- "quest unknown"
+    return n
+end
+
+--- Every tab's count for `facts` with no row built (IR-IS-W6, spec §3.6): `{ [tab] = { rows, total,
+--- mine } }`, `rows` the rows ISC.Build would give the tab (the World drop row too), `total` its
+--- sources (TABS.Count's: no World drop row), `mine` Crafting's recipes of a profession you have
+--- (ISC.HasProfession, as each row's `mine`). The counts are read from the facts the item's cached
+--- IS.Get already holds, so each label matches its tab's rows exactly before and after the build.
+--- @param facts table|nil
+--- @param me table|nil
+--- @return table
+function ISC.Counts(facts, me)
+    me = me or {}
+    local out = {}
+    for key in pairs(ISC.BUILDERS) do out[key] = { rows = 0, total = 0, mine = 0 } end
+    if not facts then return out end
+    for key, field in pairs(INPUTS) do
+        local n = #list(facts[field])
+        out[key].rows, out[key].total = n, n
+    end
+    if num(facts.worldMinLevel) then out.drops.rows = out.drops.rows + 1 end   -- the World drop row
+    local q = questCount(facts)
+    out.quests.rows, out.quests.total = q, q
+    local mine = 0
+    for _, r in ipairs(list(facts.crafting)) do if ISC.HasProfession(r, me.ranks) then mine = mine + 1 end end
+    out.crafting.mine = mine
     return out
 end

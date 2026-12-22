@@ -273,6 +273,57 @@ test("compat search: QuestReady tries ReadyForTurnIn, then IsComplete, then the 
     assertNil(Compat.QuestReady(7), "no API at all"); assertNil(Compat.QuestReady(nil)); assertNil(Compat.QuestReady(T.secret(7)))
 end)
 
+test("compat search: QuestObjectives tries GetQuestObjectives, then GetQuestObjectiveInfo, then the leader board; each guarded (IR-IS-T2)", function()
+    local Compat, m = compat()
+    m.C_QuestLog = {
+        GetQuestObjectives = function(id)
+            if id == 1 then
+                return { { text = "Invented Fang: 3/10", type = "item", finished = false, numFulfilled = 3, numRequired = 10 },
+                    { text = "4/4 Fixture Stalker slain", type = "monster", finished = true },
+                    { text = T.secret("hidden"), type = "item" } }
+            end
+            if id == 2 then return T.secret({}) end
+            if id == 3 then error("boom") end
+            return {}
+        end,
+    }
+    local list, rung = Compat.QuestObjectives(1)
+    assertEqual(rung, "GetQuestObjectives")
+    assertEqual(#list, 2, "the secret text left out")
+    assertEqual(list[1].name, "Invented Fang"); assertEqual(list[1].type, "item")
+    assertEqual(list[1].have, 3); assertEqual(list[1].need, 10); assertFalse(list[1].finished)
+    -- red under: the modern "a/b Name" text not split, or counts read only from the fields
+    assertEqual(list[2].name, "Fixture Stalker slain"); assertEqual(list[2].have, 4); assertEqual(list[2].need, 4)
+    assertTrue(list[2].finished)
+    -- red under: a secret list or a raising rung taken as the answer, or raising out of the read
+    assertNil(Compat.QuestObjectives(2)); assertNil(Compat.QuestObjectives(3)); assertNil(Compat.QuestObjectives(4))
+    -- the second rung: GetQuestObjectiveInfo per slot, GetNumQuestObjectives' count
+    m.GetQuestObjectiveInfo = function(id, i)
+        if id == 2 and i == 1 then return "Thick Yeti Fur: 0/10", "item", false, 0, 10 end
+        if id == 2 and i == 2 then return "Yeti slain: 2/8", "monster", false, T.secret(2), 8 end
+    end
+    m.C_QuestLog.GetNumQuestObjectives = function() return 2 end
+    list, rung = Compat.QuestObjectives(2)
+    assertEqual(rung, "GetQuestObjectiveInfo")
+    assertEqual(#list, 2); assertEqual(list[1].name, "Thick Yeti Fur"); assertEqual(list[1].need, 10)
+    assertEqual(list[2].have, 2, "a secret count falls back to the text's"); assertEqual(list[2].name, "Yeti slain")
+    m.C_QuestLog.GetNumQuestObjectives = nil
+    assertEqual(#(Compat.QuestObjectives(2)), 2, "no count API: slots until one answers no text")
+    -- the third rung: the leader board's text through the log index
+    m.GetQuestObjectiveInfo = nil
+    m.C_QuestLog = nil
+    m.GetQuestLogIndexByID = function(id) if id == 7 then return 3 end if id == 9 then return T.secret(4) end end
+    m.GetNumQuestLeaderBoards = function(index) return index == 3 and 1 or 0 end
+    m.GetQuestLogLeaderBoard = function(i, index) if i == 1 and index == 3 then return "Linen Cloth: 6/6", "item", 1 end end
+    list, rung = Compat.QuestObjectives(7)
+    assertEqual(rung, "GetQuestLogLeaderBoard")
+    assertEqual(list[1].name, "Linen Cloth"); assertEqual(list[1].have, 6); assertTrue(list[1].finished, "1 is finished")
+    assertNil(Compat.QuestObjectives(9), "a secret index"); assertNil(Compat.QuestObjectives(8), "not in the log")
+    m.GetNumQuestLeaderBoards, m.GetQuestLogLeaderBoard, m.GetQuestLogIndexByID = nil, nil, nil
+    assertNil(Compat.QuestObjectives(7), "no API at all"); assertNil(Compat.QuestObjectives(nil))
+    assertNil(Compat.QuestObjectives(T.secret(7)))
+end)
+
 test("item search: a quest's state is done, then ready, then in the log, else not picked up", function()
     local NS, m = T.enableAddon{ mock = function(mm)
         dofile("tests/_kit/mock_foreverdb.lua").install(mm, { preset = "present" })
@@ -528,7 +579,7 @@ test("item search: before the load the state asks the adapter's Status() once a 
     end
 end)
 
-test("item search: a stand-down withdraws the idle wish; a load already armed lands, and the after-load work waits for the stand-up", function()
+test("item search: a stand-down withdraws the idle wish: no idle load, and the stand-up records it again", function()
     local NS, m, fake = enabled()
     NS.SchemaRuntime.Set("enabled", false)
     assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "never", "stood down: no wish")
@@ -540,6 +591,20 @@ test("item search: a stand-down withdraws the idle wish; a load already armed la
     assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "idle", "stood up: the wish again")
     m.advance(NS.ForeverDB.LOAD_DELAY + 1)
     assertEqual(fake.loads, 1, "the wish arms the idle delay from the stand-up")
+end)
+
+test("item search: a stand-down withdraws Item Search's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)", function()
+    local NS, m, fake = enabled()
+    assertFalse(NS.ItemSearch.Ask())
+    assertTrue((NS.ItemSearch.LoadPending()), "armed for the scheduler's next frame")
+    NS.SchemaRuntime.Set("enabled", false)
+    m.advance(0)
+    -- red under: no WithdrawLoad at the stand-down (the 12 MB load lands for a stood-down Item Search)
+    assertEqual(fake.loads, 0, "withdrawn: nothing loaded")
+    NS.SchemaRuntime.Set("enabled", true)
+    assertFalse(NS.ItemSearch.Ask(), "the stand-up's ask arms it again")
+    m.advance(0)
+    assertEqual(fake.loads, 1); assertEqual(NS.ItemSearch.State(), "loaded")
 end)
 
 -- Audit §5 item 2 (STEP, the audit's row 6): the indexes over the load are never built in the load's

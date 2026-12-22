@@ -147,6 +147,18 @@ local function uncached(itemID, me)
     return nil, true
 end
 
+--- Ask the client for `itemID` at most once this window show, sharing the badges' record (THE
+--- UNCACHED): the verdict panel's retry on a creature's drop (R7) asks through here, so a drop the
+--- badges asked for is not asked twice. Answers whether it asked now.
+--- @param itemID number
+--- @return boolean
+function NB.Ask(itemID)
+    if asked[itemID] then return false end
+    asked[itemID] = true
+    NS.Compat.RequestItem(itemID)
+    return true
+end
+
 --- The badge for `itemID`: the kept one, else worked out now (see THE BADGE) and kept. `me` is the
 --- caller's scratch for the player's ranking context (`me.item`, NS.ItemSearch.Me's, read once), and
 --- `me.window` true for the window's badges. An item the client has not loaded answers nil, true:

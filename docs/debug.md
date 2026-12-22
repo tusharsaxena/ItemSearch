@@ -6,7 +6,7 @@ LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/is debug` toggles t
 `/is debug on` and `/is debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window, so a
 bug can be reproduced with the console closed and read afterwards. Lines are tag-first:
-`[Set]` (the write seam), `[Test]` (test mode), `[SEARCH]` (ForeverDB's load and ForeverDB_Full's,
+`[Set]` (the write seam), `[Test]` (test mode), `[SEARCH]` (ForeverDB's load and ForeverDB_Full's, the window's typed search step by step: typed, searched, the matches painted or kept,
 the item facts' counts, the default key, the profession window's learner), `[Init]` (a dispatcher
 handler that raised), `[Migrate]`, `[Bus]`, the verdict engine's own lines (through `host.debug`),
 plus the library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.

@@ -900,6 +900,12 @@ local function newMatchRow()
 end
 
 
+-- Whether the debug console records (the SEARCH lines below read frame sizes only then: no cost off).
+local function debugOn()
+    local D = NS.DebugLog
+    return D ~= nil and type(D.IsEnabled) == "function" and D:IsEnabled() == true
+end
+
 local function paintLeft(m)
     local f = frame
     GR.PaintTabs(f, WS.Counts())
@@ -908,6 +914,11 @@ local function paintLeft(m)
     local note = total == 0 and ISV.NoteText(WS.NoteOf(GR.OpenTab())) or nil
     f.matchNote:SetText(note or "")
     f.matchNote:SetShown(note ~= nil)
+    if debugOn() then
+        NS.Debug("SEARCH", "matches painted: tab %s, %d row(s), note %s, list %dx%d, visible %s", tostring(GR.OpenTab()),
+            total, tostring(note), f.matchScroll:GetWidth() or 0, f.matchScroll:GetHeight() or 0,
+            tostring(f.matchScroll:IsVisible()))
+    end
     ISG.PaintHeader(f.matchHead, { title = L["Matches"], count = total > 0 and tostring(total) or nil,
         note = total > 1 and sortLabel() or nil, marks = { sort = { shown = total > 1 } } })
 end
@@ -1111,7 +1122,11 @@ local function paint(reuse)
     paintDetail(m, reuse)
     VP().Paint(frame, ISW.VerdictItem(), m)
     NS.Timing.Sub("panel")   -- a window show's paint parts (NS-DBG-2; nothing outside a show)
-    if not (leftCurrent(m) and reuse) then paintLeft(m) end
+    if not (leftCurrent(m) and reuse) then
+        paintLeft(m)
+    else
+        NS.Debug("SEARCH", "matches list kept: same matches, subject, size and tab")
+    end
     NS.Timing.Sub("matches")
     paintFooter()
     NS.Timing.Sub("footer")

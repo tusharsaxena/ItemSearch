@@ -65,7 +65,8 @@ per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.
 sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws; the library
 block puts every font string back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
 one builder for the tooltip's pill and the verdict panel's), the creature block's hung item icons
-(`modules/ItemSearchTipIcons.lua`, IR-IS-T3), the badge, the window and its pure halves, the UI helpers, test mode and
+(`modules/ItemSearchTipIcons.lua`, IR-IS-T3; the name's room after each icon measured on a hidden probe in the line's
+font, FU-IS-GAP2), the badge, the window and its pure halves, the UI helpers, test mode and
 the diagnostics sections, and NPC Search's files (the creature model `modules/NPCSearchModel.lua` and
 its cache `modules/NPCSearch.lua`, the creature block `modules/NPCSearchTip.lua` and its lines cache,
 the window's history, groups and subject pane, the creature's tabs, rows and pane, test mode's canned

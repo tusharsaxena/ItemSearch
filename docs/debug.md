@@ -7,7 +7,10 @@ LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/is debug` toggles t
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window, so a
 bug can be reproduced with the console closed and read afterwards. Lines are tag-first:
 `[Set]` (the write seam), `[Test]` (test mode), `[SEARCH]` (ForeverDB's load and ForeverDB_Full's, the window's typed search step by step: typed, searched, the matches painted or kept,
-the item facts' counts, the default key, the profession window's learner), `[Init]` (a dispatcher
+the item facts' counts, the default key, the profession window's learner), `[TIP]` (the creature tooltip's icon room,
+once per new font: `tip icon room: asked <W>, drawn <w>, now asking <W'> (font <face> <size>)`, FU-IS-GAP2: the
+spacer escape asked W units drawn w units wide on the tooltip's probe, so W' is asked; see
+`modules/ItemSearchTipIcons.lua`), `[Init]` (a dispatcher
 handler that raised), `[Migrate]`, `[Bus]`, the verdict engine's own lines (through `host.debug`),
 plus the library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.
 

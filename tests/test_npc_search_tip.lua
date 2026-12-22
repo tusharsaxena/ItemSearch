@@ -551,11 +551,26 @@ local function leadEscape(s)
     return tonumber(h), tonumber(w)
 end
 
+-- The probe the icon room is measured on (FU-IS-GAP2), answering each escape `ratio` of its asked width
+-- (the owner's 2026-12-22 screenshot: about 0.88), counting its measures; `ratio` 0 answers nothing.
+local function probeAt(NS, tip, ratio)
+    local probe = NS.ItemSearchTipIcons.Probe(tip)
+    local count = { n = 0 }
+    probe.GetStringWidth = function(self)
+        count.n = count.n + 1
+        local w = tonumber(tostring(self.__text or ""):match("^|T[^:|]*:%d+:(%d+)"))
+        return (w or 0) * ratio
+    end
+    return count
+end
+
 test("npc tip: a drop row's name starts GAP past its icon, the \"for <quest>\" line under the name (FU-IS-GAP, F1)", function()
     local NS, m, tdp = enabled()
     local K = NS.Constants.ITEM_SEARCH.TIP_ICON
     local tip = tdp.tooltip("GameTooltip")
     questLog(m, { IDS.fangs })
+    -- a client that draws the escape at its asked width: the room asked is the room wanted
+    probeAt(NS, tip, 1)
     local b = hover(tdp, tip, IDS.stalker)
     local drops = find(b, "Top drops")
     local raw = tdp.texts(tip)
@@ -563,8 +578,9 @@ test("npc tip: a drop row's name starts GAP past its icon, the \"for <quest>\" l
     assertEqual(K.GAP, 4, "the owner's gap (F1)")
     local h, w = leadEscape(raw[2 + drops])
     assertEqual(w, K.INDENT + body + K.PAD + K.GAP, "the name's room: the indent, the icon, the gap")
-    -- red under: the spacer as tall as the icon, taller than the text, which the client draws narrower
-    -- than asked, so the name touched the icon (the owner's screenshot, 2026-12-22)
+    -- FU-IS-GAP made the spacer one unit tall, reading the lost gap as the tall escape's; that theory
+    -- did not hold (the owner's screenshot, 2026-12-22: the one-unit escape still drawn ~12% narrow,
+    -- FU-IS-GAP2 measures it). The spacer stays one unit tall: the hung icon sets the line's height.
     assertTrue(h ~= nil and h <= body, "the spacer no taller than the text: " .. tostring(h))
     local icon = shownIcons(NS, tip)[1]
     local _, _, _, x = icon.frame:GetPoint(1)
@@ -577,6 +593,79 @@ test("npc tip: a drop row's name starts GAP past its icon, the \"for <quest>\" l
     assertEqual(sw, w, "indented to the name: " .. sub)
     assertEqual(sh, h)
     assertEqual(#shownIcons(NS, tip), 2, "no icon on the sub-line")
+end)
+
+test("npc tip: the icon's room is measured in the line's font and asked wider when drawn narrow (FU-IS-GAP2)", function()
+    local NS, m, tdp = enabled()
+    local K = NS.Constants.ITEM_SEARCH.TIP_ICON
+    local ISTI = NS.ItemSearchTipIcons
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, { IDS.fangs })
+    local logged, real = {}, NS.Debug
+    NS.Debug = function(cat, fmt, ...)
+        if cat == "TIP" then logged[#logged + 1] = fmt:format(...) end
+        return real(cat, fmt, ...)
+    end
+    -- the owner's client: the escape drawn 0.88 of its asked width (2026-12-22 screenshot)
+    local count = probeAt(NS, tip, 0.88)
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    local raw = tdp.texts(tip)
+    local size = ISTI.Size(NS.ItemSearchTipFonts.Sizes().body)
+    local wanted = K.INDENT + size + K.GAP
+    local _, w = leadEscape(raw[2 + drops])
+    -- red under: the escape asked at the wanted width, so drawn 0.88 of it and the name on the icon
+    assertTrue(w * 0.88 >= wanted, ("the name's room drawn %.1f, wanted %d"):format(w * 0.88, wanted))
+    assertEqual(w, math.ceil(wanted * wanted / (wanted * 0.88)), "one corrective step")
+    assertEqual(ISTI.Correct(wanted, wanted * 0.88), w)
+    local icon = shownIcons(NS, tip)[1]
+    local _, _, _, x = icon.frame:GetPoint(1)
+    assertTrue(w * 0.88 - (x + icon.size) >= K.GAP, "the name at least GAP past the icon's right edge")
+    -- the sub-line on the same corrected spacer
+    local _, sw = leadEscape(raw[3 + drops])
+    assertEqual(sw, w, "the quest line under the name")
+    assertEqual(count.n, 1, "one measure for the font")
+    assertEqual(#logged, 1, "one debug line a new room")
+    assertTrue(logged[1]:find(("tip icon room: asked %d, drawn %.1f, now asking %d (font "):format(wanted, wanted * 0.88, w),
+        1, true) ~= nil, logged[1])
+    -- a second paint measures nothing and logs nothing
+    hover(tdp, tip, IDS.stalker)
+    local _, w2 = leadEscape(tdp.texts(tip)[2 + drops])
+    assertEqual(w2, w); assertEqual(count.n, 1, "a warm paint measures nothing"); assertEqual(#logged, 1)
+    -- a font change (EllesmereUI's face, or a size) measures again
+    local TDPF, face = TDP.LINE_FONT, TDP.LINE_FONT.face
+    TDPF.face = "Fonts\\ARIALN.TTF"
+    local ok, err = pcall(function()
+        hover(tdp, tip, IDS.stalker)
+        assertEqual(count.n, 2, "the new face measured")
+        assertEqual(#logged, 2)
+        assertTrue(logged[2]:find("ARIALN", 1, true) ~= nil, logged[2])
+    end)
+    TDPF.face = face
+    NS.Debug = real
+    assert(ok, err)
+end)
+
+test("npc tip: the clamps of the icon room's correction and its fallback with no measure (FU-IS-GAP2)", function()
+    local NS, _, tdp = enabled()
+    local K = NS.Constants.ITEM_SEARCH.TIP_ICON
+    local ISTI = NS.ItemSearchTipIcons
+    assertEqual(ISTI.Correct(23, 23), 23, "drawn as asked")
+    assertEqual(ISTI.Correct(23, 30), 23, "never below the wanted width")
+    assertEqual(ISTI.Correct(23, 5), 46, "never above twice the wanted width")
+    assertEqual(ISTI.Correct(23, 0), 23); assertEqual(ISTI.Correct(23, nil), 23)
+    assertEqual(ISTI.Correct(23, 0 / 0), 23, "NaN")
+    -- a client (or a harness) that answers no width: today's room, tried a few paints, then kept
+    local tip = tdp.tooltip("GameTooltip")
+    local count = probeAt(NS, tip, 0)
+    local wanted = K.INDENT + ISTI.Size(NS.ItemSearchTipFonts.Sizes().body) + K.GAP
+    for _ = 1, K.PROBE_TRIES + 2 do
+        local b = hover(tdp, tip, IDS.stalker)
+        local drops = find(b, "Top drops")
+        local _, w = leadEscape(tdp.texts(tip)[1 + drops + 1])
+        assertEqual(w, wanted, "the wanted width")
+    end
+    assertEqual(count.n, K.PROBE_TRIES, "tried PROBE_TRIES paints, then no more")
 end)
 
 test("npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)", function()

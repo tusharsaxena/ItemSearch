@@ -618,6 +618,10 @@ tooltip budget, so the spec's fallback (a tinted square glyph after the name) wa
   hung icons' record stale and arms the block's next-frame sweep, as the item block's badge does. The
   table's `npcTipCold` and `npcTipWarm` rise to 9252 and 7161 for the same reason (9227.8 and 7136.7
   plus 24).
+- FU-IS-GAP2 (2026-12-22): the icon's room is measured once per tooltip, font and icon size on a
+  hidden probe FontString (`ISTI.Fit`). `npcHoverIconsFirst` rises 6,481 bytes (4,032,284 to 4,038,765,
+  the probe and its one measure, API calls unchanged at 296); `npcHoverIconsCold` and `npcHoverIconsWarm`
+  are unchanged (738,883 and 8,127 bytes): a warm paint reads the line's font and measures nothing.
 
 ### The creature tooltip's roles and section rules (IR-IS-T5, 2026-12-22)
 

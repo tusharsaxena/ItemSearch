@@ -1225,23 +1225,26 @@ end
 -- for a paint with no item).
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
-    local n
+    local n, roomSize
     if line.badge and p.bt then
         n = addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
         claimBadge(tip, p.bt, n)
     elseif line.icon or line.underIcon then
         -- a creature row's item icon (IR-IS-T3): the text after its room, the icon hung on the line; its
         -- sub-line (underIcon) takes the same room and no icon, so it starts under the name (FU-IS-GAP)
-        local ISTI, size = NS.ItemSearchTipIcons, NS.ItemSearchTipIcons.Size(p.sizes.body)
-        n = addTo(tip, line, ISTI.Spaced(line, size))
+        local ISTI = NS.ItemSearchTipIcons
+        roomSize = ISTI.Size(p.sizes.body)
+        n = addTo(tip, line, ISTI.Spaced(line, roomSize, ISTI.Asked(tip, roomSize)))
         if line.icon then
             p.ik = p.ik + 1
-            ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, size)
+            ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, roomSize)
         end
     else
         n = addTo(tip, line)
     end
     sizeLine(tip, line, p, n)
+    -- the room measured in the font the line now has, the line written again if it asks otherwise (FU-IS-GAP2)
+    if roomSize and n then NS.ItemSearchTipIcons.Fit(tip, line, roomSize, TipBlock.LeftLine(tip, n)) end
     if line.rule then p.rule = block:Separator(tip, n, RULE) or p.rule end
     -- a rule between two sections (IR-IS-T5, LibKa0s#142): as many as asked, in the separator's look
     if line.sectionRule and n then block:Rule(tip, n, RULE) end

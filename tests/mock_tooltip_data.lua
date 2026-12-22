@@ -171,6 +171,12 @@ local function lineString(M, tip, n)
             local fs = {}
             function fs.GetTop() return tip.__top and (tip.__top - TDP.PAD - (n - 1) * TDP.LINE_H) or nil end
             function fs.GetBottom() return tip.__top and (tip.__top - TDP.PAD - (n - 1) * TDP.LINE_H - TDP.FONT_H) or nil end
+            -- the line's text written again in place (the creature rows' icon room, FU-IS-GAP2)
+            function fs.SetText(_, v)
+                local line = tip.__lines[n]
+                if not line then return end
+                if side == "TextLeft" then line.text = v else line.right = v end
+            end
             lineFont(fs)
             M[key] = fs
         end

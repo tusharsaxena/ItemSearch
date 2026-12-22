@@ -737,6 +737,21 @@ under its budget; the figures below are three runs, the same each time.
 - **The icon crop** (R10): Core's `SetIcon` on the window's item header and match rows adds no API
   call the checks count.
 
+### Review fixes (IR-IS-REV, 2026-12-22)
+
+- The verdict box judges a creature's drop from the badge's lighter facts (`IS.BadgeFacts`, the fields
+  the verdict reads) instead of `IS.Get`'s full build, so a creature whose top drop many creatures drop
+  (Linen Cloth) no longer builds and sorts every source of that drop in the show's frame, and the
+  drop's full facts no longer fill `IS.Get`'s cache. `npcShowCold` fell from 1,526,623 bytes and 889 API
+  calls to 1,519,135 and 885 (the fixture's top drop has few sources; a widely dropped one saves more).
+- `npcHoverColdAuction` (added): the cold hover over the 200-drop creature with Auctionator loaded,
+  every counted drop priced through its API v1 for the worth per kill (R5). 858,432 bytes, 475 API
+  calls, 3.4 to 4.2 ms offline over three runs (`npcHoverCold`: 836,810 bytes, 470 calls, 3.4 to
+  3.7 ms), far under the 16 ms budget.
+- A keystroke drops the last query's later tab searches, and an index that is ready while the window
+  is closed runs no search on the hidden window (the next open runs it, the frame after), so no
+  stepped search runs once the window has hidden.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
 Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 70 checks through the kit's
@@ -763,7 +778,7 @@ and search figure the other checks hold), and one that 150 of them drop and the 
 | Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
 | Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
 | Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
-| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3) |
+| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3), `npcHoverColdAuction` (the cold creature hover with Auctionator loaded, every drop priced; IR-IS-REV) |
 
 Recorded for step 3 of the run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`): the
 second frame after the first open's load builds the item-name index over the 30,000 names in one frame,

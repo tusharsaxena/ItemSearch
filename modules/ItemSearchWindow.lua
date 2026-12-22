@@ -1199,6 +1199,7 @@ local function show(s, push)
     NS.Timing.Mark(t, "ForeverDB")
     NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
     NS.NPCSearch.PrepareSoon()
+    WS.Shown()
     ISW.Refresh()
     NS.Timing.Mark(t, "paint")
     if shownItem then retryUncached(shownItem) end
@@ -1323,6 +1324,7 @@ function ISW.Open(opts)
     NS.Timing.Mark(t, "ForeverDB")
     NS.Timing.Split(t)   -- the paint's parts (NS-DBG-2): NS.Timing.Sub in its steps
     NS.NPCSearch.PrepareSoon()
+    WS.Shown()
     ISW.Refresh()
     NS.Timing.Mark(t, "paint")
     NS.Timing.Done(t)

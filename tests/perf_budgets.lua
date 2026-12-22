@@ -130,6 +130,9 @@
 -- Moved by the kept bodies (IR-IS-ADOPT, LibKa0s#160, 2026-12-22; three runs, the same figures each
 -- time): the Creatures page renders with `keep`, so its first open records the body it draws:
 --   settingsCreaturesFirst              bytes (190,750)
+-- Added by the review fixes (IR-IS-REV, 2026-12-22; three runs, the same figures each time): the cold
+-- creature hover with Auctionator loaded, every counted drop priced through its API v1 (R5):
+--   npcHoverColdAuction                 858,432 bytes, 475 API calls, 3.4 to 4.2 ms (the cold hover's 836,810)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -198,6 +201,7 @@ local CEIL = {
     tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 850200, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverWarm             = { bytes = 5200, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverColdAuction      = { bytes = 875700, api = 485, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
     npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverIconsWarm        = { bytes = 8300, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
@@ -561,6 +565,35 @@ return function()
             counters = k3, setup = function() NS3.ItemSearch.Invalidate(); m3.__fireTimers() end }))
         B:frame("npcHoverWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverWarm", { iters = 10,
             counters = k3 }))
+    end
+
+    -- ── the creature tooltip's cold hover with Auctionator loaded (R5, IR-IS-T4; IR-IS-REV) ──────────
+    -- the worth per kill prices every counted drop through Auctionator's public API v1 (a double that
+    -- prices each of the HOARDER's DROPS by link, so each drop makes one read), on an instance of its own
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp, reads = nil, 0
+        local api = {
+            GetAuctionPriceByItemLink = function(_, link)
+                reads = reads + 1
+                local id = tonumber(tostring(link):match("item:(%d+)"))
+                return id and 100 + id % 50 or nil
+            end,
+            GetAuctionPriceByItemID = function(_, id) reads = reads + 1; return 100 + id % 50 end,
+        }
+        local NS7, m7, _, k7 = boot(function(mm)
+            tdp = TDP.install(mm, { fonts = true })
+            mm.Auctionator = { API = { v1 = api } }
+        end)
+        NS7.db.profile.tooltip.badge = false
+        NS7.ForeverDB.Available()
+        assert(NS7.Compat.AuctionatorLoaded(), "perf budgets: the Auctionator double is not seen")
+        assert(NS7.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local tip = tdp.tooltip("GameTooltip")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
+        B:frame("npcHoverColdAuction", function() tdp.showUnit(tip, guid) end, spec("npcHoverColdAuction", {
+            iters = 5, counters = k7, setup = function() NS7.ItemSearch.Invalidate(); m7.__fireTimers() end }))
+        assert(reads >= DROPS, "perf budgets: the cold hover read " .. reads .. " Auctionator prices, not every drop's")
     end
 
     -- ── the creature tooltip's item icons: 3 Top drops and 3 Still need rows (IR-IS-T3, R4) ──────

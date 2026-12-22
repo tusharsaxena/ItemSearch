@@ -234,6 +234,24 @@ test("browse window: a keystroke searches the open tab alone; the other tabs fol
     W.ToggleFold()
 end)
 
+-- IR-IS-REV: a key typed while the last query's other tabs still wait their frame drops those
+-- searches; they never search the new text into the old text's matches and pick its tab from them.
+test("browse window: a keystroke drops the last query's later tab searches; the new query picks its own tab", function()
+    local NS, m = enabled()
+    local W, GR = NS.ItemSearchWindow, NS.ItemSearchGroups
+    W.Open()
+    assertEqual(GR.OpenTab(), "items")
+    W.SetQuery("fixture")
+    m.__fireTimers()   -- the debounce: the Items search; NPCs and Quests wait a frame each
+    assertTrue(#W.Groups().items > 0)
+    W.SetQuery("fixture hunt")   -- typed before the NPCs search's frame
+    for _ = 1, 4 do m.__fireTimers() end
+    -- red under: the NPCs search for "fixture hunt" run into "fixture"'s matches, Items kept on their stale
+    -- count and the pick locked for the new query, so its own search never picks again
+    assertEqual(#W.Groups().items, 0, "no item by that name")
+    assertEqual(GR.OpenTab(), "quests", "the first tab with rows opens")
+end)
+
 test("browse window: each tab sorts on its own; the Matches mark sorts the open tab", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
@@ -295,6 +313,41 @@ test("browse window: a search typed while the item-name index builds says Indexi
     assertTrue(NS.ItemSearchWindowSearch.IndexStep(), "the index is ready: the search runs again")
     assertEqual(#W.Matches().rows, 3)
     assertFalse(f.matchNote:IsShown())
+end)
+
+-- IR-IS-REV: the stepped work stops with the window. An index that is ready while the window is closed runs
+-- no search on the hidden window; the next open runs it (the frame after), so the tab is not left on
+-- "Indexing...".
+test("browse window: an index ready while the window is closed searches on the next open, never hidden", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local db = NS.ForeverDB
+    local building, searched = true, 0
+    local ready, search = db.IndexReady, db.SearchItems
+    db.IndexReady = function(name)
+        if building and name == "itemNames" then return false, "pending" end
+        return ready(name)
+    end
+    db.SearchItems = function(...)
+        searched = searched + 1
+        if building then return {} end
+        return search(...)
+    end
+    W.Open()
+    W.SetQuery("blade")
+    m.__fireTimers(); m.__fireTimers(); m.__fireTimers()
+    assertEqual(W.Matches().note, "indexing")
+    W.Close(); m.__fireTimers()
+    building = false
+    local before = searched
+    -- red under: the hidden window's search run again, its other tabs' searches chained after it
+    assertFalse(NS.ItemSearchWindowSearch.IndexStep(), "the window is closed: nothing runs")
+    assertFalse(NS.ItemSearchWindowSearch.Pending(), "no later tab's search armed")
+    assertEqual(searched, before)
+    W.Open()
+    m.__fireTimers()
+    assertEqual(#W.Matches().rows, 3, "the open runs the search the index waited on")
+    assertFalse(W.Frame().matchNote:IsShown())
 end)
 
 test("browse window: the Search finds switches leave a tab out", function()

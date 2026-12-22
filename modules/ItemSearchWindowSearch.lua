@@ -25,7 +25,8 @@ local _, NS = ...
 -- INDEXING. Once Item Search steps ForeverDB's indexes, a search typed before its tab's index is built
 -- finds nothing yet: the list says "Indexing..." (the library's IndexReady answers `false, "pending"`)
 -- and the creature stepper (modules/NPCSearch.lua) runs the search again once the index is ready
--- (WS.IndexStep).
+-- (WS.IndexStep), while the window is shown; an index ready while it was closed is searched on the
+-- next open, the frame after (WS.Shown).
 --
 -- The window reads this file's state through NS.ItemSearchWindowSearch (WS) at call time: the
 -- notes under the matches, the tabs' counts, each tab's Sort, whether a search is pending (the fold
@@ -246,11 +247,14 @@ local function runSearch(all)
     ISW.RefreshMatches()
 end
 
---- The search box's text changed: run the search DEBOUNCE seconds after the last change.
+--- The search box's text changed: run the search DEBOUNCE seconds after the last change. The last
+--- query's later tab searches are dropped: they would search the new text into the old text's matches
+--- and pick the new query's tab from them (IR-IS-REV).
 --- @param t string|nil
 function ISW.SetQuery(t)
     query = type(t) == "string" and t or ""
     if searchTimer then searchTimer:Cancel() end
+    if deferTimer then deferTimer:Cancel(); deferTimer = nil end
     searchTimer = C_Timer.NewTimer(C.ITEM_SEARCH.DEBOUNCE, function() runSearch(false) end)
 end
 
@@ -281,14 +285,35 @@ end
 
 --- After each step of the stepped index build (modules/NPCSearch.lua): a tab that said "Indexing..."
 --- whose index is now ready runs the search again (INDEXING). Answers whether it ran. A plain read
---- unless a tab waits.
+--- unless a tab waits. Nothing while the window is closed (stepped work stops with it): the next open
+--- runs the search (WS.Shown).
 --- @return boolean
 function WS.IndexStep()
+    if not ISW.IsShown() then return false end
     local db
     for _, group in ipairs(BR.GROUPS) do
         if WS.NoteOf(group) == "indexing" then
             db = db or loadedDB()
             if not BR.Indexing(db, group) then return ISW.SearchAgain() end
+        end
+    end
+    return false
+end
+
+--- The window opened (ISW.Open, a subject's show): a tab that said "Indexing..." whose index was built
+--- while the window was closed searches again, the frame after (ISW.SearchSoon). A plain read unless a
+--- tab waits. Answers whether a search was armed.
+--- @return boolean
+function WS.Shown()
+    if searchTimer or query == "" then return false end
+    local db
+    for _, group in ipairs(BR.GROUPS) do
+        if WS.NoteOf(group) == "indexing" then
+            db = db or loadedDB()
+            if not BR.Indexing(db, group) then
+                ISW.SearchSoon()
+                return true
+            end
         end
     end
     return false

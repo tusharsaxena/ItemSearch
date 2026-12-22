@@ -14,8 +14,8 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
-| NS-TIP-1..21 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5) |
-| NS-WIN-1..22 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5) |
+| NS-TIP-1..24 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5) |
+| NS-WIN-1..25 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
@@ -832,12 +832,31 @@ one-line summaries.
   while it is worked out). Then show a quest: Start and end → Name, Role, Zone, pin; Objectives →
   Name (a collect item with its icon), Kind, Dropped by, Chance; Rewards → Reward (an item with its
   icon), Kind, Verdict. Every tab label carries its row count. The creature's header reads its icon,
-  its name and one facts line ("Level a-b · <rank> · Hostile · <zone> · N spawns · Worth per kill:
-  <money> · id N"), and the buttons alone on the right; hover the facts line → the worth's tooltip.
+  its name and one facts line ("Level a-b · <rank> · Hostile · Worth per kill: <money> · <zone> · N
+  spawns · id N"), and the buttons alone on the right; hover the facts line → the worth's tooltip.
   Every Chance, Level, money, For you and Verdict column is the same width on every tab it shows on.
   Failure: a column out of that order, a pin not last or setting a waypoint at the wrong place, an
   icon missing or uncropped, Worth per kill on the header's right, a "..." that never changes after a
   reopen, or a Lua error. Result:
+- **NS-WIN-23. The worth stays in view at the minimum width (IR-IS-REV).** Shrink the window to its
+  900 x 520 minimum and show a rare elite with a long zone name (Un'Goro Crater, a creature with many
+  spawns) → the facts line reads "Level a-b · Rare Elite · Hostile · Worth per kill: <money> · ..." with
+  the figure in full; only the zone, spawns or id at the line's end are cut with "...". Hover the line
+  → the worth's tooltip. Failure: the worth cut or missing, the line wrapping onto the tabs, or a Lua
+  error. Result:
+- **NS-WIN-24. The Drops tab's Item header says what a click does (IR-IS-REV, R7).** On a creature's
+  Drops tab hover the Item header → its tip reads "the item; hover it for the item, click it to judge
+  it in the Verdict box, click it again to show it". Click a row → the row is selected and the Verdict
+  box judges it; click it again → the item shows. Failure: the tip still saying a click shows the item,
+  or a Lua error. Result:
+- **NS-WIN-25. A search the index finished while the window was closed (IR-IS-REV).** Right after
+  `/reload`, open the window and type `wolf` at once → a tab says "Indexing..."; press Escape before it
+  fills. Wait a few seconds (the index builds), then enter combat and leave it, and open the window
+  again → within a frame the tabs show their counts and the list its rows, with no "Indexing..." left;
+  no hitch while the window was closed or in the combat. Then type `wol`, pause briefly, and type `f`
+  → the tab that opens is one with rows for `wolf` (Items when an item matches, else NPCs, else
+  Quests). Failure: "Indexing..." left after the reopen, an empty tab open while another has rows, a
+  hitch with the window closed, or a Lua error. Result:
 - **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7).** Search `linen cloth`
   on a character with none in the bags or the bank and click it → under Matches the panel shows,
   headed "Verdict" with "You have 0", the badge and its breakdown; the Matches list keeps its five
@@ -1430,6 +1449,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-WIN-23 .. NS-WIN-25, NS-WIN-22, NS-WIN-20 | IR-IS-REV, the review fixes of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the worth ahead of the zone in the creature's facts line, the Drops Item header's words, a keystroke dropping the last query's later tab searches, an index finished while the window was closed searched on the next open, a creature's drop judged from the badge facts | NS-WIN-22's facts line order changed; the worth at 900 px, the header tip, the reopen after the index and the typed-over pick are not yet run in the client; NS-WIN-20's breakdown should read as before |
 | IS-64 .. IS-70 | IR-IS-ADOPT, the library adoptions of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the shared waypoint list with Chat only, TomTom by its folder and the saved choice migrated (LibKa0s#141, R14); the stand-down's WithdrawLoad and a failed Full (LibKa0s#155); the section order on the pooled ReorderPool (LibKa0s#161); kept settings bodies with the Waypoints probe (LibKa0s#160, R17); game icons cropped 0.08 (R10) | none is yet run in the client |
 | IS-59 .. IS-60 | PL-R-ItemSearch review fixes (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): no after-load work while switched off, Item Search's own Full load named | not yet run in the client |
 | IS-58 | PL-IS-14, the section icon browser's bare title (Ka0sAddonsCommonTasks docs/2026-12-18-WINDOW_TITLES, follow-up 3) | the title bar is not yet seen in the client |

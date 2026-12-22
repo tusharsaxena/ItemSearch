@@ -923,6 +923,27 @@ test("item search window: with TomTom loaded, Automatic sets TomTom's waypoint a
         "one chat line names the zone and the arrow: " .. line)
 end)
 
+-- IR-IS-REV: TomTom refusing the point (its AddWaypoint raising, under the library's pcall) never leaves a
+-- pin doing nothing: the arrow takes it when it can draw, else the chat line.
+test("item search window: TomTom refusing the point falls to Item Search's arrow, else to chat", function()
+    local NS, m = enabled()
+    local WP = NS.ItemSearchWaypoint
+    local tries = 0
+    m.TomTom = { AddWaypoint = function() tries = tries + 1; error("TomTom: bad map") end }
+    m.loadedAddons.TomTom = true
+    assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
+    assertEqual(WP.Method(), "tomtom")
+    -- red under: a refused point answered nil (the pin did nothing and printed no line)
+    assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "arrow")
+    assertEqual(tries, 1, "TomTom was asked first")
+    assertEqual(WP.Instance():Target().mapID, IDS.mapA, "the arrow points at the spot")
+    assertTrue(m.prints[#m.prints]:find("Item Search's arrow", 1, true) ~= nil, "the line names the arrow")
+    local available = WP.ArrowAvailable
+    WP.ArrowAvailable = function() return false end
+    assertEqual(WP.Set({ map = IDS.mapB, x = 0.3, y = 0.4 }, "Fixture Kobold"), "chat", "no arrow: the chat line")
+    WP.ArrowAvailable = available
+end)
+
 test("item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom", function()
     local NS, m = enabled()
     local WP = NS.ItemSearchWaypoint

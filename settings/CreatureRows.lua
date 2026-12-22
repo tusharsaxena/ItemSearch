@@ -12,8 +12,7 @@ local _, NS = ...
 --     the block's and the window's Drops tab's default, so it never dims with the block's switch); Quests
 --     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins).
 --   * Item Search window: Search finds (Items, Creatures, Quests: what the Item Search window's search box lists);
---     Drops table (the order a creature's Drops tab starts in, the Auction column while Auctionator is
---     loaded).
+--     Drops table (the order a creature's Drops tab starts in).
 -- Rows per section is the item block's (tooltip.rows, Item Search > Item tooltip > Display); the
 -- creature block's tooltips say so rather than drawing it twice. The in-log highlight is the skin's
 -- owner token is.inLog (core/SkinSetup.lua), beside the quest marks: a skin color, not a setting.

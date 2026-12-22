@@ -302,9 +302,18 @@ local function retryLater(itemID)
     return now() + C.ITEM_SEARCH.VERDICT.RETRY
 end
 
+-- The facts the breakdown reads: the item shown's IS.Get (its pane built them), a creature's drop the
+-- badge's lighter IS.BadgeFacts (the fields the verdict reads, NS-FIX-8), so a creature show never builds
+-- every source of a widely dropped drop into IS.Get's cache (IR-IS-REV).
+local function factsFor(itemID)
+    local W = NS.ItemSearchWindow
+    if W and W.ShownItem() ~= itemID then return IS.BadgeFacts(itemID) end
+    return IS.Get(itemID)
+end
+
 local function breakdownFor(itemID, total)
     if fresh(itemID, total) then return kept.b, kept.rows end
-    local facts = IS.Get(itemID)
+    local facts = factsFor(itemID)
     kept.name = facts and facts.item and facts.item.name or nil
     local b, settled, gearSig = IVD.Breakdown(itemID, facts, IS.Me(facts and facts.ranks))
     kept.item, kept.total, kept.gen, kept.gearSig = itemID, total, IVD.Generation(), gearSig

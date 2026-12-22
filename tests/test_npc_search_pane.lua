@@ -62,6 +62,9 @@ test("npc tabs: extra sorts, a tab's own best label; Drops is Item, Chance, Ques
     assertEqual(by.item.weight, 3); assertEqual(by.quest.weight, 2)
     assertEqual(by.chance.w, 120); assertEqual(by.badge.w, 76); assertEqual(by.perKill.w, 84); assertEqual(by.pin.w, 28)
     assertEqual(by.badge.title, "Verdict"); assertEqual(by.perKill.title, "Value")
+    -- red under: the Item header still saying a click shows the item (R7: a click selects the row and the
+    -- Verdict box judges it; a click on the selected row shows it; IR-IS-REV)
+    assertEqual(by.item.tip, "the item; hover it for the item, click it to judge it in the Verdict box, click it again to show it")
     for _, c in ipairs(TABS.Columns("npcDrops")) do assertNil(c.when, c.key .. ": shown on every client") end
     assertTrue(TABS.Columns("drops") == TABS.DEF.drops.columns, "an item tab's columns are its own table")
     local choices = {}
@@ -309,8 +312,10 @@ test("npc words: the creature's line with its reaction and zone, the quest's wit
     local facts = { id = 7, npc = { name = "Wolf", minLevel = 5, maxLevel = 6 }, rankWord = "Elite", spawns = 3 }
     assertEqual(B.CreatureLine(facts, { reaction = "Hostile", zone = "Vale" }), "Level 5–6 · Elite · Hostile · Vale · 3 spawns · id 7")
     -- red under: the worth beside the buttons (R9: one facts line, the buttons alone on the right)
+    -- the worth ahead of the zone and the spawns (IR-IS-REV): at the 900 px minimum a long zone ellipsises
+    -- the line's tail, and the worth has no other place on screen (the zone is in Nearest spawn's hover)
     assertEqual(B.CreatureLine(facts, { reaction = "Hostile", zone = "Vale", worth = "Worth per kill: 9c" }),
-        "Level 5–6 · Elite · Hostile · Vale · 3 spawns · Worth per kill: 9c · id 7")
+        "Level 5–6 · Elite · Hostile · Worth per kill: 9c · Vale · 3 spawns · id 7")
     assertEqual(B.QuestLine({ id = 8, level = 12, faction = "A", status = "available" }),
         "Level 12 · Alliance only · Available · id 8")
     assertEqual(B.QuestLine({ id = 8, status = "later" }), "Too high · id 8")

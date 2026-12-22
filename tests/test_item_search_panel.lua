@@ -162,6 +162,29 @@ test("verdict panel: on a creature it judges the top drop, then the clicked Drop
     assertEqual(W.VerdictItem(), IDS.fang, "a new show of the gnoll starts at its top drop")
 end)
 
+-- IR-IS-REV: a creature's drop is judged from the badge's lighter facts (IS.BadgeFacts, NS-FIX-8), never
+-- IS.Get's full build of every source of the drop, which a widely dropped item makes the creature show pay
+-- for; the breakdown is the same as the item's own show draws.
+test("verdict panel: a creature's drop is judged from the badge facts, never IS.Get's full build", function()
+    local NS = enabled()
+    local W, P, IS = NS.ItemSearchWindow, NS.ItemSearchVerdictPanel, NS.ItemSearch
+    NS.NPCSearch.Prepare()
+    W.ShowCreature(IDS.gnoll)
+    local f = W.Frame()
+    assertEqual(W.VerdictItem(), IDS.fang)
+    -- red under: the panel's IS.Get(drop), which keeps the drop's every source row in IS.Get's cache
+    assertEqual(IS.Kept(IDS.fang), nil, "the drop's full facts are not built")
+    local onCreature = {}
+    for i, line in ipairs(P.Lines(f)) do onCreature[i] = line.text .. "|" .. (line.right or "") end
+    assertTrue(#onCreature > 0, "the breakdown is drawn")
+    local facts = IS.Get(IDS.fang)
+    local onItem = {}
+    for i, line in ipairs(P.Rows((NS.ItemSearchVerdict.Breakdown(IDS.fang, facts, IS.Me(facts.ranks))))) do
+        onItem[i] = line.text .. "|" .. (line.right or "")
+    end
+    assertEqual(table.concat(onCreature, ";"), table.concat(onItem, ";"), "the same breakdown as IS.Get's facts give")
+end)
+
 test("verdict panel: a creature with no drops shows no panel", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow

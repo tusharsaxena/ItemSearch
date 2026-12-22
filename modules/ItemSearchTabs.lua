@@ -178,8 +178,8 @@ function TABS.Column(tab, key)
     return nil
 end
 
---- The columns a tab draws now: its columns less any whose `when()` answers false (NPC Search's
---- Auction column while Auctionator is not loaded). The same table when none is left out.
+--- The columns a tab draws now: its columns less any whose `when()` answers false (no tab sets one
+--- since NPC Search's Auction column went, IR-IS-W4; the hook stays). The same table when none is left out.
 --- @param tab string
 --- @return table
 function TABS.Columns(tab)

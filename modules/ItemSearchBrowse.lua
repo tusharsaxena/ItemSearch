@@ -202,10 +202,11 @@ end
 
 -- ── the creature and quest panes' words ─────────────────────────────────────────────────────
 
---- The creature pane's line: `Level a–b · rank · Hostile · zone · N spawns · Worth per kill: X · id N`,
+--- The creature pane's line: `Level a–b · rank · Hostile · Worth per kill: X · zone · N spawns · id N`,
 --- each part where known (`extra`: `{ reaction, zone, worth }`, the frame edge's reads: NS.NPCSearchCells'
 --- Reaction and MainZone, and NS.NPCSearchPane.WorthText's words: the header's one facts line carries
---- the worth since IR-IS-W5, spec §3.5).
+--- the worth since IR-IS-W5, spec §3.5). The worth comes before the zone (IR-IS-REV): the line never
+--- wraps, and at the window's 900 px minimum a long zone name ellipsises its tail.
 --- @param facts table NS.NPCSearch's facts (`id`, `npc`, `rankWord`, `spawns`)
 --- @param extra table|nil
 --- @return string
@@ -217,10 +218,10 @@ function B.CreatureLine(facts, extra)
     if level then parts[#parts + 1] = L["Level %s"]:format(level) end
     if n.name and facts.rankWord then parts[#parts + 1] = facts.rankWord end
     if n.name and extra.reaction then parts[#parts + 1] = extra.reaction end
+    if extra.worth then parts[#parts + 1] = extra.worth end
     if extra.zone then parts[#parts + 1] = extra.zone end
     local spawns = num(facts.spawns) or 0
     if spawns > 0 then parts[#parts + 1] = L["%d spawns"]:format(spawns) end
-    if extra.worth then parts[#parts + 1] = extra.worth end
     parts[#parts + 1] = L["id %d"]:format(facts.id)
     return table.concat(parts, " · ")
 end

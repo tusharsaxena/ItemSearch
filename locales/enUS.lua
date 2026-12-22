@@ -875,6 +875,7 @@ L["the first order, with no filters"] = true
 L["the gathering profession it takes"] = true
 L["the herb, vein or fishing node it is gathered from"] = true
 L["the item's verdict for you, as on its tooltip"] = true
+L["the item; hover it for the item, click it to judge it in the Verdict box, click it again to show it"] = true
 L["the item; hover it for the item, click it to show the item"] = true
 L["the level it needs, in the color of how hard it is for you"] = true
 L["the objective; click it to show it"] = true

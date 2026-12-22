@@ -8,15 +8,19 @@ local addonName, NS = ...
 -- positive whole number no larger than 2^31 - 1 (WH.MAX_ID: "%d" garbles a larger one on Lua 5.1);
 -- any other kind or id answers nil and shows nothing.
 --
--- THE WINDOW. LibKa0s-Widgets-1.0's CopyWindow (the collection's copy window: skinned by its owner,
--- fading in and out, Escape through UISpecialFrames and the box, resizable), one handle for the
--- session, built on the first show, titled "Wowhead Link" (window titles: the bare name). Item Search
--- adds a line under the title bar ("Press Ctrl+C to copy, then paste the link into your browser.") and
--- a Close button under the box, and puts the address back when a key is typed into the box. Opening it
--- again replaces the address in the same frame; every show selects the whole address and focuses the
--- box (CopyWindow's order). It opens over the Item Search window when that is shown. It is a plain
--- frame with no secure child, so it opens in combat, as the Item Search window does. Without the
--- library the address is printed in chat instead.
+-- THE WINDOW. Item Search's own small window (FU-IS-WHBOX, the owner's request of 2026-12-22: no grip,
+-- no scroll bar, a box holding the link), one frame for the session, built on the first show: WH.WIDTH
+-- by WH.HEIGHT and never resized. Top to bottom, every part on the window's horizontal center: the
+-- title bar, "Wowhead Link" (window titles: the bare name) with its close mark alone (a companion,
+-- HeaderButtons); the line "Press Ctrl+C to copy, then paste the link into your browser." in
+-- text.muted; a one-line edit box (the skin's input look through S.EditBox: its fill, a 1 px edge, the
+-- focus edge while it has the keys) WH.BOX_W by WH.BOX_H, the address padded evenly inside; and a Close
+-- button. Skinned by Item Search's skin owner, fading in and out through the addon's fader, Escape
+-- through UISpecialFrames and the box. Opening it again replaces the address in the same frame; every
+-- show sets the text, then shows, then focuses the box and selects the whole address; a typed key puts
+-- the address back. It opens over the Item Search window when that is shown. It is a plain frame with
+-- no secure child, so it opens in combat, as the Item Search window does. Without LibKa0s-Widgets-1.0
+-- the address is printed in chat instead.
 --
 -- THREE WAYS IN:
 --   * the Wowhead key (Bindings.xml's third row, `CLICK ItemSearchWowheadKey:LeftButton`, its button
@@ -53,19 +57,24 @@ local K = C.ITEM_SEARCH.WOWHEAD
 local Compat = NS.Compat
 
 WH.FRAME_NAME = "ItemSearchWowheadWindow"   -- the UISpecialFrames entry
-WH.SCROLL_NAME = "ItemSearchWowheadScroll"
-WH.WIDTH, WH.HEIGHT = 460, 150
+WH.WIDTH, WH.HEIGHT = 400, 150               -- the link window, fixed
+WH.BOX_W, WH.BOX_H = 340, 26                 -- the address's box
+WH.CLOSE_W = 90                              -- the Close button's width
 WH.BUTTON_W = 90                             -- the header button's width
 WH.KINDS = { item = true, npc = true, quest = true }
 WH.USAGE = "/is wowhead [item|npc|quest] <id>"
 WH.MAX_ID = 2 ^ 31 - 1                       -- the largest id an address carries
 WH.NAME_GAP = 8                              -- the item name's gap before the Shift-click hint
 
-local TITLE_H = 30      -- CopyWindow's title bar
+local TITLE_H = 30      -- the title bar (the skin's `title.height`, as every window's)
+local HINT_Y = TITLE_H + 14   -- the line's top, down from the window's top
+local BOX_Y = HINT_Y + 24     -- the box's top
+local CLOSE_Y = 18            -- the Close button's bottom, up from the window's bottom
+local BOX_PAD = 8             -- the address's inset at each end of the box
 local ROW_DEPTH = 4     -- how far up from the mouse's frame a row is looked for
 local WINDOW_DEPTH = 12 -- how far up from that row the Item Search window is looked for
 
-local win        -- the copy window's handle, made on first use
+local win        -- the link window, made on first use
 local shownURL   -- the address in the box
 
 local function ISW() return NS.ItemSearchWindow end
@@ -92,53 +101,99 @@ end
 
 -- ── the window ──────────────────────────────────────────────────────────────────────────────
 
---- The copy window's handle (LibKa0s-Widgets-1.0's CopyWindow), made once; nil without the library.
---- @return table|nil
-function WH.Window()
-    if win then return win end
+local function hasLibrary()
     local Widgets = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
-    if not (Widgets and type(Widgets.CopyWindow) == "function") then return nil end
-    win = Widgets.CopyWindow({
-        addonName = addonName, name = WH.FRAME_NAME, scrollName = WH.SCROLL_NAME,
-        title = L["Wowhead Link"], width = WH.WIDTH, height = WH.HEIGHT,
-        font = C.FONT_MONO, fontSize = 12,
-        anchorTo = function() return ISW().Frame() end,
-    })
-    return win
+    return Widgets ~= nil
 end
 
--- Item Search's parts on the copy window: the line, the Close button, the box between them, and the
--- address put back over a typed key.
-local function decorate(f)
-    local hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    NS.Skin.Font(hint)
-    NS.Skin.Text(hint, "text.muted")
-    hint:SetJustifyH("LEFT")
-    hint:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -(TITLE_H + 8))
-    hint:SetPoint("RIGHT", f, "RIGHT", -12, 0)
-    hint:SetText(L["Press Ctrl+C to copy, then paste the link into your browser."])
-    f.hint = hint
-    f.closeBottom = NS.Chrome.TextButton(f, 80, nil, L["Close"], function() WH.Hide() end)
-    f.closeBottom:SetPoint("BOTTOM", f, "BOTTOM", 0, 14)
-    f.scroll:ClearAllPoints()
-    f.scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(TITLE_H + 28))
-    f.scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -28, 14 + C.WINDOW.CONTROL_H + 8)
-    f.edit:HookScript("OnTextChanged", function(self, user)
+-- The title bar: dragged to move the window, the title centered, the close mark alone in the corner
+-- (HeaderButtons' companion; the plain close mark where the library has no HeaderButtons).
+local function buildTitle(f)
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    bar:SetHeight(TITLE_H)
+    bar:EnableMouse(true)
+    bar:RegisterForDrag("LeftButton")
+    bar:SetScript("OnDragStart", function() f:StartMoving() end)
+    bar:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    f.titleBar = bar
+    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    f.title:SetText(L["Wowhead Link"])
+    local hb = NS.Widgets.HeaderButtons(bar, { owner = addonName, frame = f, companion = true,
+        makeClose = NS.MakeCloseButton, close = function() WH.Hide() end })
+    if hb then
+        f.closeButton = hb.close
+        f.headerRight = hb.right
+    else
+        f.closeButton = NS.MakeCloseButton(bar, function() WH.Hide() end)
+        if f.closeButton then f.closeButton:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
+    end
+end
+
+-- The address's box: one line, on the window (no scroll frame), the skin's input look; a typed key
+-- puts the address back, Escape closes.
+local function buildBox(f)
+    local box = CreateFrame("EditBox", nil, f, "BackdropTemplate")
+    box:SetSize(WH.BOX_W, WH.BOX_H)
+    box:SetPoint("TOP", f, "TOP", 0, -BOX_Y)
+    box:SetMultiLine(false)
+    box:SetAutoFocus(false)
+    if _G.GameFontHighlight then box:SetFontObject(_G.GameFontHighlight) end
+    box:SetJustifyH("CENTER")
+    NS.Skin.EditBox(box)
+    box:SetTextInsets(BOX_PAD, BOX_PAD, 0, 0)
+    box:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        WH.Hide()
+    end)
+    box:SetScript("OnEnterPressed", function(self) self:HighlightText() end)
+    box:SetScript("OnTextChanged", function(self, user)
         if user and shownURL and self:GetText() ~= shownURL then
             self:SetText(shownURL)
             self:HighlightText()
         end
     end)
+    f.edit = box
 end
 
---- The window's frame (built and dressed on first use), or nil without the library.
+local function build()
+    local f = CreateFrame("Frame", WH.FRAME_NAME, UIParent, "BackdropTemplate")
+    f:SetSize(WH.WIDTH, WH.HEIGHT)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    -- over the Item Search window (and the settings panel's dialogs), as the copy window was
+    f:SetFrameStrata("FULLSCREEN")
+    f:SetToplevel(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:Hide()
+    buildTitle(f)
+    f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    NS.Skin.Font(f.hint)
+    NS.Skin.Text(f.hint, "text.muted")
+    f.hint:SetJustifyH("CENTER")
+    f.hint:SetWidth(WH.WIDTH - 24)
+    f.hint:SetPoint("TOP", f, "TOP", 0, -HINT_Y)
+    f.hint:SetText(L["Press Ctrl+C to copy, then paste the link into your browser."])
+    buildBox(f)
+    f.closeBottom = NS.Chrome.TextButton(f, WH.CLOSE_W, nil, L["Close"], function() WH.Hide() end)
+    NS.Chrome.SetButtonMark(f.closeBottom, L["Close"], nil)   -- no mark: the label on the center
+    f.closeBottom:SetPoint("BOTTOM", f, "BOTTOM", 0, CLOSE_Y)
+    NS.ApplySkin(f, nil, addonName)
+    NS.Skin.Header(f, { title = f.title, bars = { f.titleBar }, right = f.headerRight or { f.closeButton } })
+    if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WH.FRAME_NAME) end
+    return f
+end
+
+--- The window's frame (built on first use), or nil without LibKa0s-Widgets-1.0.
 --- @return table|nil
 function WH.Frame()
-    local w = WH.Window()
-    if not w then return nil end
-    local f = w:GetFrame()
-    if not f.hint then decorate(f) end
-    return f
+    if win then return win end
+    if not hasLibrary() then return nil end
+    win = build()
+    return win
 end
 
 --- Show the address of `kind` `id` in the window (the same frame each time, the address replaced,
@@ -156,26 +211,39 @@ function WH.Show(kind, id)
         return true
     end
     shownURL = url
-    win:Show(url)
+    -- placed on every show: over the Item Search window wherever it was dragged, else the screen's center
+    local anchor = ISW().Frame()
+    f:ClearAllPoints()
+    if anchor and anchor:IsShown() then
+        f:SetPoint("CENTER", anchor, "CENTER", 0, 0)
+    else
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    end
+    -- THE ORDER IS LOAD-BEARING: the text, the cursor home, the show, then focus, then the selection
+    -- (a selection before the show selects nothing)
+    f.edit:SetText(url)
+    f.edit:SetCursorPosition(0)
+    NS.FadeShow(f)
+    f.edit:SetFocus()
+    f.edit:HighlightText()
     NS.Debug("SEARCH", "wowhead link %s", url)
     return true
 end
 
 function WH.Hide()
-    if win then win:Hide() end
+    if win then NS.FadeHide(win) end
 end
 
 --- Whether the window is shown (the logical state: false from the start of a fade-out).
 --- @return boolean
 function WH.IsShown()
-    local f = win and win:GetFrame()
-    return f ~= nil and NS.FadeShown(f)
+    return win ~= nil and NS.FadeShown(win)
 end
 
 --- The box's text (the tests), or nil before the first show.
 --- @return string|nil
 function WH.Text()
-    return win and win:GetText() or nil
+    return win and win.edit:GetText() or nil
 end
 
 -- ── what is under the pointer ───────────────────────────────────────────────────────────────

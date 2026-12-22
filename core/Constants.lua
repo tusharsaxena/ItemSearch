@@ -152,9 +152,11 @@ C.ITEM_SEARCH = {
     MARK_SIZE   = 14,
     -- The creature tooltip's item icons on Top drops and Still need (IR-IS-T3, R4): a hung frame
     -- INDENT units in from the line's left, PAD units taller than the body text (the line's height),
-    -- GAP units before the name; its 1 px edge in the verdict's tone (BADGE.TONE), NEUTRAL with the
-    -- badge off or no verdict. FALLBACK is the media icon an item with no icon of its own draws.
-    TIP_ICON    = { INDENT = 6, PAD = 2, GAP = 4, NEUTRAL = "muted", FALLBACK = "gi:help" },
+    -- GAP units before the name and its "for <quest>" sub-line (FU-IS-GAP, F1); its 1 px edge in the
+    -- verdict's tone (BADGE.TONE), NEUTRAL with the badge off or no verdict. FALLBACK is the media icon an item with no icon of its own draws.
+    -- STRETCH caps the measured spacer's correction (FU-IS-GAP2, ISTI.Correct) at twice the wanted
+    -- width; PROBE_TRIES paints try the measure before a font with no width keeps the wanted one.
+    TIP_ICON    = { INDENT = 6, PAD = 2, GAP = 4, NEUTRAL = "muted", FALLBACK = "gi:help", STRETCH = 2, PROBE_TRIES = 3 },
     -- The tooltip's Crafting rows as a table: the profession in a column of its own at the right, as
     -- wide as the longest profession name shown at CHAR units a character for tooltip text of BASE
     -- points, scaled by the column font's size now, GAP more between it and the skill levels.
@@ -185,10 +187,17 @@ C.ITEM_SEARCH = {
     -- The tooltip block's text size settings' range, in points (tooltip.labelSize, headingSize and
     -- bodySize; modules/ItemSearchTipFonts.lua): MIN to MAX, whole points.
     TIP_FONT    = { MIN = 8, MAX = 20 },
-    -- The window's verdict panel (modules/ItemSearchVerdictPanel.lua): the Matches list above it
-    -- MIN_ROWS rows tall, GAP between its parts, a bag, bank or verdict change repainting it at most
-    -- once each THROTTLE seconds, a breakdown still loading worked out again RETRIES times at most.
-    PANEL       = { MIN_ROWS = 5, GAP = 4, THROTTLE = 0.5, RETRIES = 4 },
+    -- The gap under a section heading in both tooltip blocks (FU-IS-HEADGAP, the owner 2026-12-23): a
+    -- tooltip line has no padding of its own, so a heading is followed by a spacer line of " " drawn
+    -- at this size in points (ItemSearchTipFonts' `gap` size), under any text size. The client lays
+    -- its lines 2 units apart, so the spacer adds its own 2 units of line spacing and a line about
+    -- 1 unit tall: about 3 px more between the heading and its first row (at UI scale 1).
+    TIP_HEAD_GAP = 1,
+    -- The window's verdict panel (modules/ItemSearchVerdictPanel.lua): SPLIT of the left column under
+    -- the search tabs, the Matches list above it the rest (FU-IS-PANE, modules/ItemSearchPaneSplit.lua),
+    -- GAP between its parts, a bag, bank or verdict change repainting it at most once each THROTTLE
+    -- seconds, a breakdown still loading worked out again RETRIES times at most.
+    PANEL       = { SPLIT = 0.4, GAP = 4, THROTTLE = 0.5, RETRIES = 4 },
     -- The Keep / Hold / Auction / Vendor / Toss badge (modules/ItemSearchVerdict.lua): the use
     -- value's bars, each part's points and caps, the dampers, the poor-quality cap, the quest item's
     -- floor and a new collectible's use value; then the confidence's tiers and each input's weight,

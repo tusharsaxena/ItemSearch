@@ -641,9 +641,18 @@ end
 -- paints its lines (71,560 before, 76,503.8 to 76,575.8 over five runs after); its ceiling the largest
 -- plus some 2%:
 --   npcWindowShowRelated 78100
+-- Raised by the gap under a section heading (FU-IS-HEADGAP, 2026-12-23; reason in docs/performance.md):
+-- every heading is followed by a gap line of its own, a line more a section. With the collector stopped
+-- a gap line costs a paint exactly what a row does (7,280 bytes for the blade's block with its three
+-- gaps, 6,064 without, 7,280 with three plain rows in their place: the double's line record), so the
+-- rise is the lines', not a new allocation (three runs, the same figures each time):
+--   itemSearchTipCold  28293 = 28268.3 + 24
+--   itemSearchTipWarm   9764 =  9739.6 + 24
+--   npcTipCold         12768 = 12743.2 + 24
+--   npcTipWarm         10089 = 10064.8 + 24
 -- ---------------------------------------------------------------------------------------------
-local CEILINGS = { itemSearchTipCold = 26514, itemSearchTipWarm = 8548, itemSearchTipAsk = 24,
-    npcTipCold = 11111, npcTipWarm = 8809, npcIndexBuild = 14217, npcIndexStep = 35945,
+local CEILINGS = { itemSearchTipCold = 28293, itemSearchTipWarm = 9764, itemSearchTipAsk = 24,
+    npcTipCold = 12768, npcTipWarm = 10089, npcIndexBuild = 14217, npcIndexStep = 35945,
     npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 78100 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

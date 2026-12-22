@@ -35,12 +35,14 @@ local _, NS = ...
 --     under 0.1% that no quest wants is a world drop, left out of Top drops): the
 --     item's own icon (IR-IS-T3, R4; NS.ItemSearchTipIcons), its 1 px edge in the verdict's tone
 --     (neutral with the badge off), no quest mark (a drop for a quest in your log is orange, with
---     "for <quest> (in your log)" under it), the name in its quality color;
+--     "for <quest> (in your log)" under it, starting where the name does: FU-IS-GAP), the name in its
+--     quality color, C.ITEM_SEARCH.TIP_ICON.GAP past the icon;
 --   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), the item's icon
 --     edged in Keep's tone, no check mark (it read as a completed quest's); the
 --     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
 --     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
---   * Worth per kill: drops (chance x the best of the vendor and auction prices, R5) plus money's
+--   * Worth per kill: drops (chance x the vendor price, or the auction net when the verdict's rule
+--     says Auction, FU-IS-WORTH) plus money's
 --     average, with the two parts under it;
 --   * Sells N: the vendor's stock, best for you first, its price, limited stock marked;
 --   * Trains N: how many you can learn now and the next one;
@@ -57,7 +59,8 @@ local _, NS = ...
 -- color, a dim qualifier, an item's quality color in its name). The label line is the addon's own,
 -- not a role. The sizes stay the block's settings (label, heading, body), a note and the hint a step
 -- under the body (NS.ItemSearchTipFonts). With the Separator line setting on, a rule (block:Rule) lies
--- on a spacer line between every two sections, the separator above the label as before.
+-- on a spacer line between every two sections, the separator above the label as before. Under every
+-- heading with rows a gap line (P.gap, C.ITEM_SEARCH.TIP_HEAD_GAP points; FU-IS-HEADGAP).
 --
 -- THE LINES ARE KEPT per tooltip (NS.NPCSearchTipCache, modules/NPCSearchTipCache.lua), so a refill
 -- of a held creature paints the kept lines without NPC.Live or NT.Lines.
@@ -94,7 +97,6 @@ local HEAD_ICON = { quests = "quests", drops = "drops", vendor = "vendors", trai
 local RELATION = { kill = L["kill"], drop = L["loot"], gives = L["starts"], ends = L["ends"] }
 local ORDER_WORD = { chance = L["by chance"], quality = L["by quality"], value = L["by value"],
     quests = L["quests first"] }
-local SUB = "      "   -- a row's second line, under its text
 
 -- ── small parts ─────────────────────────────────────────────────────────────────────────────
 
@@ -135,11 +137,11 @@ end
 -- ── the sections ────────────────────────────────────────────────────────────────────────────
 
 -- A section's heading (the library's heading role, through P.heading), with a rule on a spacer line
--- above it when a section is already written and the separator setting is on (IR-IS-T5, LibKa0s#142).
+-- above it when a section is already written and the separator setting is on (IR-IS-T5, LibKa0s#142),
+-- and the item block's gap line under it (P.heading, FU-IS-HEADGAP).
 local function heading(out, text, key, o, right, rightTone)
     if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
-    P.heading(out, text, HEAD_ICON[key] or key, o)
-    local line = out[#out]
+    local line = P.heading(out, text, HEAD_ICON[key] or key, o)
     line.right, line.rightTone = right, rightTone
 end
 
@@ -207,12 +209,12 @@ local function questLines(f, o, _, out, me)
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do
         local q = rows[i]
-        local text = P.bullet() .. questMarkOf(q) .. " " .. (q.title or L["Quest %d"]:format(q.id))
+        local text = P.indent .. questMarkOf(q) .. " " .. (q.title or L["Quest %d"]:format(q.id))
         local tone = q.inLog and "inLog" or NS.ItemSearchCells.LevelTone(q.level, me and me.level)
         local right, rightTone = questRight(q)
         add(out, text, tone, right, rightTone)
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot in Quests (the owner, 2026-12-23)
 end
 
 -- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with its
@@ -233,8 +235,10 @@ local function dropLine(out, d, o)
     local tone = d.forQuest and "inLog" or nil
     itemRow(out, d, name, tone, NS.ItemSearchTipIcons.ToneOf(o.badge and d.badge or nil))
     if d.forQuest then
-        add(out, SUB .. L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
+        -- its sub-line starts where the name does: the icon's room, laid at paint (FU-IS-GAP, F1)
+        add(out, L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
             nil, nil, "subrow")
+        out[#out].underIcon = true
     end
 end
 
@@ -268,10 +272,11 @@ local function worthLines(f, o, _, out)
     add(out, L["Worth per kill"], nil, Compat.CoinText(w.total), nil, "heading")
     out[#out].heading = true
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then
-        -- an auction price counted for a drop (R5): the sum is the best of the two prices, and says so
-        local word = w.best and L["in drops (best of vendor and auction)"] or L["in drops"]
-        add(out, P.bullet() .. word, nil, Compat.CoinText(w.drops), nil, "subrow")
-        add(out, P.bullet() .. L["money (average)"], nil, Compat.CoinText(w.money), nil, "subrow")
+        P.gap(out)   -- the gap under a heading with lines under it (FU-IS-HEADGAP); none under a lone total
+        -- an auction net counted for a drop (FU-IS-WORTH): the sum takes auction prices in, and says so
+        local word = w.best and L["in drops (with auction)"] or L["in drops"]
+        add(out, P.indent .. word, nil, Compat.CoinText(w.drops), nil, "subrow")
+        add(out, P.indent .. L["money (average)"], nil, Compat.CoinText(w.money), nil, "subrow")
     end
 end
 

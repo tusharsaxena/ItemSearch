@@ -62,21 +62,23 @@ compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and `NS.Recipes`, the 
 seam over the recipe table and the gathering nodes (`core/RecipesSetup.lua`, ItemSearch#8); `defaults/Profile.lua` is the defaults tree; `modules/`
 holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
 per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.0 block), its text
-sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws; the library
+sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws, the gap line under
+every section heading in both blocks at `C.ITEM_SEARCH.TIP_HEAD_GAP` points among them, FU-IS-HEADGAP; the library
 block puts every font string back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
 one builder for the tooltip's pill and the verdict panel's), the creature block's hung item icons
-(`modules/ItemSearchTipIcons.lua`, IR-IS-T3), the badge, the window and its pure halves, the UI helpers, test mode and
+(`modules/ItemSearchTipIcons.lua`, IR-IS-T3; the name's room after each icon measured on a hidden probe in the line's
+font, FU-IS-GAP2), the badge, the window and its pure halves, the UI helpers, test mode and
 the diagnostics sections, and NPC Search's files (the creature model `modules/NPCSearchModel.lua` and
 its cache `modules/NPCSearch.lua`, the creature block `modules/NPCSearchTip.lua` and its lines cache,
 the window's history, groups and subject pane, the creature's tabs, rows and pane, test mode's canned
 creatures) and the Wowhead link (`modules/Wowhead.lua`: an item's, creature's or quest's address on
-WoW Forever's Wowhead pages in LibKa0s-Widgets-1.0's copy window, from the Wowhead key, the subject
+WoW Forever's Wowhead pages in a small fixed window of its own (a line, a one-line box, Close), from the Wowhead key, the subject
 header's Wowhead button or `/is wowhead`); `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.138.0, whole, its icon catalog
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.139.1, whole, its icon catalog
 included (`LibKa0s icons: all`, IS-7: the Section icons rows' browser offers every glyph), and its WoW Forever
 data files too (`LibKa0s forever: yes`: `libs\LibKa0s\LibKa0sForever.xml`, listed in the TOC right after
 `LibKa0s.xml`, loads ForeverDB, Recipes and the gathering nodes; library-stack-§7). The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
@@ -524,13 +526,16 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
 - The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or
   less: (level - 10) x 10, at least 1; above 20: level x 5), since ForeverDB has no column for it.
   WoW Forever's own requirement is not probed.
-- Worth per kill is each drop's chance times the best of its vendor sell price (the client's, else
-  ForeverDB's `iprice`) and, with Auctionator loaded, its last scanned auction price (ruling R5,
-  IR-IS-T4; quest items and unpriced items count 0) plus the money ForeverDB's `gold` table records as
-  the average per kill. The auction price is Auctionator's raw price, before the cut and deposit the
-  verdict's Auction rule charges, and it is read whatever Compare with Auctionator prices says. A
-  creature's kept figure is priced again only when the auction house closes (Forever's Auctionator
-  has no database-update callback), so a scan's new prices reach it then. It is an average over the recorded kills, not a forecast; the window's hover
+- Worth per kill is each drop's chance times its vendor sell price (the client's, else ForeverDB's
+  `iprice`), or its auction net when the Keep or Sell verdict's own rule says Auction (owner call C4,
+  FU-IS-WORTH; quest items and unpriced items count 0), plus the money ForeverDB's `gold` table records
+  as the average per kill. The net is Auctionator's last scanned price after the house's cut and the
+  deposit, and the drop is judged by `NS.ItemSearchAuction.Via` over the facts the badge reads, so a
+  drop's Value and its Verdict badge never disagree: with Compare with Auctionator prices off, without
+  Auctionator, for a bound item, with no price, or with a net short of the margin, the drop counts at
+  the vendor's. A creature's kept figure is priced again when the auction house closes (Forever's
+  Auctionator has no database-update callback), so a scan's new prices reach it then, and at once when
+  a Prices tab setting changes (`IAU.Restamp`). It is an average over the recorded kills, not a forecast; the window's hover
   on the figure shows the smallest-to-largest range and the kill count.
 - The Related tab's "Same family" is a heuristic: creatures that share the first word of the name and
   a spawn zone. It can pair unrelated creatures that share a first word.

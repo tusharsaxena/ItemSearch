@@ -3,16 +3,16 @@ local _, NS = ...
 -- R4-DW-11): the score and verdict of the item the window shows, explained, at the bottom of the
 -- left column under Matches.
 --
--- WHEN IT SHOWS (R7, IR-IS-W3; the run's spec §3.3). For every item the window judges, held or not
--- (NS.ItemSearchWindow.VerdictItem): the item shown; on a creature the Drops row clicked, else its top
--- drop (modules/NPCSearchPane.lua, THE SELECTED DROP). Hidden on a quest, on a creature with no drop
--- and with nothing shown, the Matches list then taking the full height again. "You have N" counts the
+-- WHEN IT SHOWS (FU-IS-PANE, the owner's note F3; modules/ItemSearchPaneSplit.lua). For an item shown
+-- while the Items search tab is open, held or not (NS.ItemSearchWindow.VerdictItem; R7, IR-IS-W3, made
+-- it show for one you hold none of). Hidden on a creature, a quest, the NPCs or Quests tab and with
+-- nothing shown, the Matches list then taking the full height again. R7's verdict on a creature's top
+-- drop or the Drops row clicked is gone (FU-IS-PANE). "You have N" counts the
 -- bags and the bank, 0 included: the bank from the client's cached count (NS.Compat.ItemCount,
 -- C_Item.GetItemCount with the bank), so it works with the bank closed; what you wear is not held. In
 -- test mode a canned item is held in the canned count (NS.TestMode.Held, TS-1).
 --
--- WHAT IT SHOWS. A section header ("Verdict", or "Verdict · <item name>" on a creature, where the
--- right pane does not name the item; "You have N"), then the tooltip's badge (the same pill,
+-- WHAT IT SHOWS. A section header ("Verdict"; "You have N"), then the tooltip's badge (the same pill,
 -- a (?) beside it whose tooltip explains how the verdict and its score work, R5-DW-07, R6-DW-08:
 -- NS.ItemSearchVerdict.ScoringHelp; R5-DW-02, from the one builder: NS.ItemSearchTip.MakeBadge,
 -- .Badge, .FillBadge, .PlaceBadge), then two sections under muted gold headers (R6-DW-08, the
@@ -30,12 +30,11 @@ local _, NS = ...
 -- (NS.ItemSearchVerdict.Breakdown, IS.Breakdown): the panel adds nothing up, so it and the
 -- tooltip's reasons cannot disagree.
 --
--- SPACE. The Matches list above the panel is C.ITEM_SEARCH.PANEL.MIN_ROWS rows tall, and the panel
--- takes the rest of the column (R6-DW-05, the owner: "Resizing the window vertically should resize
--- the verdict panel not the matches panel"), so a taller window shows more of the breakdown and a
--- resize never moves the Matches list. Its lines are in the window's table font and row height
--- (NS.Rows.Metrics); more than fit scroll inside it. In a window too short for both, the panel
--- keeps its header, the badge and one line, and scrolls.
+-- SPACE (FU-IS-PANE, the owner's note F2; it replaces R6-DW-05's Matches list held at five rows). The
+-- column under the search tabs splits C.ITEM_SEARCH.PANEL.SPLIT (40%) to the panel and the rest to the
+-- Matches header and its list (modules/ItemSearchPaneSplit.lua), worked out again on every resize. Its
+-- lines are in the window's table font and row height (NS.Rows.Metrics); more than fit scroll inside
+-- it. Rows too tall for 40% to hold the header, the badge and one line give the panel that much.
 --
 -- WHEN IT UPDATES. Every window repaint, from a kept breakdown: it is worked out again only when the
 -- item, the count you hold, the verdict memo's generation (NS.ItemSearchVerdict.Generation) or, for
@@ -63,21 +62,15 @@ local B   = C.ITEM_SEARCH.BADGE
 local K   = C.WINDOW
 
 local function IST() return NS.ItemSearchTip end
+local function SPL() return NS.ItemSearchPaneSplit end
 
 -- The badge's row under the header, and the lines' top under it.
 local BADGE_TOP = ISG.HEADER_H + P.GAP
 local LINES_TOP = BADGE_TOP + B.HEIGHT + P.GAP
 
--- The left column's top part above the Matches list (the title band, the search box, the search tabs,
--- the Matches header, their gaps: modules/ItemSearchWindow.lua's buildTitle, buildSearch and buildLeft,
--- modules/ItemSearchGroups.lua's BuildTabs), and the footer's room below it.
-local function columnTop()
-    local T = WIN.SEARCH_TABS
-    return 1 + K.TITLE_H + 8 + K.CONTROL_H + T.TOP + T.H + T.GAP + ISG.HEADER_H + 2
-end
-
+-- The footer's room below the left column (modules/ItemSearchPaneSplit.lua's).
 local function columnBottom()
-    return NS.FooterMetric("HEIGHT") + 4
+    return SPL().Bottom()
 end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────
@@ -233,22 +226,14 @@ end
 
 -- ── sizing ──────────────────────────────────────────────────────────────────────────────────
 
-local function windowHeight(f)
-    local h = f:GetHeight()
-    if type(h) ~= "number" or h <= 0 then h = f._h or WIN.HEIGHT end
-    return h
-end
-
---- The panel's height for the window `f` at row height `rowH` (R6-DW-05): the column less the
---- Matches list's C.ITEM_SEARCH.PANEL.MIN_ROWS rows and the gap above the panel, so every pixel a
---- resize adds or takes is the panel's; at least the header, the badge and one line.
+--- The panel's height for the window `f` at row height `rowH` (FU-IS-PANE, F2): C.ITEM_SEARCH.PANEL
+--- .SPLIT of the column under the search tabs (NS.ItemSearchPaneSplit.PanelHeight), at least the
+--- header, the badge and one line.
 --- @param f table
 --- @param rowH number
 --- @return number
 function IVP.Height(f, rowH)
-    local least = LINES_TOP + rowH
-    local room = windowHeight(f) - columnTop() - columnBottom() - P.MIN_ROWS * rowH - P.GAP
-    return math.max(least, room)
+    return SPL().PanelHeight(f, LINES_TOP + rowH)
 end
 
 -- The Matches list ends above the panel while it shows, at the footer otherwise.
@@ -268,8 +253,7 @@ end
 -- What the panel drew last: the item, the count, the verdict generation, the gear signature it was
 -- judged under (gear only), the breakdown and its rows, whether it was settled and, while it was not
 -- and retries were left, when to work it out again.
-local kept = { item = nil, total = nil, gen = nil, gearSig = nil, b = nil, rows = nil, settled = true, retryAt = nil,
-    name = nil }
+local kept = { item = nil, total = nil, gen = nil, gearSig = nil, b = nil, rows = nil, settled = true, retryAt = nil }
 -- The retries spent on the item shown; a new item shown (IVP.Paint) starts them again.
 local tries = 0
 
@@ -287,34 +271,22 @@ end
 
 -- An unsettled breakdown (the item's info or its gear verdict still loading): ask the client for the
 -- item and repaint C.ITEM_SEARCH.VERDICT.RETRY seconds on, at most PANEL.RETRIES times each time the
--- item is shown. A creature's drop is asked for through the badges' once-a-show record (R7).
+-- item is shown.
 local repaint
 -- The panel's two one-shots, cancelable handles the stand-down cancels (slash-commands-§7, IS-26).
 local retryTimer, throttleTimer
 local function retryLater(itemID)
     if tries >= P.RETRIES then return nil end
     tries = tries + 1
-    -- a creature's drop (R7) is asked for once a window show, with the badges' asks (NS.NPCSearchBadges.Ask)
-    local W = NS.ItemSearchWindow
-    if W and W.ShownItem() ~= itemID then NS.NPCSearchBadges.Ask(itemID) else Compat.RequestItem(itemID) end
+    Compat.RequestItem(itemID)
     if retryTimer then retryTimer:Cancel() end
     retryTimer = C_Timer.NewTimer(C.ITEM_SEARCH.VERDICT.RETRY, function() retryTimer = nil; repaint() end)
     return now() + C.ITEM_SEARCH.VERDICT.RETRY
 end
 
--- The facts the breakdown reads: the item shown's IS.Get (its pane built them), a creature's drop the
--- badge's lighter IS.BadgeFacts (the fields the verdict reads, NS-FIX-8), so a creature show never builds
--- every source of a widely dropped drop into IS.Get's cache (IR-IS-REV).
-local function factsFor(itemID)
-    local W = NS.ItemSearchWindow
-    if W and W.ShownItem() ~= itemID then return IS.BadgeFacts(itemID) end
-    return IS.Get(itemID)
-end
-
 local function breakdownFor(itemID, total)
     if fresh(itemID, total) then return kept.b, kept.rows end
-    local facts = factsFor(itemID)
-    kept.name = facts and facts.item and facts.item.name or nil
+    local facts = IS.Get(itemID)   -- the item shown's facts, its pane built them
     local b, settled, gearSig = IVD.Breakdown(itemID, facts, IS.Me(facts and facts.ranks))
     kept.item, kept.total, kept.gen, kept.gearSig = itemID, total, IVD.Generation(), gearSig
     kept.b, kept.rows, kept.settled = b, rowsOf(b), settled
@@ -344,15 +316,8 @@ local function hide(f)
     return false
 end
 
--- The header's title: "Verdict" on an item shown, "Verdict · <name>" on a creature's drop (R7).
-local function titleFor(itemID)
-    local W = NS.ItemSearchWindow
-    if W and W.ShownItem() == itemID then return L["Verdict"] end
-    return L["Verdict · %s"]:format(kept.name or L["Item %d"]:format(itemID))
-end
-
 --- Paint the panel on the window `f` for `itemID` (the item the window judges, NS.ItemSearchWindow
---- .VerdictItem's, or nil) at the row metrics `m` (NS.Rows.Metrics'): shown for any item, held or not
+--- .VerdictItem's, or nil) at the row metrics `m` (NS.Rows.Metrics'): shown for an item, held or not
 --- (R7), the Matches list above it; hidden for nil, the Matches list to the footer. Answers whether
 --- it shows.
 --- @param f table the Item Search window (IVP.Build's `f.verdict` on it)
@@ -369,7 +334,7 @@ function IVP.Paint(f, itemID, m)
     if p._item ~= itemID then tries = 0 end
     local b, rows = breakdownFor(itemID, total)
     p:SetHeight(IVP.Height(f, m.height))
-    ISG.PaintHeader(p.head, { title = titleFor(itemID), note = L["You have %d"]:format(total) })
+    ISG.PaintHeader(p.head, { title = L["Verdict"], note = L["You have %d"]:format(total) })
     paintBadge(p, b)
     paintLines(p, rows, m)
     p._item, p._total, p._breakdown = itemID, total, b
@@ -426,7 +391,7 @@ function repaint()
 end
 
 --- A bag, bank or verdict event: repaint the panel alone, at most once each
---- C.ITEM_SEARCH.PANEL.THROTTLE seconds, and only while the window judges an item (R7: a creature's drop too).
+--- C.ITEM_SEARCH.PANEL.THROTTLE seconds, and only while the window judges an item.
 function NS.addon.OnItemSearchPanelEvent()
     if pending then return end
     local W = NS.ItemSearchWindow

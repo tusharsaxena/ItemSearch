@@ -111,11 +111,14 @@ end
 
 -- A Sell verdict's Auction or Vendor answer (R5-DW-13..16): its comparison with Auctionator's prices,
 -- under its own heading. Each row is dimmed while Auctionator is not loaded, and the length and the
--- two percentages while the comparison is off; a change makes every kept verdict stale and repaints
--- the window's verdict panel.
+-- two percentages while the comparison is off; a change makes every kept verdict stale, moves the
+-- auction scan stamp so every kept creature's worth per kill is priced again under the new rule
+-- (FU-IS-WORTH, owner call C4), and repaints the window's verdict panel.
 local function auctionChanged()
     local IVD = NS.ItemSearchVerdict
     if IVD and IVD.Bump then IVD.Bump() end
+    local IAU = NS.ItemSearchAuction
+    if IAU and IAU.Restamp then IAU.Restamp() end
     repaintSearchWindow()
 end
 

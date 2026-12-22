@@ -194,8 +194,8 @@ test("npc badges: the badge pass leaves the verdict engine's item-facts cache as
     assertTrue(spy.judges > 0, "the engine judged the drops")
     -- red under: every drop judged through Judge, which caches its facts (the owner's "cache full at
     -- 512, 128 least recently used dropped" on every paint)
-    -- the verdict panel judges the top drop (R7, IR-IS-W3): its one entry, the badge pass's none
-    assertEqual(v:FactsCounts(), before + 1, "no entry added but the verdict panel's one drop")
+    -- no verdict panel on a creature (FU-IS-PANE, F3; R7 judged its top drop, one entry), the badge pass's none
+    assertEqual(v:FactsCounts(), before, "no entry added")
 end)
 
 test("npc badges: a creature hover's Still need asks a bounded number of judges, kept until the verdict's generation moves", function()

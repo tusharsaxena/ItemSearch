@@ -34,12 +34,9 @@ local _, NS = ...
 -- a quest giver or a creature objective opens that creature; a quest row opens the quest view. A
 -- shift-click on an item row links it in chat (the grid's own).
 --
--- THE SELECTED DROP (R7, IR-IS-W3; the run's spec §3.3). A creature's Drops row's click selects it (the
--- grid's selected look) and stays on the creature: the window's verdict panel judges that drop
--- (NP.VerdictItem). The selected row's click opens its item. Until a row is clicked the panel judges
--- the top drop, the best chance (the facts' own order). The selection lasts while the pane's last build
--- is that creature's (a sort, a filter, a tab, or a step to the item and back keeps it); a creature or a
--- quest shown in between forgets it. A selected drop the facts no longer hold (the World drops filter) falls back to the top.
+-- A DROP ROW'S CLICK opens its item (FU-IS-PANE, the owner's note F3): the verdict panel shows for an
+-- item on the Items search tab alone, so R7's selected drop (IR-IS-W3: a first click selecting the row
+-- for the panel to judge, the second opening it) is gone.
 --
 -- NEAREST SPAWN (spec §5): the button sets the waypoint at the creature's nearest spawn through the
 -- window's pin path (ISW.SetPin: TomTom or Item Search's arrow, the `waypoints` setting); its tooltip
@@ -69,7 +66,6 @@ local reuseNext = false -- the next paint may reuse `built` (a sort, filter, Res
 local shownTab          -- the tab on screen now
 local badgesLeft        -- the badges the Badge sort's fill still has to read (NS-FIX-9), or nil
 local relatedTimer      -- the next-frame read of a shown creature's related groups (PL-R-ItemSearch), or nil
-local selected = {}     -- { key, id }: the Drops row clicked (THE SELECTED DROP), its creature's build key
 
 local function TM() return NS.TipMarks end
 local function ISW() return NS.ItemSearchWindow end
@@ -296,7 +292,7 @@ local function worthTip(p)
     end
     local out = { L["Worth per kill"] }
     for _, r in ipairs(NC.WorthRows(facts, { coin = Compat.CoinText })) do out[#out + 1] = TM().Row(r[1], r[2]) end
-    out[#out + 1] = TM().Hint(L["Drops: each drop's chance times the best of its vendor and auction prices"])
+    out[#out + 1] = TM().Hint(L["Drops: each drop's chance times its vendor price, or its auction price after the cut and deposit when the Keep or Sell comparison says Auction"])
     return unpack(out)
 end
 
@@ -637,47 +633,8 @@ tabsFor = function()
     return tabs
 end
 
--- The drop the verdict panel judges for the last build when it is creature `key`'s: the selected one
--- while the facts still hold it, else the top drop (THE SELECTED DROP); nil without a drop.
-local function verdictDrop(key)
-    if not (built.key == key and built.kind == "npc" and type(built.facts) == "table") then return nil end
-    local drops = built.facts.drops
-    if type(drops) ~= "table" or not drops[1] then return nil end
-    if selected.key == key and selected.id then
-        for _, d in ipairs(drops) do
-            if d.id == selected.id then return d.id end
-        end
-    end
-    return drops[1].id
-end
-
---- The item the window's verdict panel judges on creature `subject` (R7): the Drops row clicked, else
---- the top drop; nil for a quest, a creature not built yet or one with no drop.
---- @param subject table|nil `{ kind, id }`
---- @return number|nil
-function NP.VerdictItem(subject)
-    if not (subject and subject.kind == "npc") then return nil end
-    return verdictDrop("npc:" .. tostring(subject.id))
-end
-
---- Select creature drop row `r` (a Drops row's first click, R7): its rows in view repaint with the
---- selected look and the window's verdict panel judges its item; the creature stays shown.
---- @param r table an ISG row's data (`itemID`)
-function NP.SelectDrop(r)
-    if not (r and r.itemID and built.kind == "npc") then return end
-    selected = { key = built.key, id = r.itemID }
-    local p, W = NP.frame, ISW()
-    if p and p.grid then ISG.RepaintRows(p.grid) end
-    if W.IsShown() then NS.ItemSearchVerdictPanel.Paint(W.Frame(), W.VerdictItem(), NS.Rows.Metrics()) end
-end
-
-local function isSelected(r)
-    return selected.key == built.key and r.itemID == selected.id
-end
-
 local function tableOpts(tab, st, m)
     local W, o = ISW(), ISW().Options()
-    local drops = tab == "npcDrops" and built.kind == "npc"
     return {
         metrics = m, sort = st.sort, onSort = function(key) NP.SortBy(tab, key) end,
         barColor = function() return W.BarColor(o) end,
@@ -686,7 +643,6 @@ local function tableOpts(tab, st, m)
         onPin = function(spot, title) W.SetPin(spot, title) end,
         onOpen = function(id) W.ShowItem(id) end, onOpenNPC = function(id) W.ShowCreature(id) end,
         onOpenQuest = function(id) W.ShowQuest(id) end,
-        onSelect = drops and NP.SelectDrop or nil, isSelected = drops and isSelected or nil,
         empty = L["No rows match these filters."],
         onView = function(t, first, last) NP.InView(tab, t, first, last) end,
     }
@@ -746,7 +702,6 @@ function NP.Paint(p, subject, facts, m, reuse)
     -- a creature's facts built afresh (the World drops filter flipped: NP.Kept answered nil) build afresh
     local same = subject.kind ~= "npc" or built.facts == facts
     if not (reuse and built.key == key and built.rows and same) then
-        if built.key ~= key then selected = {} end   -- another subject: its own top drop (THE SELECTED DROP)
         built = buildFor(subject, facts)
         if built.relatedPending then armRelated() else cancelRelated() end
     end

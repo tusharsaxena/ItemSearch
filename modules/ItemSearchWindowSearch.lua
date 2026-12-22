@@ -244,6 +244,11 @@ local function runSearch(all)
     end
     pick()
     if not all then armDefer() end
+    local open = GR.OpenTab()
+    local frame = ISW.Frame()
+    NS.Debug("SEARCH", "search %q (%s): open tab %s, %d row(s), note %s; window %s", query,
+        all and "every tab" or "open tab", tostring(open), #(rowsOf(open) or {}), tostring(WS.NoteOf(open)),
+        not frame and "not built" or frame._folded and "folded" or frame:IsShown() and "shown" or "hidden")
     ISW.RefreshMatches()
 end
 
@@ -256,6 +261,7 @@ function ISW.SetQuery(t)
     if searchTimer then searchTimer:Cancel() end
     if deferTimer then deferTimer:Cancel(); deferTimer = nil end
     searchTimer = C_Timer.NewTimer(C.ITEM_SEARCH.DEBOUNCE, function() runSearch(false) end)
+    NS.Debug("SEARCH", "typed %q: its search runs in %.2f s", query, C.ITEM_SEARCH.DEBOUNCE)
 end
 
 --- Run the pending search now, every tab's (Enter, the slash verb, a Search finds switch).

@@ -593,6 +593,13 @@ No Item Search code changed; every figure below is the library's, the same over 
 - **The header title is bounded** (LibKa0s#140: WidgetsHeader 8, SkinPaintTitle 1). `foldDown` moves to
   2410 bytes and `unfoldPendingSearch` to 4078; ceilings 2500 and 4200.
 
+### The LibKa0s v1.139.0 re-vendor (FU-RV-ItemSearch, 2026-12-22)
+
+No Item Search code on a measured path changed. `reportDiagnostics` writes 318,605 bytes, over its 317,300
+ceiling (three runs, the same figure each time; still 50 lines, 131 API calls, 18 frames), so its
+bytes ceiling moves to 325,000 (the figure plus about 2%, rounded up). Every other scenario stays under
+its ceiling.
+
 ### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
 
 Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4). The
@@ -611,6 +618,10 @@ tooltip budget, so the spec's fallback (a tinted square glyph after the name) wa
   hung icons' record stale and arms the block's next-frame sweep, as the item block's badge does. The
   table's `npcTipCold` and `npcTipWarm` rise to 9252 and 7161 for the same reason (9227.8 and 7136.7
   plus 24).
+- FU-IS-GAP2 (2026-12-22): the icon's room is measured once per tooltip, font and icon size on a
+  hidden probe FontString (`ISTI.Fit`). `npcHoverIconsFirst` rises 6,481 bytes (4,032,284 to 4,038,765,
+  the probe and its one measure, API calls unchanged at 296); `npcHoverIconsCold` and `npcHoverIconsWarm`
+  are unchanged (738,883 and 8,127 bytes): a warm paint reads the line's font and measures nothing.
 
 ### The creature tooltip's roles and section rules (IR-IS-T5, 2026-12-22)
 
@@ -625,6 +636,22 @@ so their ceilings rise to 11,111 and 8,809. In the frame budgets, `npcHoverCold`
 `npcHoverIconsFirst` make the rules' textures and edges on the tooltip's first block (API calls 461 to
 470 and 285 to 296; ceilings 480 and 302), and `npcHoverIconsWarm` claims them again on each refill
 (7,663 to 8,127 bytes; ceiling 8,300). Every frame stays far under its 16 ms budget.
+
+### The gap under a section heading (FU-IS-HEADGAP, 2026-12-23)
+
+Both tooltip blocks put a small gap under every section heading (the owner, 2026-12-23). A tooltip line
+has no padding, so the gap is a line of its own: `" "` drawn at `C.ITEM_SEARCH.TIP_HEAD_GAP` (1 point)
+through the block's `gap` role font. It is kept with the lines (the lines caches), and it is written
+and sized as any row is, so a warm hover keeps nothing new. Measured with the collector stopped, one
+paint of the blade's block allocates 7,280 bytes with its three gaps, 6,064 without, and 7,280 with
+three plain rows in their place: a gap line costs exactly a row (the tooltip double's line record).
+The ceilings move with the extra lines (three runs, the same figures each time): in `tests/perf.lua`'s
+table `itemSearchTipCold` 28,268.3, `itemSearchTipWarm` 9,739.6, `npcTipCold` 12,743.2 and `npcTipWarm`
+10,064.8 bytes (ceilings 28,293, 9,764, 12,768 and 10,089); in the frame budgets `npcHoverWarm` 5,471
+(5,023 before; ceiling 5,600) and `npcHoverIconsWarm` 8,767 (8,127; ceiling 8,950). The cold frames
+stay under their ceilings (`npcHoverCold` 848,115, `npcHoverIconsCold` 739,811, `npcHoverIconsFirst`
+4,046,960 bytes); the cold frames' API calls rise by one (`npcHoverCold` 471, `npcHoverColdAuction` 476,
+`npcHoverIconsFirst` 297), each under its ceiling, and the warm ones stay at 2. Every frame stays far under its 16 ms budget.
 
 ### The search tabs (IR-IS-W2, 2026-12-22)
 

@@ -155,9 +155,10 @@ end
 -- ── the scan stamp ──────────────────────────────────────────────────────────────────────────
 
 -- Moves each time Auctionator's prices can have moved (R5, IR-IS-T4): the auction house shutting,
--- its scans done (Forever's Auctionator has no database-update callback). What a creature's kept
--- static facts priced at Auctionator's (the worth per kill, NS.NPCSearch's NPC.Static) is worked out
--- again under a new stamp.
+-- its scans done (Forever's Auctionator has no database-update callback), and each time the rule
+-- they are judged by moves (IAU.Restamp, FU-IS-WORTH). What a creature's kept static facts priced
+-- at Auctionator's (the worth per kill, NS.NPCSearch's NPC.Static) is worked out again under a new
+-- stamp.
 local stamp = 0
 
 --- The auction scan stamp: kept answers priced at Auctionator's are stale under another one.
@@ -170,6 +171,13 @@ end
 --- loaded, so without it nothing priced is worked out again for nothing.
 function IAU.Touch()
     if NS.Compat.AuctionatorLoaded() then stamp = stamp + 1 end
+end
+
+--- Move the stamp whatever is loaded (FU-IS-WORTH, owner call C4): the Prices tab's settings (the
+--- comparison's switch, the length, the cut and the margin) decide what a drop's worth per kill
+--- counts, so a change to one prices every kept creature again on its next ask.
+function IAU.Restamp()
+    stamp = stamp + 1
 end
 
 -- ── the words ───────────────────────────────────────────────────────────────────────────────

@@ -407,7 +407,12 @@ test("test mode: the canned matches overflow the list and span four qualities", 
     NS.ToggleTestMode()
     local rows = W.Matches().rows
     -- red under: four white items
-    assertTrue(#rows > NS.Constants.ITEM_SEARCH.PANEL.MIN_ROWS, "more matches than the list's rows: " .. #rows)
+    -- the list's rows above the verdict panel (FU-IS-PANE: 60% of the column) in the shortest window
+    local f, SPL, PANEL = W.Frame(), NS.ItemSearchPaneSplit, NS.Constants.ITEM_SEARCH.PANEL
+    f:SetSize(NS.Constants.ITEM_SEARCH.WINDOW.MIN_W, NS.Constants.ITEM_SEARCH.WINDOW.MIN_H)
+    local rowH = NS.Rows.Metrics().height
+    local list = SPL.Column(f) - NS.ItemSearchVerdictPanel.Height(f, rowH) - PANEL.GAP - NS.ItemSearchGrid.HEADER_H - 2
+    assertTrue(#rows > math.floor(list / rowH), ("more matches than the list's rows: %d of %d"):format(#rows, math.floor(list / rowH)))
     local qualities, n, longest = {}, 0, 0
     for _, it in ipairs(TM.ITEMS) do
         if not qualities[it.quality] then qualities[it.quality], n = true, n + 1 end
@@ -524,7 +529,7 @@ test("test mode: a canned quest item tied to no quest reads Quest item (quest un
     local b = blockTexts(NS, id)
     local at = indexOf(b, L["Quests"])
     assertTrue(at ~= nil, "the block's Quests heading: " .. table.concat(b, " / "))
-    assertEqual(b[at + 1], "  · " .. L["Quest item (quest unknown)"])
+    assertEqual(b[at + 2], "  · " .. L["Quest item (quest unknown)"])   -- under the heading's gap (FU-IS-HEADGAP)
     assertTrue(indexOf(b, L["Drops from"]) < at, "a section above Quests, as the live item has")
     W.ShowItem(id)
     W.SelectTab("quests")

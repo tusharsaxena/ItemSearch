@@ -35,7 +35,7 @@
 --               related groups (`npcRelatedRead`), sort and filter (W10), the World drops flip (W11)
 --   Quest       a show and each of its three tabs (W12)
 --   History     back and forward (W13)
---   Wowhead     the copy window's first open (W17)
+--   Wowhead     the link window's first open (W17)
 --   Settings    the Item Search page (its Contents tab holds the host-built section order list and
 --               the icon choosers) on its first draw and two tab switches, and the Creatures page
 --               (its rows are settings/RowMakers.lua's makers) on its first draw and a tab switch
@@ -66,6 +66,10 @@
 --   npcIndexStep                     the item-name index over the 30,000 names now builds in the stepped
 --                                    run, first (#156): 48 steps where it was 1, its bytes and API calls
 --                                    with it; its largest step stays under the step budget
+-- Re-measured at the LibKa0s v1.139.0 re-vendor (FU-RV-ItemSearch, 2026-12-22; three runs, 318,605
+-- bytes each time), the library's change and no host change:
+--   reportDiagnostics                1,305 more bytes from the v1.139.0 payload (lines, API calls and
+--                                    frames unchanged; no host code on the path moved)
 -- Moved by the creature tooltip's item icons (IR-IS-T3, 2026-12-22; three runs, the same figures each
 -- time; reason in docs/performance.md):
 --   npcHoverCold       the session's first block on the tooltip makes its three icon frames (frames 3;
@@ -133,6 +137,11 @@
 -- Added by the review fixes (IR-IS-REV, 2026-12-22; three runs, the same figures each time): the cold
 -- creature hover with Auctionator loaded, every counted drop priced through its API v1 (R5):
 --   npcHoverColdAuction                 858,432 bytes, 475 API calls, 3.4 to 4.2 ms (the cold hover's 836,810)
+-- Moved by the gap under a section heading (FU-IS-HEADGAP, 2026-12-23; three runs, the same figures each
+-- time; reason in docs/performance.md): every heading is followed by a gap line, a line more a section,
+-- which a warm refill writes at the same cost as any row (the double's line record; nothing new kept):
+--   npcHoverWarm                      bytes 5,471 (5,023 before)
+--   npcHoverIconsWarm                 bytes 8,767 (8,127 before)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -185,7 +194,7 @@ local CEIL = {
     historyBack              = { bytes = 924500, api = 219, frames = 0, rows = 28, fdbLoads = 0 },
     historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
-    reportDiagnostics        = { bytes = 317300, api = 132, frames = 18, lines = 50 },
+    reportDiagnostics        = { bytes = 325000, api = 132, frames = 18, lines = 50 },
     reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
@@ -200,11 +209,11 @@ local CEIL = {
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 850200, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
-    npcHoverWarm             = { bytes = 5200, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverWarm             = { bytes = 5600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverColdAuction      = { bytes = 875700, api = 485, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
     npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
-    npcHoverIconsWarm        = { bytes = 8300, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverIconsWarm        = { bytes = 8950, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
@@ -447,7 +456,7 @@ return function()
     B:transition("historyForward", function() W.Forward() end, spec("historyForward", { iters = 4, counters = k,
         setup = function() W.Back() end }))
 
-    -- the Wowhead copy window
+    -- the Wowhead link window
     B:open("wowheadFirstOpen", function() NS.Wowhead.Show("item", IDS.blade) end,
         spec("wowheadFirstOpen", { counters = k }))
     NS.Wowhead.Hide()

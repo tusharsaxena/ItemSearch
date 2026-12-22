@@ -255,7 +255,7 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.Window.Hide()
         end },
-        -- the Wowhead link window (modules/Wowhead.lua): LibKa0s's copy window, skinned by its owner
+        -- the Wowhead link window (modules/Wowhead.lua): Item Search's own small window, skinned by its owner
         { name = "the Wowhead link window", build = function()
             NS.Wowhead.Show("item", 990101)
             return NS.Wowhead.Frame()

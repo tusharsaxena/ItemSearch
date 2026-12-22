@@ -14,13 +14,13 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
-| NS-TIP-1..24 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5) |
-| NS-WIN-1..25 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
+| NS-TIP-1..28 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT) |
+| NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
-| WH-1..8 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind |
+| WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -737,18 +737,29 @@ creature a quest in your log names.
   the edge still one crisp pixel after the scale change. With `/is debug on`, the session's first
   creature hover's `[TIMING]` line shows no hitch beyond NS-TIP-5's. Failure: a stray icon, a blink,
   or an edge that smears or vanishes. Result:
-- **NS-TIP-20. Worth per kill at the best of vendor and auction (IR-IS-T4, R5).** With Auctionator
-  loaded and a scan done, hover a creature whose drops include an item that sells on the auction house
-  for more than a vendor pays (e.g. a cloth or a potion) → Worth per kill is higher than with
-  Auctionator disabled, and its sub-line reads "in drops (best of vendor and auction)". Hover a creature
-  whose drops are all worth more to a vendor (or disable Auctionator and `/reload`) → the sub-line reads
-  plain "in drops". Failure: the same figure with and without Auctionator over an auction-priced drop,
-  or the "best of" words with no auction price counted. Result:
-- **NS-TIP-21. The worth follows a new scan (IR-IS-T4, R5).** Hover a creature from NS-TIP-20 and note
-  its Worth per kill; open the auction house, run Auctionator's full or item scan so a drop's price
-  moves, close the house, and hover the creature again → the figure follows the new price. While the
-  house stays open the figure does not move. Failure: the old figure after the house closed, or a
-  hitch on the hover after the close beyond NS-TIP-5's first-hover cost. Result:
+- **NS-TIP-20. Worth per kill matches the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).** With
+  Auctionator loaded, Compare with Auctionator prices on (Keep or Sell → Prices) and a scan done, hover
+  a creature whose drops include a tradeable item that sells on the auction house for well over a
+  vendor's price (e.g. a cloth or a potion) → Worth per kill is higher than with Auctionator disabled,
+  and its sub-line reads "in drops (with auction)". Open that drop in the window → its Verdict badge
+  says Auction (when its verdict is a sale), and its Value hover's Auction line reads "~<net>", the same
+  figure as the badge's "Auction: ~<net>" line (the price after the 5% cut and the deposit, not
+  Auctionator's raw price). Turn Compare with Auctionator prices off and hover the creature again → the
+  plain vendor figure and "in drops", at once, with no /reload; turn it back on → the auction figure
+  returns. Hover a creature whose drops are bound, unpriced, cheap (under about 1s, where the deposit
+  eats the price) or only a little over the vendor price (short of the margin) → plain "in drops".
+  Failure: the same figure with the switch on and off over an auction-priced drop, a drop counted at
+  Auction its badge calls Vendor, a Value hover showing the raw price, or the "with auction" words with
+  no auction net counted. Result:
+- **NS-TIP-21. The worth follows a new scan or a new rule (IR-IS-T4, R5, FU-IS-WORTH).** Hover a
+  creature from NS-TIP-20 and note its Worth per kill; open the auction house, run Auctionator's full or
+  item scan so a drop's price moves, close the house, and hover the creature again → the figure follows
+  the new price. While the house stays open the figure does not move. Then on Keep or Sell → Prices move
+  Auction house cut to 50%, then Auction must beat vendor by to 200%, then Auction duration to 24
+  hours, hovering the creature after each → the figure moves at once (lower with the larger cut, the
+  vendor figure once the margin is out of reach); put each back. Failure: the old figure after the
+  house closed or after a Prices change, or a hitch on the hover after the close beyond NS-TIP-5's
+  first-hover cost. Result:
 - **NS-TIP-22. The library's line roles (IR-IS-T5, LibKa0s#142).** Under Ka0s Default, hover a creature
   with quests, drops, Worth per kill and a vendor or skins section → each section heading is in the
   tooltip title's gold (`gtip.title`; the role wins, so it is brighter than the "Item Search" label's
@@ -773,6 +784,40 @@ creature a quest in your log names.
   the heading size to 15 → the headings follow; set the body size to its smallest (8) → the note and
   the hint stay at 8. Each change shows on the tooltip at once. Failure: a note or hint at the body
   size, under 8, or a heading that ignores its setting. Result:
+- **NS-TIP-25. A gap after each item icon, the quest line under the name (FU-IS-GAP, F1).** Hover a
+  creature with drops and a recipe you lack, one of its drops wanted by a quest in your log → on every
+  Top drops and Still need row a clear gap of about 4 px lies between the icon's colored edge and the
+  first letter of the name, the same on every row; the orange "for <quest> (in your log)" line under a
+  quest drop starts at exactly the x of the name above it. Move the body text size to 13 and back to 11
+  on the Item tooltip tab → the gap and the alignment hold at each size. Failure: a name touching its
+  icon, a gap that differs between rows, or the quest line starting left or right of the name.
+  Result:
+- **NS-TIP-26. Top drops / Still need: a clear gap between every icon and its name (and the quest
+  sub-line under the name) (FU-IS-GAP2).** With `/is debug on`, hover a creature with Top drops and
+  Still need rows, one drop wanted by a quest in your log → on every row a clear gap of about 4 px lies
+  between the icon's colored edge and the first letter of the name; the orange "for <quest> (in your
+  log)" line starts at the name's x. The console shows one `[TIP] tip icon room: asked N, drawn X, now
+  asking M (font <face> <size>)` line, and none on a second hover of the same creature. Move the body
+  text size to 13 → one new `[TIP]` line on the next hover, and the gap holds. Failure: a name touching
+  its icon, the quest line off the name, or a `[TIP]` line on every hover.
+  Result:
+
+- **NS-TIP-27. Quests and Worth per kill rows carry no dot (FU-IS-NODOT).** Hover a creature with quests
+  and a worth per kill → the Quests rows, its "and N more" line and the two Worth per kill rows start
+  indented with no "·"; Top drops' "and N more" keeps its dot. Settings → Creatures → Contents →
+  Sections shown lists the switch as "Still need (recipes and collectibles)".
+  Result:
+
+- **NS-TIP-28. A small gap under every section heading in the creature and item tooltips; icons still
+  beside their rows (FU-IS-HEADGAP).** Hover a creature with Quests, Top drops, Still need and Worth
+  per kill rows, then an item with Drops from, Sold by and Quests → under every heading a small gap of
+  about 3 px before its first row, the same under each heading in both tooltips; each Top drops and
+  Still need icon sits beside its own item row (never beside a heading or in a gap); the tooltip is no
+  wider than before. With EllesmereUI's tooltip skin on, hover again → the gaps stay small. Move the
+  body text size to 13 → the rows grow, the gaps stay the same. A Worth per kill with no parts under it
+  has no gap. Failure: a full blank line under a heading (the gap's 1-point font refused), no gap, an
+  icon a line off its row, or the gaps growing with the text size.
+  Result:
 
 ## NPC Search window
 
@@ -813,9 +858,10 @@ one-line summaries.
   with the item's own icon, cropped (no gray border), its name after it; the Item column is wider than
   Quest (about 3 to 2) and long names fit far better than before. There is no Vendor, Auction or Per
   kill column, with or without Auctionator loaded. Hover a Value → a tooltip titled Value lists
-  Vendor, then Auction when Auctionator knows a price, then Chance and Per kill (the cell's own
-  figure); without an auction price it has no Auction line. Click a Value cell → the row selects as
-  a click anywhere on it does; click it again → the item opens. Sort by Value → highest first. Drag
+  Vendor, then Auction "~<net>" (the auction price after the cut and deposit) when Compare with
+  Auctionator prices is on and Auctionator knows a price, then Chance and Per kill (the cell's own
+  figure); without an auction price, or with the comparison off, it has no Auction line. Click a Value cell → the item opens at once, as a
+  click anywhere on the row does (NS-WIN-24). Sort by Value → highest first. Drag
   the window to its 900 px minimum → the Item and Quest columns keep their names readable and nothing
   runs past the right edge. Failure: a Vendor or Auction column, the pin first, no icon or an
   uncropped one, a Value hover with the wrong figures, a click on Value that does nothing, or a Lua
@@ -844,11 +890,10 @@ one-line summaries.
   the figure in full; only the zone, spawns or id at the line's end are cut with "...". Hover the line
   → the worth's tooltip. Failure: the worth cut or missing, the line wrapping onto the tabs, or a Lua
   error. Result:
-- **NS-WIN-24. The Drops tab's Item header says what a click does (IR-IS-REV, R7).** On a creature's
-  Drops tab hover the Item header → its tip reads "the item; hover it for the item, click it to judge
-  it in the Verdict box, click it again to show it". Click a row → the row is selected and the Verdict
-  box judges it; click it again → the item shows. Failure: the tip still saying a click shows the item,
-  or a Lua error. Result:
+- **NS-WIN-24. The Drops tab's Item header says what a click does (IR-IS-REV; reworded by FU-IS-PANE).**
+  On a creature's Drops tab hover the Item header → its tip reads "the item; hover it for the item,
+  click it to show the item". Click a row → that item opens in the right pane at once. Failure: the tip
+  still naming the Verdict box, a click that stays on the creature, or a Lua error. Result:
 - **NS-WIN-25. A search the index finished while the window was closed (IR-IS-REV).** Right after
   `/reload`, open the window and type `wolf` at once → a tab says "Indexing..."; press Escape before it
   fills. Wait a few seconds (the index builds), then enter combat and leave it, and open the window
@@ -857,26 +902,38 @@ one-line summaries.
   → the tab that opens is one with rows for `wolf` (Items when an item matches, else NPCs, else
   Quests). Failure: "Indexing..." left after the reopen, an empty tab open while another has rows, a
   hitch with the window closed, or a Lua error. Result:
-- **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7).** Search `linen cloth`
-  on a character with none in the bags or the bank and click it → under Matches the panel shows,
-  headed "Verdict" with "You have 0", the badge and its breakdown; the Matches list keeps its five
-  rows above it. Buy or loot one → within a moment the note reads "You have 1"; sell it → "You have
-  0" again, and the panel stays. Click a quest row → the panel hides and Matches runs to the footer.
-  Failure: no panel for an item you hold none of, a panel left on a quest, or a Lua error. Result:
-- **NS-WIN-20. The verdict panel on a creature's drop (IR-IS-W3, R7).** Show a creature with
-  several drops (Ctrl-Alt-S over one, or click it in NPCs) → the panel shows the top drop (the best
-  chance), headed "Verdict · <its name>", with "You have N". Click another row on the Drops tab →
-  the row wears the selection (the gold wash and left edge), the creature stays shown and the panel
-  judges that drop. Sort the tab or switch tabs and back → the same row is still selected. Click the
-  selected row again → that item opens in the right pane (the panel headed plain "Verdict"); Back →
-  the creature, the same drop still selected. Shift-click a drop → it links in chat and selects
-  nothing. Show another creature → its own top drop. A creature with no drops (a trainer) shows no
-  panel. Failure: a click that leaves the creature on its first press, a selection that moves to
-  another row, a panel judging an item the creature does not drop, or a Lua error. Result:
+- **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7; reworded by FU-IS-PANE).**
+  Search `linen cloth` on a character with none in the bags or the bank and click it on the Items
+  tab → under Matches the panel shows, headed "Verdict" with "You have 0", the badge and its
+  breakdown, in about the bottom 40% of the left column (NS-WIN-26). Buy or loot one → within a moment
+  the note reads "You have 1"; sell it → "You have 0" again, and the panel stays. Click a quest row →
+  the panel hides and Matches runs to the footer. Failure: no panel for an item you hold none of, a
+  panel left on a quest, or a Lua error. Result:
+- **NS-WIN-20. No verdict panel on a creature (FU-IS-PANE, the owner's note F3; replaces R7's verdict on
+  a creature's drop).** Show a creature with several drops (Ctrl-Alt-S over one, or click it in NPCs)
+  → no verdict panel: the Matches list runs from under the search tabs to the footer. Click a row on
+  the Drops tab → that item opens in the right pane at once (no selected row first), and the panel
+  shows for it while the Items tab is open. Back → the creature, the panel gone again. Shift-click a
+  drop → it links in chat and the creature stays shown. Failure: a panel on a creature, a click that
+  stays on the creature, or a Lua error. Result:
+- **NS-WIN-26. The left pane splits 60/40 (FU-IS-PANE, the owner's note F2).** On the Items tab, show an
+  item → under the search tabs the Matches header and list take about the top 60% of the left column
+  and the verdict panel about the bottom 40%, each scrolling on its own (a long match list and a long
+  breakdown both scroll). Drag the corner to make the window taller, then shorter (down to its
+  smallest) → the split stays about 60/40 at every height while you drag and after you let go. Failure:
+  the Matches list held at five rows, the verdict panel taking most of the column, a split that only
+  fixes itself on the mouse-up, or a Lua error. Result:
+- **NS-WIN-27. The verdict panel only for an item on the Items tab (FU-IS-PANE, the owner's note F3).**
+  With an item shown on the Items tab, the panel shows. Click the NPCs tab → the panel hides and the
+  NPCs list spans the whole left column down to the footer; the Quests tab → the same; the Items tab
+  again → the panel is back for the same item. Show a quest, show a creature, and clear the box with
+  nothing shown → no panel each time, the list at full height. Failure: a panel on the NPCs or Quests
+  tab, on a creature, on a quest or with nothing shown, a gap left where the panel was, or a Lua error.
+  Result:
 - **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
   creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
-  creature's tabs (NS-WIN-9); the item header and its tabs are gone, the verdict panel judges the creature's top drop
-  (NS-WIN-20), and the row wears the selection.
+  creature's tabs (NS-WIN-9); the item header and its tabs are gone, no verdict panel shows
+  (NS-WIN-20; FU-IS-PANE), and the row wears the selection.
   Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
   item parts left on screen, an empty pane, or a Lua error. Result:
 - **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
@@ -944,14 +1001,17 @@ one-line summaries.
   twice → the creature. A Rewards item, a Sells item, a Skinned into item and a trained recipe's row
   open their item; a Related row opens that creature. Shift-click an item row → it links in chat and
   nothing opens. Failure: a click that does nothing, or a history step missing. Result:
-- **NS-WIN-16. The worth and Per kill at the best of vendor and auction (IR-IS-T4, R5).** With
-  Auctionator loaded, show NS-TIP-20's creature → the header's Worth per kill matches its tooltip;
-  hover it → "Drops (vendor)", then "Drops (best)" (the higher), then Money, the range and Kills
-  recorded, and the hint names the best of the vendor and auction prices. On the Drops tab, an
-  auction-priced drop's Value is its chance times its Auction price, not its Vendor price, and the
-  Value sort follows it; the column's header tooltip names the best of the two prices. Without
-  Auctionator the hover shows "Drops (vendor)" and Money only. Failure: Value at the vendor's price
-  over a higher auction price, or "Drops (best)" with no auction price counted. Result:
+- **NS-WIN-16. The worth and Per kill match the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).**
+  With Auctionator loaded and Compare with Auctionator prices on, show NS-TIP-20's creature → the
+  header's Worth per kill matches its tooltip; hover it → "Drops (vendor)", then "Drops (with
+  auction)" (the higher), then Money, the range and Kills recorded, and the hint names the vendor price
+  or the auction price after the cut and deposit. On the Drops tab, a drop whose Verdict badge says
+  Auction has a Value of its chance times its auction net (the Value hover's Auction "~" figure), not
+  its Vendor price, and the Value sort follows it; a drop whose badge says Vendor, or a bound one, has
+  its chance times its Vendor price even when the hover shows an auction figure. The column's header
+  tooltip names the same rule. Without Auctionator, or with the comparison off, the hover shows "Drops
+  (vendor)" and Money only. Failure: Value at the vendor's price for an Auction drop, Value at the
+  auction figure for a Vendor drop, or "Drops (with auction)" with no auction net counted. Result:
 
 ## NPC Search settings and slash
 
@@ -1277,7 +1337,7 @@ build may move them a little.
   faction's quests → filled while Other faction's quests is unchecked, as before. Failure: a filled funnel
   with nothing hidden, a plain one over 7448, or a Lua error. Result:
 - **NS-WD-12. Still need off gives a cheap cold hover (IS13-R2).** Settings → Creatures → Contents →
-  Sections shown: untick Recipes and collectibles you still need. With `/is debug` on, `/reload`, then
+  Sections shown: untick Still need (recipes and collectibles). With `/is debug` on, `/reload`, then
   hover a creature with a long world-drop tail (Winterspring's 7448 or 7458) → the block has no Still
   need, and the cold `creature hover` line has no `collect(Judge)` part (before the fix it asked up to 12,
   some 5-7 ms). Switch Still need back on and hover another such creature → Still need is back and the
@@ -1296,16 +1356,16 @@ build may move them a little.
 
 ## Wowhead link
 
-WH-1..8 came with the owner's request of 2026-12-19: the Wowhead key (Ctrl-Alt-W), the window's
+WH-1..8 came with the owner's request of 2026-12-19, WH-9 with the owner's of 2026-12-22 (FU-IS-WHBOX): the Wowhead key (Ctrl-Alt-W), the window's
 Wowhead button and `/is wowhead` show an item's, creature's or quest's address on WoW Forever's
-Wowhead pages (`https://www.wowhead.com/forever/item=<id>`, `npc=`, `quest=`) in a small copy window
-titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran nothing before.
+Wowhead pages (`https://www.wowhead.com/forever/item=<id>`, `npc=`, `quest=`) in a small fixed
+window titled "Wowhead Link" (a line, a one-line box holding the address, a Close button). ForeverDB enabled; a character on which Ctrl-Alt-W ran nothing before.
 
 - **WH-1. The key over a bag item.** Log in → Settings → AddOns → Ka0s Item Search → General →
   Keybindings lists Show Wowhead link on Ctrl-Alt-W. Hover an item in your bags and press Ctrl-Alt-W →
   the Wowhead Link window opens with the line "Press Ctrl+C to copy, then paste the link into your
-  browser.", the address `https://www.wowhead.com/forever/item=<the item's id>` selected in the box and
-  a Close button under it; the Item Search window does not open. Press it over another item → the same
+  browser.", the address `https://www.wowhead.com/forever/item=<the item's id>` selected in the one-line
+  box under it and a Close button below; the Item Search window does not open. Press it over another item → the same
   window, the new address. Over nothing (the open world, no tooltip) → nothing happens and nothing is
   printed. Failure: no window, a wrong id, the Item Search window opening, a chat line over nothing, or
   a Lua error. Result:
@@ -1350,6 +1410,18 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
   instead leaves both working); `/reload` → the new key stays and Ctrl-Alt-W is not put back. On
   a new character whose Ctrl-Alt-W already runs something else, Item Search leaves it alone. Failure:
   a default that comes back or takes a bound key, or a Lua error. Result:
+
+- **WH-9. The window's look (FU-IS-WHBOX).** Open the Wowhead Link window (Ctrl-Alt-W over a bag item)
+  → a small window, narrower than before (400 wide), in Item Search's skin: the title "Wowhead Link"
+  with the close mark centered in the title bar; under it the line "Press Ctrl+C to copy, then paste the
+  link into your browser." centered, in the muted text color; under that a single-line box with a fill
+  and a thin edge (the edge in the focus color while the box has the keys) holding the whole address,
+  centered, selected, with even space at both ends; and a Close button centered under the box, its label
+  centered in it. No resize grip in any corner, no scroll bar, and dragging a corner or edge does not
+  resize it; the title bar still moves it. Try it with the Item Search window open (it opens over that
+  window) and closed (the screen's center), and under another skin (General → Skin). Failure: a grip or
+  a scroll bar, a multi-line or full-width text area, an address cut off or run past the box's edge, a
+  Close button or label off center, or a Lua error. Result:
 
 ## Panel
 
@@ -1449,6 +1521,11 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-WIN-21 | FU-IS-REV, the review of the IR follow-ups (Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22): its click step still read R7's select-then-open after FU-IS-PANE made a Drops row open its item on the first click | NS-WIN-21's click step was reworded, so any earlier result is cleared; the one-click open from a Value cell is not yet run in the client |
+| NS-TIP-28 | FU-IS-HEADGAP, a small gap under every section heading in both tooltip blocks (the owner, 2026-12-23: "a minor gap below sub section headers"): a 1-point spacer line under each heading | the gap's size, the hung icons' rows, EllesmereUI's re-font and the text size moves are not yet run in the client |
+| NS-TIP-26, NS-TIP-25 | FU-IS-GAP2, the icon's room measured in the line's font and asked wider when the client draws the spacer narrow (the owner's screenshot, 2026-12-22: the name at x=36 where 39 was asked, after FU-IS-GAP) | FU-IS-GAP's one-unit-tall spacer did not restore the gap; the measured room, the `[TIP]` line and NS-TIP-25 are not yet run in the client |
+| NS-TIP-25, NS-TIP-17 | FU-IS-GAP, a 4 px gap between each Top drops and Still need icon and its name, the "for <quest>" line under the name (the owner's note F1, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22) | the gap, the sub-line's alignment and both at another body size are not yet run in the client; NS-TIP-17's "small gap" should now be visible |
+| NS-WIN-26, NS-WIN-27, NS-WIN-19, NS-WIN-20, NS-WIN-24, NS-WIN-3 | FU-IS-PANE, the left pane split 60% Matches and 40% verdict, the verdict for an item on the Items tab alone, a Drops row's click opening its item (the owner's notes F2 and F3, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22) | NS-WIN-19, NS-WIN-20, NS-WIN-24 and NS-WIN-3 were reworded from R7's verdict on a creature's drop, so any earlier result is cleared; the split at every height and during a drag, the panel hiding on the NPCs and Quests tabs, a creature and a quest, and the one-click drop are not yet run in the client |
 | NS-WIN-23 .. NS-WIN-25, NS-WIN-22, NS-WIN-20 | IR-IS-REV, the review fixes of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the worth ahead of the zone in the creature's facts line, the Drops Item header's words, a keystroke dropping the last query's later tab searches, an index finished while the window was closed searched on the next open, a creature's drop judged from the badge facts | NS-WIN-22's facts line order changed; the worth at 900 px, the header tip, the reopen after the index and the typed-over pick are not yet run in the client; NS-WIN-20's breakdown should read as before |
 | IS-64 .. IS-70 | IR-IS-ADOPT, the library adoptions of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the shared waypoint list with Chat only, TomTom by its folder and the saved choice migrated (LibKa0s#141, R14); the stand-down's WithdrawLoad and a failed Full (LibKa0s#155); the section order on the pooled ReorderPool (LibKa0s#161); kept settings bodies with the Waypoints probe (LibKa0s#160, R17); game icons cropped 0.08 (R10) | none is yet run in the client |
 | IS-59 .. IS-60 | PL-R-ItemSearch review fixes (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): no after-load work while switched off, Item Search's own Full load named | not yet run in the client |
@@ -1457,6 +1534,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | IS-51 .. IS-56 | PL-R-ItemSearch, the PERF_LOADS_WINDOWS run (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): ForeverDB on the shared scheduler, the name warm, 5 ms badge steps, the Related read, the unfold search, view-only repaints | not yet run in the client |
 | IS-50 | PL-R-ItemSearch, the search box's clear mark replacing the Clear button (LibKa0s#148, Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20) | the "x", its tooltip, the click, the emptied box and the unchanged search delay are not yet run in the client |
 | WH-1 .. WH-8 | WH-1, the Wowhead link (the owner's request of 2026-12-19) | the key over a bag item, a creature and a quest, the header button, the slash forms, the copy and paste into a browser, Escape and Close, and a rebind are not yet run in the client |
+| WH-9 | WH-9, the Wowhead link window's look (the owner's request of 2026-12-22, FU-IS-WHBOX) | the fixed window with no grip or scroll bar, the one-line box and the centered Close button are not yet seen in the client |
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
 | NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
@@ -1485,7 +1563,8 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-WIN-19, NS-WIN-20 | IR-IS-W3, the verdict panel for every item shown, held or not, and on a creature for its top drop or the Drops row clicked (ruling R7, spec §3.3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22); NS-WIN-3 now expects the panel on a creature | the panel for an item you hold none of, "You have 0", the quest pane hiding it, the drop row's selection, the second click opening the item and the kept selection are not yet run in the client |
 | IS-61 | IR-IS-W1, the window's default 1180 x 680, minimum 900 x 520 and 260 px left pane (ruling R9, spec §3.1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the new default on a fresh profile, the grip's new floor and a smaller saved size kept are not yet run in the client |
 | NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |
-| NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |
+| NS-TIP-20, NS-TIP-21, NS-WIN-16, NS-WIN-21 | FU-IS-WORTH, worth per kill matches the Keep or Sell verdict: a drop counts at its auction net (after the 5% cut and the deposit) only when Compare with Auctionator prices is on and the verdict's rule says Auction, else its vendor price; a Prices tab change prices it again at once (owner call C4, lead call W1, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22) | NS-TIP-20, NS-TIP-21 and NS-WIN-16 were rewritten and NS-WIN-21's Value hover reworded, so any earlier result is cleared; the net on the Value hover, the badge and Value agreeing, the switch and the Prices changes moving the figure at once are not yet run in the client |
+| NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22; the rule is now FU-IS-WORTH's, the row above) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |
 | NS-TIP-2, NS-TIP-4, NS-TIP-12, NS-TIP-17 .. NS-TIP-19 | IR-IS-T3, item icons with the verdict edge on Top drops and Still need, no quest mark on drops and no check on Still need (ruling R4, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the hung icons, their crop and 1 px edge in each verdict's tone, the neutral edge with the badge off, and the icons on a held, switched and rescaled tooltip are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11, NS-TIP-12, NS-TIP-15, NS-TIP-16 | IR-IS-T2, the creature block's short verbs and quest-log progress (`Compat.QuestObjectives`; rulings R2 and R3, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the verbs, "loot 3/10" and "kill 4/8 · loot 3/10", the green finished objective and the rung that answers on WoW Forever (IS-7's open probe) are not yet run in the client |
 | NS-TIP-2, NS-TIP-3, NS-TIP-11 .. NS-TIP-14 | IR-IS-T1, the creature block's quest marks in the game's convention (ruling R1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the `?` in your log, the green `?` and "turn in", the yellow and dim `!` with "from level N", and the check are not yet run in the client |

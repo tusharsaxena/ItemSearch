@@ -261,9 +261,6 @@ local function onRowClick(row)
         return
     end
     if Compat.ShiftDown() then return ISG.LinkItem(id) end
-    -- a table that selects (a creature's Drops, R7): the first click selects the row, the selected
-    -- row's click opens its item
-    if row._select and not row.isSelected then return row._select(row._row) end
     if row._open then row._open(id) end
 end
 
@@ -562,10 +559,10 @@ end
 
 --- Paint one table row: `r` (an ISC row) across `cols` laid out as `layout`, `i` its place (the
 --- stripe on every other one). `opts`: { barColor() -> r, g, b, canPin(spot), questMark(status),
---- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID), onSelect(r),
---- isSelected(r) }: a row with an `npcID` (a creature source) opens that creature on a click, one with a
---- `questID` that quest. With `onSelect` (a creature's Drops, R7) an item row's first click selects it
---- (the selected look while `isSelected(r)`), and the selected row's click opens its item.
+--- onPin(spot, title), onOpen(itemID), onOpenNPC(npcID), onOpenQuest(questID), isSelected(r) }: a row
+--- with an `npcID` (a creature source) opens that creature on a click, one with a `questID` that quest,
+--- an item row its item (FU-IS-PANE retired R7's select-first click on a creature's Drops); the
+--- selected look while `isSelected(r)`.
 function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     blank(row)
     row.stripe:SetShown(i % 2 == 0)
@@ -574,7 +571,7 @@ function ISG.PaintRow(row, cols, layout, r, i, h, opts)
     row.edge:SetShown(sel)
     row.isSelected = sel
     row._tip, row._item, row._row = r.tip, r.itemID, r
-    row._pin, row._open, row._select = opts.onPin, opts.onOpen, opts.onSelect
+    row._pin, row._open = opts.onPin, opts.onOpen
     row._npc, row._openNPC = r.npcID, opts.onOpenNPC
     row._quest, row._openQuest = r.questID, opts.onOpenQuest
     local n = 0

@@ -167,7 +167,7 @@ switch is off.
 
 | Subsection | Rows |
 |---|---|
-| Sections shown | one switch per section of the creature block, in the block's order: Quests (`creatures.sections.quests`), Top drops (`.drops`), Recipes and collectibles you still need (`.stillNeed`), Worth per kill (`.worth`), Vendor stock (`.vendor`), Trainer spells (`.trainer`), Skinned into (`.skins`), Rare and spawn count (`.rare`, the label line's facts), all on; then Hide gray drops (`creatures.hideGray`, off) |
+| Sections shown | one switch per section of the creature block, in the block's order: Quests (`creatures.sections.quests`), Top drops (`.drops`), Still need (recipes and collectibles) (`.stillNeed`), Worth per kill (`.worth`), Vendor stock (`.vendor`), Trainer spells (`.trainer`), Skinned into (`.skins`), Rare and spawn count (`.rare`, the label line's facts), all on; then Hide gray drops (`creatures.hideGray`, off) |
 | Drops | Show world drops (`creatures.worldDrops`, off, ItemSearch#13): a creature's drops with no chance or one under 0.1% that no quest wants, left out of the block's Top drops and Still need and, to start with, out of the window's Drops tab, whose World drops filter shows them while you look; never dimmed, since it is the window's default too |
 | Quests | Leave out other factions', races' and classes' quests (`creatures.hideOther`, on; also the ones ForeverDB marks unobtainable or gone, which the window's Quests tab lists behind its filter), Group repeatable turn-ins into one row (`creatures.groupRepeat`, on) |
 
@@ -179,7 +179,7 @@ that row and its location.
 | Subsection | Rows |
 |---|---|
 | Search finds | Items (`window.searchItems`), Creatures (`window.searchNPCs`), Quests (`window.searchQuests`), all on: what the window's search box lists; a change searches again at once |
-| Drops table | Drops table starts sorted by (`window.dropsSort`: Chance (the default), Quality, Value, Quests first; the start of each session's Drops tab and what its Reset goes back to). The Auction column's switch went with the column (IR-IS-W4: one Value column, per kill at the best of the vendor and auction prices) |
+| Drops table | Drops table starts sorted by (`window.dropsSort`: Chance (the default), Quality, Value, Quests first; the start of each session's Drops tab and what its Reset goes back to). The Auction column's switch went with the column (IR-IS-W4: one Value column, per kill at the vendor price or the auction net the Keep or Sell verdict picks, FU-IS-WORTH) |
 
 The page's Defaults resets these rows alone.
 

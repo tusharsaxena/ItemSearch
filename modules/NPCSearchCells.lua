@@ -209,8 +209,8 @@ function NC.WorthText(worth, ctx)
     return L["Worth per kill: %s"]:format(total)
 end
 
---- The worth figure's tooltip rows: the drops' part at the vendor's price, then at the best of the
---- vendor and auction prices when an auction price won for a drop (R5), the money's average and its
+--- The worth figure's tooltip rows: the drops' part at the vendor's price, then with the auction nets
+--- counted when the verdict's rule said Auction for a drop (FU-IS-WORTH), the money's average and its
 --- range (spec §8: the range shows here), and how many kills ForeverDB's money figure rests on.
 --- `{ { label, value } }`.
 --- @param facts table NS.NPCSearch's facts (`worth`, `money`)
@@ -221,7 +221,7 @@ function NC.WorthRows(facts, ctx)
     local w = type(facts.worth) == "table" and facts.worth or {}
     local money = type(facts.money) == "table" and facts.money or {}
     local rows = { { L["Drops (vendor)"], coinText(w.best and w.vendor or w.drops, ctx) or DASH } }
-    if w.best then rows[#rows + 1] = { L["Drops (best)"], coinText(w.drops, ctx) or DASH } end
+    if w.best then rows[#rows + 1] = { L["Drops (with auction)"], coinText(w.drops, ctx) or DASH } end
     rows[#rows + 1] = { L["Money"], coinText(w.money, ctx) or DASH }
     local lo, hi = coinText(money.smallest, ctx), coinText(money.largest, ctx)
     if lo and hi then rows[#rows + 1] = { L["Money range"], L["%s to %s"]:format(lo, hi) } end
@@ -256,19 +256,25 @@ function NC.DropBadge(d, ctx)
     return textCell(badge), LOOK_ORDER[look]
 end
 
---- The Value cell's hover (IR-IS-W4, ruling R8): the vendor price, the auction price when one is
---- known (the model's, NPC.LiveDrops' `auction`), the chance and the per kill they make (chance x
---- the best of the two). `{ title, rows, hints }`, ISG's cell tip shape.
+--- The Value cell's hover (IR-IS-W4, ruling R8): the vendor price, the auction net "~<net>" (the
+--- price after the cut and the deposit, IAU.NetText's form; a loss reads as the dash) when one was
+--- compared (the model's, NPC.LiveDrops' `auction`), the chance and the per kill they make (chance x
+--- the vendor price, or the net when the verdict's rule says Auction, FU-IS-WORTH). `{ title, rows,
+--- hints }`, ISG's cell tip shape.
 --- @param d table a NPC.LiveDrops row (`sell`, `auction`, `chance`, `perKill`)
 --- @param ctx table (`coin`)
 --- @return table
 function NC.ValueTip(d, ctx)
     local rows = { { L["Vendor"], coinText(d.sell, ctx) or DASH } }
     local auction = num(d.auction)
-    if auction then rows[#rows + 1] = { L["Auction"], coinText(auction, ctx) or DASH } end
+    if auction then
+        local text = coinText(floor(auction + 0.5), ctx)   -- a loss reads as the dash
+        rows[#rows + 1] = { L["Auction"], text and L["~%s"]:format(text) or DASH }
+    end
     rows[#rows + 1] = { L["Chance"], NS.ItemSearch.Percent(num(d.chance)) or DASH }
     rows[#rows + 1] = { L["Per kill"], coinText(d.perKill, ctx) or DASH }
-    return { title = L["Value"], rows = rows, hints = { L["Per kill: the chance times the better of the two prices."] } }
+    return { title = L["Value"], rows = rows,
+        hints = { L["Per kill: the chance times the vendor price, or the auction price after the cut and deposit when the Keep or Sell comparison says Auction."] } }
 end
 
 -- A Drops row's cell hovers, built only when hovered (ISG's `cellTips`: a cell key to a tip or to a

@@ -177,6 +177,9 @@ local function reloadProfile()
     -- The tooltip's kept looks (the verdict badge's size, flags and colors among them) are the old
     -- profile's: built again from this one on the next paint.
     if NS.ItemSearchTip and NS.ItemSearchTip.ForgetLooks then NS.ItemSearchTip.ForgetLooks() end
+    -- The Prices tab's rule (auction.*) is the profile's: every kept creature's worth per kill is
+    -- priced again under this one, as a change on the tab does (FU-IS-WORTH, owner call C4; FU-IS-REV).
+    if NS.ItemSearchAuction and NS.ItemSearchAuction.Restamp then NS.ItemSearchAuction.Restamp() end
     -- The Drops tab restarts from this profile: its start sort (window.dropsSort) and its World drops
     -- filter (creatures.worldDrops, IS13-R), as a change of the sort setting restarts it (IS13-R2); an
     -- open window repaints.

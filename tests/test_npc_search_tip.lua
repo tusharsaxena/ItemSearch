@@ -117,26 +117,41 @@ test("npc tip: a rare's hover draws the label with its facts and its sections in
     assertTrue(drops and skins and worth, "drops, worth and skins drawn")
     assertTrue(drops < worth and worth < skins, "in the spec's order")
     assertEqual(b[drops], "Top drops | by chance")
-    assertTrue(b[drops + 1]:find("Invented Fang | 60%", 1, true) ~= nil, b[drops + 1])
-    assertTrue(b[skins + 1]:find("Invented Pelt | 90%", 1, true) ~= nil, b[skins + 1])
+    assertTrue(b[drops + 2]:find("Invented Fang | 60%", 1, true) ~= nil, b[drops + 2])
+    assertTrue(b[skins + 2]:find("Invented Pelt | 90%", 1, true) ~= nil, b[skins + 2])
     assertTrue(b[skins]:find("Skinning 150", 1, true) ~= nil, "the classic rule from level 30 (x5): " .. b[skins])
     assertEqual(b[worth], "Worth per kill | 905c")
-    assertEqual(b[worth + 1], "  · in drops | 5c"); assertEqual(b[worth + 2], "  · money (average) | 900c")
+    assertEqual(b[worth + 2], "  in drops | 5c"); assertEqual(b[worth + 3], "  money (average) | 900c")
 end)
 
-test("npc tip: worth per kill counts a drop at its auction price when that beats the vendor's (R5, IR-IS-T4)", function()
-    local _, _, tdp = enabled({ setup = function(mm)
-        -- an Auctionator double's id read (invented price): the tonic sells for 8c, an auction 20c
+test("npc tip: worth per kill counts a drop at its auction net when the verdict's rule says Auction (FU-IS-WORTH, C4)", function()
+    local price = 2000
+    local NS, _, tdp = enabled({ setup = function(mm)
+        -- an Auctionator double's id read (invented price): the tonic sells for 8c, an auction 2000c
         mm.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id)
-            return id == IDS.tonic and 20 or nil
+            return id == IDS.tonic and price or nil
         end } } }
     end })
-    local b = hover(tdp, tdp.tooltip("GameTooltip"), IDS.stalker)
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
     local worth = find(b, "Worth per kill")
-    assertEqual(b[worth], "Worth per kill | 912c")
-    -- red under: the sub-line not saying an auction price was counted
-    assertEqual(b[worth + 1], "  · in drops (best of vendor and auction) | 12c")
-    assertEqual(b[worth + 2], "  · money (average) | 900c")
+    -- red under: the raw 2000c counted (2100c), not 2000 less the 5% cut less the 100c deposit
+    assertEqual(b[worth], "Worth per kill | 1980c")
+    assertEqual(b[worth + 2], "  in drops (with auction) | 1080c")
+    assertEqual(b[worth + 3], "  money (average) | 900c")
+    -- the comparison off: the plain vendor figure at once (the Prices tab's change moves the stamp)
+    NS.SchemaRuntime.Set("auction.enabled", false)
+    b = hover(tdp, tip, IDS.stalker)
+    worth = find(b, "Worth per kill")
+    assertEqual(b[worth], "Worth per kill | 905c")
+    assertEqual(b[worth + 2], "  in drops | 5c")
+    -- a price the deposit eats (20c less 5% less 100c): the vendor's, with no "with auction" words
+    NS.SchemaRuntime.Set("auction.enabled", true)
+    price = 20
+    NS.ItemSearchAuction.Touch()
+    b = hover(tdp, tip, IDS.stalker)
+    worth = find(b, "Worth per kill")
+    assertEqual(b[worth], "Worth per kill | 905c"); assertEqual(b[worth + 2], "  in drops | 5c")
 end)
 
 test("npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show", function()
@@ -239,7 +254,7 @@ test("npc tip: a quest under a collapsed log header still reads as in your log (
     local quests = find(b, "Quests")
     assertTrue(quests ~= nil, "a Quests section")
     -- red under: the log set's miss read as "todo" without asking IsOnQuest
-    assertEqual(b[quests + 1], "  · # Fixture Fangs | loot · in your log")
+    assertEqual(b[quests + 2], "  # Fixture Fangs | loot · in your log")
     m.GetNumQuestLogEntries, m.GetQuestLogTitle = nil, nil
 end)
 
@@ -300,8 +315,22 @@ test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     NS.db.profile.tooltip.rows = 1
     local b = hover(tdp, tip, IDS.stalker)
     local drops = find(b, "Top drops")
-    assertTrue(b[drops + 1]:find("Invented Fang", 1, true) ~= nil)
-    assertEqual(b[drops + 2], "  · and 1 more")
+    assertTrue(b[drops + 2]:find("Invented Fang", 1, true) ~= nil)
+    assertEqual(b[drops + 3], "  · and 1 more")
+end)
+
+-- The owner, 2026-12-23: no dot before a Quests or Worth per kill row, nor the Quests "and N more";
+-- the other sections keep theirs (Top drops above).
+test("npc tip: Quests and Worth per kill rows, and the Quests \"and N more\", carry no dot", function()
+    local NS = enabled()
+    local P = NS.ItemSearchTip.Parts
+    local out = {}
+    P.more(out, 3, true)
+    assertEqual(plain(out[1].text), "  and 3 more")
+    out = {}
+    P.more(out, 3)
+    assertEqual(plain(out[1].text), "  · and 3 more")
+    assertEqual(P.indent, "  ")
 end)
 
 -- The quest log double: `ids` in the log, `ready` among them ready to turn in, `done` flagged complete;
@@ -334,20 +363,20 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     local b = hover(tdp, tip, IDS.stalker)
     local quests = find(b, "Quests")
     assertTrue(quests ~= nil, "a Quests section")
-    assertEqual(b[quests + 1], "  · # Fixture Fangs | loot · in your log")
+    assertEqual(b[quests + 2], "  # Fixture Fangs | loot · in your log")
     local raw = tdp.texts(tip)
     -- red under: the in-log quest marked with the orange `!` (the old inLog mark) rather than the `?`
-    assertTrue(raw[2 + quests]:find(IST.QuestMark("log"), 1, true) ~= nil, "the in-log `?`: " .. raw[2 + quests])
+    assertTrue(raw[3 + quests]:find(IST.QuestMark("log"), 1, true) ~= nil, "the in-log `?`: " .. raw[3 + quests])
     local drops = find(b, "Top drops")
     -- the drop row starts with its item icon's room, no quest mark (IR-IS-T3, R4): its sub-line names the quest
-    assertEqual(b[drops + 1], "#Invented Fang | 60%", "the in-log quest's drop first")
-    assertNil(raw[2 + drops]:find(IST.QuestMark("log"), 1, true), "no `?` on the drop: " .. raw[2 + drops])
-    assertEqual(b[drops + 2], "      for Fixture Fangs (in your log)")
+    assertEqual(b[drops + 2], "#Invented Fang | 60%", "the in-log quest's drop first")
+    assertNil(raw[3 + drops]:find(IST.QuestMark("log"), 1, true), "no `?` on the drop: " .. raw[3 + drops])
+    assertEqual(b[drops + 3], "#for Fixture Fangs (in your log)", "under the name (FU-IS-GAP)")
     local r, g, bl = NS.SkinColor("is.inLog")
-    local line = tip.__lines[1 + quests + 1]
+    local line = tip.__lines[1 + quests + 2]
     -- red under: the in-log row drawn plain rather than the owner token is.inLog
     assertEqual(table.concat({ line.r, line.g, line.b }, ","), table.concat({ r, g, bl }, ","))
-    assertEqual(tip.__lines[1 + drops + 2].r, r)
+    assertEqual(tip.__lines[1 + drops + 3].r, r)
 end)
 
 -- The stalker's fangs quest in your log, its Invented Fang objective at `have` of `need`.
@@ -372,7 +401,7 @@ test("npc tip: a quest in your log shows its progress from the quest log: \"loot
     fangsAt(m, 3, 10)
     local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
     -- red under: "loot · in your log" (no progress read) or the old "its drop" word
-    assertEqual(b[at], "  · # Fixture Fangs | loot 3/10")
+    assertEqual(b[at], "  # Fixture Fangs | loot 3/10")
     assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "inLog")
     -- several objectives from this creature: "<verb> a/b" each in relation order, a finished one green
     local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
@@ -396,16 +425,16 @@ test("npc tip: every objective done is green, and the progress moves with the qu
     local tip = tdp.tooltip("GameTooltip")
     fangsAt(m, 3, 10)
     local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot 3/10")
+    assertEqual(b[at], "  # Fixture Fangs | loot 3/10")
     -- red under: the right side kept from the build before the quest log update
     fangsAt(m, 10, 10)
     _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot 10/10")
+    assertEqual(b[at], "  # Fixture Fangs | loot 10/10")
     assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "good", "every objective done: green")
     -- no objective of this creature's: the verb and "in your log"
     questLog(m, { IDS.fangs }, nil, nil, { [IDS.fangs] = { { text = "Linen Cloth: 1/6", type = "item" } } })
     _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · in your log")
+    assertEqual(b[at], "  # Fixture Fangs | loot · in your log")
 end)
 
 test("npc tip: the objectives are read once per quest log generation, not per refill (IR-IS-T2)", function()
@@ -431,7 +460,7 @@ test("npc tip: a quest ready to turn in is the green `?` with \"turn in\" (IR-IS
     questLog(m, { IDS.fangs }, IDS.fangs)
     local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
     assertTrue(raw ~= nil, "the quest row")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · turn in")
+    assertEqual(b[at], "  # Fixture Fangs | loot · turn in")
     assertTrue(raw:find(IST.QuestMark("ready"), 1, true) ~= nil, "the green `?`: " .. raw)
     local kept
     for _, line in ipairs(NS.NPCSearchTipCache.Of(tip)) do
@@ -449,7 +478,7 @@ test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from leve
     local tip = tdp.tooltip("GameTooltip")
     questLog(m, {})
     local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · level 30")
+    assertEqual(b[at], "  # Fixture Fangs | loot · level 30")
     -- red under: a quest you can pick up marked with the gray `?` (the old "log" mark)
     assertTrue(raw:find(IST.QuestMark("can"), 1, true) ~= nil, "the yellow `!`: " .. raw)
     local drops = find(b, "Top drops")
@@ -457,7 +486,7 @@ test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from leve
     -- too low: the quest's minimum level (25) is above yours
     m.__context.level = 20
     raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · from level 25")
+    assertEqual(b[at], "  # Fixture Fangs | loot · from level 25")
     assertTrue(raw:find(IST.QuestMark("high"), 1, true) ~= nil, "the dim `!`: " .. raw)
 end)
 
@@ -506,7 +535,7 @@ test("npc tip: each drop row starts with its item icon, cropped 0.08, edged in i
     local b = hover(tdp, tip, IDS.stalker)
     local drops = find(b, "Top drops")
     -- red under: the bullet, the verdict glyph and a quest mark before the name (the old row)
-    assertEqual(b[drops + 1], "#Invented Fang | 60%", "the icon's room, then the name")
+    assertEqual(b[drops + 2], "#Invented Fang | 60%", "the icon's room, then the name")
     local icons = shownIcons(NS, tip)
     assertEqual(#icons, 2, "one hung icon a drop row")
     assertEqual(icons[1].icon, 134400); assertEqual(icons[2].icon, 135001)
@@ -528,6 +557,129 @@ test("npc tip: each drop row starts with its item icon, cropped 0.08, edged in i
     assertTrue(rel ~= nil, "anchored to its line's font string")
     assertEqual(icons[1].size, NS.ItemSearchTipFonts.Sizes().body + NS.Constants.ITEM_SEARCH.TIP_ICON.PAD)
     assertEqual(NS.NPCSearchTip.BadgeGlyph(nil), "", "the window's glyph helper stays")
+end)
+
+-- The leading texture escape's height and width in a line's raw text, or nil.
+local function leadEscape(s)
+    local h, w = (s or ""):match("^|T[^:|]*:(%d+):(%d+)")
+    return tonumber(h), tonumber(w)
+end
+
+-- The probe the icon room is measured on (FU-IS-GAP2), answering each escape `ratio` of its asked width
+-- (the owner's 2026-12-22 screenshot: about 0.88), counting its measures; `ratio` 0 answers nothing.
+local function probeAt(NS, tip, ratio)
+    local probe = NS.ItemSearchTipIcons.Probe(tip)
+    local count = { n = 0 }
+    probe.GetStringWidth = function(self)
+        count.n = count.n + 1
+        local w = tonumber(tostring(self.__text or ""):match("^|T[^:|]*:%d+:(%d+)"))
+        return (w or 0) * ratio
+    end
+    return count
+end
+
+test("npc tip: a drop row's name starts GAP past its icon, the \"for <quest>\" line under the name (FU-IS-GAP, F1)", function()
+    local NS, m, tdp = enabled()
+    local K = NS.Constants.ITEM_SEARCH.TIP_ICON
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, { IDS.fangs })
+    -- a client that draws the escape at its asked width: the room asked is the room wanted
+    probeAt(NS, tip, 1)
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    local raw = tdp.texts(tip)
+    local body = NS.ItemSearchTipFonts.Sizes().body
+    assertEqual(K.GAP, 4, "the owner's gap (F1)")
+    local h, w = leadEscape(raw[3 + drops])
+    assertEqual(w, K.INDENT + body + K.PAD + K.GAP, "the name's room: the indent, the icon, the gap")
+    -- FU-IS-GAP made the spacer one unit tall, reading the lost gap as the tall escape's; that theory
+    -- did not hold (the owner's screenshot, 2026-12-22: the one-unit escape still drawn ~12% narrow,
+    -- FU-IS-GAP2 measures it). The spacer stays one unit tall: the hung icon sets the line's height.
+    assertTrue(h ~= nil and h <= body, "the spacer no taller than the text: " .. tostring(h))
+    local icon = shownIcons(NS, tip)[1]
+    local _, _, _, x = icon.frame:GetPoint(1)
+    assertEqual(w - (x + icon.size), K.GAP, "the name GAP units past the icon's right edge")
+    -- the "for <quest>" sub-line starts where the name does
+    local sub = raw[4 + drops]
+    assertTrue(sub:find("for Fixture Fangs (in your log)", 1, true) ~= nil, sub)
+    local sh, sw = leadEscape(sub)
+    -- red under: the sub-line indented by six spaces, which never matched the icon's room
+    assertEqual(sw, w, "indented to the name: " .. sub)
+    assertEqual(sh, h)
+    assertEqual(#shownIcons(NS, tip), 2, "no icon on the sub-line")
+end)
+
+test("npc tip: the icon's room is measured in the line's font and asked wider when drawn narrow (FU-IS-GAP2)", function()
+    local NS, m, tdp = enabled()
+    local K = NS.Constants.ITEM_SEARCH.TIP_ICON
+    local ISTI = NS.ItemSearchTipIcons
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, { IDS.fangs })
+    local logged, real = {}, NS.Debug
+    NS.Debug = function(cat, fmt, ...)
+        if cat == "TIP" then logged[#logged + 1] = fmt:format(...) end
+        return real(cat, fmt, ...)
+    end
+    -- the owner's client: the escape drawn 0.88 of its asked width (2026-12-22 screenshot)
+    local count = probeAt(NS, tip, 0.88)
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    local raw = tdp.texts(tip)
+    local size = ISTI.Size(NS.ItemSearchTipFonts.Sizes().body)
+    local wanted = K.INDENT + size + K.GAP
+    local _, w = leadEscape(raw[3 + drops])
+    -- red under: the escape asked at the wanted width, so drawn 0.88 of it and the name on the icon
+    assertTrue(w * 0.88 >= wanted, ("the name's room drawn %.1f, wanted %d"):format(w * 0.88, wanted))
+    assertEqual(w, math.ceil(wanted * wanted / (wanted * 0.88)), "one corrective step")
+    assertEqual(ISTI.Correct(wanted, wanted * 0.88), w)
+    local icon = shownIcons(NS, tip)[1]
+    local _, _, _, x = icon.frame:GetPoint(1)
+    assertTrue(w * 0.88 - (x + icon.size) >= K.GAP, "the name at least GAP past the icon's right edge")
+    -- the sub-line on the same corrected spacer
+    local _, sw = leadEscape(raw[4 + drops])
+    assertEqual(sw, w, "the quest line under the name")
+    assertEqual(count.n, 1, "one measure for the font")
+    assertEqual(#logged, 1, "one debug line a new room")
+    assertTrue(logged[1]:find(("tip icon room: asked %d, drawn %.1f, now asking %d (font "):format(wanted, wanted * 0.88, w),
+        1, true) ~= nil, logged[1])
+    -- a second paint measures nothing and logs nothing
+    hover(tdp, tip, IDS.stalker)
+    local _, w2 = leadEscape(tdp.texts(tip)[3 + drops])
+    assertEqual(w2, w); assertEqual(count.n, 1, "a warm paint measures nothing"); assertEqual(#logged, 1)
+    -- a font change (EllesmereUI's face, or a size) measures again
+    local TDPF, face = TDP.LINE_FONT, TDP.LINE_FONT.face
+    TDPF.face = "Fonts\\ARIALN.TTF"
+    local ok, err = pcall(function()
+        hover(tdp, tip, IDS.stalker)
+        assertEqual(count.n, 2, "the new face measured")
+        assertEqual(#logged, 2)
+        assertTrue(logged[2]:find("ARIALN", 1, true) ~= nil, logged[2])
+    end)
+    TDPF.face = face
+    NS.Debug = real
+    assert(ok, err)
+end)
+
+test("npc tip: the clamps of the icon room's correction and its fallback with no measure (FU-IS-GAP2)", function()
+    local NS, _, tdp = enabled()
+    local K = NS.Constants.ITEM_SEARCH.TIP_ICON
+    local ISTI = NS.ItemSearchTipIcons
+    assertEqual(ISTI.Correct(23, 23), 23, "drawn as asked")
+    assertEqual(ISTI.Correct(23, 30), 23, "never below the wanted width")
+    assertEqual(ISTI.Correct(23, 5), 46, "never above twice the wanted width")
+    assertEqual(ISTI.Correct(23, 0), 23); assertEqual(ISTI.Correct(23, nil), 23)
+    assertEqual(ISTI.Correct(23, 0 / 0), 23, "NaN")
+    -- a client (or a harness) that answers no width: today's room, tried a few paints, then kept
+    local tip = tdp.tooltip("GameTooltip")
+    local count = probeAt(NS, tip, 0)
+    local wanted = K.INDENT + ISTI.Size(NS.ItemSearchTipFonts.Sizes().body) + K.GAP
+    for _ = 1, K.PROBE_TRIES + 2 do
+        local b = hover(tdp, tip, IDS.stalker)
+        local drops = find(b, "Top drops")
+        local _, w = leadEscape(tdp.texts(tip)[1 + drops + 2])
+        assertEqual(w, wanted, "the wanted width")
+    end
+    assertEqual(count.n, K.PROBE_TRIES, "tried PROBE_TRIES paints, then no more")
 end)
 
 test("npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)", function()
@@ -658,7 +810,8 @@ test("npc tip: a vendor's stock and a trainer's counts", function()
     b = hover(tdp, tip, IDS.artisan)
     local trains = find(b, "Trains ")
     assertTrue(trains ~= nil, table.concat(b, "\n"))
-    assertTrue(b[trains + 1]:find("you can learn now", 1, true) ~= nil)
+    assertEqual(b[trains + 1], " ", "the gap under the heading (FU-IS-HEADGAP)")
+    assertTrue(b[trains + 2]:find("you can learn now", 1, true) ~= nil)
 end)
 
 test("npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)", function()
@@ -838,11 +991,101 @@ test("npc tip rules: a rule on a spacer between sections, none before the first;
     hover(tdp, tip, IDS.stalker)
     assertEqual(B:Rules(tip), #at - 1)
     for k = 2, #at do assertTrue(B:RuleAt(tip, at[k]) == kept[k], "the same rule texture") end
-    -- the Separator line setting off: no separator, no section rules, no spacers
+    -- the Separator line setting off: no separator, no section rules, no spacers; a blank line left is a
+    -- heading's gap (FU-IS-HEADGAP), right under its heading
     NS.db.profile.tooltip.header = false
     b = hover(tdp, tip, IDS.stalker)
-    for _, s in ipairs(b) do assertTrue(s ~= " ", "no spacer line: " .. table.concat(b, "\n")) end
+    for i, s in ipairs(b) do
+        if s == " " then
+            local above = b[i - 1] or ""
+            local under = false
+            for _, h in ipairs(HEADS) do under = under or above:sub(1, #h) == h end
+            assertTrue(under, "no spacer line but a heading's gap: " .. table.concat(b, "\n"))
+        end
+    end
     assertEqual(B:Rules(tip), 0)
     local lines = roleLines(NS, nil, false)
     for _, l in ipairs(lines) do assertNil(l.sectionRule) end
+end)
+
+-- ── the gap under a section heading (FU-IS-HEADGAP, the owner 2026-12-23) ─────────────────────
+
+-- The block's line `i` (block() and NT.Lines index) is the tooltip's line i + 1: the unit's name first.
+local function tipSize(m, i) return select(2, m["GameTooltipTextLeft" .. (i + 1)]:GetFont()) end
+
+test("npc tip gap: every section heading is followed by a gap line in the gap size, then its rows (FU-IS-HEADGAP)", function()
+    local NS = enabled()
+    local F, C = NS.ItemSearchTipFonts, NS.Constants
+    local lines = roleLines(NS, "K")
+    local heads = 0
+    for i, l in ipairs(lines) do
+        if l.heading then
+            heads = heads + 1
+            local gap = lines[i + 1]
+            -- red under: the first row flush under its heading
+            assertTrue(gap ~= nil and gap.headGap == true, "a gap line under " .. tostring(l.text))
+            assertEqual(gap.text, " ", "an empty line"); assertNil(gap.right); assertNil(gap.icon); assertNil(gap.role)
+            assertNil(gap.sectionRule, "never a rule's spacer")
+            assertEqual(F.Role(gap), "gap", "drawn in the gap size")
+            local row = lines[i + 2]
+            assertTrue(row ~= nil and not row.headGap and not row.heading, "the section's rows after the gap")
+        end
+    end
+    assertEqual(heads, 4, "Quests, Top drops, Worth per kill and Sells, each with its gap")
+    assertEqual(F.Sizes().gap, C.ITEM_SEARCH.TIP_HEAD_GAP, "the gap's size is the constant")
+    assertTrue(C.ITEM_SEARCH.TIP_HEAD_GAP < C.ITEM_SEARCH.TIP_FONT.MIN, "smaller than any text line")
+end)
+
+test("npc tip gap: no stray gap: a heading with nothing under it, a section switched off, every section off (FU-IS-HEADGAP)", function()
+    local NS = enabled()
+    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
+    local co = NT.Options()
+    for k in pairs(co.sections) do co.sections[k] = k == "worth" end
+    local o = IST.Options()
+    o.header, o.hint = false, false
+    -- Worth per kill with no parts: the heading's line alone, no gap under it
+    local lines = NT.Lines({ worth = { total = 120 } }, o, co, nil, { level = 30 })
+    for _, l in ipairs(lines) do assertNil(l.headGap, "no gap under a lone heading: " .. tostring(l.text)) end
+    assertEqual(#lines, 2, "the label and Worth per kill")
+    -- one section on: one gap
+    for k in pairs(co.sections) do co.sections[k] = k == "vendor" end
+    local count = 0
+    for _, l in ipairs(NT.Lines(roleFacts(), o, co, nil, { level = 30 })) do
+        if l.headGap then count = count + 1 end
+    end
+    assertEqual(count, 1, "one gap for the one section drawn")
+    for k in pairs(co.sections) do co.sections[k] = false end
+    assertEqual(#NT.Lines(roleFacts(), o, co, nil, { level = 30 }), 0, "no block, no gap")
+end)
+
+test("npc tip gap: painted at TIP_HEAD_GAP points, kept by a size repaint; the hung icons stay on their rows (FU-IS-HEADGAP)", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local C = NS.Constants
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    assertEqual(b[drops + 1], " ", "the gap line under Top drops")
+    assertTrue(b[drops + 2]:find("Invented Fang", 1, true) ~= nil, "the first drop after the gap: " .. b[drops + 2])
+    -- red under: the gap left in the client's 12 (a full blank line) or drawn at the body size
+    assertEqual(tipSize(m, drops + 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "the gap's size")
+    assertEqual(tipSize(m, drops), 12, "the heading's"); assertEqual(tipSize(m, drops + 2), 11, "the row's")
+    -- every hung icon beside an item row, never beside a heading or a gap
+    local icons = shownIcons(NS, tip)
+    assertTrue(#icons >= 1, "the drops carry icons")
+    for _, s in ipairs(icons) do
+        local _, rel = s.frame:GetPoint(1)
+        local on
+        for i = 1, #b do
+            if rel == m["GameTooltipTextLeft" .. (i + 1)] then on = i end
+        end
+        assertTrue(on ~= nil, "the icon hangs on a block line")
+        assertTrue(b[on]:find("^#Invented") ~= nil or b[on]:find("^#Fixture") ~= nil, "beside an item row: " .. b[on])
+    end
+    -- a size row's write repaints the shown lines: the rows follow, the gap keeps its size
+    NS.SchemaRuntime.Set("tooltip.bodySize", 13)
+    assertEqual(tipSize(m, drops + 2), 13, "the row follows the size row")
+    assertEqual(tipSize(m, drops + 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "the gap keeps its size")
+    -- a warm refill draws the same
+    b = hover(tdp, tip, IDS.stalker)
+    assertEqual(tipSize(m, find(b, "Top drops") + 1), C.ITEM_SEARCH.TIP_HEAD_GAP)
 end)

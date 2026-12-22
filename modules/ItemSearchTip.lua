@@ -59,7 +59,8 @@ local _, NS = ...
 --     gold, then, below a High confidence, the fix, muted ("Open your profession window to rank
 --     recipes");
 --   * the switched-on sections in the settings' order (IST.ORDER by default), each a heading in
---     the library's heading role (gtip.title, IR-IS-T5), unbulleted, and its rows, an empty section left out. Every
+--     the library's heading role (gtip.title, IR-IS-T5), unbulleted, a gap line under it (FU-IS-HEADGAP),
+--     and its rows, an empty section left out. Every
 --     row, "and N more" and the "+N ..." count lines included, starts with the badge reasons' bullet,
 --     "  · " with the dot in muted gold (the owner, 2026-11-28); a quest's mark and a recipe's glyph
 --     come after the bullet. Every section's rows
@@ -581,12 +582,25 @@ local function add(out, text, tone, right, rightTone, role)
     out[#out + 1] = line
 end
 
+-- The gap under a heading (FU-IS-HEADGAP, the owner 2026-12-23: "a minor gap below sub section
+-- headers"): a tooltip line has no padding, so the gap is a spacer line of its own, " " drawn at
+-- C.ITEM_SEARCH.TIP_HEAD_GAP points (NS.ItemSearchTipFonts' `gap` size): about 3 px with the
+-- client's line spacing. No role, no right side, nothing hung on it; IST.Paint claims by line index,
+-- so every icon, column and rule after it follows its own line.
+local function gap(out)
+    out[#out + 1] = { text = " ", headGap = true }
+end
+
 -- A section's heading (Drops from, Crafting, ...): its icon (the player's pick or the shipped one,
 -- NS.ItemSearchHeadIcons; IS-7), then the text, unbulleted, in the library's heading role (gtip.title,
--- IR-IS-T5), drawn at the heading size (IST.Paint, NS.ItemSearchTipFonts).
+-- IR-IS-T5), drawn at the heading size (IST.Paint, NS.ItemSearchTipFonts), then the gap under it.
+-- Every caller writes a row after it. Answers the heading's line (out[#out] is the gap).
 local function heading(out, text, key, o)
     add(out, NS.ItemSearchHeadIcons.Title(key, text, o.icons, o.iconColors), nil, nil, nil, "heading")
-    out[#out].heading = true
+    local line = out[#out]
+    line.heading = true
+    gap(out)
+    return line
 end
 
 local function levelRange(s)
@@ -596,8 +610,9 @@ local function levelRange(s)
 end
 
 -- "and N more" under a capped section: the library's note role (IR-IS-T5).
-local function more(out, n)
-    if n > 0 then add(out, bullet() .. L["and %d more"]:format(n), nil, nil, nil, "note") end
+-- `plain`: the indent alone, no dot (the creature block's Quests, the owner 2026-12-23).
+local function more(out, n, plain)
+    if n > 0 then add(out, (plain and INDENT or bullet()) .. L["and %d more"]:format(n), nil, nil, nil, "note") end
 end
 
 -- The key hint closing a block (both blocks): the key in the hint-key role's color inside a
@@ -847,8 +862,8 @@ end
 
 -- The line helpers the creature block (modules/NPCSearchTip.lua, ItemSearch#10) writes with, so both
 -- blocks share one bullet, heading, cap and "and N more" (and their memos, emptied on a skin switch).
-IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, add = add, heading = heading, more = more,
-    hint = hint, capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
+IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, indent = INDENT, add = add, heading = heading, gap = gap,
+    more = more, hint = hint, capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
 
 local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendorLines, quests = questLines, crafting = craftingLines,
     skinned = skinnedLines }
@@ -1225,20 +1240,26 @@ end
 -- for a paint with no item).
 local function paintLine(tip, line, p)
     p.bt = line.badge and badgeOf(tip) or p.bt
-    local n
+    local n, roomSize
     if line.badge and p.bt then
         n = addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
         claimBadge(tip, p.bt, n)
-    elseif line.icon then
-        -- a creature row's item icon (IR-IS-T3): the text after its room, the icon hung on the line
-        local ISTI, size = NS.ItemSearchTipIcons, NS.ItemSearchTipIcons.Size(p.sizes.body)
-        n = addTo(tip, line, ISTI.Spaced(line, size))
-        p.ik = p.ik + 1
-        ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, size)
+    elseif line.icon or line.underIcon then
+        -- a creature row's item icon (IR-IS-T3): the text after its room, the icon hung on the line; its
+        -- sub-line (underIcon) takes the same room and no icon, so it starts under the name (FU-IS-GAP)
+        local ISTI = NS.ItemSearchTipIcons
+        roomSize = ISTI.Size(p.sizes.body)
+        n = addTo(tip, line, ISTI.Spaced(line, roomSize, ISTI.Asked(tip, roomSize)))
+        if line.icon then
+            p.ik = p.ik + 1
+            ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, roomSize)
+        end
     else
         n = addTo(tip, line)
     end
     sizeLine(tip, line, p, n)
+    -- the room measured in the font the line now has, the line written again if it asks otherwise (FU-IS-GAP2)
+    if roomSize and n then NS.ItemSearchTipIcons.Fit(tip, line, roomSize, TipBlock.LeftLine(tip, n)) end
     if line.rule then p.rule = block:Separator(tip, n, RULE) or p.rule end
     -- a rule between two sections (IR-IS-T5, LibKa0s#142): as many as asked, in the separator's look
     if line.sectionRule and n then block:Rule(tip, n, RULE) end

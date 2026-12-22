@@ -178,6 +178,7 @@ modules\ItemSearchVerdictTips.lua
 # registers its GearChanged receiver on a bus target; the window's verdict panel. Appends
 # NS.FEATURE_EVENTS rows on the badge's shared events after modules\ItemSearchVerdict.lua's (above),
 # walked in TOC order, so the panel repaints from a memo already bumped.
+modules\ItemSearchPaneSplit.lua
 modules\ItemSearchVerdictPanel.lua
 # LOAD-BEARING: takes NS.L, NS.Compat and NS.Skin at load and publishes NS.ItemSearchWaypoint, which
 # settings\ItemSearchRows.lua and settings\ItemSearchArrowRows.lua (below) take at load.

@@ -121,7 +121,7 @@ test("npc tip: a rare's hover draws the label with its facts and its sections in
     assertTrue(b[skins + 1]:find("Invented Pelt | 90%", 1, true) ~= nil, b[skins + 1])
     assertTrue(b[skins]:find("Skinning 150", 1, true) ~= nil, "the classic rule from level 30 (x5): " .. b[skins])
     assertEqual(b[worth], "Worth per kill | 905c")
-    assertEqual(b[worth + 1], "  · in drops | 5c"); assertEqual(b[worth + 2], "  · money (average) | 900c")
+    assertEqual(b[worth + 1], "  in drops | 5c"); assertEqual(b[worth + 2], "  money (average) | 900c")
 end)
 
 test("npc tip: worth per kill counts a drop at its auction net when the verdict's rule says Auction (FU-IS-WORTH, C4)", function()
@@ -137,21 +137,21 @@ test("npc tip: worth per kill counts a drop at its auction net when the verdict'
     local worth = find(b, "Worth per kill")
     -- red under: the raw 2000c counted (2100c), not 2000 less the 5% cut less the 100c deposit
     assertEqual(b[worth], "Worth per kill | 1980c")
-    assertEqual(b[worth + 1], "  · in drops (with auction) | 1080c")
-    assertEqual(b[worth + 2], "  · money (average) | 900c")
+    assertEqual(b[worth + 1], "  in drops (with auction) | 1080c")
+    assertEqual(b[worth + 2], "  money (average) | 900c")
     -- the comparison off: the plain vendor figure at once (the Prices tab's change moves the stamp)
     NS.SchemaRuntime.Set("auction.enabled", false)
     b = hover(tdp, tip, IDS.stalker)
     worth = find(b, "Worth per kill")
     assertEqual(b[worth], "Worth per kill | 905c")
-    assertEqual(b[worth + 1], "  · in drops | 5c")
+    assertEqual(b[worth + 1], "  in drops | 5c")
     -- a price the deposit eats (20c less 5% less 100c): the vendor's, with no "with auction" words
     NS.SchemaRuntime.Set("auction.enabled", true)
     price = 20
     NS.ItemSearchAuction.Touch()
     b = hover(tdp, tip, IDS.stalker)
     worth = find(b, "Worth per kill")
-    assertEqual(b[worth], "Worth per kill | 905c"); assertEqual(b[worth + 1], "  · in drops | 5c")
+    assertEqual(b[worth], "Worth per kill | 905c"); assertEqual(b[worth + 1], "  in drops | 5c")
 end)
 
 test("npc tip: no block for a player, a pet, a secret GUID or a creature with nothing to show", function()
@@ -254,7 +254,7 @@ test("npc tip: a quest under a collapsed log header still reads as in your log (
     local quests = find(b, "Quests")
     assertTrue(quests ~= nil, "a Quests section")
     -- red under: the log set's miss read as "todo" without asking IsOnQuest
-    assertEqual(b[quests + 1], "  · # Fixture Fangs | loot · in your log")
+    assertEqual(b[quests + 1], "  # Fixture Fangs | loot · in your log")
     m.GetNumQuestLogEntries, m.GetQuestLogTitle = nil, nil
 end)
 
@@ -319,6 +319,20 @@ test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     assertEqual(b[drops + 2], "  · and 1 more")
 end)
 
+-- The owner, 2026-12-23: no dot before a Quests or Worth per kill row, nor the Quests "and N more";
+-- the other sections keep theirs (Top drops above).
+test("npc tip: Quests and Worth per kill rows, and the Quests \"and N more\", carry no dot", function()
+    local NS = enabled()
+    local P = NS.ItemSearchTip.Parts
+    local out = {}
+    P.more(out, 3, true)
+    assertEqual(plain(out[1].text), "  and 3 more")
+    out = {}
+    P.more(out, 3)
+    assertEqual(plain(out[1].text), "  · and 3 more")
+    assertEqual(P.indent, "  ")
+end)
+
 -- The quest log double: `ids` in the log, `ready` among them ready to turn in, `done` flagged complete;
 -- `objectives` the GetQuestObjectives answers per quest (none: the API absent).
 local function questLog(m, ids, ready, done, objectives)
@@ -349,7 +363,7 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     local b = hover(tdp, tip, IDS.stalker)
     local quests = find(b, "Quests")
     assertTrue(quests ~= nil, "a Quests section")
-    assertEqual(b[quests + 1], "  · # Fixture Fangs | loot · in your log")
+    assertEqual(b[quests + 1], "  # Fixture Fangs | loot · in your log")
     local raw = tdp.texts(tip)
     -- red under: the in-log quest marked with the orange `!` (the old inLog mark) rather than the `?`
     assertTrue(raw[2 + quests]:find(IST.QuestMark("log"), 1, true) ~= nil, "the in-log `?`: " .. raw[2 + quests])
@@ -387,7 +401,7 @@ test("npc tip: a quest in your log shows its progress from the quest log: \"loot
     fangsAt(m, 3, 10)
     local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
     -- red under: "loot · in your log" (no progress read) or the old "its drop" word
-    assertEqual(b[at], "  · # Fixture Fangs | loot 3/10")
+    assertEqual(b[at], "  # Fixture Fangs | loot 3/10")
     assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "inLog")
     -- several objectives from this creature: "<verb> a/b" each in relation order, a finished one green
     local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
@@ -411,16 +425,16 @@ test("npc tip: every objective done is green, and the progress moves with the qu
     local tip = tdp.tooltip("GameTooltip")
     fangsAt(m, 3, 10)
     local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot 3/10")
+    assertEqual(b[at], "  # Fixture Fangs | loot 3/10")
     -- red under: the right side kept from the build before the quest log update
     fangsAt(m, 10, 10)
     _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot 10/10")
+    assertEqual(b[at], "  # Fixture Fangs | loot 10/10")
     assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "good", "every objective done: green")
     -- no objective of this creature's: the verb and "in your log"
     questLog(m, { IDS.fangs }, nil, nil, { [IDS.fangs] = { { text = "Linen Cloth: 1/6", type = "item" } } })
     _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · in your log")
+    assertEqual(b[at], "  # Fixture Fangs | loot · in your log")
 end)
 
 test("npc tip: the objectives are read once per quest log generation, not per refill (IR-IS-T2)", function()
@@ -446,7 +460,7 @@ test("npc tip: a quest ready to turn in is the green `?` with \"turn in\" (IR-IS
     questLog(m, { IDS.fangs }, IDS.fangs)
     local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
     assertTrue(raw ~= nil, "the quest row")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · turn in")
+    assertEqual(b[at], "  # Fixture Fangs | loot · turn in")
     assertTrue(raw:find(IST.QuestMark("ready"), 1, true) ~= nil, "the green `?`: " .. raw)
     local kept
     for _, line in ipairs(NS.NPCSearchTipCache.Of(tip)) do
@@ -464,7 +478,7 @@ test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from leve
     local tip = tdp.tooltip("GameTooltip")
     questLog(m, {})
     local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · level 30")
+    assertEqual(b[at], "  # Fixture Fangs | loot · level 30")
     -- red under: a quest you can pick up marked with the gray `?` (the old "log" mark)
     assertTrue(raw:find(IST.QuestMark("can"), 1, true) ~= nil, "the yellow `!`: " .. raw)
     local drops = find(b, "Top drops")
@@ -472,7 +486,7 @@ test("npc tip: a quest not picked up is the `!`; too low the dim `!` \"from leve
     -- too low: the quest's minimum level (25) is above yours
     m.__context.level = 20
     raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  · # Fixture Fangs | loot · from level 25")
+    assertEqual(b[at], "  # Fixture Fangs | loot · from level 25")
     assertTrue(raw:find(IST.QuestMark("high"), 1, true) ~= nil, "the dim `!`: " .. raw)
 end)
 

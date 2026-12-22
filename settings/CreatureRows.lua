@@ -39,7 +39,7 @@ local SECTIONS = {
       tip = L["The quests the creature belongs to: the ones in your log first, marked in orange, then the rest with their level. You kill it, it drops an objective, it gives the quest or takes it in."] },
     { key = "drops", label = L["Top drops"],
       tip = L["Its likeliest drops in the Top drops order, each with its badge; a drop a quest in your log needs is orange, with the quest under it."] },
-    { key = "stillNeed", label = L["Recipes and collectibles you still need"],
+    { key = "stillNeed", label = L["Still need (recipes and collectibles)"],
       tip = L["The drops you would collect, whatever their chance: a recipe for one of your professions you do not know, a pet, mount or toy you lack."] },
     { key = "worth", label = L["Worth per kill"],
       tip = L["What a kill brings on average: each drop's chance times its vendor price, or its auction price after the cut and deposit when the Keep or Sell comparison says Auction, plus the money it drops."] },

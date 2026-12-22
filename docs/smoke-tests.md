@@ -14,7 +14,7 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
-| NS-TIP-1..26 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2) |
+| NS-TIP-1..27 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
@@ -802,6 +802,12 @@ creature a quest in your log names.
   its icon, the quest line off the name, or a `[TIP]` line on every hover.
   Result:
 
+- **NS-TIP-27. Quests and Worth per kill rows carry no dot (FU-IS-NODOT).** Hover a creature with quests
+  and a worth per kill → the Quests rows, its "and N more" line and the two Worth per kill rows start
+  indented with no "·"; Top drops' "and N more" keeps its dot. Settings → Creatures → Contents →
+  Sections shown lists the switch as "Still need (recipes and collectibles)".
+  Result:
+
 ## NPC Search window
 
 Each check needs ForeverDB enabled. NS-WIN-1..8 came with the window as one browser (NS-IS-03);
@@ -1320,7 +1326,7 @@ build may move them a little.
   faction's quests → filled while Other faction's quests is unchecked, as before. Failure: a filled funnel
   with nothing hidden, a plain one over 7448, or a Lua error. Result:
 - **NS-WD-12. Still need off gives a cheap cold hover (IS13-R2).** Settings → Creatures → Contents →
-  Sections shown: untick Recipes and collectibles you still need. With `/is debug` on, `/reload`, then
+  Sections shown: untick Still need (recipes and collectibles). With `/is debug` on, `/reload`, then
   hover a creature with a long world-drop tail (Winterspring's 7448 or 7458) → the block has no Still
   need, and the cold `creature hover` line has no `collect(Judge)` part (before the fix it asked up to 12,
   some 5-7 ms). Switch Still need back on and hover another such creature → Still need is back and the

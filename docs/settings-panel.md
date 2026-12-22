@@ -167,7 +167,7 @@ switch is off.
 
 | Subsection | Rows |
 |---|---|
-| Sections shown | one switch per section of the creature block, in the block's order: Quests (`creatures.sections.quests`), Top drops (`.drops`), Recipes and collectibles you still need (`.stillNeed`), Worth per kill (`.worth`), Vendor stock (`.vendor`), Trainer spells (`.trainer`), Skinned into (`.skins`), Rare and spawn count (`.rare`, the label line's facts), all on; then Hide gray drops (`creatures.hideGray`, off) |
+| Sections shown | one switch per section of the creature block, in the block's order: Quests (`creatures.sections.quests`), Top drops (`.drops`), Still need (recipes and collectibles) (`.stillNeed`), Worth per kill (`.worth`), Vendor stock (`.vendor`), Trainer spells (`.trainer`), Skinned into (`.skins`), Rare and spawn count (`.rare`, the label line's facts), all on; then Hide gray drops (`creatures.hideGray`, off) |
 | Drops | Show world drops (`creatures.worldDrops`, off, ItemSearch#13): a creature's drops with no chance or one under 0.1% that no quest wants, left out of the block's Top drops and Still need and, to start with, out of the window's Drops tab, whose World drops filter shows them while you look; never dimmed, since it is the window's default too |
 | Quests | Leave out other factions', races' and classes' quests (`creatures.hideOther`, on; also the ones ForeverDB marks unobtainable or gone, which the window's Quests tab lists behind its filter), Group repeatable turn-ins into one row (`creatures.groupRepeat`, on) |
 

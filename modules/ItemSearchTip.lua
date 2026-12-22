@@ -596,8 +596,9 @@ local function levelRange(s)
 end
 
 -- "and N more" under a capped section: the library's note role (IR-IS-T5).
-local function more(out, n)
-    if n > 0 then add(out, bullet() .. L["and %d more"]:format(n), nil, nil, nil, "note") end
+-- `plain`: the indent alone, no dot (the creature block's Quests, the owner 2026-12-23).
+local function more(out, n, plain)
+    if n > 0 then add(out, (plain and INDENT or bullet()) .. L["and %d more"]:format(n), nil, nil, nil, "note") end
 end
 
 -- The key hint closing a block (both blocks): the key in the hint-key role's color inside a
@@ -847,8 +848,8 @@ end
 
 -- The line helpers the creature block (modules/NPCSearchTip.lua, ItemSearch#10) writes with, so both
 -- blocks share one bullet, heading, cap and "and N more" (and their memos, emptied on a skin switch).
-IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, add = add, heading = heading, more = more,
-    hint = hint, capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
+IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, indent = INDENT, add = add, heading = heading,
+    more = more, hint = hint, capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
 
 local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendorLines, quests = questLines, crafting = craftingLines,
     skinned = skinnedLines }

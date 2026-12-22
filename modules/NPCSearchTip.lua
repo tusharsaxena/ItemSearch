@@ -208,12 +208,12 @@ local function questLines(f, o, _, out, me)
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do
         local q = rows[i]
-        local text = P.bullet() .. questMarkOf(q) .. " " .. (q.title or L["Quest %d"]:format(q.id))
+        local text = P.indent .. questMarkOf(q) .. " " .. (q.title or L["Quest %d"]:format(q.id))
         local tone = q.inLog and "inLog" or NS.ItemSearchCells.LevelTone(q.level, me and me.level)
         local right, rightTone = questRight(q)
         add(out, text, tone, right, rightTone)
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot in Quests (the owner, 2026-12-23)
 end
 
 -- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with its
@@ -273,8 +273,8 @@ local function worthLines(f, o, _, out)
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then
         -- an auction net counted for a drop (FU-IS-WORTH): the sum takes auction prices in, and says so
         local word = w.best and L["in drops (with auction)"] or L["in drops"]
-        add(out, P.bullet() .. word, nil, Compat.CoinText(w.drops), nil, "subrow")
-        add(out, P.bullet() .. L["money (average)"], nil, Compat.CoinText(w.money), nil, "subrow")
+        add(out, P.indent .. word, nil, Compat.CoinText(w.drops), nil, "subrow")
+        add(out, P.indent .. L["money (average)"], nil, Compat.CoinText(w.money), nil, "subrow")
     end
 end
 

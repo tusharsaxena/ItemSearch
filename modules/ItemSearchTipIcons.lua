@@ -63,14 +63,18 @@ function ISTI.Size(body)
     return (tonumber(body) or 11) + K.PAD
 end
 
---- `line`'s text after the icon's room (a transparent spacer INDENT + size + GAP wide, size tall),
---- kept on the line per size, so a warm paint builds no string.
+--- `line`'s text after the icon's room (a transparent spacer INDENT + size + GAP wide), kept on the
+--- line per size, so a warm paint builds no string. The same room starts a row's sub-line
+--- (line.underIcon, the "for <quest>" line), so its text starts where the name does (FU-IS-GAP, F1).
+--- The spacer is one unit tall, never the icon's height: an escape taller than the line's text is drawn
+--- narrower than asked, which took the GAP back and left the name touching the icon (the owner's
+--- screenshot, 2026-12-22). One unit tall, its width is the asked width, as the crafting column's room.
 --- @param line table
 --- @param size number
 --- @return string
 function ISTI.Spaced(line, size)
     if line.spacedSize ~= size then
-        line.spaced = NS.ItemSearchTip.Blank(K.INDENT + size + K.GAP, size) .. line.text
+        line.spaced = NS.ItemSearchTip.Blank(K.INDENT + size + K.GAP, 1) .. line.text
         line.spacedSize = size
     end
     return line.spaced

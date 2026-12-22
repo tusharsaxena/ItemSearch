@@ -35,7 +35,8 @@ local _, NS = ...
 --     under 0.1% that no quest wants is a world drop, left out of Top drops): the
 --     item's own icon (IR-IS-T3, R4; NS.ItemSearchTipIcons), its 1 px edge in the verdict's tone
 --     (neutral with the badge off), no quest mark (a drop for a quest in your log is orange, with
---     "for <quest> (in your log)" under it), the name in its quality color;
+--     "for <quest> (in your log)" under it, starting where the name does: FU-IS-GAP), the name in its
+--     quality color, C.ITEM_SEARCH.TIP_ICON.GAP past the icon;
 --   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), the item's icon
 --     edged in Keep's tone, no check mark (it read as a completed quest's); the
 --     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
@@ -94,7 +95,6 @@ local HEAD_ICON = { quests = "quests", drops = "drops", vendor = "vendors", trai
 local RELATION = { kill = L["kill"], drop = L["loot"], gives = L["starts"], ends = L["ends"] }
 local ORDER_WORD = { chance = L["by chance"], quality = L["by quality"], value = L["by value"],
     quests = L["quests first"] }
-local SUB = "      "   -- a row's second line, under its text
 
 -- ── small parts ─────────────────────────────────────────────────────────────────────────────
 
@@ -233,8 +233,10 @@ local function dropLine(out, d, o)
     local tone = d.forQuest and "inLog" or nil
     itemRow(out, d, name, tone, NS.ItemSearchTipIcons.ToneOf(o.badge and d.badge or nil))
     if d.forQuest then
-        add(out, SUB .. L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
+        -- its sub-line starts where the name does: the icon's room, laid at paint (FU-IS-GAP, F1)
+        add(out, L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
             nil, nil, "subrow")
+        out[#out].underIcon = true
     end
 end
 

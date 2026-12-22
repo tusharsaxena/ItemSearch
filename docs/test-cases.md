@@ -333,7 +333,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (36)
+### test_npc_search_tip.lua (37)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -358,6 +358,7 @@ Total.
 - npc tip: a quest not picked up is the `!`; too low the dim `!` "from level N" (IR-IS-T1, R1)
 - npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)
 - npc tip: each drop row starts with its item icon, cropped 0.08, edged in its verdict's tone (IR-IS-T3, R4)
+- npc tip: a drop row's name starts GAP past its icon, the "for <quest>" line under the name (FU-IS-GAP, F1)
 - npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)
 - npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)
 - npc tip: fewer drop rows hide the icons past them at once; a warm refill sets nothing again (IR-IS-T3)
@@ -1098,7 +1099,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 36 |
+| test_npc_search_tip.lua | 37 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1148,4 +1149,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **866** |
+| **Total** | **867** |

@@ -342,7 +342,7 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     -- the drop row starts with its item icon's room, no quest mark (IR-IS-T3, R4): its sub-line names the quest
     assertEqual(b[drops + 1], "#Invented Fang | 60%", "the in-log quest's drop first")
     assertNil(raw[2 + drops]:find(IST.QuestMark("log"), 1, true), "no `?` on the drop: " .. raw[2 + drops])
-    assertEqual(b[drops + 2], "      for Fixture Fangs (in your log)")
+    assertEqual(b[drops + 2], "#for Fixture Fangs (in your log)", "under the name (FU-IS-GAP)")
     local r, g, bl = NS.SkinColor("is.inLog")
     local line = tip.__lines[1 + quests + 1]
     -- red under: the in-log row drawn plain rather than the owner token is.inLog
@@ -528,6 +528,40 @@ test("npc tip: each drop row starts with its item icon, cropped 0.08, edged in i
     assertTrue(rel ~= nil, "anchored to its line's font string")
     assertEqual(icons[1].size, NS.ItemSearchTipFonts.Sizes().body + NS.Constants.ITEM_SEARCH.TIP_ICON.PAD)
     assertEqual(NS.NPCSearchTip.BadgeGlyph(nil), "", "the window's glyph helper stays")
+end)
+
+-- The leading texture escape's height and width in a line's raw text, or nil.
+local function leadEscape(s)
+    local h, w = (s or ""):match("^|T[^:|]*:(%d+):(%d+)")
+    return tonumber(h), tonumber(w)
+end
+
+test("npc tip: a drop row's name starts GAP past its icon, the \"for <quest>\" line under the name (FU-IS-GAP, F1)", function()
+    local NS, m, tdp = enabled()
+    local K = NS.Constants.ITEM_SEARCH.TIP_ICON
+    local tip = tdp.tooltip("GameTooltip")
+    questLog(m, { IDS.fangs })
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    local raw = tdp.texts(tip)
+    local body = NS.ItemSearchTipFonts.Sizes().body
+    assertEqual(K.GAP, 4, "the owner's gap (F1)")
+    local h, w = leadEscape(raw[2 + drops])
+    assertEqual(w, K.INDENT + body + K.PAD + K.GAP, "the name's room: the indent, the icon, the gap")
+    -- red under: the spacer as tall as the icon, taller than the text, which the client draws narrower
+    -- than asked, so the name touched the icon (the owner's screenshot, 2026-12-22)
+    assertTrue(h ~= nil and h <= body, "the spacer no taller than the text: " .. tostring(h))
+    local icon = shownIcons(NS, tip)[1]
+    local _, _, _, x = icon.frame:GetPoint(1)
+    assertEqual(w - (x + icon.size), K.GAP, "the name GAP units past the icon's right edge")
+    -- the "for <quest>" sub-line starts where the name does
+    local sub = raw[3 + drops]
+    assertTrue(sub:find("for Fixture Fangs (in your log)", 1, true) ~= nil, sub)
+    local sh, sw = leadEscape(sub)
+    -- red under: the sub-line indented by six spaces, which never matched the icon's room
+    assertEqual(sw, w, "indented to the name: " .. sub)
+    assertEqual(sh, h)
+    assertEqual(#shownIcons(NS, tip), 2, "no icon on the sub-line")
 end)
 
 test("npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)", function()

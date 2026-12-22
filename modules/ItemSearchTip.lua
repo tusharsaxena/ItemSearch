@@ -1229,12 +1229,15 @@ local function paintLine(tip, line, p)
     if line.badge and p.bt then
         n = addTo(tip, line, nil, IST.Blank(fillBadge(p.bt, line.badge), line.badge.height))
         claimBadge(tip, p.bt, n)
-    elseif line.icon then
-        -- a creature row's item icon (IR-IS-T3): the text after its room, the icon hung on the line
+    elseif line.icon or line.underIcon then
+        -- a creature row's item icon (IR-IS-T3): the text after its room, the icon hung on the line; its
+        -- sub-line (underIcon) takes the same room and no icon, so it starts under the name (FU-IS-GAP)
         local ISTI, size = NS.ItemSearchTipIcons, NS.ItemSearchTipIcons.Size(p.sizes.body)
         n = addTo(tip, line, ISTI.Spaced(line, size))
-        p.ik = p.ik + 1
-        ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, size)
+        if line.icon then
+            p.ik = p.ik + 1
+            ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, size)
+        end
     else
         n = addTo(tip, line)
     end

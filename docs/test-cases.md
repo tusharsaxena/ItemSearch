@@ -37,7 +37,7 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (7)
+### test_database.lua (8)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -46,6 +46,7 @@ Total.
 - database: v2 folds the tooltip's old also section into Quests, in every stored profile (IS-9)
 - database: v3 stamps the creature settings' arrival and moves no stored value (NPC Search)
 - database: v4 retires the Drops table's Auction column switch in every stored profile (IR-IS-W4, R8)
+- database: v5 maps a stored Waypoints choice onto the library's shared list, once (IR-IS-ADOPT, LibKa0s#141)
 
 ### test_bus.lua (3)
 
@@ -75,7 +76,7 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (43)
+### test_item_search.lua (44)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
@@ -102,7 +103,8 @@ Total.
 - item search: test mode's canned reader stands in, so an ask under it asks nothing
 - item search: without ForeverDB the state says so, nothing loads, and crafting still answers
 - item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
-- item search: a stand-down withdraws the idle wish; a load already armed lands, and the after-load work waits for the stand-up
+- item search: a stand-down withdraws the idle wish: no idle load, and the stand-up records it again
+- item search: a stand-down withdraws Item Search's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)
 - item search: after the load the creature steps run first, then the item-name warm alone in a later frame, once
 - item search: switched off, another addon's ForeverDB load builds no index; switched on, the after-load work runs
 - item search: ForeverDB loaded by another addon while stood down: the stand-up runs the after-load work
@@ -219,7 +221,7 @@ Total.
 - source quest: a race or class mask filters a source quest like an objective
 - source quest: a reader without the member (an older library) reads objectives alone, no error
 
-### test_item_search_prices.lua (19)
+### test_item_search_prices.lua (21)
 
 - item search prices: the merchant's npc id is the creature id in UnitGUID("npc"); anything else is none
 - item search prices: the merchant's slots, a token slot left out, the legacy API as the second rung
@@ -235,6 +237,8 @@ Total.
 - item search prices: in combat the load waits for combat's end; Never and a missing Full load nothing
 - item search prices: an open before the idle moment asks for the base, then Full, each on a frame of its own
 - item search prices: the diagnostics name ForeverDB_Full's state and its cost
+- item search prices: Full failed to load (FullStatus failed): no ask, the row and the footer say so (IR-IS-ADOPT, #155)
+- item search prices: a stand-down withdraws the window's pending Full ask; the stand-up asks again (IR-IS-ADOPT, #155)
 - item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
 - item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
 - item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
@@ -499,7 +503,7 @@ Total.
 - tooltip placement: a hover of every hooked widget calls its class's placer, owned at ANCHOR_NONE
 - tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)
 
-### test_item_search_window.lua (53)
+### test_item_search_window.lua (57)
 
 - item search view: the box's text is an id (all digits), a name (two letters or more), short or empty
 - item search view: an id is looked up directly, without ForeverDB from the client's cache, else a bare row
@@ -536,7 +540,10 @@ Total.
 - item search window: Sold by's Only my faction starts at Hide the other faction's vendors, and Reset returns to it (R4-DW-08)
 - item search window: the Crafting tab's filter follows Only professions you know when the setting moves
 - item search window: a corner drag, a sort click or a tab pick re-lays the table without building it again
-- item search waypoints: who draws the way, by the setting and what is loaded (pure)
+- item search window: a show builds the open tab's rows alone; each other tab builds on its first pick (IR-IS-W6)
+- item search waypoints: who draws the way is the library's shared list, by the setting and what is loaded (LibKa0s#141)
+- item search waypoints: a TomTom global without the TomTom folder loaded is not TomTom (LibKa0s#141)
+- item search window: Chat only names the place in the library's one line and draws no arrow (LibKa0s#141)
 - item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's
 - item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom
 - item search window: a pin is a dim map pin, lit on its row's hover, and its tooltip names the arrow
@@ -554,6 +561,7 @@ Total.
 - item search window: the bars take the class color, else the skin's accent, else the swatch, its opacity kept (IS-18)
 - item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
 - item search window: a view-only change leaves the matches list unpainted; the sorted groups are kept
+- item search window: the header's and the matches' item icons are cropped by the library's ICON_CROP (skinning-§11, IR-IS-ADOPT)
 
 ### test_item_search_browse.lua (17)
 
@@ -690,7 +698,7 @@ Total.
 - npc lazy: NP.Kept answers the last build's facts while only one tab is built
 - npc lazy: a quest's view builds the shown tab alone and the rest on selection, with their counts
 
-### test_item_search_tabs.lua (23)
+### test_item_search_tabs.lua (25)
 
 - item search tabs: one tab per section with rows, in spec order; Crafting counts my professions of all
 - item search tabs: each tab draws the one column grammar: name first, then kind, level, zone, number, For you, pin last (IR-IS-W5)
@@ -715,6 +723,8 @@ Total.
 - item search cells: a gathering line names its profession; a learned-only recipe's Skill is ? with a tip
 - item search cells: a creature's name says Rare and Elite one way, a level is in its difficulty color, a container carries its icon (R9)
 - item search cells: SKINNED FROM's Skill: level x 5 above 20, (level - 10) x 10 from 11, red above your rank
+- item search cells: Counts gives every tab's rows, sources and My professions count, with no row built (IR-IS-W6)
+- item search cells: Build with a tab key builds that tab alone; the others stay unbuilt (IR-IS-W6)
 
 ### test_item_search_header_marks.lua (6)
 
@@ -796,7 +806,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (22)
+### test_item_search_settings.lua (25)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -806,7 +816,7 @@ Total.
 - item search settings: the switches reach the load, and the window's switch closes an open window
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
-- item search settings: a render parks the list first; its host never rides a released placeholder
+- item search settings: a render parks the list first; its host never rides a released placeholder; the pooled list is kept
 - item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
 - item search settings: each tab's subsections in strip order; none restates its tab's name or a stem
 - item search settings: the pins and the Waypoints choice each name the row they need (options-ui-§21)
@@ -817,9 +827,12 @@ Total.
 - comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
 - comparison: the noStats import line names no addon (the library's string, in this addon's locale)
 - item search settings: no tab has a note flush on the control under it (LibKa0s#127)
+- item search settings: Waypoints offers the library's shared list, Chat only included (LibKa0s#141)
 - item search settings: Waypoints names TomTom while Automatic resolves to it
 - item search settings: Waypoints names Item Search's arrow without TomTom
 - item search settings: Waypoints names the forced choice under TomTom or arrow
+- item search settings: a tab click and a profile switch re-show the kept Contents body, refreshed (IR-IS-ADOPT, #160)
+- item search settings: a profile whose Waypoints choice hides the arrow's rows builds the tab anew (IR-IS-ADOPT, #160 probe)
 
 ### test_npc_search_settings.lua (12)
 
@@ -1067,17 +1080,17 @@ Total.
 | test_loadorder.lua | 8 |
 | test_schema.lua | 7 |
 | test_locale.lua | 5 |
-| test_database.lua | 7 |
+| test_database.lua | 8 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 43 |
+| test_item_search.lua | 44 |
 | test_recipes_seam.lua | 6 |
 | test_item_search_rank.lua | 14 |
 | test_npc_search_model.lua | 35 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
-| test_item_search_prices.lua | 19 |
+| test_item_search_prices.lua | 21 |
 | test_item_search_auction.lua | 16 |
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 7 |
@@ -1090,7 +1103,7 @@ Total.
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
-| test_item_search_window.lua | 53 |
+| test_item_search_window.lua | 57 |
 | test_item_search_browse.lua | 17 |
 | test_npc_search_pane.lua | 14 |
 | test_debug_timing.lua | 6 |
@@ -1100,7 +1113,7 @@ Total.
 | test_npc_search_uncached.lua | 6 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_lazy.lua | 7 |
-| test_item_search_tabs.lua | 23 |
+| test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
 | test_item_search_fold.lua | 10 |
 | test_item_search_grip_lock.lua | 8 |
@@ -1108,7 +1121,7 @@ Total.
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 17 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 22 |
+| test_item_search_settings.lua | 25 |
 | test_npc_search_settings.lua | 12 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
@@ -1132,4 +1145,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **850** |
+| **Total** | **863** |

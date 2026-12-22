@@ -87,10 +87,17 @@ tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearch
 block is a second `HookType`, for the Unit data type, drawn through the same block,
 `modules/NPCSearchTip.lua`),
 IconBrowser (the section headings' icons, `core/IconBrowserSetup.lua`; the browser is Options'
-`O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow). The window's section headers carry their Filter, Sort and Reset
+`O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow, and since IR-IS-ADOPT the shared
+waypoint list of LibKa0s#141: `Resolve` over auto, tomtom, arrow and chat, TomTom told by its folder
+name, `AddTomTomWaypoint`, the one chat line `SetLine`, `ProviderValues` for the Waypoints row and
+`MigrateProvider` for schema step 5; `modules/ItemSearchWaypoint.lua`). Game icon art is cropped by
+the library's `ICON_CROP` (0.08, skinning-§11, R10): Core's `SetIcon` on the window's item header,
+match rows and tab cells and the tooltip's hung drop icons, Widgets' `IconText` for a section
+heading's game icon (`modules/ItemSearchHeadIcons.lua`); glyphs are drawn whole. The window's section headers carry their Filter, Sort and Reset
 marks on Widgets' `HeaderButtons` strip (`modules/ItemSearchGrid.lua`), and the block's `Separator` takes its
 pixel from Core's `PixelSize`. Optional addons, each presence-guarded at its one read
-([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom.
+([compat-layer.md](compat-layer.md)): ForeverDB, ForeverDB_Full, Auctionator, Pawn; TomTom is read
+through LibKa0s-WaypointArrow-1.0 (by its folder name, its `AddWaypoint` under pcall).
 
 ### Per-client features
 
@@ -126,7 +133,17 @@ Creatures page. Rows per section stays the item block's `tooltip.rows`. The v2 �
 that stamps the version: the rows arrive with their defaults and no stored value moves. The v3 → v4
 step (IR-IS-W4, ruling R8) removes `window.auctionColumn` from every stored profile: the Drops tab's
 Vendor, Auction and Per kill columns folded into one Value column, so the Auction column's switch went
-with its row.
+with its row. The v4 → v5 step (IR-IS-ADOPT, LibKa0s#141, R14) runs a stored `waypoints` through
+LibKa0s-WaypointArrow-1.0's `MigrateProvider` with the ItemSearch map: auto, tomtom and arrow keep their
+meaning, anything off the shared list reads as auto, and nothing stored writes nothing.
+
+Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17): the Item Search and Creatures pages render with
+`keep` (`settings/Pages.lua`), so a tab click, a skin change and a profile switch (`reloadProfile`
+refreshes the panels under `O.ViewSwitch(nil, ...)`) re-show a tab's body and run its refreshers.
+Section order's list is LibKa0s-Widgets-1.0's pooled `ReorderPool` (LibKa0s#161), built once with its
+host and bound again on each render; the Waypoints tab takes a `KeepProbe` on the choice whose value
+shows or hides the arrow's rows. The Keep or Sell page is not kept: its Weights and Unwanted types
+tabs are LibKa0s-Verdict-1.0's host tabs, which vouch for no faithful re-show (a library follow-up).
 
 Named non-setting state (architecture-§5): the window's `profile.window.point`, `.size`, `.tab` and
 `.minimized` (owner `modules/ItemSearchWindow.lua`; `minimized` is the window folded to its title bar by
@@ -205,7 +222,12 @@ shared load scheduler does, out of combat, on a frame of its own, never inside a
 window open (performance-§14). `IS.Schedule` gives it Item Search's wish at the stand-up (the base at the
 idle moment some 5 s after login, Full on use) and `IS.Ask` turns a hover, a key or an open into a
 `RequestLoad` that lands on a later frame. Only an open window asks for ForeverDB_Full: its close and the stand-down withdraw the ask (`IS.UnwantFull`), so a
-hover never loads Full, even after a window opened and closed in test mode (IS-27). The settings
+hover never loads Full, even after a window opened and closed in test mode (IS-27). The stand-down also
+calls the library's `WithdrawLoad(host)` (LibKa0s#155) after recording the "never" wish, so a base or
+Full load still armed for Item Search alone is canceled rather than landing for a stood-down addon. A
+`FullStatus()` of "failed" (a `LoadFull` this session failed, Item Search's or another addon's) settles
+the window's ask: Full is not asked again until a `/reload`, the Load ForeverDB (Full) row dims, the
+footer reads "Full did not load" and the diagnostics line carries `fullReason`. The settings
 panel never opens in combat (the library refuses, options-ui-§2).
 
 The creature block (NPC Search) keeps the same rules on the Unit post call. The creature id comes from

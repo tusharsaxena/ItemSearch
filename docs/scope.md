@@ -10,7 +10,7 @@ I keep it?
   you and capped per section, with the Item Search key's hint;
 - the Item Search window: search by name or item ID; where the item drops, how it is crafted or
   gathered, who sells it, which quests want or reward it, in sortable, filterable tabs; recorded
-  vendor prices and Auctionator prices; map waypoints to a source (TomTom, or Item Search's own arrow);
+  vendor prices and Auctionator prices; map waypoints to a source (TomTom, Item Search's own arrow, or a chat line alone);
   and the verdict panel explaining the badge's score, for the item shown, held or not, or a creature's
   top or selected drop;
 - your upgrade verdict on gear and a new collectible's, from `LibKa0s-Verdict-1.0`, the same engine

@@ -57,7 +57,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchGrid.lua` | the section headers (their Filter, Sort and Reset marks on LibKa0s-Widgets-1.0's `HeaderButtons` strip, the filter's badge and Reset's visibility the strip's own), tables (the virtual rows, NS-FIX-9: only the rows in view and a buffer painted, `ISG.Scrolled` on a scroll or a new height, `ISG.RepaintRows` in place; a cell's item icon and a cell's hover, IR-IS-W4) and match rows | takes the tabs |
 | `modules/ItemSearchVerdictTips.lua` | the verdict panel's line tooltips | conventional |
 | `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel, for the item shown or a creature's top or selected drop (R7); repaints on `GEAR_CHANGED` | takes the verdict and the grid |
-| `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: TomTom or LibKa0s-WaypointArrow-1.0 | before the settings rows, which take it |
+| `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: LibKa0s-WaypointArrow-1.0's shared list (TomTom by its folder name, Item Search's arrow, or chat alone; LibKa0s#141), its one chat line and `PinMethod` | before the settings rows, which take it |
 | `modules/ItemSearchHistory.lua` | the window's back and forward history of subjects (item, creature, quest; 50, the session only), pure | conventional |
 | `modules/ItemSearchBrowse.lua` | the search over creatures and quests and the group words, pure | before the groups and the subject pane |
 | `modules/NPCSearchTabs.lua` | the creature's tabs (Drops, Quests, Where, Related, Sells, Trains, Skinned into) and the quest's (Start and end, Objectives, Rewards), registered in `TABS.DEF`, pure | takes the tabs at load |

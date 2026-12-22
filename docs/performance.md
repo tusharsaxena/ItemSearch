@@ -712,9 +712,34 @@ Ceilings moved (three runs, the same figures each time): `itemTab_vendors` and `
 `itemShowColdMixed` and `itemTabFirstBuild` were added. `itemShowCold` and `itemShowWarm` fell (105,327
 and 92,751 bytes) and keep their ceilings.
 
+### The library adoptions (IR-IS-ADOPT, 2026-12-22)
+
+The last item of the Item Search redesign moves four host pieces onto LibKa0s v1.138.0 (Ka0sAddonsCommonTasks
+`docs/2026-12-21-IS_REDESIGN_LK140/`, spec §1.4 and LibKa0s#141, #155, #160, #161). Every frame stays far
+under its budget; the figures below are three runs, the same each time.
+
+- **Waypoints on the shared list** (LibKa0s#141). TomTom is told by its folder name, a
+  `C_AddOns.IsAddOnLoaded` read under pcall where it was a bare global read, so a table paint reads the
+  method once, at its first pinned row (`WP.PinMethod`), not once a row. `searchTabSwitch` (97),
+  `searchClearMark` (79), `itemTab_vendors` (60), `npcTab_npcQuests` (76), `npcTab_npcWhere` (59, the
+  Nearest spawn button's read too) and `npcTab_npcSells` (67) each gain one or two API calls;
+  `settingsWaypointsTab` 6 -> 29, one read per arrow row's dimming predicate as the tab draws (1.2-1.5 ms).
+- **The stand-down withdraws** (LibKa0s#155): `WithdrawLoad` once a stand-down; nothing in a measured
+  frame moves.
+- **Section order on the pooled list** (LibKa0s#161). The list is built once with its host: the
+  Contents tab's first visit makes the list's own frame too (`settingsContentsTab` frames 21, API 38,
+  bytes 1,235,444 against 1,447,100 before), and a render of the tab makes no row and binds the six
+  sections again. The new `settingsSectionOrderRepaint` (a structural render of the Contents tab)
+  holds `built` 0 and `binds` 6 exactly, 1.6 ms and 942,848 bytes.
+- **Kept bodies** (LibKa0s#160). The Item Search and Creatures pages render with `keep`; a tab you
+  return to is re-shown with no widget made. `settingsCreaturesFirst` records the body it draws:
+  190,750 bytes (188,854), ceiling 194,600.
+- **The icon crop** (R10): Core's `SetIcon` on the window's item header and match rows adds no API
+  call the checks count.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 69 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 70 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -735,7 +760,7 @@ and search figure the other checks hold), and one that 150 of them drop and the 
 | Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcRelatedRead` (the frame after a cold show: its related groups read), `npcSort`, `npcFilter`, `npcWorldFlip` |
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
 | Wowhead | `wowheadFirstOpen` |
-| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
+| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
 | Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
 | Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
 | Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3) |
@@ -784,6 +809,10 @@ now arms the search for the next frame (`ISW.SearchSoon`, the debounce's own can
 unfold is 0.08 ms and 3,806 bytes offline, and the search's frame (`unfoldSearchFrame`) is the old cost,
 8.8 ms and 720,504 bytes over the 30,000 names.
 
+*Narrowed 2026-12-22 (IR-IS-W2, LibKa0s#156): a keystroke runs only the open search tab's search
+(`searchKeystroke`, about 6 ms) and the other two follow a frame each (`searchTabLater`); a deliberate
+search (Enter, `/is search`, a Search finds switch) still runs the three in one frame (`searchTwoLetters`,
+about 11.5 ms offline), which the paragraph below describes.*
 **Deviation.** The three groups (items, creatures, quests) still run in one frame, so a two-letter
 search over the real name lists stays a single frame (`searchTwoLetters`, about 20 ms offline, audit
 row 8). Splitting them over successive frames changes what Enter and the slash verb's first match can
@@ -861,6 +890,11 @@ and with debug logging on each load the library made writes a `[TIMING]` line wi
 moment (`IS.TimeLoad`). `npcBadgeFill`'s API ceiling moved from 7460 to 7694: the badge pass's frame
 check (`IS.LoadedThisFrame`) now also reads the Stepper's `FrameFree`, one `GetTime` a step.
 
+*Closed 2026-12-22 (LibKa0s v1.138.0, LibKa0s#156; IR-RV-ItemSearch and IR-IS-W2): `itemNames` is
+the first index of the library's stepped build (`PrepareIndexesStep`, at most 5 ms a step), so no frame
+builds it whole; a search typed before it is ready shows "Indexing..." and runs again when
+`IndexReady("itemNames")` answers true. `IS.WarmNames` still runs its one `SearchItems` in a frame of
+its own after the load, which over a built index is an ordinary search.*
 **Deviation: the item-name index** (the library steps it from LibKa0s v1.138.0, see *The LibKa0s v1.138.0
 re-vendor*; this paragraph stands until IR-IS-W2 retires `IS.WarmNames`). SearchItems' name index (LibKa0s-ForeverDB-1.0's `nameIndexFor`, one
 pass over every item name plus a sort) has no stepped form, and Item Search cannot step a library build.

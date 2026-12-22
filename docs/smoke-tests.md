@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..63 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page |
+| IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
 | NS-TIP-1..21 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5) |
 | NS-WIN-1..22 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
@@ -573,6 +573,56 @@ free number in its theme, and a retired number is never reused.
   → the show's timing line stays under 16 ms where it used to run over. Failure: a tab missing from the
   strip until it is clicked, a label count that changes on the first pick, an empty table after a pick,
   a tab that shows the previous item's rows, a hitch on the show, or a Lua error.
+  Result:
+- **IS-64. Waypoints: the shared list and Chat only (IR-IS-ADOPT, LibKa0s#141, R14).** Settings → Item
+  Search → Waypoints: the Waypoints dropdown offers Automatic, TomTom, Item Search's arrow and Chat
+  only, in that order. Pick Chat only, open the window and click a row's map pin → one chat line,
+  "Waypoint set: <name> (<zone>, x, y), shown by Chat only.", and no arrow (neither TomTom's nor Item
+  Search's); the arrow's settings blocks are hidden while Chat only is picked; the pin's tooltip says
+  "Arrow: Chat only". Pick Automatic again and click a pin → the arrow (TomTom's when it is loaded)
+  and the same line naming it. Failure: no Chat only choice, an arrow drawn under Chat only, a chat
+  line in another shape, or a Lua error. Result:
+- **IS-65. TomTom by its folder, and the saved choice kept (IR-IS-ADOPT, LibKa0s#141).** Before
+  updating, note your profile's Waypoints choice (TomTom or Item Search's arrow, if you changed it).
+  After the update and `/reload`, Settings → Item Search → Waypoints shows the same choice. With the
+  TomTom addon enabled and Automatic picked, a pin uses TomTom and `/is diagnostics` reads
+  `TomTom=true`; disable TomTom in the addon list, `/reload` → a pin uses Item Search's arrow and the
+  diagnostics read `TomTom=false`. Failure: the choice reset to Automatic, TomTom used while its
+  addon is disabled, or a Lua error. Result:
+- **IS-66. A stand-down withdraws Item Search's pending ForeverDB load (IR-IS-ADOPT, LibKa0s#155).**
+  With no other ForeverDB addon enabled (TradeCraft off), `/is debug on`, `/reload` and enter combat
+  at once (a training dummy) before the idle load: hover an item (the block asks for ForeverDB, which
+  waits for the combat's end), then `/is disable`, then leave combat → no `ForeverDB load` line and no
+  hitch. `/is enable` → ForeverDB loads a few seconds later, out of combat, and the block works.
+  Failure: ForeverDB loading right after the combat while Item Search is disabled, or a Lua error.
+  Result:
+- **IS-67. ForeverDB_Full that failed to load (IR-IS-ADOPT, LibKa0s#155).** Only where ForeverDB_Full
+  can be made to fail its load (for example a copy whose dependency is missing, so the client refuses
+  it): open the window → the footer reads "ForeverDB <version> · loaded · Full did not load", Settings →
+  Item Search → Item Search window → Load ForeverDB (Full) is dimmed, closing and reopening the window
+  tries nothing again, and `/is diagnostics` reads `full=failed` with `fullReason=failed`. Note in the
+  result if the failure could not be made. Failure: a retry on each open, no word in the footer, or a
+  Lua error. Result:
+- **IS-68. Section order on the pooled list (IR-IS-ADOPT, LibKa0s#161).** Settings → Item Search →
+  Contents → Section order: six rows, each with its drag handle. Drag Quests to the top → the rows show
+  the new order and an item's tooltip writes its sections in it. Click another tab and back, switch
+  profile and back, and press Defaults → each time the rows show the order in force, with their
+  handles, no doubled or missing row and no hitch. Start a drag and press Escape (or close the
+  panel) mid-drag → the ghost goes and nothing moves. Failure: a missing handle, a stale order, a row
+  left behind after closing, or a Lua error. Result:
+- **IS-69. Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17).** Settings → Item Search: click
+  through every tab and back; then Creatures' tabs → a tab you return to shows at once, its values
+  current. Make a second profile with Waypoints set to TomTom and another section order; with the
+  Waypoints tab shown, switch to it → the arrow's blocks hide; switch back → they show; on Contents
+  the section order follows each profile. The Keep or Sell page still draws its Weights and Unwanted
+  types tabs current after a profile switch. Failure: a tab showing the other profile's values or
+  rows, the arrow's blocks shown under TomTom, an empty tab, or a Lua error. Result:
+- **IS-70. Game icons cropped at 0.08 (IR-IS-ADOPT, R10, skinning-§11).** Open the window and search
+  `cloth` → each match row's item icon and the shown item's header icon draw without the game's
+  bevelled border (a thin inset, as the tooltip's drop icons); a section heading whose icon you picked
+  from the game's icons (Settings → Item Search → Contents → Section icons) draws the same in the
+  tooltip and the window's tab header. A glyph icon (the shipped ones, the missing-icon ring) draws
+  whole. Failure: a bevel or dark border on an item icon, a glyph clipped at its edge, or a Lua error.
   Result:
 
 ## NPC Search tooltip
@@ -1380,6 +1430,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-64 .. IS-70 | IR-IS-ADOPT, the library adoptions of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the shared waypoint list with Chat only, TomTom by its folder and the saved choice migrated (LibKa0s#141, R14); the stand-down's WithdrawLoad and a failed Full (LibKa0s#155); the section order on the pooled ReorderPool (LibKa0s#161); kept settings bodies with the Waypoints probe (LibKa0s#160, R17); game icons cropped 0.08 (R10) | none is yet run in the client |
 | IS-59 .. IS-60 | PL-R-ItemSearch review fixes (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): no after-load work while switched off, Item Search's own Full load named | not yet run in the client |
 | IS-58 | PL-IS-14, the section icon browser's bare title (Ka0sAddonsCommonTasks docs/2026-12-18-WINDOW_TITLES, follow-up 3) | the title bar is not yet seen in the client |
 | IS-57 | PL-IS-14, the first creature tooltip's long frame named and cut (ItemSearch#14, 2026-12-20) | the A/B against a disabled Item Search, the first block's parts and the next-frame line are not yet run in the client |

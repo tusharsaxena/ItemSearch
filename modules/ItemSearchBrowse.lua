@@ -11,8 +11,8 @@ local _, NS = ...
 -- or quest search runs only while ForeverDB is loaded (a read never loads it) and only for a name of
 -- two characters or more or an id (SearchNPCs' and SearchQuests' own rules: digits alone match that
 -- id first). A reader without the members (test mode's canned one, an older payload) answers none.
--- The left pane shows group headers only while a creature or quest group has rows, so a search that
--- finds items alone looks as it always did ("Matches · n").
+-- The left pane shows one group at a time, under the search tabs (Items, NPCs, Quests, each with its
+-- count: R6, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/03_SPEC.md §3.2).
 
 NS.ItemSearchBrowse = NS.ItemSearchBrowse or {}
 local B   = NS.ItemSearchBrowse
@@ -110,11 +110,53 @@ function B.Everything(db, limit)
     return creatures, quests
 end
 
---- Whether the left pane groups its matches: a creature or a quest group has rows.
---- @param lists table `{ items, creatures, quests }`
+-- ── the search tabs (R6, LibKa0s#156) ───────────────────────────────────────────────────────
+
+--- Each search tab's word, under the search box: Items, NPCs, Quests.
+B.TAB_TITLE = { items = L["Items"], creatures = L["NPCs"], quests = L["Quests"] }
+
+--- The ForeverDB index each tab's search reads (the library's IndexReady names), for "Indexing...".
+B.INDEX = { items = "itemNames", creatures = "npcNames", quests = "questTitles" }
+
+--- A tab's label: its word, and its count once its search ran ("Items 12"); the word alone before.
+--- @param group string
+--- @param n number|nil
+--- @return string
+function B.TabLabel(group, n)
+    if num(n) then return L["%s %d"]:format(B.TAB_TITLE[group], n) end
+    return B.TAB_TITLE[group]
+end
+
+--- Which tab a new query opens: the open one while it has rows (or `holding[open]`: its index is still
+--- building, so its rows are still to come), else the first in order with rows; the open one again when
+--- none has. `counts[group]` is the group's row count, nil while its search has not run (so the answer
+--- waits: nil), false for a group switched off. Answers the tab, or nil while the answer must wait.
+--- @param open string
+--- @param counts table
+--- @param holding table|nil
+--- @return string|nil
+function B.PickTab(open, counts, holding)
+    if (num(counts[open]) or 0) > 0 or (holding and holding[open]) then return open end
+    for _, group in ipairs(B.GROUPS) do
+        local n = counts[group]
+        if n == nil then return nil end
+        if n and n > 0 then return group end
+    end
+    return open
+end
+
+--- Whether a tab's search is waiting on its ForeverDB index (the library's IndexReady answers
+--- `false, "pending"`: a host steps the build and it is not built yet): the list says "Indexing..."
+--- and the search runs again once it is ready. A reader without IndexReady (test mode's canned one)
+--- never waits.
+--- @param db table|nil the reader
+--- @param group string
 --- @return boolean
-function B.Grouped(lists)
-    return #list(lists.creatures) > 0 or #list(lists.quests) > 0
+function B.Indexing(db, group)
+    local fn = type(db) == "table" and db.IndexReady or nil
+    if type(fn) ~= "function" then return false end
+    local ready, reason = fn(B.INDEX[group])
+    return ready == false and reason == "pending"
 end
 
 --- The text at a match row's right: a creature's level range, a quest's level, nil for an item.
@@ -125,6 +167,27 @@ function B.RightText(group, r)
     if group == "creatures" then return ISV.LevelText(r.minLevel, r.maxLevel) end
     if group == "quests" and num(r.level) and r.level > 0 then return tostring(r.level) end
     return nil
+end
+
+--- A creature or quest tab's note when it lists nothing (ISV.NoteText's words), or nil: "short" (one
+--- letter), ForeverDB's state while it is not loaded ("loading", "failed", "missing"), "indexing"
+--- (`ctx.indexing`: its index is still building) or "noCreature" / "noQuest". `ctx`: B.Creatures' plus
+--- `indexing`; nil while the switch is off or the box is empty.
+--- @param group string "creatures" | "quests"
+--- @param rows table
+--- @param text string|nil
+--- @param ctx table
+--- @return string|nil
+function B.GroupNote(group, rows, text, ctx)
+    if ctx.on == false or #rows > 0 then return nil end
+    local q = ISV.Classify(text)
+    if q.kind == "short" then return "short" end
+    if q.kind ~= "name" and q.kind ~= "id" then return nil end
+    if ctx.state ~= "loaded" then
+        return (ctx.state == "loading" or ctx.state == "failed") and ctx.state or "missing"
+    end
+    if ctx.indexing then return "indexing" end
+    return group == "quests" and "noQuest" or "noCreature"
 end
 
 --- A creature or quest row's name, or its stand-in ("Creature 12", "Quest 34").

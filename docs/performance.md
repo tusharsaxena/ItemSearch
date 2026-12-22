@@ -626,9 +626,27 @@ so their ceilings rise to 11,111 and 8,809. In the frame budgets, `npcHoverCold`
 470 and 285 to 296; ceilings 480 and 302), and `npcHoverIconsWarm` claims them again on each refill
 (7,663 to 8,127 bytes; ceiling 8,300). Every frame stays far under its 16 ms budget.
 
+### The search tabs (IR-IS-W2, 2026-12-22)
+
+The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the
+open tab's search in a keystroke's frame; the other two follow, one a frame, on a cancelable
+next-frame handle (`modules/ItemSearchWindowSearch.lua`), and a deliberate search (Enter, `/is search`,
+a Search finds switch) runs all three at once. Over the 30,000 invented names `searchKeystroke` (the
+debounce's frame, the Items tab open) takes about 6 ms, against 11.5 ms for `searchTwoLetters` (all
+three); `searchTabLater` (the next tab's search) about 0.3 ms, because a tab out of view paints its
+count alone and leaves the list. A search repaints the right pane from its last build (a search never
+changes the subject), so the item tab transitions fell about 3 KB each. The strip paints only when the
+open tab, a count, its width or the skin moved, so a full repaint adds no API call.
+
+Ceilings moved (three runs, the same figures each time): `isFirstOpen` makes the strip and its three
+tabs (frames 104 to 110, 3,870,537 bytes, 657 API calls); `searchClearMark` and `unfoldSearchFrame`
+repaint the strip as the counts move (API 76 and 177); `itemTab_vendors` reads 75,272 bytes with no new
+call. `groupFold` went with the fold-away groups; `searchTabSwitch`, `searchKeystroke` and
+`searchTabLater` were added.
+
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 65 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 68 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -644,7 +662,7 @@ and search figure the other checks hold).
 | Surface | Checks |
 |---|---|
 | Window | `isFirstOpen` (the frame, chrome, panes and its partial state: `fdbLoads` 0), `isLoadFrame1` (the scheduler's base load: `fdbLoads` 1), `isLandedFrame` (the after-load work and repaint), `isFullLoadFrame` (Full alone: `fdbLoads` 1), `isRepaint`, `isClose`, `isReopen`, `isApplySettings` |
-| Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `groupFold`, `foldDown`, `unfoldPendingSearch` (the unfold itself, which keeps the search the fold held for the next frame), `unfoldSearchFrame` (that next frame: the kept search runs) |
+| Search | `searchTwoLetters` (a two-letter query over the 30,000 names), `searchClearMark` (the box's "x"), `matchSort`, `searchTabSwitch` (a search tab's click), `searchKeystroke` (a keystroke's frame: the open tab's search alone, IR-IS-W2), `searchTabLater` (the frame after it: the next tab's search, its count painted alone), `foldDown`, `unfoldPendingSearch` (the unfold itself, which keeps the search the fold held for the next frame), `unfoldSearchFrame` (that next frame: the kept search runs) |
 | Item | `itemShowCold`, `itemShowColdMany` (a cold show of an item 300 invented creatures drop, the audit's row 12), `itemShowWarm`, `itemTab_<tab>` for the six tabs, `itemSort`, `itemFilter`, `itemReset` |
 | Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcRelatedRead` (the frame after a cold show: its related groups read), `npcSort`, `npcFilter`, `npcWorldFlip` |
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |

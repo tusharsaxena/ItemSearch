@@ -265,7 +265,9 @@ test("verdict panel: the Matches list keeps its 5 rows; the panel takes every ot
     local rowH = NS.Rows.Metrics().height
     local top = ISG.HEADER_H + PANEL.GAP + NS.Constants.ITEM_SEARCH.BADGE.HEIGHT + PANEL.GAP
     local function column(height)
-        return height - (1 + K.TITLE_H + 8 + K.CONTROL_H + 8 + ISG.HEADER_H + 2) - (NS.FooterMetric("HEIGHT") + 4)
+        local ST = NS.Constants.ITEM_SEARCH.WINDOW.SEARCH_TABS   -- the search tabs (R6, IR-IS-W2)
+        return height - (1 + K.TITLE_H + 8 + K.CONTROL_H + ST.TOP + ST.H + ST.GAP + ISG.HEADER_H + 2)
+            - (NS.FooterMetric("HEIGHT") + 4)
     end
     -- red under (the owner: "Resizing the window vertically should resize the verdict panel not the
     -- matches panel"): the panel held at 8 lines and the Matches list taking the rest

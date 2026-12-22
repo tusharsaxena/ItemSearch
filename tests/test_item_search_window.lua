@@ -1025,6 +1025,8 @@ local function chromeOf(f)
     local chrome = { [f.section.chip] = "the My professions chip",
         [f.matchHead.chip] = "the matches' chip", [f.verdict.head.chip] = "the verdict panel's chip" }
     for key, tab in pairs(f.tabs) do chrome[tab] = "the " .. key .. " tab" end
+    -- the left pane's search tabs (R6, IR-IS-W2)
+    for key, tab in pairs(f.searchTabs.tabs) do chrome[tab] = "the " .. key .. " search tab" end
     for key, b in pairs(f.section.marks) do chrome[b] = "the section's " .. key .. " mark" end
     for key, b in pairs(f.matchHead.marks) do chrome[b] = "the matches' " .. key .. " mark" end
     -- the title bar's back and forward marks (NPC Search, NS-IS-03)

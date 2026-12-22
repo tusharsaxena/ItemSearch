@@ -73,7 +73,8 @@ end
 --- The matches for the box's text. `ctx`: `{ state, db, clientItem, limit }` (state is
 --- NS.ItemSearch.State's answer; `db` is read only in "loaded"). Answers the rows
 --- `{ { id, name, quality, icon, requiredLevel } }` and a note: nil, "loading", "failed" (installed
---- but did not load), "missing", "short" or "none" (no match).
+--- but did not load), "missing", "short" or "none" (no match; the window says "indexing" instead while
+--- the item-name index builds).
 --- @param text string|nil
 --- @param ctx table
 --- @return table rows, string|nil note
@@ -104,6 +105,9 @@ function ISV.NoteText(note)
     if note == "missing" then return L["ForeverDB not installed: drop sources, quests and name search are unavailable"] end
     if note == "short" then return L["Type two letters or more, or an item id."] end
     if note == "none" then return L["No item by that name."] end
+    if note == "indexing" then return L["Indexing…"] end
+    if note == "noCreature" then return L["No creature by that name or id."] end
+    if note == "noQuest" then return L["No quest by that title or id."] end
     return nil
 end
 

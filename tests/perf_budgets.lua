@@ -23,7 +23,9 @@
 --               (30,000 invented names, the audit's row 6, over budget) runs unmeasured: the runner
 --               has no expected-over mark (docs/performance.md, its deviation)
 --   Search      a two-letter query over the 30,000 names (W4), the box's clear mark (W6), the matches'
---               sort and a group fold (W5), the fold and an unfold that runs a pending search (W14)
+--               sort (W5), the fold and an unfold that runs a pending search (W14); the search tabs
+--               (IR-IS-W2): a tab's click, a keystroke's frame (the open tab's search alone) and the
+--               frame after it (the next tab's)
 --   Item        a cold and a warm show (W3), a cold show of an item 300 invented creatures drop
 --               (the audit's row 12), each of the six tabs (W7), sort, filter and reset (W8)
 --   Creature    a cold and a warm show of an invented creature with 200 drops (W3), each of its
@@ -73,8 +75,16 @@
 -- line of its own:
 --   npcHoverCold, npcHoverIconsFirst  the first block makes its rules' textures and edges (API 470, 296, plus 2%)
 --   npcHoverIconsWarm                 each refill claims its rules again and arms their sweep (8,127 bytes)
+-- Moved by the left pane's search tabs (IR-IS-W2, R6, LibKa0s#156, 2026-12-22; three runs, the same
+-- figures each time; reason in docs/performance.md): groupFold went with the fold-away groups;
+--   isFirstOpen                       the tab strip and its three tabs (frames 110, their skin regions)
+--   searchClearMark, unfoldSearchFrame  the tabs' counts move with the matches, so the strip paints again
+--   itemTab_vendors                   bytes 75,272 (+1.5 KB, no new call; the other item tabs fell ~3 KB)
+--   searchTabSwitch, searchKeystroke, searchTabLater  added: a tab's click; a keystroke's frame (the open
+--                                     tab's search alone, 6 ms over the 30,000 names); the frame after it
+--                                     (the next tab's search, its count painted alone)
 local CEIL = {
-    isFirstOpen              = { bytes = 3634400, api = 634, frames = 104, rows = 0, fdbLoads = 0 },
+    isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
     isLandedFrame            = { bytes = 9000, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
     isFullLoadFrame          = { bytes = 5000, api = 20, frames = 0, rows = 0, fdbLoads = 1 },
@@ -84,17 +94,19 @@ local CEIL = {
     isApplySettings          = { bytes = 92600, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
     searchTwoLetters         = { bytes = 4894900, api = 1037, frames = 60, rows = 57, fdbLoads = 0 },
     matchSort                = { bytes = 151500, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
-    groupFold                = { bytes = 151400, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
-    searchClearMark          = { bytes = 93000, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
+    searchTabSwitch          = { bytes = 176300, api = 96, frames = 2, rows = 6, fdbLoads = 0 },
+    searchKeystroke          = { bytes = 715600, api = 181, frames = 0, rows = 55, fdbLoads = 0 },
+    searchTabLater           = { bytes = 27100, api = 14, frames = 0, rows = 0, fdbLoads = 0 },
+    searchClearMark          = { bytes = 93000, api = 78, frames = 0, rows = 5, fdbLoads = 0 },
     foldDown                 = { bytes = 2500, api = 3, frames = 0, rows = 0, fdbLoads = 0 },
     unfoldPendingSearch      = { bytes = 4200, api = 4, frames = 0, rows = 0, fdbLoads = 0 },
-    unfoldSearchFrame        = { bytes = 735000, api = 176, frames = 0, rows = 57, fdbLoads = 0 },
+    unfoldSearchFrame        = { bytes = 735000, api = 181, frames = 0, rows = 57, fdbLoads = 0 },
     itemShowCold             = { bytes = 108400, api = 77, frames = 0, rows = 5, fdbLoads = 0 },
     itemShowColdMany         = { bytes = 6257900, api = 1284, frames = 86, rows = 28, fdbLoads = 0 },
     itemShowWarm             = { bytes = 95000, api = 71, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_drops            = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_gathered         = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
-    itemTab_vendors          = { bytes = 73700, api = 59, frames = 1, rows = 2, fdbLoads = 0 },
+    itemTab_vendors          = { bytes = 76800, api = 59, frames = 1, rows = 2, fdbLoads = 0 },
     itemTab_quests           = { bytes = 63900, api = 61, frames = 1, rows = 1, fdbLoads = 0 },
     itemTab_crafting         = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
     itemTab_skinned          = { bytes = 55900, api = 66, frames = 0, rows = 5, fdbLoads = 0 },
@@ -266,9 +278,17 @@ return function()
         spec("searchTwoLetters", { iters = 5, counters = k, setup = function() W.Clear() end }))
     B:repaint("matchSort", function() W.SortMatches("name") end, spec("matchSort", { iters = 5, counters = k,
         setup = function() W.SortMatches("best") end }))
-    B:transition("groupFold", function() NS.ItemSearchGroups.SetFolded("items"); W.Refresh() end,
-        spec("groupFold", { iters = 6, counters = k }))
-    NS.ItemSearchGroups.SetFolded("items", false); W.Refresh()
+    -- the search tabs (R6, LibKa0s#156, IR-IS-W2): a tab's click over a search every tab ran, and a
+    -- keystroke's frame (the debounce's: the open tab's search alone) and the frame after (the next tab's)
+    B:transition("searchTabSwitch", function() W.Frame().searchTabs.tabs.creatures:__fire("OnClick", "LeftButton") end,
+        spec("searchTabSwitch", { iters = 6, counters = k, setup = function()
+            W.Frame().searchTabs.tabs.items:__fire("OnClick", "LeftButton")
+        end }))
+    W.Frame().searchTabs.tabs.items:__fire("OnClick", "LeftButton")
+    B:frame("searchKeystroke", function() m.__fireTimers() end, spec("searchKeystroke", { iters = 5, counters = k,
+        setup = function() W.Clear(); m.__fireTimers(); W.SetQuery("in") end }))
+    B:frame("searchTabLater", function() m.__fireTimers() end, spec("searchTabLater", { iters = 5, counters = k,
+        setup = function() W.Clear(); m.__fireTimers(); W.SetQuery("in"); m.__fireTimers() end }))
     B:frame("searchClearMark", function() f.searchBox.clear:__fire("OnClick", "LeftButton") end,
         spec("searchClearMark", { iters = 5, counters = k,
             setup = function() f.searchBox:SetText("in"); W.SetQuery("in"); W.SearchNow() end }))

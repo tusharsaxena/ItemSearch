@@ -544,16 +544,20 @@ Total.
 - item search window: a class that does not resolve leaves the bars to the skin's accent, else the swatch (IS-18)
 - item search window: a view-only change leaves the matches list unpainted; the sorted groups are kept
 
-### test_item_search_browse.lua (13)
+### test_item_search_browse.lua (17)
 
 - browse history: a push drops the forward, a repeat is not pushed, back and forward walk it
 - browse history: it keeps 50 subjects, the oldest dropped first
 - browse search: creatures and quests are searched only once ForeverDB is loaded, and each can be off
 - browse words: the creature and quest panes' lines
-- browse window: one box finds items, creatures and quests, each under its own header
-- browse window: a search that finds items alone looks as it always did; the switches leave a group out
-- browse window: a group folds away and back; each group sorts on its own
-- browse window: Enter shows the first item, else the first creature, else the first quest
+- browse tabs: which tab a new query opens, each tab's label and note, and Indexing
+- browse window: tabs under the box count each group; the list shows the open tab's matches alone
+- browse window: a new query keeps the open tab while it has rows, else the first with rows; an empty tab is dimmed and still opens
+- browse window: a keystroke searches the open tab alone; the other tabs follow, a frame each
+- browse window: each tab sorts on its own; the Matches mark sorts the open tab
+- browse window: Enter shows the first row of the open tab, the tab a new query picks
+- browse window: a search typed while the item-name index builds says Indexing, and runs again once it is ready
+- browse window: the Search finds switches leave a tab out
 - browse window: a creature match shows the creature pane; back and forward walk the history
 - browse window: a quest shows the quest pane, its title in the in-log color while it is in your log
 - browse window: without ForeverDB a creature shows by its id, with the notice, and no error
@@ -1070,7 +1074,7 @@ Total.
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
 | test_item_search_window.lua | 52 |
-| test_item_search_browse.lua | 13 |
+| test_item_search_browse.lua | 17 |
 | test_npc_search_pane.lua | 13 |
 | test_debug_timing.lua | 6 |
 | test_npc_search_step.lua | 11 |
@@ -1111,4 +1115,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **825** |
+| **Total** | **829** |

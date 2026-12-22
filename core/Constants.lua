@@ -279,6 +279,9 @@ C.ITEM_SEARCH = {
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
         LEFT_W = 260, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,
+        -- the left pane's search tabs (R6): their height, the gap above (under the search box) and below
+        -- (over the Matches header)
+        SEARCH_TABS = { H = 22, TOP = 6, GAP = 4 },
     },
 }
 

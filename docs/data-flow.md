@@ -52,9 +52,10 @@ creature hover ──► TooltipDataProcessor post call (Unit) ──► gates: 
 QUEST_LOG_UPDATE ──► NPC Search's quest-log set marked stale; read once on its next ask
 
 /is toggle, the keys, the launcher ──► NS.Window ──► the Item Search window
-    search box ──► 0.25 s debounce ──► ForeverDB's SearchItems (only once loaded) ──► matches
-               ──► and, each behind its switch, SearchNPCs and SearchQuests ──► the left pane's groups
-                   (Items, Creatures, Quests; headers only while a creature or quest group has rows)
+    search box ──► 0.25 s debounce ──► the open search tab's search alone (only once loaded):
+               SearchItems, SearchNPCs or SearchQuests, each behind its switch ──► its matches
+               ──► the other tabs' searches a frame each ──► their counts (Items n | NPCs n | Quests n)
+               ──► "Indexing…" while the tab's index builds; the stepper searches again once it is ready
     a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel if you hold it
     a creature ──► NPC.Get + NPC.RelatedOf ──► NPCSearchCells' rows per tab ──► NPCSearchPane's tabs
     a quest ──► NPC.Quest ──► the quest view's tabs (Start and end, Objectives, Rewards)

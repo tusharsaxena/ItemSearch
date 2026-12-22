@@ -700,17 +700,33 @@ Each check needs ForeverDB enabled. NS-WIN-1..8 came with the window as one brow
 NS-WIN-9..15 with the creature's tabs and the quest view (NS-IS-04), which replaced the panes'
 one-line summaries.
 
-- **NS-WIN-1. One box, three groups (ItemSearch#10).** Open the window and type `kurzen` → the list
-  shows "Matches · n" and under it an "Items · n" header (if any item matches), a "Creatures · n"
-  header with each Kurzen creature and its level range on the right, and a "Quests · n" header with
-  each quest whose title holds the word and its level on the right; each header has its own Sort mark.
-  Type `linen cloth` → items alone, under "Matches · n" with no group headers, as before. Failure: a
-  group without a header, a header with no count, or a Lua error. Result:
-- **NS-WIN-2. Folds and sorts.** With `kurzen` typed, click the "Creatures" header's title → its rows
-  fold away and the caret turns; click again → they come back. Pick Name on the Quests header's Sort
-  mark → the quests sort by title and the creatures keep their order; pick Item id on the "Matches"
-  header's mark → every group sorts by id. Failure: a fold that leaves rows, or one group's sort
-  moving another's. Result:
+- **NS-WIN-1. One box, three tabs (ItemSearch#10; tabs IR-IS-W2, R6).** Open the window and type
+  `kurzen` → under the search box three tabs read "Items n", "NPCs n" and "Quests n" (Items' count
+  first, the other two filling in a frame or two later); the list under "Matches · n" shows only the
+  open tab's rows: no group headers, no carets. Click NPCs → each Kurzen creature with its level range
+  on the right; click Quests → each quest whose title holds the word, its level on the right. A tab
+  with no rows is dimmed and still opens on a click, its note "No creature by that name or id." or
+  "No quest by that title or id.". Failure: a group header or caret, a count that never fills in, a
+  dimmed tab that takes no click, or a Lua error. Result:
+- **NS-WIN-2. Which tab a query opens, and each tab's Sort (IR-IS-W2, R6).** With Items open, type
+  `linen cloth` → Items stays open. Type `kurzen jungle` (or any creature name no item carries) →
+  once the counts fill in, the NPCs tab opens on its own. Click Quests, then type another word with
+  quests → Quests stays open; close and open the window → the same tab is still open. Pick Name on
+  the "Matches" header's Sort mark with Quests open → the quests sort by title; open NPCs → the
+  creatures keep their own order, and the header's note names the open tab's sort. Failure: an empty
+  open tab while another lists rows, a tab that resets on a close, or one tab's sort moving
+  another's. Result:
+- **NS-WIN-17. Enter opens the open tab's first row (IR-IS-W2, R6).** Type `kurzen` and click NPCs,
+  then press Enter → the first creature shows in the right pane, not the first item. Type a word
+  that finds only quests and press Enter → the Quests tab opens and its first quest shows. Failure:
+  Enter showing an item while NPCs or Quests is open. Result:
+- **NS-WIN-18. Indexing while the name index builds (IR-IS-W2, LibKa0s#156).** `/reload`, open the
+  window at once and type `linen` before the indexes finish (the debug console's `[TIMING] index
+  step` lines still running) → the list says "Indexing…" rather than "No item by that name.", the
+  Items tab stays open, and once the item-name index is built the matches appear on their own, with
+  no key pressed. Note the frame cost of a keystroke in `/is perf` (it should stay at or under
+  16 ms). Failure: "No item by that name." for an item that exists, matches that never come without
+  typing again, or a keystroke frame over 16 ms. Result:
 - **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
   creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
   creature's tabs (NS-WIN-9); the item header, its tabs and the verdict panel are gone, and the row wears the selection.
@@ -1311,6 +1327,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 | NS-TIP-1 .. NS-TIP-9 | NS-IS-02, the creature block on unit tooltips (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the Unit hook, its sections, the in-log marks, the first-hover load and index build, the gates and the refill are not yet run in the client |
 | INSTALL-1 .. LOC-1, apart from IS-1 .. IS-24 (signed off 2026-11-28, ItemSearch#5) and WINDOW-7, WINDOW-8, IS-27, IS-39, IS-40, PANEL-1, PANEL-3, COMBAT-2 (owner-marked 2026-12-10) | the v0.1.0 scaffold | no client run has been recorded yet |
 | IS-25 | review 2026-11-28-2, F-002 (the role font objects) | the restore-by-object change is not yet run in the client |
+| NS-WIN-1, NS-WIN-2, NS-WIN-17, NS-WIN-18 | IR-IS-W2, the search tabs (Items, NPCs, Quests) under the box, one tab's search a keystroke, Enter on the open tab and "Indexing…" (ruling R6, LibKa0s#156, spec §3.2, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | NS-WIN-1 and NS-WIN-2 were rewritten from the fold-away groups, so any earlier result is cleared; the tabs, their counts and dimming, the pick, the session's tab, Enter and the Indexing note are not yet run in the client |
 | IS-61 | IR-IS-W1, the window's default 1180 x 680, minimum 900 x 520 and 260 px left pane (ruling R9, spec §3.1, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the new default on a fresh profile, the grip's new floor and a smaller saved size kept are not yet run in the client |
 | NS-TIP-22 .. NS-TIP-24 | IR-IS-T5, the tooltip on LibKa0s-TooltipBlock-1.0's line roles and a rule between the creature block's sections (LibKa0s#142, ruling R16, spec §2.5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the role colors (the headings' brighter gold), the smaller note and hint, the section rules on held, switched and rescaled tooltips and the Separator line switch are not yet run in the client |
 | NS-TIP-1, NS-TIP-20, NS-TIP-21, NS-WIN-9, NS-WIN-16 | IR-IS-T4, worth per kill and Per kill at the best of vendor and auction, priced again once the auction house closes (ruling R5, Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22) | the "best of" sub-line, the header hover's Drops (vendor) and Drops (best), the Per kill column on an auction-priced drop and the figure following a scan are not yet run in the client |

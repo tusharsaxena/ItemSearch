@@ -94,7 +94,7 @@ ItemSearchDB
 
 Session-only rows (never stored): `state.debugConsole` (the console checkbox) and `state.testMode`.
 NPC Search keeps its window state for the session alone and never stores it: the history of
-subjects (`modules/ItemSearchHistory.lua`, 50 entries), each left-pane group's fold and sort
+subjects (`modules/ItemSearchHistory.lua`, 50 entries), the open search tab and each tab's sort
 (`modules/ItemSearchGroups.lua`), each creature or quest tab's sort and filters and the tab picked
 last per subject kind (`modules/NPCSearchPane.lua`). `window.tab` stays the item's tab.
 The Minimap button row's path is `global.minimap.shown`; its get/set invert onto `global.minimap.hide`.

@@ -65,11 +65,12 @@ local function IST() return NS.ItemSearchTip end
 local BADGE_TOP = ISG.HEADER_H + P.GAP
 local LINES_TOP = BADGE_TOP + B.HEIGHT + P.GAP
 
--- The left column's top part above the Matches list (the title band, the search box, the Matches
--- header, their gaps: modules/ItemSearchWindow.lua's buildTitle, buildSearch and buildLeft), and
--- the footer's room below it.
+-- The left column's top part above the Matches list (the title band, the search box, the search tabs,
+-- the Matches header, their gaps: modules/ItemSearchWindow.lua's buildTitle, buildSearch and buildLeft,
+-- modules/ItemSearchGroups.lua's BuildTabs), and the footer's room below it.
 local function columnTop()
-    return 1 + K.TITLE_H + 8 + K.CONTROL_H + 8 + ISG.HEADER_H + 2
+    local T = WIN.SEARCH_TABS
+    return 1 + K.TITLE_H + 8 + K.CONTROL_H + T.TOP + T.H + T.GAP + ISG.HEADER_H + 2
 end
 
 local function columnBottom()

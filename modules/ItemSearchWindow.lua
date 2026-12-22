@@ -76,7 +76,8 @@ local addonName, NS = ...
 -- show is pushed on a session history of 50 (NS.ItemSearchHistory) that the title bar's back and
 -- forward marks walk (modules/ItemSearchSubject.lua, which also draws the creature and quest pane).
 -- The search box finds items as before, and creatures and quests too (window.searchNPCs,
--- window.searchQuests; modules/ItemSearchBrowse.lua), laid out in groups by modules/ItemSearchGroups.lua.
+-- window.searchQuests; modules/ItemSearchBrowse.lua), one search tab each (Items, NPCs, Quests, R6) under
+-- the box, the open tab's matches listed (modules/ItemSearchGroups.lua, modules/ItemSearchWindowSearch.lua).
 -- A creature source row (Drops from, Sold by, Skinned from) opens that creature.
 
 NS.ItemSearchWindow = NS.ItemSearchWindow or {}
@@ -457,12 +458,15 @@ local function buildSearch(f)
     f.searchBox = box
 end
 
+-- The Matches header's Sort: the open search tab's (each tab keeps its own).
+local function sortLabel() return NS.ItemSearchBrowse.SORT_LABEL[GR.OpenTab()][WS.SortOf(GR.OpenTab())] end
+
 local function matchSortRows()
-    local rows = {}
+    local rows, group = {}, GR.OpenTab()
     for _, key in ipairs(ISV.MATCH_SORTS) do
-        rows[#rows + 1] = { value = key, label = ISV.MATCH_SORT_LABEL[key], radio = true,
-            selected = function() return WS.SortMode() == key end,
-            onClick = function() ISW.SortMatches(key) end }
+        rows[#rows + 1] = { value = key, label = NS.ItemSearchBrowse.SORT_LABEL[group][key], radio = true,
+            selected = function() return WS.SortOf(group) == key end,
+            onClick = function() ISW.SortMatches(key, group) end }
     end
     return rows
 end
@@ -472,11 +476,12 @@ local function buildLeft(f)
         { key = "sort", icon = "ph:arrows-down-up", glyph = "=",
           onClick = function(self) NS.ContextMenu(self, matchSortRows()) end,
           tip = function()
-              return L["Sort the matches"], TM().Row(L["Now"], ISV.MATCH_SORT_LABEL[WS.SortMode()]),
+              return L["Sort the matches"], TM().Row(L["Now"], sortLabel()),
                   TM().Hint(L["Click: pick an order"])
           end },
     })
-    f.matchHead:SetPoint("TOPLEFT", f.searchBox, "BOTTOMLEFT", 0, -8)
+    GR.BuildTabs(f, f.searchBox, WIN.LEFT_W, WS.OpenTab)   -- the search tabs (R6)
+    f.matchHead:SetPoint("TOPLEFT", f.searchTabs, "BOTTOMLEFT", 0, -WIN.SEARCH_TABS.GAP)
     f.matchHead:SetWidth(WIN.LEFT_W)
     f.matchScroll, f.matchContent = ISG.ScrollArea(f)
     f.matchScroll:SetPoint("TOPLEFT", f.matchHead, "BOTTOMLEFT", 0, -2)
@@ -715,7 +720,7 @@ end
 -- ── the fold (THE FOLD) ─────────────────────────────────────────────────────────────────────
 
 -- What hangs under the title bar. The fold hides the ones shown and gives back exactly those.
-local FOLD_BODY = { "strip", "searchBox", "matchHead", "matchScroll", "matchNote", "verdict",
+local FOLD_BODY = { "strip", "searchBox", "searchTabs", "matchHead", "matchScroll", "matchNote", "verdict",
     "icon", "name", "nameButton", "line", "linkHint", "notice", "noFacts", "empty", "tabStrip", "section",
     "subjectPane", "wowheadButton", "foot" }
 
@@ -894,16 +899,14 @@ end
 
 local function paintLeft(m)
     local f = frame
-    local total, grouped = GR.Paint(f, ISW.Groups(), { metrics = m, width = WIN.LEFT_W - K.SCROLL_W,
-        subject = subject, newItemRow = newMatchRow, open = WS.Open, sortOf = WS.SortOf,
-        onSort = function(group, mode) ISW.SortMatches(mode, group) end, onChange = function() ISW.Refresh() end })
-    -- "No item by that name." says nothing while a creature or quest group lists rows
-    local note = not (grouped and WS.Note() == "none") and ISV.NoteText(WS.Note()) or nil
+    GR.PaintTabs(f, WS.Counts())
+    local total = GR.Paint(f, ISW.Groups(), { group = GR.OpenTab(), metrics = m, width = WIN.LEFT_W - K.SCROLL_W,
+        subject = subject, newItemRow = newMatchRow, open = WS.Open })
+    local note = total == 0 and ISV.NoteText(WS.NoteOf(GR.OpenTab())) or nil
     f.matchNote:SetText(note or "")
     f.matchNote:SetShown(note ~= nil)
     ISG.PaintHeader(f.matchHead, { title = L["Matches"], count = total > 0 and tostring(total) or nil,
-        note = total > 1 and ISV.MATCH_SORT_LABEL[WS.SortMode()] or nil,
-        marks = { sort = { shown = total > 1 } } })
+        note = total > 1 and sortLabel() or nil, marks = { sort = { shown = total > 1 } } })
 end
 
 --- The match rows the list draws now, in order (for the tests).
@@ -1075,8 +1078,9 @@ local function leftCurrent(m)
     local s, groups = leftStamp, ISW.Groups()
     local key = subject and (subject.kind .. ":" .. tostring(subject.id)) or ""
     local same = s.groups == groups and s.key == key and s.w == frame._w and s.h == frame._h and s.rowH == m.height
-        and s.test == NS.IsTestMode()
-    s.groups, s.key, s.w, s.h, s.rowH, s.test = groups, key, frame._w, frame._h, m.height, NS.IsTestMode()
+        and s.test == NS.IsTestMode() and s.tab == GR.OpenTab()
+    s.groups, s.key, s.w, s.h, s.rowH, s.test, s.tab = groups, key, frame._w, frame._h, m.height, NS.IsTestMode(),
+        GR.OpenTab()
     return same
 end
 
@@ -1114,6 +1118,10 @@ function ISW.Refresh()
     Perf.Note("windowRender", debugprofilestop() - t0)
     if not ok then error(err, 0) end
 end
+
+--- Repaint after the search moved (modules/ItemSearchWindowSearch.lua): the matches list and its tabs; the
+--- right pane is re-laid from its last build (a search never changes the subject).
+function ISW.RefreshMatches() repaintView() end
 
 --- The table's rows on screen now (ISG rows: `_tip`, `cells`), for the tests.
 --- @return table

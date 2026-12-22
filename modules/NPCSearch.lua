@@ -155,6 +155,9 @@ tick = function()
             step.dirty and "a rebuild" or "nothing to build")
     end
     if done then return finish() end
+    -- a search tab that says "Indexing..." searches again once its index is built (LibKa0s#156, R6)
+    local WS = NS.ItemSearchWindowSearch
+    if WS and WS.IndexStep then WS.IndexStep() end
     if reason == "pending" then step.dirty = true; return arm() end
     if reason == "combat" then step.waitCombat = true; return end
     step.fresh = true

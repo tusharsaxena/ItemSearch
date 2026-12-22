@@ -96,7 +96,7 @@ test("diagnostics: the search section's lines, word for word, with every store p
     -- red under: a split that reorders, drops or reformats a line, or rounds the cost differently
     assertEqual(#got, 6, table.concat(got, "\n"))
     assertTrue(got[1]:find("^foreverDB: state=%S+ reason=%S+ pending=%S+ waitingForCombat=%S+$") ~= nil, got[1])
-    assertTrue(got[2]:find(" fullMB=2.5 fullMs=13$") ~= nil, got[2])
+    assertTrue(got[2]:find(" fullMB=2.5 fullMs=13 fullReason=%-$") ~= nil, got[2])
     assertTrue(got[3]:find("^recipes: build=%S+ count=%d+$") ~= nil, got[3])
     assertEqual(got[4], ("prices: entries=0 cap=%d"):format(cap))
     assertEqual(got[5], "learned: recipes=2")
@@ -108,7 +108,7 @@ test("diagnostics: the search section's lines, word for word, with every store p
     g.prices, g.learnedRecipes, c.keyDefaulted, c.wowheadKeyDefaulted = nil, nil, nil, nil
     got = search()
     assertEqual(#got, 6, table.concat(got, "\n"))
-    assertTrue(got[2]:find(" fullMB=nil fullMs=nil$") ~= nil, got[2])
+    assertTrue(got[2]:find(" fullMB=nil fullMs=nil fullReason=%-$") ~= nil, got[2])
     assertEqual(got[4], ("prices: entries=0 cap=%d"):format(cap))
     assertEqual(got[5], "learned: recipes=0")
     assertEqual(got[6], "key: bound=unavailable defaulted=false wowhead=unavailable wowheadDefaulted=false")

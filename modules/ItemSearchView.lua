@@ -202,10 +202,11 @@ local STATE_WORDS = {
 }
 
 --- The footer's left line: "ForeverDB <version> · <state>", the version where the database (or
---- its TOC) gives one, then " · Full" while ForeverDB_Full is loaded too (round 3 spec §4.6).
+--- its TOC) gives one, then " · Full" while ForeverDB_Full is loaded too (round 3 spec §4.6), or
+--- " · Full did not load" after a failed load this session (LibKa0s#155).
 --- @param state string NS.ItemSearch.State's answer
 --- @param version string|nil
---- @param full boolean|nil ForeverDB_Full is loaded
+--- @param full boolean|string|nil true: ForeverDB_Full is loaded; "failed": its load failed
 --- @return string
 function ISV.FooterText(state, version, full)
     local words = STATE_WORDS[state] or STATE_WORDS.missing
@@ -215,7 +216,8 @@ function ISV.FooterText(state, version, full)
     else
         text = L["ForeverDB · %s"]:format(words)
     end
-    if full == true then text = L["%s · Full"]:format(text) end
+    if full == true then text = L["%s · Full"]:format(text)
+    elseif full == "failed" then text = L["%s · Full did not load"]:format(text) end
     return text
 end
 

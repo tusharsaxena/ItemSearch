@@ -1071,7 +1071,8 @@ local function paintFooter()
     local st = NS.ForeverDB.Status()
     local meta = IS.State() == "loaded" and IS.Reader().Meta() or nil
     local version = (meta and meta.version) or (type(st) == "table" and st.version) or nil
-    local full = IS.State() == "loaded" and NS.ForeverDB.FullStatus() == "loaded"
+    local fs = IS.State() == "loaded" and NS.ForeverDB.FullStatus() or nil
+    local full = fs == "loaded" or (fs == "failed" and "failed") or false
     f.foot:SetLeft(ISV.FooterText(fdbState(), version, full))
     f.foot:SetRight("")
 end

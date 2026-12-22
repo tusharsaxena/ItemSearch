@@ -40,6 +40,7 @@ L["%s text color"] = true
 L["%s to %s"] = true
 L["%s · %s"] = true
 L["%s · Full"] = true
+L["%s · Full did not load"] = true
 L["%s · from level %d"] = true
 L["%s · in your log"] = true
 L["%s · level %d"] = true

@@ -579,7 +579,7 @@ test("item search: before the load the state asks the adapter's Status() once a 
     end
 end)
 
-test("item search: a stand-down withdraws the idle wish; a load already armed lands, and the after-load work waits for the stand-up", function()
+test("item search: a stand-down withdraws the idle wish: no idle load, and the stand-up records it again", function()
     local NS, m, fake = enabled()
     NS.SchemaRuntime.Set("enabled", false)
     assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "never", "stood down: no wish")
@@ -591,6 +591,20 @@ test("item search: a stand-down withdraws the idle wish; a load already armed la
     assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "idle", "stood up: the wish again")
     m.advance(NS.ForeverDB.LOAD_DELAY + 1)
     assertEqual(fake.loads, 1, "the wish arms the idle delay from the stand-up")
+end)
+
+test("item search: a stand-down withdraws Item Search's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)", function()
+    local NS, m, fake = enabled()
+    assertFalse(NS.ItemSearch.Ask())
+    assertTrue((NS.ItemSearch.LoadPending()), "armed for the scheduler's next frame")
+    NS.SchemaRuntime.Set("enabled", false)
+    m.advance(0)
+    -- red under: no WithdrawLoad at the stand-down (the 12 MB load lands for a stood-down Item Search)
+    assertEqual(fake.loads, 0, "withdrawn: nothing loaded")
+    NS.SchemaRuntime.Set("enabled", true)
+    assertFalse(NS.ItemSearch.Ask(), "the stand-up's ask arms it again")
+    m.advance(0)
+    assertEqual(fake.loads, 1); assertEqual(NS.ItemSearch.State(), "loaded")
 end)
 
 -- Audit §5 item 2 (STEP, the audit's row 6): the indexes over the load are never built in the load's

@@ -322,7 +322,11 @@ local function window()
     }), L["Load ForeverDB (Full)"],
         L["ForeverDB (Full) knows where far more creatures and vendors stand than ForeverDB alone, so more rows get a zone and a waypoint pin. It is large (some 80 MB while loaded), so it loads only on the Item Search window's first open of a session, never in combat and never from a tooltip, or never. Unavailable while ForeverDB_Full is not installed. Needs Enable the Item Search window."],
         M.with(at, {
-            disabledIf = function() return on() or NS.ForeverDB.FullStatus() == "missing" end,
+            -- "failed" (LibKa0s#155): a load this session failed, so Full will not load until a /reload.
+            disabledIf = function()
+                local st = NS.ForeverDB.FullStatus()
+                return on() or st == "missing" or st == "failed"
+            end,
             onChange = function() if NS.ItemSearch.TryFull then NS.ItemSearch.TryFull() end end,
         }))
     local bars = M.with(at, { subgroup = L["Bars"] })

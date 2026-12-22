@@ -1,0 +1,13 @@
+IR-IS-REV review of feat/2026-12-21-is-redesign-lk140 (ItemSearch), 2026-12-22.
+Lenses: correctness (search state machine, stepped work on hide), performance (cold creature show, Auctionator hover), test coverage, docs drift, UI copy.
+Verdicts (10 findings, all CONFIRMED; 1 and 8 are one bug):
+1/8 SetQuery left deferTimer armed: deferStep searched the new query into the old matches and locked pickedFor -> CONFIRMED (red test: 'fixture' then 'fixture hunt' stayed on empty Items). Fix: SetQuery cancels deferTimer.
+2 IndexStep ran SearchAgain on a hidden window, chaining deferred searches -> CONFIRMED (red test). Fix: IndexStep returns false when not shown; WS.Shown on ISW.Open and show() arms SearchSoon when an indexing tab's index is ready.
+3 smoke Index NS-TIP-1..21 stale -> CONFIRMED. Fixed to 1..24 (and NS-WIN-1..25 with new rows 23-25, blank Results, pending row).
+4 compat-layer.md listed removed TomTomLoaded/AddTomTomWaypoint, missed Compat.SpellIcon -> CONFIRMED. Fixed.
+5 WP.Set TomTom-refused fallback untested -> CONFIRMED (coverage). Test added: raising AddWaypoint -> arrow, no arrow -> chat.
+6 Verdict panel used IS.Get on a creature drop (full source build, cache fill) -> CONFIRMED (red test: IS.Kept(fang) non-nil). Fix: IS.BadgeFacts unless the item is the shown item; breakdown identical (asserted). npcShowCold 1,526,623 -> 1,519,135 bytes.
+7 Auctionator-priced cold hover had no perf scenario -> CONFIRMED (coverage). npcHoverColdAuction added: 3.4-4.2 ms, 858,432 bytes, 475 API, under 16 ms.
+9 Worth per kill ellipsised at 900 px (single no-wrap line, ~350 px) -> CONFIRMED. Fix: worth before zone in B.CreatureLine.
+10 Drops Item header tip said click shows the item (now select-then-open); stale Auction comments -> CONFIRMED. Tip reworded (new locale key), comments fixed.
+Gate: 867 passed 0 failed (also --jobs auto), luacheck 0/0, perf.lua exit 0 (71 checks, 0 over), no .lua over 1500.

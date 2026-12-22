@@ -407,7 +407,12 @@ test("test mode: the canned matches overflow the list and span four qualities", 
     NS.ToggleTestMode()
     local rows = W.Matches().rows
     -- red under: four white items
-    assertTrue(#rows > NS.Constants.ITEM_SEARCH.PANEL.MIN_ROWS, "more matches than the list's rows: " .. #rows)
+    -- the list's rows above the verdict panel (FU-IS-PANE: 60% of the column) in the shortest window
+    local f, SPL, PANEL = W.Frame(), NS.ItemSearchPaneSplit, NS.Constants.ITEM_SEARCH.PANEL
+    f:SetSize(NS.Constants.ITEM_SEARCH.WINDOW.MIN_W, NS.Constants.ITEM_SEARCH.WINDOW.MIN_H)
+    local rowH = NS.Rows.Metrics().height
+    local list = SPL.Column(f) - NS.ItemSearchVerdictPanel.Height(f, rowH) - PANEL.GAP - NS.ItemSearchGrid.HEADER_H - 2
+    assertTrue(#rows > math.floor(list / rowH), ("more matches than the list's rows: %d of %d"):format(#rows, math.floor(list / rowH)))
     local qualities, n, longest = {}, 0, 0
     for _, it in ipairs(TM.ITEMS) do
         if not qualities[it.quality] then qualities[it.quality], n = true, n + 1 end

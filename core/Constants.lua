@@ -185,10 +185,11 @@ C.ITEM_SEARCH = {
     -- The tooltip block's text size settings' range, in points (tooltip.labelSize, headingSize and
     -- bodySize; modules/ItemSearchTipFonts.lua): MIN to MAX, whole points.
     TIP_FONT    = { MIN = 8, MAX = 20 },
-    -- The window's verdict panel (modules/ItemSearchVerdictPanel.lua): the Matches list above it
-    -- MIN_ROWS rows tall, GAP between its parts, a bag, bank or verdict change repainting it at most
-    -- once each THROTTLE seconds, a breakdown still loading worked out again RETRIES times at most.
-    PANEL       = { MIN_ROWS = 5, GAP = 4, THROTTLE = 0.5, RETRIES = 4 },
+    -- The window's verdict panel (modules/ItemSearchVerdictPanel.lua): SPLIT of the left column under
+    -- the search tabs, the Matches list above it the rest (FU-IS-PANE, modules/ItemSearchPaneSplit.lua),
+    -- GAP between its parts, a bag, bank or verdict change repainting it at most once each THROTTLE
+    -- seconds, a breakdown still loading worked out again RETRIES times at most.
+    PANEL       = { SPLIT = 0.4, GAP = 4, THROTTLE = 0.5, RETRIES = 4 },
     -- The Keep / Hold / Auction / Vendor / Toss badge (modules/ItemSearchVerdict.lua): the use
     -- value's bars, each part's points and caps, the dampers, the poor-quality cap, the quest item's
     -- floor and a new collectible's use value; then the confidence's tiers and each input's weight,

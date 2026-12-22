@@ -15,7 +15,7 @@ free number in its theme, and a retired number is never reused.
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
 | NS-TIP-1..24 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the best of vendor and auction (R5) |
-| NS-WIN-1..25 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
+| NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the best of vendor and auction (R5); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
@@ -844,11 +844,10 @@ one-line summaries.
   the figure in full; only the zone, spawns or id at the line's end are cut with "...". Hover the line
   → the worth's tooltip. Failure: the worth cut or missing, the line wrapping onto the tabs, or a Lua
   error. Result:
-- **NS-WIN-24. The Drops tab's Item header says what a click does (IR-IS-REV, R7).** On a creature's
-  Drops tab hover the Item header → its tip reads "the item; hover it for the item, click it to judge
-  it in the Verdict box, click it again to show it". Click a row → the row is selected and the Verdict
-  box judges it; click it again → the item shows. Failure: the tip still saying a click shows the item,
-  or a Lua error. Result:
+- **NS-WIN-24. The Drops tab's Item header says what a click does (IR-IS-REV; reworded by FU-IS-PANE).**
+  On a creature's Drops tab hover the Item header → its tip reads "the item; hover it for the item,
+  click it to show the item". Click a row → that item opens in the right pane at once. Failure: the tip
+  still naming the Verdict box, a click that stays on the creature, or a Lua error. Result:
 - **NS-WIN-25. A search the index finished while the window was closed (IR-IS-REV).** Right after
   `/reload`, open the window and type `wolf` at once → a tab says "Indexing..."; press Escape before it
   fills. Wait a few seconds (the index builds), then enter combat and leave it, and open the window
@@ -857,26 +856,38 @@ one-line summaries.
   → the tab that opens is one with rows for `wolf` (Items when an item matches, else NPCs, else
   Quests). Failure: "Indexing..." left after the reopen, an empty tab open while another has rows, a
   hitch with the window closed, or a Lua error. Result:
-- **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7).** Search `linen cloth`
-  on a character with none in the bags or the bank and click it → under Matches the panel shows,
-  headed "Verdict" with "You have 0", the badge and its breakdown; the Matches list keeps its five
-  rows above it. Buy or loot one → within a moment the note reads "You have 1"; sell it → "You have
-  0" again, and the panel stays. Click a quest row → the panel hides and Matches runs to the footer.
-  Failure: no panel for an item you hold none of, a panel left on a quest, or a Lua error. Result:
-- **NS-WIN-20. The verdict panel on a creature's drop (IR-IS-W3, R7).** Show a creature with
-  several drops (Ctrl-Alt-S over one, or click it in NPCs) → the panel shows the top drop (the best
-  chance), headed "Verdict · <its name>", with "You have N". Click another row on the Drops tab →
-  the row wears the selection (the gold wash and left edge), the creature stays shown and the panel
-  judges that drop. Sort the tab or switch tabs and back → the same row is still selected. Click the
-  selected row again → that item opens in the right pane (the panel headed plain "Verdict"); Back →
-  the creature, the same drop still selected. Shift-click a drop → it links in chat and selects
-  nothing. Show another creature → its own top drop. A creature with no drops (a trainer) shows no
-  panel. Failure: a click that leaves the creature on its first press, a selection that moves to
-  another row, a panel judging an item the creature does not drop, or a Lua error. Result:
+- **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7; reworded by FU-IS-PANE).**
+  Search `linen cloth` on a character with none in the bags or the bank and click it on the Items
+  tab → under Matches the panel shows, headed "Verdict" with "You have 0", the badge and its
+  breakdown, in about the bottom 40% of the left column (NS-WIN-26). Buy or loot one → within a moment
+  the note reads "You have 1"; sell it → "You have 0" again, and the panel stays. Click a quest row →
+  the panel hides and Matches runs to the footer. Failure: no panel for an item you hold none of, a
+  panel left on a quest, or a Lua error. Result:
+- **NS-WIN-20. No verdict panel on a creature (FU-IS-PANE, the owner's note F3; replaces R7's verdict on
+  a creature's drop).** Show a creature with several drops (Ctrl-Alt-S over one, or click it in NPCs)
+  → no verdict panel: the Matches list runs from under the search tabs to the footer. Click a row on
+  the Drops tab → that item opens in the right pane at once (no selected row first), and the panel
+  shows for it while the Items tab is open. Back → the creature, the panel gone again. Shift-click a
+  drop → it links in chat and the creature stays shown. Failure: a panel on a creature, a click that
+  stays on the creature, or a Lua error. Result:
+- **NS-WIN-26. The left pane splits 60/40 (FU-IS-PANE, the owner's note F2).** On the Items tab, show an
+  item → under the search tabs the Matches header and list take about the top 60% of the left column
+  and the verdict panel about the bottom 40%, each scrolling on its own (a long match list and a long
+  breakdown both scroll). Drag the corner to make the window taller, then shorter (down to its
+  smallest) → the split stays about 60/40 at every height while you drag and after you let go. Failure:
+  the Matches list held at five rows, the verdict panel taking most of the column, a split that only
+  fixes itself on the mouse-up, or a Lua error. Result:
+- **NS-WIN-27. The verdict panel only for an item on the Items tab (FU-IS-PANE, the owner's note F3).**
+  With an item shown on the Items tab, the panel shows. Click the NPCs tab → the panel hides and the
+  NPCs list spans the whole left column down to the footer; the Quests tab → the same; the Items tab
+  again → the panel is back for the same item. Show a quest, show a creature, and clear the box with
+  nothing shown → no panel each time, the list at full height. Failure: a panel on the NPCs or Quests
+  tab, on a creature, on a quest or with nothing shown, a gap left where the panel was, or a Lua error.
+  Result:
 - **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
   creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
-  creature's tabs (NS-WIN-9); the item header and its tabs are gone, the verdict panel judges the creature's top drop
-  (NS-WIN-20), and the row wears the selection.
+  creature's tabs (NS-WIN-9); the item header and its tabs are gone, no verdict panel shows
+  (NS-WIN-20; FU-IS-PANE), and the row wears the selection.
   Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
   item parts left on screen, an empty pane, or a Lua error. Result:
 - **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
@@ -1449,6 +1460,7 @@ titled "Wowhead Link". ForeverDB enabled; a character on which Ctrl-Alt-W ran no
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-WIN-26, NS-WIN-27, NS-WIN-19, NS-WIN-20, NS-WIN-24, NS-WIN-3 | FU-IS-PANE, the left pane split 60% Matches and 40% verdict, the verdict for an item on the Items tab alone, a Drops row's click opening its item (the owner's notes F2 and F3, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22) | NS-WIN-19, NS-WIN-20, NS-WIN-24 and NS-WIN-3 were reworded from R7's verdict on a creature's drop, so any earlier result is cleared; the split at every height and during a drag, the panel hiding on the NPCs and Quests tabs, a creature and a quest, and the one-click drop are not yet run in the client |
 | NS-WIN-23 .. NS-WIN-25, NS-WIN-22, NS-WIN-20 | IR-IS-REV, the review fixes of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the worth ahead of the zone in the creature's facts line, the Drops Item header's words, a keystroke dropping the last query's later tab searches, an index finished while the window was closed searched on the next open, a creature's drop judged from the badge facts | NS-WIN-22's facts line order changed; the worth at 900 px, the header tip, the reopen after the index and the typed-over pick are not yet run in the client; NS-WIN-20's breakdown should read as before |
 | IS-64 .. IS-70 | IR-IS-ADOPT, the library adoptions of the Item Search redesign (Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140, 2026-12-22): the shared waypoint list with Chat only, TomTom by its folder and the saved choice migrated (LibKa0s#141, R14); the stand-down's WithdrawLoad and a failed Full (LibKa0s#155); the section order on the pooled ReorderPool (LibKa0s#161); kept settings bodies with the Waypoints probe (LibKa0s#160, R17); game icons cropped 0.08 (R10) | none is yet run in the client |
 | IS-59 .. IS-60 | PL-R-ItemSearch review fixes (Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS, 2026-12-20): no after-load work while switched off, Item Search's own Full load named | not yet run in the client |

@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-867%2F867_passing-green)
+![Tests](https://img.shields.io/badge/Tests-866%2F866_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -84,9 +84,9 @@ In the window, search by name or item id, then move between the Drops from, Gath
 table you can sort by any column, filter and reset. The map pin on a row sets a waypoint: TomTom's
 arrow when TomTom is installed, Item Search's own when it isn't, or only a chat line naming the place
 if you pick Chat only. Settings → Item Search → Waypoints lets you choose and sets how Item Search's
-arrow looks. The bottom of the left column shows the
-item's badge again with its reasons spelled out and how many you have, held or not. On a creature it
-judges the top drop until you click a row on its Drops tab; click the selected row again to open that item. Drag the window by its
+arrow looks. While an item is shown on the Items tab, the bottom 40% of the left column shows the
+item's badge again with its reasons spelled out and how many you have, held or not; on any other tab or
+subject the search results take the whole column. Drag the window by its
 title and resize it from the corner; the lock mark at its top right (or `/is lock` and `/is unlock`)
 holds it in place and hides the corner grip until you unlock it, and the minimize mark beside it folds the window to its title bar and back. It
 remembers its size, its spot, the tab you were on and whether it was folded. The window fades in when

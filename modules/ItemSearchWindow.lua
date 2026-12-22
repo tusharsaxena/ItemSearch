@@ -31,9 +31,10 @@ local addonName, NS = ...
 -- is ISG.MatchRow: striped, washed under the pointer, the selected look on the item the right pane
 -- shows (W5), its game tooltip on hover, a shift-click linking it (W7). Recent searches are gone
 -- (W4): no list, no store, no setting. Under the matches, while you hold the item
--- shown (bags or bank), the verdict panel (modules/ItemSearchVerdictPanel.lua, round 4 addendum A1,
--- R4-DW-11): the tooltip's badge and the score's breakdown; the Matches list shrinks to make room
--- and takes the full height again when it hides.
+-- shown on the Items search tab, the verdict panel (modules/ItemSearchVerdictPanel.lua, round 4
+-- addendum A1, R4-DW-11): the tooltip's badge and the score's breakdown, in 40% of the column under the
+-- search tabs, the Matches list the other 60% (FU-IS-PANE, modules/ItemSearchPaneSplit.lua); on any
+-- other subject or tab the Matches list takes the full height.
 --
 -- THE RIGHT PANE (spec §5.3). The item header (icon, name in its quality color, the line, and a dim
 -- "Shift-click the name or icon to link it"): hovering the icon or the name shows the item's game
@@ -1102,7 +1103,7 @@ local function leftCurrent(m)
     return same
 end
 
--- The verdict panel paints after the right pane (R7): on a creature it judges a drop of that pane's build.
+-- The verdict panel paints after the right pane, whose build IS.Get's facts it reads.
 local function paint(reuse)
     paintTitle()
     local m = NS.Rows.Metrics()
@@ -1265,12 +1266,11 @@ end
 --- @return number|nil
 function ISW.ShownItem() return shownItem end
 
---- The item the verdict panel judges (R7, IR-IS-W3): the item shown; on a creature the Drops row
---- clicked, else its top drop (NS.NPCSearchPane.VerdictItem); nil on a quest or with nothing shown.
+--- The item the verdict panel judges (FU-IS-PANE, F3): the item shown while the Items search tab is
+--- open (NS.ItemSearchPaneSplit.Judged); nil on a creature, a quest, another tab or with nothing shown.
 --- @return number|nil
 function ISW.VerdictItem()
-    if shownItem then return shownItem end
-    return NS.NPCSearchPane.VerdictItem(subject)
+    return NS.ItemSearchPaneSplit.Judged(shownItem, GR.OpenTab())
 end
 
 --- A pin's click: set a waypoint at `spot` through NS.ItemSearchWaypoint (TomTom's, Drop Watcher's

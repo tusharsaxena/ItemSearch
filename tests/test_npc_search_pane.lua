@@ -62,9 +62,9 @@ test("npc tabs: extra sorts, a tab's own best label; Drops is Item, Chance, Ques
     assertEqual(by.item.weight, 3); assertEqual(by.quest.weight, 2)
     assertEqual(by.chance.w, 120); assertEqual(by.badge.w, 76); assertEqual(by.perKill.w, 84); assertEqual(by.pin.w, 28)
     assertEqual(by.badge.title, "Verdict"); assertEqual(by.perKill.title, "Value")
-    -- red under: the Item header still saying a click shows the item (R7: a click selects the row and the
-    -- Verdict box judges it; a click on the selected row shows it; IR-IS-REV)
-    assertEqual(by.item.tip, "the item; hover it for the item, click it to judge it in the Verdict box, click it again to show it")
+    -- red under: R7's "click it to judge it in the Verdict box" (FU-IS-PANE, F3: the left pane's verdict no
+    -- longer follows a drop row; a click shows the item)
+    assertEqual(by.item.tip, "the item; hover it for the item, click it to show the item")
     for _, c in ipairs(TABS.Columns("npcDrops")) do assertNil(c.when, c.key .. ": shown on every client") end
     assertTrue(TABS.Columns("drops") == TABS.DEF.drops.columns, "an item tab's columns are its own table")
     local choices = {}
@@ -383,14 +383,14 @@ test("npc pane: one Value column, the same with or without Auctionator; its hove
     row = rowWith(NP.TableRows(), "itemID", IDS.blade)
     tip = table.concat(NS.Chrome.TooltipOf(valueHover(row)), "\n")
     assertTrue(tip:find("4321c", 1, true) ~= nil, "the auction price on the Value hover: " .. tip)
-    -- the hover's click is the row's: the first selects the drop (R7)
+    -- the hover's click is the row's: it opens the drop (FU-IS-PANE)
     m.shift = false
     valueHover(row):__fire("OnClick", "LeftButton")
-    assertEqual(W.VerdictItem(), IDS.blade, "a click on the Value cell selects its row")
-    assertEqual(W.Subject().kind, "npc")
+    assertEqual(W.Subject().kind, "item", "a click on the Value cell opens its row's item")
+    assertEqual(W.ShownItem(), IDS.blade)
 end)
 
-test("npc pane: row clicks open items (a drop on its second click), creatures and quests through the history", function()
+test("npc pane: row clicks open items, creatures and quests through the history", function()
     local NS, m = enabled()
     local W, NP = NS.ItemSearchWindow, NS.NPCSearchPane
     W.ShowCreature(IDS.gnoll)
@@ -400,12 +400,9 @@ test("npc pane: row clicks open items (a drop on its second click), creatures an
     assertEqual(W.Subject().kind, "npc", "a shift-click links, it does not open")
     m.shift = false
     drop:__fire("OnClick", "LeftButton")
-    -- the first click selects the drop for the verdict panel and stays on the creature (R7, IR-IS-W3)
-    assertEqual(W.Subject().kind, "npc", "a first click selects the drop")
-    assertEqual(W.VerdictItem(), IDS.blade)
-    drop:__fire("OnClick", "LeftButton")
-    -- red under: a drop row whose click does nothing
-    assertEqual(W.ShownItem(), IDS.blade, "the selected drop clicked again opens it")
+    -- red under: R7's first click selecting the drop and staying on the creature (FU-IS-PANE: a click opens it)
+    assertEqual(W.Subject().kind, "item", "a click opens the drop")
+    assertEqual(W.ShownItem(), IDS.blade)
     W.Back()
     NP.SelectTab("npcQuests")
     local quest = rowWith(NP.TableRows(), "questID", IDS.errand)

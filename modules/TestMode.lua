@@ -48,7 +48,7 @@ NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
 
 -- The canned items, in the matches list's order. Real item ids; invented sources (ids and facts).
--- Twelve, so the list (C.ITEM_SEARCH.PANEL.MIN_ROWS rows at the default size) fills and scrolls,
+-- Twelve, so the list (above the verdict panel in the shortest window, FU-IS-PANE) fills and scrolls,
 -- in four qualities, one with a long name (TS-7), the last a quest item (2026-12-14 TS-1). Five of
 -- them draw one badge word each, the same on every character (TS-2): Light Leather Keep, Tough
 -- Jerky Hold, Greater Shadow Protection Potion Auction, Ruined Pelt Vendor, Broken Fang Toss. No

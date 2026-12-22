@@ -11,8 +11,8 @@ I keep it?
 - the Item Search window: search by name or item ID; where the item drops, how it is crafted or
   gathered, who sells it, which quests want or reward it, in sortable, filterable tabs; recorded
   vendor prices and Auctionator prices; map waypoints to a source (TomTom, Item Search's own arrow, or a chat line alone);
-  and the verdict panel explaining the badge's score, for the item shown, held or not, or a creature's
-  top or selected drop;
+  and the verdict panel explaining the badge's score, for an item shown on the Items search tab, held
+  or not;
 - your upgrade verdict on gear and a new collectible's, from `LibKa0s-Verdict-1.0`, the same engine
   Drop Watcher judges loot with, configured on the addon's own Keep or Sell page;
 - the profession window's recipes the shipped table lacks, learned as you open it, and the vendor

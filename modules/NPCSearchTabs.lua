@@ -56,7 +56,7 @@ NT.DEF = {
     npcDrops = {
         title = L["Drops"], one = L["item"], many = L["items"], bestLabel = L["Chance"],
         columns = {
-            col("item", L["Item"], "flex", { weight = 3, tip = L["the item; hover it for the item, click it to judge it in the Verdict box, click it again to show it"] }),
+            col("item", L["Item"], "flex", { weight = 3, tip = L["the item; hover it for the item, click it to show the item"] }),
             col("chance", L["Chance"], W.CHANCE, { kind = "bar", first = "desc", tip = L["the drop chance ForeverDB recorded"] }),
             col("quest", L["Quest"], "flex", { weight = 2, tip = L["the quest it is an objective of; orange while that quest is in your log"] }),
             col("badge", L["Verdict"], W.VERDICT, { tip = L["the item's verdict for you, as on its tooltip"] }),

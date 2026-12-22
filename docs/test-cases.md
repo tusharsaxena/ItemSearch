@@ -596,7 +596,7 @@ Total.
 - npc words: the creature's line with its reaction and zone, the quest's with faction and status
 - npc pane: a creature's tabs, each only with rows; the Drops tab in chance order with its sorts and filters
 - npc pane: one Value column, the same with or without Auctionator; its hover names both prices (R8)
-- npc pane: row clicks open items (a drop on its second click), creatures and quests through the history
+- npc pane: row clicks open items, creatures and quests through the history
 - npc pane: the quest view's header and objectives; a trainer's tab opens a recipe's made item
 - npc pane: the header's worth with its money range, the Nearest spawn button, the con color
 - npc pane: while the creature indexes still build, the header says ForeverDB is being read
@@ -781,20 +781,19 @@ Total.
 - head icons: Contents draws Section icons, one icon chooser per section; the page's Defaults resets the picks
 - head icons: the addon's stand-down stands the icon browser down until the stand-up
 
-### test_item_search_panel.lua (18)
+### test_item_search_panel.lua (17)
 
 - verdict panel: shown under Matches while you hold the item in your bags, with the tooltip's badge
 - verdict panel: shown when the item is only in your bank (the client's cached count, bank closed)
 - verdict panel: shown when you hold none, You have 0 (R7, IR-IS-W3); hidden with no item and on a quest
-- verdict panel: on a creature it judges the top drop, then the clicked Drops row, which stays selected
-- verdict panel: a creature's drop is judged from the badge facts, never IS.Get's full build
-- verdict panel: a creature with no drops shows no panel
+- verdict panel: hidden on a creature, the Matches list to the footer; a Drops row's click opens its item (FU-IS-PANE, F3)
+- verdict panel: shown on the Items search tab alone; another tab hides it, the Matches list the whole column (FU-IS-PANE, F3)
 - verdict panel: its lines are the verdict module's breakdown, in order, adding up to the score
 - verdict panel: + points green, - points red, the word's line in plain words, then How sure (R5-DW-04..06, R6-DW-08)
 - verdict panel: a (?) beside the badge explains the score from the scorer's own numbers (R5-DW-07)
 - verdict panel: the tooltip's pill, the panel's pill and its (?) are one size, within a tooltip line (R6-DW-02)
 - verdict panel: a bag change for the item repaints it, throttled, down to You have 0
-- verdict panel: the Matches list keeps its 5 rows; the panel takes every other pixel, so a resize moves the panel alone (R6-DW-05)
+- verdict panel: the column under the search tabs splits 60% Matches, 40% verdict, again on every resize (FU-IS-PANE, F2)
 - verdict panel: a corner drag re-lays it without working the breakdown out again
 - verdict panel: while the item's info is still loading it is worked out again on its own, four times at most
 - verdict panel: an item you only wear is not held; one worn, one in the bags and two banked reads You have 3
@@ -1123,7 +1122,7 @@ Total.
 | test_item_search_grip_lock.lua | 8 |
 | test_item_search_fade.lua | 7 |
 | test_item_search_head_icons.lua | 6 |
-| test_item_search_panel.lua | 18 |
+| test_item_search_panel.lua | 17 |
 | test_item_search_round7.lua | 5 |
 | test_item_search_settings.lua | 25 |
 | test_npc_search_settings.lua | 12 |
@@ -1149,4 +1148,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **867** |
+| **Total** | **866** |

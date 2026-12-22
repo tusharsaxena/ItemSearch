@@ -131,12 +131,10 @@ test("npc view: a scroll paints the rows that came into view, and only those; th
     before = g.painted
     scrollTo(g, 302 * h)
     assertTrue(g.painted - before <= 3, ("a two-row scroll painted %d"):format(g.painted - before))
-    -- the row scrolled in behaves as every row: selected on a click, its item on the second
+    -- the row scrolled in behaves as every row: a click opens its item (FU-IS-PANE)
     local row
     for _, r in ipairs(NS.NPCSearchPane.TableRows()) do if r._row == g.rows[305] then row = r end end
     assertTrue(row ~= nil and row._tip.item == g.rows[305].itemID, "its tooltip is its item's")
-    row:__fire("OnClick", "LeftButton")
-    assertTrue(row.isSelected == true, "the first click selects it (R7, IR-IS-W3)")
     row:__fire("OnClick", "LeftButton")
     local s = NS.ItemSearchWindow.Subject()
     assertEqual(s.kind, "item"); assertEqual(s.id, g.rows[305].itemID)

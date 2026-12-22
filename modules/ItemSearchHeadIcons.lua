@@ -15,7 +15,8 @@ local _, NS = ...
 -- THE ESCAPE. HI.Title(key, text) is the heading's text with its icon in front, the tooltip's
 -- (modules/ItemSearchTip.lua) and the window's section header's (modules/ItemSearchWindow.lua) alike:
 -- an inline texture escape at the text's own height (0:0), so it follows the heading size setting
--- with nothing to work out; a game icon's built-in border cropped (CROP), a glyph whole and tinted.
+-- with nothing to work out; a game icon through the library's IconText (ICON_CROP, 0.08 a side), a
+-- glyph whole and tinted.
 -- Kept per section with the pick and color it was built from, so a hover builds no string while the
 -- pick stands, and a write, a profile switch or a reset is seen on the next read (no event needed).
 -- NS.IconBrowserLib's Resolve (core/IconBrowserSetup.lua) turns a pick into the texture and tint; it
@@ -30,8 +31,11 @@ HI.DEFAULTS = C.ITEM_SEARCH.HEAD_ICONS
 
 local EMPTY = {}
 local TEX = 64
-local CROP_IN = 4   -- of TEX's 64: a game icon's border, 0.07 of its side, as O.IconChooser's preview crops
 local floor = math.floor
+-- Game icon art is told and cropped by the library (skinning-§11, anti-pattern #140): LibKa0s-Core's
+-- IsIconArt and LibKa0s-Widgets' IconText (ICON_CROP, 0.08 a side, on a 100 grid).
+local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)
+local Widgets = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 
 local function IB() return NS.IconBrowserLib or EMPTY end
 
@@ -112,7 +116,8 @@ local function byte(v)
     return floor(math.max(0, math.min(1, v)) * 255 + 0.5)
 end
 
-local function cropped(texture)
+local function isIconArt(texture)
+    if Core and type(Core.IsIconArt) == "function" then return Core.IsIconArt(texture) end
     if type(texture) == "number" then return true end
     return type(texture) == "string" and texture:lower():find("^interface\\icons\\") ~= nil
 end
@@ -126,10 +131,12 @@ local function build(key, icon, color)
         texture = icon or HI.DEFAULTS[key]
     end
     if texture == nil then return "" end
-    local lo, hi = 0, TEX
-    if cropped(texture) then lo, hi = CROP_IN, TEX - CROP_IN end
+    -- a game icon: the library's crop, at the text's height (it takes no tint)
+    if isIconArt(texture) and Widgets and type(Widgets.IconText) == "function" then
+        return Widgets.IconText(texture, 0, 0)
+    end
     if type(tint) ~= "table" then tint = EMPTY end
-    return ("|T%s:0:0:0:0:%d:%d:%d:%d:%d:%d:%d:%d:%d|t"):format(tostring(texture), TEX, TEX, lo, hi, lo, hi,
+    return ("|T%s:0:0:0:0:%d:%d:0:%d:0:%d:%d:%d:%d|t"):format(tostring(texture), TEX, TEX, TEX, TEX,
         byte(tint[1]), byte(tint[2]), byte(tint[3]))
 end
 

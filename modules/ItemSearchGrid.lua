@@ -928,7 +928,9 @@ function ISG.PaintMatch(row, r, i, width, h, selected, m)
     NS.Rows.ApplyRowFont(row, m.fontSize, m.font)
     local iconSize = math.max(8, h - 4)
     row.icon:SetSize(iconSize, iconSize)
-    row.icon:SetTexture(r.icon or Compat.ItemIcon(r.id) or NS.Icon("gi:help"))
+    -- the item's icon cropped by the library (skinning-§11); the missing-icon glyph drawn whole
+    local art = r.icon or Compat.ItemIcon(r.id) or NS.Icon("gi:help")
+    if Core and Core.SetIcon then Core.SetIcon(row.icon, art) else row.icon:SetTexture(art) end
     local idW = 56
     local name, id = row.cells.name.text, row.cells.id.text
     name:ClearAllPoints()

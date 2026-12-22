@@ -494,6 +494,9 @@ test("item search window: the header's icon and name show the item's tooltip and
     NS.Compat.ItemIcon = icon
     assertEqual(f.icon.art:GetTexture(), NS.Icon("gi:help"))
     assertTrue(NS.Icon("gi:help"):find("game-icons\\help", 1, true) ~= nil, tostring(NS.Icon("gi:help")))
+    -- the glyph drawn whole: the crop of the item icon before it was reset (skinning-§11)
+    local l, r = f.icon.art:GetTexCoord()
+    assertEqual(l, 0); assertEqual(r, 1)
     W.ShowItem(IDS.pebble)
     m.shift = true
     f.icon:__fire("OnClick", "LeftButton")
@@ -1406,4 +1409,26 @@ test("item search window: a view-only change leaves the matches list unpainted; 
     W.SearchNow()
     assertTrue(W.Groups() ~= g2, "a new search's matches are sorted afresh")
     GR.Paint = real
+end)
+
+test("item search window: the header's and the matches' item icons are cropped by the library's ICON_CROP (skinning-§11, IR-IS-ADOPT)", function()
+    local NS, m = enabled()
+    local W = NS.ItemSearchWindow
+    local crop = m.LibStub("LibKa0s-Core-1.0").ICON_CROP
+    W.ShowItem(IDS.blade)
+    local art = W.Frame().icon.art
+    -- red under: the header's art drawn with its built-in border (no SetTexCoord)
+    local l, r, t, b = art:GetTexCoord()
+    assertEqual(l, crop); assertEqual(r, 1 - crop); assertEqual(t, crop); assertEqual(b, 1 - crop)
+    W.SlashSearch("blade")
+    local rows = W.MatchRows()
+    local seen = 0
+    for _, row in ipairs(rows) do
+        if row:IsShown() and row.icon and NS.Compat.ItemIcon(row.itemID) then
+            seen = seen + 1
+            l, r = row.icon:GetTexCoord()
+            assertEqual(l, crop, "a match row's item icon"); assertEqual(r, 1 - crop)
+        end
+    end
+    assertTrue(seen > 0, "a match row drew an item icon")
 end)

@@ -95,6 +95,7 @@ local C    = NS.Constants
 local L    = NS.L
 
 local Compat = NS.Compat
+local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)   -- SetIcon: the item icon's crop (skinning-§11)
 local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
 local WIN = C.ITEM_SEARCH.WINDOW
 local K   = C.WINDOW
@@ -923,7 +924,9 @@ end
 local function itemHeader(facts)
     local f = frame
     local item = facts and facts.item or { id = shownItem }
-    f.icon.art:SetTexture(item.icon or Compat.ItemIcon(item.id) or NS.Icon("gi:help"))
+    -- the item's icon cropped by the library (skinning-§11); the missing-icon glyph drawn whole
+    local art = item.icon or Compat.ItemIcon(item.id) or NS.Icon("gi:help")
+    if Core and Core.SetIcon then Core.SetIcon(f.icon.art, art) else f.icon.art:SetTexture(art) end
     f.name:SetText(item.name or L["Item %d"]:format(item.id))
     local qr, qg, qb = NS.QualityColor(item.quality)
     if qr == nil then qr, qg, qb = toneRGB("plain") end

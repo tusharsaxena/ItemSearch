@@ -2,9 +2,9 @@ local _, NS = ...
 -- modules/ItemSearchTipIcons.lua — the creature tooltip's item icons (IR-IS-T3, ruling R4;
 -- Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/03_SPEC.md §2.3): every Top drops and Still
 -- need row starts with the item's own icon, cropped 0.08 (LibKa0s-Core's SetIcon, skinning-§11), with
--- a 1 px edge in the verdict's tone (Keep green, Hold yellow, Vendor amber, Auction blue, Toss red;
--- C.ITEM_SEARCH.BADGE.TONE). Still need's rows take Keep's tone (a collectible you lack), and no check
--- mark. With the badge off (tooltip.badge), or a drop with no verdict yet, the edge is neutral.
+-- a 1 px edge. The creature block always asks for the neutral edge (FU-IS-EDGE, the owner 2026-12-23:
+-- the verdict-toned edge read as a wrong quality color; the name carries the quality color). ToneOf
+-- still maps a verdict to its tone (C.ITEM_SEARCH.BADGE.TONE) for a host that wants one.
 --
 -- WHY A HUNG FRAME. Inline texture markup cannot draw a border, so each icon is a small frame of the
 -- tooltip's own (the edge a WHITE8X8 fill in the tone, the art inset one physical pixel over it) that

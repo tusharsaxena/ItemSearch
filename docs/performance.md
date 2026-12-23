@@ -602,7 +602,8 @@ its ceiling.
 
 ### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
 
-Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4). The
+Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4; the edge is
+neutral since FU-IS-EDGE, 2026-12-23, at the same cost). The
 edge cannot be inline markup, so each icon is a small frame of the tooltip's own that the shared
 TooltipBlock hangs on its line (`block:Hang`), kept per tooltip and reused, its size, inset, tone and
 art set again only when they moved (`modules/ItemSearchTipIcons.lua`). The hang approach is within the

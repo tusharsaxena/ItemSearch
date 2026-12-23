@@ -14,7 +14,7 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
-| NS-TIP-1..30 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3) |
+| NS-TIP-1..31 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons (R4), their edge neutral and the name in its quality color (FU-IS-EDGE); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
@@ -648,11 +648,10 @@ creature a quest in your log names.
   · level N" (the verb `kill`, `loot`, `starts` or `ends`, IR-IS-T2); the other faction's, race's and class's quests are absent; a creature that takes cloth
   turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
   character (or the reverse), or each turn-in on its own row. Result:
-- **NS-TIP-4. The verdict on drops (since IR-IS-T3, the icon's edge; NS-TIP-17).** Each shown drop
-  row's item icon has its edge in the Keep / Hold / Auction / Vendor / Toss color (the item tooltip's
-  badge), then the name in its quality color; no glyph of its own. Switch Show the badge off → the
-  icons stay, their edges neutral gray. Failure: an edge that disagrees with that item's own tooltip
-  badge, or the icons gone with the badge off. Result:
+- **NS-TIP-4. No verdict color on drops (FU-IS-EDGE, reworded 2026-12-23).** Each shown drop row's
+  item icon has a neutral gray edge, with Show the badge on or off, then the name in its quality color
+  (gray poor, white common, green uncommon, blue rare, purple epic); no glyph of its own. Failure: a
+  green, yellow, amber, blue or red edge, or a name not in its quality color. Result:
 - **NS-TIP-5. The first hover after login.** Log in, open nothing, hover a creature → no block (and no
   hitch); hover it again a moment later → the block shows (ForeverDB loaded and the creature indexes
   built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result:
@@ -718,18 +717,17 @@ creature a quest in your log names.
   "gives", or a raw `%s`/`%d`. Result:
 - **NS-TIP-17. Item icons on Top drops (IR-IS-T3, R4).** With Show the badge on, hover a creature with
   drops → each Top drops row starts with the item's own icon, a little in from the tooltip's left, as
-  tall as the line, its art cropped (no gray built-in border inside it), with a 1 px edge in the item's
-  verdict color: green Keep, yellow Hold, amber Vendor, blue Auction, red Toss (compare each with that
-  item's own tooltip badge), then the name a small gap after it, every name starting at the same x; no
+  tall as the line, its art cropped (no gray built-in border inside it), with a 1 px neutral gray edge
+  (FU-IS-EDGE, reworded 2026-12-23: no verdict color), then the name in its quality color a small gap after it, every name starting at the same x; no
   `!`, `?` or verdict glyph before the name. A drop for a quest in your log is orange, with "for
   <quest> (in your log)" under it. An item the client has no icon for shows the question-mark glyph,
-  whole. Failure: an icon off its line or overlapping the name, a blurred or 2 px edge, an edge that
-  disagrees with the badge, or a quest mark on a drop row. Result:
+  whole. Failure: an icon off its line or overlapping the name, a blurred or 2 px edge, a colored edge,
+  or a quest mark on a drop row. Result:
 - **NS-TIP-18. Item icons on Still need, no check (IR-IS-T3, R4).** On a character with a crafting
   profession, hover a creature that drops a recipe you lack (NS-WD-8's) → each Still need row starts with
-  the item's icon edged in Keep's green, then the name and its chance; no green check (it read as a
-  completed quest's). Switch Show the badge off → the icons stay, edged neutral gray. Failure: a check
-  mark, a missing icon, or a non-green edge with the badge on. Result:
+  the item's icon with a neutral gray edge (FU-IS-EDGE, reworded 2026-12-23), then the name in its
+  quality color and its chance; no green check (it read as a completed quest's). Failure: a check mark,
+  a missing icon, or a green edge. Result:
 - **NS-TIP-19. The icons follow the tooltip (IR-IS-T3).** Hover a creature with 3 drops, then one with
   1, then an item, a player and the first creature again; hold one for ten seconds while its health
   changes; change the UI scale (System → Graphics → UI Scale) and hover again → each icon sits on its
@@ -778,7 +776,7 @@ creature a quest in your log names.
   for a few seconds → no blink. Hover a creature, then an item, then a player → no rule left over from
   the last block. Change the UI scale → the separator stays one crisp pixel. Switch Separator line off →
   no separator; the headings' gaps stay. Failure: a rule between two sections, a stray rule on another
-  tooltip, or a separator left with the setting off. Result:
+  tooltip, or a separator left with the setting off. Result: pass (the owner, 2026-12-23: "tooltips look great now")
 - **NS-TIP-24. The role sizes follow the Text size settings (IR-IS-T5).** On the Item tooltip tab, move
   the body text size from 11 to 13 → the rows draw at 13 and "and N more" and the key hint at 12; set
   the heading size to 15 → the headings follow; set the body size to its smallest (8) → the note and
@@ -817,7 +815,7 @@ creature a quest in your log names.
   body text size to 13 → the rows grow, the gaps stay the same. A Worth per kill with no parts under it
   has no gap. Failure: a full blank line under a heading (the gap's 1-point font refused), no gap, an
   icon a line off its row, or the gaps growing with the text size.
-  Result:
+  Result: pass (the owner, 2026-12-23: "tooltips look great now")
 
 - **NS-TIP-29. The same small gap above and below every section heading in the creature and item
   tooltips; no full blank line before Top drops (FU-IS-HEADGAP2).** Hover a creature with Quests (more
@@ -829,7 +827,7 @@ creature a quest in your log names.
   Separator line off → the gaps stay, the separator above the label goes. Switch a section off → no gap is left where it was; the block never
   ends on a gap. The Top drops icons stay beside their rows. Failure: a full blank line above a heading,
   a heading flush under the line before it, two gaps stacked, or a gap left by a switched-off section.
-  Result:
+  Result: pass (the owner, 2026-12-23: "tooltips look great now")
 
 - **NS-TIP-30. The creature tooltip spaced like the item tooltip: small gap above and below each
   heading, no line between sections (FU-IS-HEADGAP3).** Hover a creature with Quests, Top drops, Still
@@ -839,7 +837,12 @@ creature a quest in your log names.
   both); no full blank line anywhere. With debug logging on, nothing new prints. Failure: a hairline
   between creature sections, a creature heading flush against the line above or below it while the item
   tooltip's are spaced, or a full blank line.
-  Result:
+  Result: pass (the owner, 2026-12-23: "tooltips look great now")
+- **NS-TIP-31. Item icons without a colored border (FU-IS-EDGE).** With Show the badge on, hover a
+  creature with Top drops and Still need rows whose items have different verdicts → every icon has the
+  same thin neutral gray edge; each name is in its item quality's color (a poor drop gray, a common one
+  white, an uncommon recipe green). Failure: a green, yellow, amber, blue or red icon edge, or a name
+  that is not in its quality color. Result:
 
 ## NPC Search window
 
@@ -1543,6 +1546,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 | FU-IS-EDGE, the creature tooltip's item icons with a neutral edge whatever the verdict (the owner, 2026-12-23: "remove the icon border quality coloring - its distracting (and also seems incorrect). Instead the item name should be colored by quality") | NS-TIP-4, NS-TIP-17 and NS-TIP-18 were reworded from the verdict-colored edge, so any earlier result is cleared; the neutral edges are not yet run in the client |
 | NS-WIN-21 | FU-IS-REV, the review of the IR follow-ups (Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22): its click step still read R7's select-then-open after FU-IS-PANE made a Drops row open its item on the first click | NS-WIN-21's click step was reworded, so any earlier result is cleared; the one-click open from a Value cell is not yet run in the client |
 | NS-TIP-30, NS-TIP-29, NS-TIP-23 | FU-IS-HEADGAP3, the creature block spaced like the item block with no rule between its sections (the owner, 2026-12-23, on FU-IS-HEADGAP2's creature tooltip: "no gaps", "horizontal separator between sub sections", "make npc tooltips also like item tooltips") | NS-TIP-23 and NS-TIP-29 were reworded from the section rules, so any earlier result is cleared; the creature spacing against the item tooltip's is not yet run in the client |
 | NS-TIP-29 | FU-IS-HEADGAP2, the same small gap above every section heading as below it in both tooltip blocks (the owner, 2026-12-23: "add the gap above and below the sub header text"; his screenshots showed "Drops from" and "Sold by" flush under the row before and a full blank line before Top drops): a gap line above each heading, a section rule's spacer drawn at the gap's size as that gap | the gaps above, the rule in the gap and the missing full blank line are not yet run in the client |

@@ -475,7 +475,8 @@ local function tabCounts()
 end
 
 --- The creature's facts for the window: every quest kept (the other faction's marked `other`, the
---- common turn-ins marked `common`, ItemSearch#15; the Quests tab's filter hides them), the repeatables grouped, the world drops left out unless the Drops
+--- quests the creature tooltip leaves out marked `common`, ItemSearch#15, by creatures.hideCommon and the
+--- Always hide and Never hide lists; the Quests tab's filters hide both), the repeatables grouped, the world drops left out unless the Drops
 --- tab's filter shows them (NP.WorldShown, ItemSearch#13), every drop kept with its badge or marked
 --- `badgePending` (at most C.ITEM_SEARCH.BADGE_STEP.FIRST badges worked out now, within SHOW_BUDGET
 --- ms, the kept ones read; NS.NPCSearchBadges' pass works out the rest as their rows come into view,
@@ -485,7 +486,10 @@ end
 function NP.CreatureFacts(npcID)
     if NS.ItemSearch.State() ~= "loaded" then NS.NPCSearchBadges.Cancel(); return nil end
     local B = C.ITEM_SEARCH.BADGE_STEP
-    return NS.NPCSearch.Get(npcID, { otherFaction = true, keepCommon = true, order = "chance", stillNeed = false,
+    -- the quests the creature tooltip leaves out are marked by its own settings (ItemSearch#15, IS15-3)
+    local co = NS.NPCSearchTip.Options()
+    return NS.NPCSearch.Get(npcID, { otherFaction = true, keepCommon = true, hideCommon = co.hideCommon,
+        questHide = co.questHide, questShow = co.questShow, order = "chance", stillNeed = false,
         worldDrops = NP.WorldShown(), badgeNow = B.FIRST, badgeBudget = B.SHOW_BUDGET })
 end
 

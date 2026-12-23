@@ -387,6 +387,42 @@ function NPC.QuestStatus(q, me)
     return "available"
 end
 
+-- The id of a quest row's linking item entry, or nil.
+local function linkedId(it) return type(it) == "table" and num(it.id) or nil end
+
+-- Whether every relation in `rels` (at least one) is `drop`.
+local function dropsOnly(rels)
+    rels = list(rels)
+    for _, rel in ipairs(rels) do
+        if rel ~= "drop" then return false end
+    end
+    return #rels > 0
+end
+
+-- Whether one of `items` is a quest item by the creature's drop rows' classes.
+local function anyQuestItem(items, classes)
+    if not classes then return false end
+    for _, it in ipairs(items) do
+        local id = linkedId(it)
+        if id and classes[id] == CLASS.quest then return true end
+    end
+    return false
+end
+
+-- Whether `items` hold at least one id and every one is dropped by COMMON_DROPPERS or more creatures.
+local function allCommon(items, me)
+    local least, any = C.ITEM_SEARCH.COMMON_DROPPERS, false
+    for _, it in ipairs(items) do
+        local id = linkedId(it)
+        if id then
+            local n = num(me.dropCount(id))
+            if not n or n < least then return false end
+            any = true
+        end
+    end
+    return any
+end
+
 --- Whether merged quest row `q` is a common turn-in for this creature (ItemSearch#15, IS15-1, the owner's
 --- live rule of 2026-12-24): every relation it has with the creature is `drop` (the creature is not its
 --- giver, ender or kill target), and it has linking items, every one a common drop: not a quest item
@@ -400,28 +436,11 @@ end
 --- @param classes table|nil `{ [itemID] = classID }`
 --- @return boolean
 function NPC.CommonTurnIn(q, me, classes)
-    if type(me.dropCount) ~= "function" then return false end
-    local rels = list(q.relations)
-    if #rels == 0 then return false end
-    for _, rel in ipairs(rels) do
-        if rel ~= "drop" then return false end
-    end
-    local items, least = list(q.items), C.ITEM_SEARCH.COMMON_DROPPERS
-    local any = false
+    if type(me.dropCount) ~= "function" or not dropsOnly(q.relations) then return false end
+    local items = list(q.items)
     -- the classes first, so no count is read for a quest a quest item already keeps
-    for _, it in ipairs(items) do
-        local id = type(it) == "table" and num(it.id) or nil
-        if id and classes and classes[id] == CLASS.quest then return false end
-    end
-    for _, it in ipairs(items) do
-        local id = type(it) == "table" and num(it.id) or nil
-        if id then
-            local n = num(me.dropCount(id))
-            if not (n and n >= least) then return false end
-            any = true
-        end
-    end
-    return any
+    if anyQuestItem(items, classes) then return false end
+    return allCommon(items, me)
 end
 
 local STATUS_TIER = { log = 1, ready = 1, available = 2, later = 3, done = 4 }
@@ -553,6 +572,24 @@ local function commonOut(q, me, names)
     return NPC.CommonTurnIn(q, me, type(names) == "table" and names.classes or nil) and "common" or nil
 end
 
+-- Merged row `q` read for the player (`why` NPC.QuestExcluded's answer): `other`, `status`, `inLog` and
+-- `repeatable` set; answers why ItemSearch#15 leaves it out (commonOut), or nil.
+local function playerRow(q, why, me, names)
+    q.other = why == "other"
+    q.status = NPC.QuestStatus(q, me)
+    q.inLog = inLog(q.status)
+    q.repeatable = type(q.flags) == "table" and q.flags.repeatable == true or false
+    return commonOut(q, me, names)
+end
+
+-- A row kept: its `common` mark (`cut`, commonOut's answer) and, in your log, its progress.
+local function keepRow(q, cut, me, names)
+    q.common, q.commonWhy = cut ~= nil, cut
+    if q.status == "log" and type(me.objectives) == "function" then
+        q.progress = NPC.QuestProgress(q, me.objectives(q.id), names)
+    end
+end
+
 --- The creature's quests for the player: one row per quest, `{ id, title, level, minLevel,
 --- relation, relations, items, status, inLog, progress, repeatable, other, common, commonWhy, grouped,
 --- ids, count }`, in your log first, then available, later, done, and the grouped repeatables last; how
@@ -574,18 +611,11 @@ function NPC.LiveQuests(quests, me, names)
         if why and not (why == "other" and me.otherFaction) then
             hidden = hidden + 1
         else
-            q.other = why == "other"
-            q.status = NPC.QuestStatus(q, me)
-            q.inLog = inLog(q.status)
-            q.repeatable = type(q.flags) == "table" and q.flags.repeatable == true or false
-            local cut = commonOut(q, me, names)
+            local cut = playerRow(q, why, me, names)
             if cut and not me.keepCommon then
                 aside[#aside + 1] = q
             else
-                q.common, q.commonWhy = cut ~= nil, cut
-                if q.status == "log" and type(me.objectives) == "function" then
-                    q.progress = NPC.QuestProgress(q, me.objectives(q.id), names)
-                end
+                keepRow(q, cut, me, names)
                 kept[#kept + 1] = q
             end
         end

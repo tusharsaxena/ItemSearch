@@ -345,3 +345,52 @@ test("npc common: the page draws both lists under Quests (IS15-2)", function()
     assertTrue(all:find("Never hide these quests", 1, true) ~= nil, all)
     assertTrue(all:find("Invented Donation", 1, true) ~= nil, "the entry named")
 end)
+
+-- ── the window's Quests tab (IS15-3) ────────────────────────────────────────────────────────
+
+local function marked(facts)
+    local out = {}
+    for _, r in ipairs(facts.quests) do if r.common then out[#out + 1] = r.id end end
+    table.sort(out)
+    return table.concat(out, ",")
+end
+
+test("npc common: the window keeps every quest and marks the ones the tooltip leaves out, as the settings say (IS15-3)", function()
+    local NS = enabled()
+    local NP = NS.NPCSearchPane
+    local f = NP.CreatureFacts(BOOT)
+    assertEqual(#f.quests, 5, "every quest kept")
+    -- red under: the window hiding them outright, or marking none
+    assertEqual(marked(f), table.concat({ DONATE_A, DONATE_B }, ","))
+    NS.SetByPath("creatures.questShow", { DONATE_B })
+    NS.SetByPath("creatures.questHide", { PAGES })
+    assertEqual(marked(NP.CreatureFacts(BOOT)), table.concat({ DONATE_A, PAGES }, ","), "the lists' precedence")
+    NS.SetByPath("creatures.hideCommon", false)
+    assertEqual(marked(NP.CreatureFacts(BOOT)), tostring(PAGES), "the switch off: Always hide alone")
+end)
+
+test("npc common: the Quests tab's filter hides the marked rows until it is ticked, and a row says why (IS15-3)", function()
+    local NS = enabled()
+    local NP, NC, TABS = NS.NPCSearchPane, NS.NPCSearchCells, NS.ItemSearchTabs
+    local f = NP.CreatureFacts(BOOT)
+    local rows = NC.Creature(f, { level = 55 }, {}).npcQuests
+    assertEqual(#rows, 5)
+    local st = TABS.DefaultState("npcQuests")
+    -- red under: no filter, so the common turn-ins listed with the rest by default
+    assertEqual(#TABS.View("npcQuests", rows, st), 3, "the filter off leaves them out")
+    assertTrue(TABS.Narrowed("npcQuests", st), "the funnel filled")
+    st.filters.common = true
+    st.filters.other = true
+    assertEqual(#TABS.View("npcQuests", rows, st), 5, "ticked, they show")
+    local tip
+    for _, r in ipairs(rows) do if r.id == DONATE_A then tip = r.tip end end
+    local said = {}
+    for _, row in ipairs(tip.rows) do said[#said + 1] = tostring(row[1]) .. "=" .. tostring(row[2]) end
+    assertTrue(table.concat(said, ";"):find("Creature tooltip=Hidden: a common turn-in", 1, true) ~= nil,
+        table.concat(said, ";"))
+    local W = NS.ItemSearchWindow
+    assertTrue(W.ShowCreature(BOOT))
+    NP.SetFilter("npcQuests", "common", true)
+    assertTrue(NP.ViewState("npcQuests").filters.common)
+    W.Close()
+end)

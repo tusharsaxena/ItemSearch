@@ -755,7 +755,7 @@ Total.
 - npc world: the creature tooltip's drop lines follow the same rule and setting
 - npc world: the Still need section off asks no collection read on a cold hover; on, it does (IS13-R2)
 
-### test_npc_search_common.lua (13)
+### test_npc_search_common.lua (15)
 
 - npc common: the threshold is 100 creatures (IS15-1)
 - npc common: a drop-only quest whose items 100 or more creatures drop is left out; the rest kept (IS15-1)
@@ -770,6 +770,8 @@ Total.
 - npc common: the creature tooltip follows the switch and the lists, its kept lines rebuilt (IS15-2)
 - npc common: the lists' writers keep a quest on one list only and write a new list each time (IS15-2)
 - npc common: the page draws both lists under Quests (IS15-2)
+- npc common: the window keeps every quest and marks the ones the tooltip leaves out, as the settings say (IS15-3)
+- npc common: the Quests tab's filter hides the marked rows until it is ticked, and a row says why (IS15-3)
 
 ### test_npc_search_lazy.lua (7)
 
@@ -1204,7 +1206,7 @@ Total.
 | test_npc_search_uncached.lua | 6 |
 | test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
-| test_npc_search_common.lua | 13 |
+| test_npc_search_common.lua | 15 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
@@ -1238,4 +1240,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **940** |
+| **Total** | **942** |

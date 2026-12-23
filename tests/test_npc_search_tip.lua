@@ -339,17 +339,14 @@ test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
 end)
 
 -- The owner, 2026-12-23: no dot before a Quests or Worth per kill row, nor the Quests "and N more"
--- (every creature section's "and N more" since FU-IS-MOREBULLET, below); P.more keeps the dot for
--- the item tooltip's bulleted rows.
+-- (every creature section's "and N more" since FU-IS-MOREBULLET, below); P.more draws no dot in the
+-- item tooltip either (FU-IS-ITEMMORE).
 test("npc tip: Quests and Worth per kill rows, and the Quests \"and N more\", carry no dot", function()
     local NS = enabled()
     local P = NS.ItemSearchTip.Parts
     local out = {}
-    P.more(out, 3, true)
-    assertEqual(plain(out[1].text), "  and 3 more")
-    out = {}
     P.more(out, 3)
-    assertEqual(plain(out[1].text), "  · and 3 more")
+    assertEqual(plain(out[1].text), "  and 3 more")
     assertEqual(P.indent, "  ")
 end)
 

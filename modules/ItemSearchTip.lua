@@ -62,7 +62,8 @@ local _, NS = ...
 --     the library's heading role (gtip.title, IR-IS-T5), unbulleted, a gap line under it (FU-IS-HEADGAP)
 --     and the same above it (FU-IS-HEADGAP2; the first one's between the label or reasons and it),
 --     and its rows, an empty section left out. Every
---     row, "and N more" and the "+N ..." count lines included, starts with the badge reasons' bullet,
+--     row, the "+N ..." count lines included, starts with the badge reasons' bullet ("and N more" is
+--     indented with no dot, FU-IS-ITEMMORE),
 --     "  · " with the dot in muted gold (the owner, 2026-11-28); a quest's mark and a recipe's glyph
 --     come after the bullet. Every section's rows
 --     come in NS.ItemSearch.Rank's order for the player now (feedback spec §3) and stop at
@@ -624,10 +625,11 @@ local function levelRange(s)
     return (" (%d)"):format(s.minLevel)
 end
 
--- "and N more" under a capped section: the library's note role (IR-IS-T5).
--- `plain`: the indent alone, no dot (every creature block section, the owner 2026-12-23; FU-IS-MOREBULLET).
-local function more(out, n, plain)
-    if n > 0 then add(out, (plain and INDENT or bullet()) .. L["and %d more"]:format(n), nil, nil, nil, "note") end
+-- "and N more" under a capped section: the library's note role (IR-IS-T5), the indent alone with no
+-- dot in both blocks (the creature block's FU-IS-MOREBULLET, the item block's FU-IS-ITEMMORE, the owner
+-- 2026-12-23).
+local function more(out, n)
+    if n > 0 then add(out, INDENT .. L["and %d more"]:format(n), nil, nil, nil, "note") end
 end
 
 -- The key hint closing a block (both blocks): the key in the hint-key role's color inside a

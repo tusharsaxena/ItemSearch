@@ -958,11 +958,11 @@ test("npc tip roles: a note and the hint draw one point under the body size, at 
     assertEqual(F.Sizes().small, NS.Constants.ITEM_SEARCH.TIP_FONT.MIN, "never under the smallest size")
 end)
 
-test("npc tip rules: a rule on a spacer between sections, none before the first; the separator switch takes them (IR-IS-T5, #142)", function()
+test("npc tip rules: no rule between the sections, only the separator above the label; the switch takes it (FU-IS-HEADGAP3)", function()
     local NS, _, tdp = enabled()
     local B = NS.ItemSearchTip.Block
     local tip = tdp.tooltip("GameTooltip")
-    local HEADS = { "Quests", "Top drops", "Worth per kill", "Skinned into" }
+    local HEADS = { "Quests", "Top drops", "Still need", "Worth per kill", "Skinned into" }
     local function heads(b)
         local at = {}
         for i, s in ipairs(b) do
@@ -976,36 +976,25 @@ test("npc tip rules: a rule on a spacer between sections, none before the first;
     local at = heads(b)
     assertTrue(#at >= 3, "three sections at least: " .. table.concat(b, "\n"))
     assertEqual(b[1], " ", "the separator's spacer"); assertTrue(B:RuleOf(tip):IsShown(), "the separator stays")
-    assertTrue(b[at[1] - 1]:find("^Item Search") ~= nil, "no rule before the first section")
-    -- red under: one rule a tooltip (the separator alone), or rules with no spacer line
-    assertEqual(B:Rules(tip), #at - 1)
-    local kept = {}
-    for k = 2, #at do
-        assertEqual(b[at[k] - 1], " ", "a spacer above " .. b[at[k]])
-        -- the tip's line is the block's index plus the client's own first line
-        local rule = B:RuleAt(tip, at[k])
-        assertTrue(rule ~= nil and rule:IsShown(), "a rule on the spacer above " .. b[at[k]])
-        kept[k] = rule
-    end
-    -- a repeat hover takes the same textures back
-    hover(tdp, tip, IDS.stalker)
-    assertEqual(B:Rules(tip), #at - 1)
-    for k = 2, #at do assertTrue(B:RuleAt(tip, at[k]) == kept[k], "the same rule texture") end
-    -- the Separator line setting off: no separator, no section rules, no spacers; a blank line left is a
-    -- heading's gap (FU-IS-HEADGAP), right under its heading
-    NS.db.profile.tooltip.header = false
-    b = hover(tdp, tip, IDS.stalker)
+    -- red under: a rule on the spacer between every two sections (IR-IS-T5), the hairlines the owner
+    -- asked off (2026-12-23: "make npc tooltips also like item tooltips")
+    assertEqual(B:Rules(tip), 0, "no section rule")
+    for _, l in ipairs(roleLines(NS, nil, true)) do assertNil(l.sectionRule, "no rule's spacer: " .. tostring(l.text)) end
+    -- every blank line in the block but the separator's is a heading's gap, right above or under it
     for i, s in ipairs(b) do
-        if s == " " then
-            local above = b[i - 1] or ""
-            local under = false
-            for _, h in ipairs(HEADS) do under = under or above:sub(1, #h) == h end
-            assertTrue(under, "no spacer line but a heading's gap: " .. table.concat(b, "\n"))
+        if i > 1 and s == " " then
+            local above, below = b[i - 1] or "", b[i + 1] or ""
+            local beside = false
+            for _, h in ipairs(HEADS) do beside = beside or above:sub(1, #h) == h or below:sub(1, #h) == h end
+            assertTrue(beside, "no spacer line but a heading's gap: " .. table.concat(b, "\n"))
         end
     end
+    -- the Separator line setting off: no separator; the gaps stay the same
+    NS.db.profile.tooltip.header = false
+    local off = hover(tdp, tip, IDS.stalker)
+    assertEqual(#off, #b - 1, "the separator's spacer alone goes")
+    assertFalse(B:RuleOf(tip):IsShown(), "no separator")
     assertEqual(B:Rules(tip), 0)
-    local lines = roleLines(NS, nil, false)
-    for _, l in ipairs(lines) do assertNil(l.sectionRule) end
 end)
 
 -- ── the gap under a section heading (FU-IS-HEADGAP, the owner 2026-12-23) ─────────────────────
@@ -1043,17 +1032,18 @@ test("npc tip gap: no stray gap: a heading with nothing under it, a section swit
     for k in pairs(co.sections) do co.sections[k] = k == "worth" end
     local o = IST.Options()
     o.header, o.hint = false, false
-    -- Worth per kill with no parts: the heading's line alone, no gap under it
+    -- Worth per kill with no parts: the heading's line alone, no gap under it (the gap above it,
+    -- FU-IS-HEADGAP2, is the only one)
     local lines = NT.Lines({ worth = { total = 120 } }, o, co, nil, { level = 30 })
-    for _, l in ipairs(lines) do assertNil(l.headGap, "no gap under a lone heading: " .. tostring(l.text)) end
-    assertEqual(#lines, 2, "the label and Worth per kill")
+    assertTrue(lines[#lines].heading == true, "the lone heading last, no gap under it")
+    assertEqual(#lines, 3, "the label, the gap above, Worth per kill")
     -- one section on: one gap
     for k in pairs(co.sections) do co.sections[k] = k == "vendor" end
     local count = 0
     for _, l in ipairs(NT.Lines(roleFacts(), o, co, nil, { level = 30 })) do
         if l.headGap then count = count + 1 end
     end
-    assertEqual(count, 1, "one gap for the one section drawn")
+    assertEqual(count, 2, "one gap above and one under the one section drawn")
     for k in pairs(co.sections) do co.sections[k] = false end
     assertEqual(#NT.Lines(roleFacts(), o, co, nil, { level = 30 }), 0, "no block, no gap")
 end)
@@ -1088,4 +1078,143 @@ test("npc tip gap: painted at TIP_HEAD_GAP points, kept by a size repaint; the h
     -- a warm refill draws the same
     b = hover(tdp, tip, IDS.stalker)
     assertEqual(tipSize(m, find(b, "Top drops") + 1), C.ITEM_SEARCH.TIP_HEAD_GAP)
+end)
+
+-- ── the gap above a section heading (FU-IS-HEADGAP2, the owner 2026-12-23) ────────────────────
+
+-- Whether a block line is a spacer in the gap's size (a heading's gap line, above or under it).
+local function gapLine(l) return l ~= nil and l.headGap == true end
+
+test("npc tip gap: every section heading has one small gap line above it as well as below, separator on or off (FU-IS-HEADGAP2, FU-IS-HEADGAP3)", function()
+    local NS = enabled()
+    local F = NS.ItemSearchTipFonts
+    for _, header in ipairs({ true, false }) do
+        local lines = roleLines(NS, "K", header)
+        local heads = 0
+        for i, l in ipairs(lines) do
+            if l.heading then
+                heads = heads + 1
+                local above = lines[i - 1]
+                -- red under: a heading flush under the line before it (the label, a row, "and N more")
+                assertTrue(gapLine(above), "a gap above " .. tostring(l.text))
+                assertEqual(F.Role(above), "gap", "drawn in the gap size above " .. tostring(l.text))
+                assertFalse(gapLine(lines[i - 2]), "one spacer above " .. tostring(l.text) .. ", never two")
+                -- red under (FU-IS-HEADGAP3): a rule's spacer above every heading after the first
+                assertNil(above.sectionRule, "a plain gap above " .. tostring(l.text) .. ", no rule")
+                assertTrue(gapLine(lines[i + 1]) or i == #lines, "a gap under " .. tostring(l.text))
+            end
+        end
+        assertEqual(heads, 4, "Quests, Top drops, Worth per kill and Sells")
+        assertFalse(gapLine(lines[#lines]), "the block never ends on a gap")
+    end
+    -- the first heading: right under the label line, a gap between them
+    local lines = roleLines(NS, "K")
+    assertTrue(lines[2].label == true and lines[3].headGap == true and lines[4].heading == true,
+        "the label, a gap, the first heading")
+end)
+
+test("npc tip gap: no stray gap above: a lone heading closes on itself, a switched-off section leaves none (FU-IS-HEADGAP2)", function()
+    local NS = enabled()
+    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
+    local co = NT.Options()
+    for k in pairs(co.sections) do co.sections[k] = k == "worth" end
+    local o = IST.Options()
+    o.header, o.hint = false, false
+    local lines = NT.Lines({ worth = { total = 120 } }, o, co, nil, { level = 30 })
+    assertEqual(#lines, 3, "the label, the gap above Worth per kill, the heading")
+    assertTrue(lines[2].headGap == true and lines[3].heading == true)
+    assertFalse(gapLine(lines[#lines]), "never a gap last")
+    -- Quests off: Top drops is the first heading, one gap above it; no gap where Quests was
+    for k in pairs(co.sections) do co.sections[k] = k ~= "quests" end
+    o.header = true
+    lines = NT.Lines(roleFacts(), o, co, nil, { level = 30 })
+    for i, l in ipairs(lines) do
+        if gapLine(l) then
+            local beside = (lines[i + 1] and lines[i + 1].heading) or (lines[i - 1] and lines[i - 1].heading)
+            assertTrue(beside, "every gap sits right above or right under a heading")
+        end
+    end
+    assertFalse(gapLine(lines[#lines]))
+end)
+
+test("npc tip gap: the gap above Top drops is drawn at TIP_HEAD_GAP, no rule on it, never a full blank line (FU-IS-HEADGAP2, FU-IS-HEADGAP3)", function()
+    local NS, m, tdp = enabled({ badge = true })
+    local C, B = NS.Constants, NS.ItemSearchTip.Block
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    local drops = find(b, "Top drops")
+    assertTrue(drops ~= nil and b[drops - 1] == " ", "a spacer above Top drops")
+    -- red under: the rule's spacer left in the client's 12, the full blank line the owner saw
+    assertEqual(tipSize(m, drops - 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "the spacer above at the gap's size")
+    assertEqual(tipSize(m, drops + 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "the gap under, the same size")
+    -- red under (FU-IS-HEADGAP3): the section rule on the spacer above
+    assertNil(B:RuleAt(tip, drops), "no rule on the gap above")
+    assertTrue(b[drops - 2] ~= " ", "one spacer, not two")
+    -- every heading on the hover: the same size above and under
+    for i, s in ipairs(b) do
+        for _, h in ipairs({ "Quests", "Top drops", "Still need", "Worth per kill", "Skinned into" }) do
+            if s:sub(1, #h) == h then
+                assertEqual(tipSize(m, i - 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "above " .. h)
+            end
+        end
+    end
+    -- the icons stay on their item rows, and a size write keeps the spacer at the gap's size
+    for _, s in ipairs(shownIcons(NS, tip)) do
+        local _, rel = s.frame:GetPoint(1)
+        local on
+        for i = 1, #b do
+            if rel == m["GameTooltipTextLeft" .. (i + 1)] then on = i end
+        end
+        assertTrue(on ~= nil and (b[on]:find("^#Invented") ~= nil or b[on]:find("^#Fixture") ~= nil), "an icon on its row")
+    end
+    NS.SchemaRuntime.Set("tooltip.bodySize", 13)
+    assertEqual(tipSize(m, drops - 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "the spacer keeps its size")
+    b = hover(tdp, tip, IDS.stalker)
+    assertEqual(tipSize(m, find(b, "Top drops") - 1), C.ITEM_SEARCH.TIP_HEAD_GAP, "a warm refill draws the same")
+end)
+
+-- ── the creature block spaced like the item block (FU-IS-HEADGAP3, the owner 2026-12-23) ──────
+
+test("npc tip gap: a creature heading's spacing is the item block's: the same gap lines, roles and sizes around it (FU-IS-HEADGAP3)", function()
+    local NS, m, tdp = enabled()
+    local IST, F, C = NS.ItemSearchTip, NS.ItemSearchTipFonts, NS.Constants
+    -- the shape: the item block's lines around a heading against the creature block's
+    local o = IST.Options()
+    o.header, o.hint = true, false
+    local item = IST.Lines(NS.ItemSearch.Get(IDS.blade), o, nil, NS.ItemSearch.Me())
+    local function around(lines)
+        local out = {}
+        for i, l in ipairs(lines) do
+            if l.heading then
+                local up, down = lines[i - 1], lines[i + 1]
+                out[#out + 1] = table.concat({ tostring(up.text), tostring(up.headGap), tostring(up.sectionRule), F.Role(up),
+                    tostring(down.text), tostring(down.headGap), F.Role(down) }, ",")
+            end
+        end
+        return out
+    end
+    local want = around(item)[1]
+    assertEqual(want, " ,true,nil,gap, ,true,gap", "the item block: a gap line above and under")
+    for _, got in ipairs(around(roleLines(NS, nil, true))) do
+        -- red under: a rule's spacer above the creature headings after the first
+        assertEqual(got, want, "a creature heading spaced as an item heading")
+    end
+    -- painted: every gap line in the creature block at the item block's gap size, no rule hung
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    local gaps = 0
+    for i = 2, #b do
+        if b[i] == " " then gaps = gaps + 1; assertEqual(tipSize(m, i), C.ITEM_SEARCH.TIP_HEAD_GAP, "gap line " .. i) end
+    end
+    assertTrue(gaps >= 4, "two gaps a heading at least on the stalker")
+    assertEqual(IST.Block:Rules(tip), 0, "no section rule")
+end)
+
+test("npc tip settings: the Separator line row names the line above the block alone (FU-IS-HEADGAP3)", function()
+    local NS = enabled()
+    local row = NS.SchemaRuntime.FindRow("tooltip.header")
+    assertEqual(row.label, "Separator line")
+    -- red under: "and one between the sections of a creature's block"
+    assertTrue(row.tooltip:find("between the sections", 1, true) == nil, row.tooltip)
+    assertTrue(row.tooltip:find("above Item Search's block", 1, true) ~= nil, row.tooltip)
 end)

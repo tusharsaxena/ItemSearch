@@ -142,6 +142,14 @@
 -- which a warm refill writes at the same cost as any row (the double's line record; nothing new kept):
 --   npcHoverWarm                      bytes 5,471 (5,023 before)
 --   npcHoverIconsWarm                 bytes 8,767 (8,127 before)
+-- Moved by the gap above a section heading (FU-IS-HEADGAP2, 2026-12-23; three runs, the same figures
+-- each time; reason in docs/performance.md): one gap line more a block (above the first heading; a
+-- rule's spacer is the gap above the others), each ceiling up by exactly the measured rise. The cold
+-- hover's is the tooltip double making the new line index's two font strings, once a tooltip, as the
+-- client makes GameTooltipTextLeft/RightN once:
+--   npcHoverCold                      bytes 860,672 (848,115 before; ceiling 850,200 + 12,557)
+--   npcHoverWarm                      bytes 5,791 (5,471; ceiling 5,600 + 320)
+--   npcHoverIconsWarm                 bytes 9,343 (8,767; ceiling 8,950 + 576)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -208,12 +216,12 @@ local CEIL = {
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
     tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
-    npcHoverCold             = { bytes = 850200, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
-    npcHoverWarm             = { bytes = 5600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverCold             = { bytes = 862757, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
+    npcHoverWarm             = { bytes = 5920, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverColdAuction      = { bytes = 875700, api = 485, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
     npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
-    npcHoverIconsWarm        = { bytes = 8950, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverIconsWarm        = { bytes = 9526, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400

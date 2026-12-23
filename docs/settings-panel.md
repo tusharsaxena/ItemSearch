@@ -91,7 +91,7 @@ Item Search key is General > Keybindings'.
 
 | Subsection | Rows (schema paths) |
 |---|---|
-| Display | Comparison tooltips too (`tooltip.comparison`), Rows per section (`tooltip.rows`, 1 to 20), Show the key hint (`tooltip.hint`), Only while holding Shift (`tooltip.shiftOnly`), Separator line (`tooltip.header`), Show recipe skill levels (`tooltip.craftSkill`) |
+| Display | Comparison tooltips too (`tooltip.comparison`), Rows per section (`tooltip.rows`, 1 to 20), Show the key hint (`tooltip.hint`), Only while holding Shift (`tooltip.shiftOnly`), Separator line (`tooltip.header`, the line above the block on item and creature tooltips; no rule between the creature block's sections since FU-IS-HEADGAP3), Show recipe skill levels (`tooltip.craftSkill`) |
 | Text size | Item Search label (`tooltip.labelSize`, 14), Section headings (`tooltip.headingSize`, 12), Rows and reasons (`tooltip.bodySize`, 11): sliders, 8 to 20 points, repainted at once |
 
 ### Contents

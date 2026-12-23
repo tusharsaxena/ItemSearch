@@ -653,6 +653,33 @@ stay under their ceilings (`npcHoverCold` 848,115, `npcHoverIconsCold` 739,811, 
 4,046,960 bytes); the cold frames' API calls rise by one (`npcHoverCold` 471, `npcHoverColdAuction` 476,
 `npcHoverIconsFirst` 297), each under its ceiling, and the warm ones stay at 2. Every frame stays far under its 16 ms budget.
 
+### The gap above a section heading (FU-IS-HEADGAP2, 2026-12-23)
+
+The owner asked for the same gap above every heading as below it. Above a heading the block writes the
+same `gap` line, except where a creature section's rule already sits: that rule's spacer line is now
+drawn in the `gap` size and is the gap (before, it was never sized and kept the client's 12-point
+line, the full blank line above Top drops). A warm paint pays 320 bytes a new line (the tooltip double's
+line record); sizing the rule spacers costs nothing measurable (the same figures with them left
+unsized). Three runs, the same figures each time: in `tests/perf.lua`'s table `itemSearchTipCold`
+29,916.2 (28,268.2 before), `itemSearchTipWarm` 10,699.6 (9,739.6), `npcTipCold` 13,115.2 (12,743.6)
+and `npcTipWarm` 10,384.8 (10,064.8), the blade's block three lines more and the creature's one; the
+ceilings move by exactly those rises (29,941, 10,724, 13,140, 10,409). In the frame budgets
+`npcHoverWarm` 5,791 (5,471; ceiling 5,920) and `npcHoverIconsWarm` 9,343 (8,767; ceiling 9,526);
+`npcHoverCold` 860,672 (848,115; ceiling 862,757), the rise being the tooltip double making the new line
+index's two font strings once a tooltip, as the client makes its own once. `npcHoverColdAuction`,
+`npcHoverIconsCold` and `npcHoverIconsFirst` stay under their ceilings; API calls and frames are
+unchanged. Every frame stays far under its 16 ms budget.
+
+### No rule between the creature block's sections (FU-IS-HEADGAP3, 2026-12-23)
+
+The creature block now parts its sections as the item block does, by the headings' gap lines alone: the
+rule spacer above each heading after the first became a plain gap line (the same line count) and no
+section rule is hung. Nothing rose, so no ceiling moved (three runs, the same figures each time but
+`npcTipCold`'s 12,703.6 to 12,728.7, 13,115.2 with the rules): `npcTipWarm` 9,952.8 (10,384.8), `npcHoverWarm` 5,791,
+`npcHoverIconsWarm` 9,199 (9,343), `npcHoverCold` 860,672, `npcHoverColdAuction` 862,895 (872,503) with
+474 API calls (476), `npcHoverIconsFirst` 4,039,797 with 295 (297), `npcHoverIconsCold` 740,163 with
+271 (272); the item block's figures are unchanged.
+
 ### The search tabs (IR-IS-W2, 2026-12-22)
 
 The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the

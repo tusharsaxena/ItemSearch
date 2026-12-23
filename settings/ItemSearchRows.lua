@@ -255,7 +255,7 @@ local function itemTooltipTab()
     M.bool("tooltip.shiftOnly", T.shiftOnly, L["Only while holding Shift"],
         L["Add the block only while you hold Shift as the tooltip opens. Needs Add Item Search to item tooltips."], sub)
     M.bool("tooltip.header", T.header, L["Separator line"],
-        L["Draw a thin line across the tooltip above Item Search's block, and one between the sections of a creature's block. Needs Add Item Search to item tooltips."], sub)
+        L["Draw a thin line across the tooltip above Item Search's block, on item and creature tooltips. Needs Add Item Search to item tooltips."], sub)
     M.bool("tooltip.craftSkill", T.craftSkill, L["Show recipe skill levels"],
         L["On each recipe row of the Crafting section, show the skill levels where the recipe's orange, yellow, green and gray start, each in its color, the band your rank is in bracketed, in place of the profession's name. Needs Add Item Search to item tooltips."], sub)
     textSizes(sub)

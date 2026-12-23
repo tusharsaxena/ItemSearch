@@ -58,9 +58,11 @@ local _, NS = ...
 -- a meaning keeps its own tone and wins (in your log orange, done green, too low red, a quest's level
 -- color, a dim qualifier, an item's quality color in its name). The label line is the addon's own,
 -- not a role. The sizes stay the block's settings (label, heading, body), a note and the hint a step
--- under the body (NS.ItemSearchTipFonts). With the Separator line setting on, a rule (block:Rule) lies
--- on a spacer line between every two sections, the separator above the label as before. Under every
--- heading with rows a gap line (P.gap, C.ITEM_SEARCH.TIP_HEAD_GAP points; FU-IS-HEADGAP).
+-- under the body (NS.ItemSearchTipFonts). The Separator line setting draws the separator above the
+-- label alone, as on the item block: no rule lies between the sections (FU-IS-HEADGAP3, the owner
+-- 2026-12-23: "make npc tooltips also like item tooltips"; IR-IS-T5's rules are gone). Under every
+-- heading with rows a gap line (P.gap, C.ITEM_SEARCH.TIP_HEAD_GAP points; FU-IS-HEADGAP), and above
+-- every heading the same gap line (P.above; FU-IS-HEADGAP2): the item block's spacing exactly.
 --
 -- THE LINES ARE KEPT per tooltip (NS.NPCSearchTipCache, modules/NPCSearchTipCache.lua), so a refill
 -- of a held creature paints the kept lines without NPC.Live or NT.Lines.
@@ -136,11 +138,9 @@ end
 
 -- ── the sections ────────────────────────────────────────────────────────────────────────────
 
--- A section's heading (the library's heading role, through P.heading), with a rule on a spacer line
--- above it when a section is already written and the separator setting is on (IR-IS-T5, LibKa0s#142),
--- and the item block's gap line under it (P.heading, FU-IS-HEADGAP).
+-- A section's heading (the library's heading role, through P.heading): the item block's gap line
+-- above it (FU-IS-HEADGAP2) and under it (FU-IS-HEADGAP), no rule (FU-IS-HEADGAP3).
 local function heading(out, text, key, o, right, rightTone)
-    if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
     local line = P.heading(out, text, HEAD_ICON[key] or key, o)
     line.right, line.rightTone = right, rightTone
 end
@@ -265,10 +265,10 @@ local function stillNeedLines(f, o, _, out)
     P.more(out, rest)
 end
 
-local function worthLines(f, o, _, out)
+local function worthLines(f, _o, _, out)
     local w = f.worth
     if type(w) ~= "table" or (w.total or 0) <= 0 then return end
-    if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
+    P.above(out)   -- the gap above, as every heading's (FU-IS-HEADGAP2)
     add(out, L["Worth per kill"], nil, Compat.CoinText(w.total), nil, "heading")
     out[#out].heading = true
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then

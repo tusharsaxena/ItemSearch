@@ -43,6 +43,7 @@ local ROWS = {
     { "creatures.sections.rare",      "Contents", "Details" },
     { "creatures.hideGray",           "Contents", "Details" },
     { "creatures.worldDrops",         "Contents", "Drops" },
+    { "creatures.stillNeedWorld",     "Contents", "Drops" },
     { "creatures.hideOther",          "Contents", "Quests" },
     { "creatures.groupRepeat",        "Contents", "Quests" },
     { "creatures.hideCommon",         "Contents", "Quests" },

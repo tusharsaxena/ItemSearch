@@ -365,7 +365,7 @@ L["Level %d-%d"] = true
 L["Level %s"] = true
 L["Limited"] = true
 L["Limited: %d"] = true
-L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Still need lists the world recipes you lack and Worth per kill counts every drop either way."] = true
+L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets and mounts you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."] = true
 L["List available commands"] = true
 L["List every setting and its current value"] = true
 L["Load ForeverDB (Full)"] = true
@@ -948,6 +948,9 @@ L["Group repeatable turn-ins into one row"] = true
 L["Draw a repeatable quest offered under one title in many places (a cloth donation in every capital) as one row, after the others."] = true
 -- ItemSearch#15 (IS15-2): the common turn-in quests and the Always hide / Never hide quest lists
 L["Hide common turn-in quests"] = true
+-- ItemSearch#16 (IS16-2): the world-drop recipes in Still need
+L["Include world-drop recipes in Still need"] = true
+L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets and mounts, and the world drops' pets and mounts."] = true
 L["Leave out of Quests the quests that reach a creature only through a trade good %d or more creatures drop, such as a cloth donation's Runecloth. A quest in your log always shows. The Item Search window's Quests tab lists them behind its filter, and Top drops and Worth per kill still count them."] = true
 L["Always hide these quests"] = true
 L["Quests the creature tooltip never lists, whatever the rule, unless they are in your log."] = true

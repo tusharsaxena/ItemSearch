@@ -291,6 +291,12 @@ C.ITEM_SEARCH = {
     -- (the 2026-12-23 build: Runecloth 279 creatures on the base, 785 with ForeverDB_Full; Silk 495 and 1181;
     -- Mageweave 275 and 855) and a creature's own turn-ins (Poacher's Den's parts and Heavy Junkbox, 11 each).
     COMMON_DROPPERS = 100,
+    -- A world-drop recipe (ItemSearch#16, IS16-2, the owner's ruling of 2026-12-24): a world drop (above) that
+    -- WORLD_DROPPERS or more creatures drop (the same counts). Still need leaves these out unless
+    -- creatures.stillNeedWorld is on. 20 sits between the band's patterns (the 2026-12-23 build: War Reaver's
+    -- and Black Drake's drop from about 40 creatures on the base, 540 to 670 with ForeverDB_Full) and a
+    -- creature's own recipes (1 to 5 creatures each, 844 recipes).
+    WORLD_DROPPERS = 20,
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
         LEFT_W = 260, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,

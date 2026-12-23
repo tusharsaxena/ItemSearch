@@ -196,6 +196,12 @@
 -- session; the cold hover's first block makes the tooltip's one frame):
 --   npcHoverCommonCold                175,160 bytes, 33 API calls, frames 1, 1.3 to 1.4 ms
 --   npcHoverCommonWarm                3,949 bytes, 2 API calls
+-- Moved by the world-drop recipe switch (ItemSearch#16, IS16-2, 2026-12-24; three runs, the same figures each
+-- time): Creatures > Contents > Drops gains Include world-drop recipes in Still need; `/is list` lists the
+-- new row:
+--   settingsCreaturesTab              bytes 760,168, widgets 47 (ceilings 765,700 and 46)
+--   settingsCreatureSectionsRepaint   bytes 396,442, widgets 40 (ceilings 392,700 and 39)
+--   reportList                        bytes 72,733, lines 123 (ceilings 73,700 and 122)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 17900, api = 24, frames = 1, rows = 0, fdbLoads = 1 },
@@ -249,7 +255,7 @@ local CEIL = {
     historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
     reportDiagnostics        = { bytes = 325000, api = 132, frames = 18, lines = 50 },
-    reportList               = { bytes = 73700, api = 0, frames = 0, lines = 122 },
+    reportList               = { bytes = 74200, api = 0, frames = 0, lines = 123 },
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
@@ -257,8 +263,8 @@ local CEIL = {
     settingsSectionOrderRepaint = { bytes = 953400, api = 1, frames = 0, widgets = 94, built = 0, binds = 6 },
     settingsWaypointsTab     = { bytes = 708200, api = 29, frames = 0, widgets = 64 },
     settingsCreaturesFirst   = { bytes = 194600, api = 7, frames = 4, widgets = 12 },
-    settingsCreaturesTab     = { bytes = 765700, api = 42, frames = 23, widgets = 46 },
-    settingsCreatureSectionsRepaint = { bytes = 392700, api = 1, frames = 0, widgets = 39, built = 0, binds = 7 },
+    settingsCreaturesTab     = { bytes = 775400, api = 42, frames = 23, widgets = 47 },
+    settingsCreatureSectionsRepaint = { bytes = 404400, api = 1, frames = 0, widgets = 40, built = 0, binds = 7 },
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },

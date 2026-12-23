@@ -773,12 +773,17 @@ Total.
 - npc common: the window keeps every quest and marks the ones the tooltip leaves out, as the settings say (IS15-3)
 - npc common: the Quests tab's filter hides the marked rows until it is ticked, and a row says why (IS15-3)
 
-### test_npc_search_need.lua (4)
+### test_npc_search_need.lua (9)
 
 - npc need: the candidates are recipes, companion pets and mounts only (IS16-1)
 - npc need: lockboxes and junk no longer spend the scan's asks, so it reaches further (IS16-1)
 - npc need: the world drops set aside keep only the candidates, after the creature's own (IS16-1)
 - npc need: at most the scan's asks, past the rows shown, in the drops' order (characterization)
+- npc need: the world-drop threshold is 20 creatures (IS16-2)
+- npc need: a world-drop recipe is a world drop 20 or more creatures drop (IS16-2)
+- npc need: world-drop recipes are left out by default, after the creature's own with the switch on (IS16-2)
+- npc need: the creature's own finds are judged before any world recipe, whatever the order (IS16-2)
+- npc need: the creature tooltip leaves the world-drop recipe out until Include world-drop recipes is on (IS16-2)
 
 ### test_npc_search_lazy.lua (7)
 
@@ -1214,7 +1219,7 @@ Total.
 | test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_common.lua | 15 |
-| test_npc_search_need.lua | 4 |
+| test_npc_search_need.lua | 9 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
@@ -1248,4 +1253,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **946** |
+| **Total** | **951** |

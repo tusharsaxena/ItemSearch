@@ -443,7 +443,7 @@ local function questSet(stored)
 end
 
 --- The creature block's settings, read now (every key under creatures): `{ enabled, modifier, order,
---- hideGray, otherFaction, groupRepeat, worldDrops, hideCommon, questHide, questShow, sections,
+--- hideGray, otherFaction, groupRepeat, worldDrops, hideCommon, questHide, questShow, stillNeedWorld, sections,
 --- sectionOrder }` (`sectionOrder`: the order the sections are written in, FU-IS-SECTLIST; `questHide`
 --- and `questShow` the lists as sets, ItemSearch#15, IS15-2). `otherFaction` is creatures.hideOther's
 --- opposite (NS.NPCSearch.Me's word). ONE TABLE, REFILLED, as IST.Options: read it within the call.
@@ -457,6 +457,7 @@ function NT.Options()
     co.groupRepeat = setting("groupRepeat", true) ~= false
     co.worldDrops = setting("worldDrops", false) == true
     co.hideCommon = setting("hideCommon", true) ~= false
+    co.stillNeedWorld = setting("stillNeedWorld", false) == true
     co.questHide, co.questShow = questSet(setting("questHide")), questSet(setting("questShow"))
     co.sectionOrder = sectionOrderOf(setting("sectionOrder"))
     local stored = setting("sections")

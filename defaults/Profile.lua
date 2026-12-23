@@ -101,6 +101,8 @@ NS.defaults = {
             -- ItemSearch#15: the common turn-in quests left out of the creature tooltip's Quests, and the
             -- quests always left out and never left out (quest id lists, settings/CreaturePage.lua's writers)
             hideCommon = true, questHide = {}, questShow = {},
+            -- ItemSearch#16 (IS16-2): Still need judges the world-drop recipes too (default: left out)
+            stillNeedWorld = false,
             sections = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true,
                 trainer = true, skins = true, rare = true },
             sectionOrder = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },

@@ -59,6 +59,8 @@ local _, NS = ...
 --   questShow         `{ [questID] = true }`: quests never left out (creatures.questShow), over questHide
 --   keepCommon        true keeps the quests these leave out, marked `common` (the window's Quests tab
 --                     hides them behind its filter)
+--   stillNeedWorld    true lets Still need judge the world-drop recipes (NPC.WorldRecipe, ItemSearch#16,
+--                     IS16-2), after the creature's own finds; default: left out
 --
 -- SAME FAMILY, OTHER LEVELS AND QUEST-ITEM DROPPERS (NPC.Related) and THE QUEST VIEW
 -- (NPC.QuestStatic, NPC.QuestStatus) read the reader too and are pure the same way; the window asks
@@ -754,13 +756,29 @@ function NPC.LiveDrops(drops, quests, me, also)
     return out, hidden, aside
 end
 
+--- Whether a drop row is a world-drop recipe (ItemSearch#16, IS16-2, the owner's ruling of 2026-12-24): a
+--- recipe that is a world drop (NPC.IsWorldDrop: no quest wants it, its chance unknown or under
+--- C.ITEM_SEARCH.DROP_FLOOR) and that C.ITEM_SEARCH.WORLD_DROPPERS or more creatures drop (`me.dropCount`,
+--- the common turn-in rule's memoized counts). A count nobody knows keeps it the creature's own (false), and
+--- so does a reader with no counts (test mode's). The count is read only for a recipe that is a world drop.
+--- @param d table a drop row (`classID`, `chance`, `quests`, `id`)
+--- @param me table
+--- @return boolean
+function NPC.WorldRecipe(d, me)
+    if type(d) ~= "table" or d.classID ~= CLASS.recipe or type(me.dropCount) ~= "function" then return false end
+    if not NPC.IsWorldDrop(d) then return false end
+    local n = num(me.dropCount(d.id))
+    return n ~= nil and n >= C.ITEM_SEARCH.WORLD_DROPPERS
+end
+
 -- Ask me.collect over `rows` from `from` on, candidates only (IS16-1), while `left` asks remain; the
--- new ones go to `out`. Answers the asks left.
-local function scanNeed(rows, from, left, me, out)
+-- new ones go to `out`. `world` false judges the creature's own finds and skips the world-drop recipes
+-- (IS16-2: they spend no ask), true judges those alone. Answers the asks left.
+local function scanNeed(rows, from, left, me, out, world)
     for i = from, #rows do
         if left <= 0 then break end
         local d = rows[i]
-        if candidate(d) then
+        if candidate(d) and NPC.WorldRecipe(d, me) == world then
             left = left - 1
             if me.collect(d.id) == true then out[#out + 1] = d end
         end
@@ -773,8 +791,10 @@ end
 --- first as `drops` is ordered, then the world drops' candidates LiveDrops kept aside (`world`, when
 --- it left the world drops out), most likely first: world recipes stay in Still need whatever the World
 --- drops setting (IS13-7, the owner's ruling). Only recipes, companion pets and mounts are judged
---- (ItemSearch#16, IS16-1). At most me.stillNeedScan candidates are asked in all (NS-FIX-8: a hover over
---- a creature with hundreds asked every one); none with me.stillNeed false.
+--- (ItemSearch#16, IS16-1). A world-drop recipe (NPC.WorldRecipe) is left out unless me.stillNeedWorld
+--- is on, and then judged after every one of the creature's own finds, wherever the order put it (IS16-2).
+--- At most me.stillNeedScan candidates are asked in all (NS-FIX-8: a hover over a creature with hundreds
+--- asked every one); none with me.stillNeed false.
 --- The same rows as `drops` and `world`, not copies.
 --- @param drops table NPC.LiveDrops' rows
 --- @param me table
@@ -783,8 +803,13 @@ end
 function NPC.StillNeed(drops, me, world)
     local out = {}
     if type(me.collect) ~= "function" or me.stillNeed == false then return out end
-    local left = scanNeed(drops, (num(me.rows) or 0) + 1, num(me.stillNeedScan) or math.huge, me, out)
-    if world then scanNeed(world, 1, left, me, out) end
+    local from = (num(me.rows) or 0) + 1
+    local left = scanNeed(drops, from, num(me.stillNeedScan) or math.huge, me, out, false)
+    if world then left = scanNeed(world, 1, left, me, out, false) end
+    if me.stillNeedWorld == true then
+        left = scanNeed(drops, from, left, me, out, true)
+        if world then scanNeed(world, 1, left, me, out, true) end
+    end
     return out
 end
 

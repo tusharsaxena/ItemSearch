@@ -10,7 +10,8 @@ local _, NS = ...
 --   * Contents: Sections (FU-IS-SECTLIST: one drag list, a row a section of the creature block with its
 --     enabled checkbox, over creatures.sections.* and creatures.sectionOrder, settings/CreaturePage.lua);
 --     Details (Rare and spawn count, the label line's facts, and Hide gray drops); Drops (Show world drops, ItemSearch#13:
---     the block's and the window's Drops tab's default, so it never dims with the block's switch); Quests
+--     the block's and the window's Drops tab's default, so it never dims with the block's switch; and Include
+--     world-drop recipes in Still need, ItemSearch#16, the block's alone); Quests
 --     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins, Hide common
 --     turn-in quests, and the Always hide and Never hide quest lists, ItemSearch#15: map rows drawn as two
 --     id lists under the subsection, settings/CreaturePage.lua).
@@ -155,9 +156,13 @@ local function contents()
     M.bool("creatures.hideGray", C.hideGray, L["Hide gray drops"],
         L["Leave the gray (poor) drops no quest wants out of the Top drops section."] .. NEEDS_BLOCK, details)
     local floor = NS.ItemSearch.Percent(NS.Constants.ITEM_SEARCH.DROP_FLOOR)
+    local wide = NS.Constants.ITEM_SEARCH.WORLD_DROPPERS
     M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
-        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Still need lists the world recipes you lack and Worth per kill counts every drop either way."]:format(floor, floor),
+        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets and mounts you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."]:format(floor, floor, wide),
         { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
+    -- ItemSearch#16 (IS16-2): Still need's world-drop recipes (NS.NPCSearch.WorldRecipe), the tooltip's alone
+    M.bool("creatures.stillNeedWorld", C.stillNeedWorld, L["Include world-drop recipes in Still need"],
+        L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets and mounts, and the world drops' pets and mounts."]:format(wide, floor) .. NEEDS_BLOCK, M.with(details, { subgroup = L["Drops"] }))
     local quests = M.with(details, { subgroup = Settings.CREATURE_QUESTS_HEADING })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],
         L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."]

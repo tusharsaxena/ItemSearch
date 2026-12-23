@@ -159,6 +159,15 @@ function Compat.TooltipHyperlink(tip, link)
     return setTooltip(tip, "SetHyperlink", link)
 end
 
+--- Refill a shown tooltip from its own data (the client's tooltip data mixin's RefreshData), so its post
+--- calls run again (ItemSearch#16, IS16-3: the creature tooltip once Still need's items came in). True when
+--- it was called; false on a tooltip without it (the client's next refill or hover then draws the new lines).
+--- @param tip table
+--- @return boolean
+function Compat.RefreshTooltip(tip)
+    return setTooltip(tip, "RefreshData")
+end
+
 -- ── chat ────────────────────────────────────────────────────────────────────────────────────
 
 --- Inserts `link` into the open chat edit box (ChatFrameUtil.InsertLink, then ChatEdit_InsertLink).

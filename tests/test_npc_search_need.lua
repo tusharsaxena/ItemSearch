@@ -160,6 +160,25 @@ end)
 -- (WIDE_DROPPERS creatures drop it: a world-drop recipe) and Invented Pup at 5% (a companion pet).
 local NEEDER, HIDE, OWN, RARE, WIDE, PUP = 990980, 9860001, 9860002, 9860003, 9860004, 9860005
 local DROPPERS, WIDE_DROPPERS = 9870000, 25
+-- The hoard (IS16-3): a creature with many drops past the rows shown, every one of them uncached in a case
+-- that says so. Only its PATTERNS are Still need candidates.
+local HOARD, FIRST_HOARD, GOODS, BOXES, PATTERNS = 990981, 9861001, 15, 10, 20
+local HOARD_NAMES = {}
+
+-- The hoard's i-th drop: its id and kind ("good", "box" or "pattern").
+local function hoardItem(i)
+    local kind = i <= GOODS and "good" or i <= GOODS + BOXES and "box" or "pattern"
+    return FIRST_HOARD + i - 1, kind
+end
+
+for i = 1, GOODS + BOXES + PATTERNS do
+    local id, kind = hoardItem(i)
+    local n = kind == "good" and i or kind == "box" and i - GOODS or i - GOODS - BOXES
+    HOARD_NAMES[id] = ("Invented Hoard %s %d"):format(kind == "good" and "Good" or kind == "box" and "Box" or "Pattern", n)
+end
+
+-- The hoard's n-th pattern's id.
+local function pattern(n) return FIRST_HOARD + GOODS + BOXES + n - 1 end
 
 local function needData()
     local D = FDB.fixture()
@@ -175,6 +194,18 @@ local function needData()
     end
     D.drop[HIDE] = droppers(1, 5000); D.drop[OWN] = droppers(1, 2000); D.drop[RARE] = droppers(3, 5)
     D.drop[WIDE] = droppers(WIDE_DROPPERS, 2); D.drop[PUP] = droppers(1, 500)
+    -- the hoard (IS16-3): GOODS trade goods (40% down), BOXES lockboxes (20% down) and PATTERNS own recipes
+    -- (9% down), and the wide pattern at 0.02%
+    D.npc[HOARD] = { "Fixture Pattern Hoard", nil, 40, 41, 0 }
+    for i = 1, GOODS + BOXES + PATTERNS do
+        local id, kind = hoardItem(i)
+        local class, sub, chance = 7, 0, 4000 - 100 * i
+        if kind == "box" then class, sub, chance = 15, 0, 2000 - 100 * (i - GOODS)
+        elseif kind == "pattern" then class, chance = 9, 900 - 25 * (i - GOODS - BOXES) end
+        item(id, HOARD_NAMES[id], class, sub)
+        D.drop[id] = { HOARD, chance }
+    end
+    D.drop[WIDE][#D.drop[WIDE] + 1], D.drop[WIDE][#D.drop[WIDE] + 2] = HOARD, 2
     return D
 end
 
@@ -182,7 +213,8 @@ local NAMES = { [HIDE] = "Invented Hide", [OWN] = "Invented Own Pattern", [RARE]
     [WIDE] = "Invented Wide Pattern", [PUP] = "Invented Pup" }
 
 -- The addon enabled over the needer, ForeverDB loaded and the creature indexes built, every drop cached in
--- the client unless `opts.uncached` names it (loaded after that many load requests), the verdict engine's
+-- the client unless `opts.coldHoard` (the hoard's drops and the wide pattern then loaded only after a load
+-- request, on the next timer pass), the verdict engine's
 -- collection judge answering "new" for every item it reads. `opts.setup(NS)` runs before the load.
 local function enabled(opts)
     opts = opts or {}
@@ -193,7 +225,11 @@ local function enabled(opts)
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         for id, name in pairs(NAMES) do
             mm.addItem("item:" .. id, { name = name, quality = 2, ilvl = 40, classID = 15, subClassID = 0,
-                loadsNeeded = opts.uncached and opts.uncached[id] or nil })
+                loadsNeeded = opts.coldHoard and id == WIDE and 1 or nil })
+        end
+        for id, name in pairs(HOARD_NAMES) do
+            mm.addItem("item:" .. id, { name = name, quality = 2, ilvl = 40, classID = 15, subClassID = 0,
+                loadsNeeded = opts.coldHoard and 1 or nil })
         end
         local info = mm.C_Item.GetItemInfo
         mm.C_Item.GetItemInfo = function(x)
@@ -242,4 +278,105 @@ test("npc need: the creature tooltip leaves the world-drop recipe out until Incl
     assertTrue(has(text, "Invented Wide Pattern"), "the switch on lists it, the lines rebuilt: " .. text)
     NS.SetByPath("creatures.stillNeedWorld", false)
     assertNil(hoverText(tdp):find("Invented Wide Pattern", 1, true), "off again")
+end)
+
+-- ── the uncached candidates (IS16-3) ───────────────────────────────────────────────────────
+
+local HOARD_GUID = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARD)
+
+-- A hover over the hoard on GameTooltip, the tooltip's unit read back as the client does (GetUnit's token
+-- through UnitGUID), and a RefreshData that refills it as the client's does (`spy.refreshed` counts them).
+local function hoardTip(m, tdp, spy)
+    local tip = tdp.tooltip("GameTooltip")
+    tip.__unitToken = "mouseover"
+    m.UnitGUID = function(unit) return unit == "mouseover" and HOARD_GUID or nil end
+    tip.RefreshData = function(self)
+        spy.refreshed = spy.refreshed + 1
+        tdp.showUnit(self, HOARD_GUID)
+    end
+    return tip
+end
+
+local function hover(tdp, tip)
+    tdp.hide(tip)
+    tdp.showUnit(tip, HOARD_GUID)
+    return table.concat(tdp.texts(tip), "\n")
+end
+
+local function joined(list)
+    local out = {}
+    for i, v in ipairs(list) do out[i] = tostring(v) end
+    return table.concat(out, ",")
+end
+
+local function firstPatterns(n)
+    local out = {}
+    for i = 1, n do out[i] = pattern(i) end
+    return joined(out)
+end
+
+test("npc need: a hover asks the client for the uncached candidates it judged alone, each once a session (IS16-3)", function()
+    local NS, m, tdp = enabled({ coldHoard = true })
+    local scan = NS.Constants.ITEM_SEARCH.STILL_NEED_SCAN
+    local spy = { refreshed = 0 }
+    local tip = hoardTip(m, tdp, spy)
+    local text = hover(tdp, tip)
+    assertNil(text:find("Invented Hoard Pattern", 1, true), "nothing cached yet, so no Still need row")
+    -- red under: no request at all (the uncached candidates asked again on every hover, never loaded), or a
+    -- request for a trade good, a lockbox, the world-drop pattern or a pattern past the scan's twelve
+    assertEqual(joined(m.loadRequests), firstPatterns(scan), "the twelve judged patterns, in the scan's order")
+    NS.ItemSearch.Invalidate()   -- the lines built again before anything arrived
+    hover(tdp, tip)
+    assertEqual(#m.loadRequests, scan, "each id asked once a session")
+    -- the window's model and a Still need switched off ask for nothing
+    NS.NPCSearch.Get(HOARD, { stillNeed = false, badge = false })
+    assertEqual(#m.loadRequests, scan)
+end)
+
+test("npc need: their arrival refreshes the open creature tooltip once, which then lists them (IS16-3)", function()
+    local NS, m, tdp = enabled({ coldHoard = true })
+    local scan = NS.Constants.ITEM_SEARCH.STILL_NEED_SCAN
+    local spy = { refreshed = 0 }
+    local tip = hoardTip(m, tdp, spy)
+    hover(tdp, tip)
+    m.__fireTimers()   -- the client loads the asked items (the mock's next timer pass)
+    for i = 1, scan do
+        m.fireEvent("GET_ITEM_INFO_RECEIVED", pattern(i), true)
+        m.fireEvent("ITEM_DATA_LOAD_RESULT", pattern(i), true)
+    end
+    assertEqual(spy.refreshed, 0, "a frame later, never inside the event")
+    m.__fireTimers()
+    -- red under: the held lines kept until the next hover (no refresh), or one refresh per arrival
+    assertEqual(spy.refreshed, 1, "one refresh for the frame's arrivals")
+    local text = table.concat(tdp.texts(tip), "\n")
+    assertTrue(text:find("Invented Hoard Pattern 1", 1, true) ~= nil, text)
+    assertEqual(#m.loadRequests, scan, "the refresh asks for nothing more")
+    m.__fireTimers()
+    assertEqual(spy.refreshed, 1, "no loop")
+end)
+
+test("npc need: an arrival in combat, for an item not asked or after the tooltip moved on refreshes nothing (IS16-3)", function()
+    local NS, m, tdp = enabled({ coldHoard = true })
+    local spy = { refreshed = 0 }
+    local tip = hoardTip(m, tdp, spy)
+    hover(tdp, tip)
+    m.__fireTimers()
+    m.fireEvent("GET_ITEM_INFO_RECEIVED", pattern(20), true)   -- never asked (past the scan)
+    m.fireEvent("GET_ITEM_INFO_RECEIVED", FIRST_HOARD, true)   -- a trade good, never asked
+    m.__fireTimers()
+    assertEqual(spy.refreshed, 0, "not asked: nothing")
+    m.inCombat = true
+    m.fireEvent("GET_ITEM_INFO_RECEIVED", pattern(1), true)
+    m.__fireTimers()
+    -- red under: a tooltip refilled from addon code in combat
+    assertEqual(spy.refreshed, 0, "in combat: no refresh")
+    m.inCombat = false
+    -- the held lines were let go all the same: the client's next refill lists the arrival
+    local text = hover(tdp, tip)
+    assertTrue(text:find("Invented Hoard Pattern 1", 1, true) ~= nil, text)
+    tdp.hide(tip)
+    m.fireEvent("GET_ITEM_INFO_RECEIVED", pattern(2), true)
+    m.__fireTimers()
+    assertEqual(spy.refreshed, 0, "the tooltip hidden: nothing")
+    assertFalse(NS.NPCSearchTip.RefreshOpen(), "nothing open to refresh")
 end)

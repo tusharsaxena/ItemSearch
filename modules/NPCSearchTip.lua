@@ -66,6 +66,12 @@ local _, NS = ...
 --
 -- THE LINES ARE KEPT per tooltip (NS.NPCSearchTipCache, modules/NPCSearchTipCache.lua), so a refill
 -- of a held creature paints the kept lines without NPC.Live or NT.Lines.
+--
+-- THE REFRESH (ItemSearch#16, IS16-3). The tooltip and creature of the last block a unit hover wrote are
+-- kept, so once Still need's uncached candidates come in (NS.NPCSearch's THE FEW) NT.RefreshOpen refills
+-- that tooltip from its own data (NS.Compat.RefreshTooltip): only out of combat, never while stood down,
+-- and only while it is still shown on that creature. It runs from a next-frame handle, never inside a
+-- post call.
 
 NS.NPCSearchTip = NS.NPCSearchTip or {}
 local NT  = NS.NPCSearchTip
@@ -508,6 +514,8 @@ end
 -- are cancelable handles (the stand-down cancels them).
 local firstBlock = true
 local nextTimer, gcTimer
+-- THE REFRESH: the tooltip and creature of the last block a unit hover wrote.
+local open = { tip = nil, npc = nil }
 
 local function cancelHoverTimers()
     if nextTimer then nextTimer:Cancel(); nextTimer = nil end
@@ -596,6 +604,7 @@ local function onUnit(tip, data)
     NS.Timing.Mark(t, "lines")
     if #lines == 0 then NS.Timing.Done(t, "(no rows: no block)"); return false end
     block:Mark(tip, -npcID)
+    open.tip, open.npc = tip, npcID
     local p0 = first and NS.Timing.Clock()
     IST.Paint(tip, lines, true, -npcID)
     NS.Timing.Mark(t, "paint")
@@ -634,6 +643,17 @@ function NT.OnTooltip(tip, data)
     PerfParent.key = prev
     if not ok then error(wrote, 0) end
     return wrote
+end
+
+--- Refill the open creature tooltip (THE REFRESH): the tooltip of the last block a unit hover wrote, while
+--- it is shown on that creature, out of combat and not stood down. Answers whether it asked the client.
+--- @return boolean
+function NT.RefreshOpen()
+    local tip, npcID = open.tip, open.npc
+    if not tip or stoodDown() or Compat.InCombatLockdown() then return false end
+    if type(tip.IsShown) ~= "function" or not tip:IsShown() then return false end
+    if NT.CreatureOf(tip) ~= npcID then return false end
+    return Compat.RefreshTooltip(tip)
 end
 
 -- The sample's body: the unit hover's gates less the unit, the modifier and the index build (test mode's

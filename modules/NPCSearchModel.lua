@@ -41,7 +41,10 @@ local _, NS = ...
 --   objectives(id)    -> a quest's log objectives (NS.Compat.QuestObjectives' list) or nil: read
 --                        only for a quest in your log, for its progress from this creature
 --   collect(itemID)   -> true when the verdict's collection part says the player lacks it (a recipe
---                        for one of their professions they do not know, a pet, mount or toy)
+--                        for one of their professions they do not know, a pet, mount or toy); a second
+--                        answer true when it cannot judge yet: the client has not loaded the item
+--   want(itemID)      asks the client to load a candidate Still need judged and could not (collect's
+--                     second answer, ItemSearch#16, IS16-3); NS.NPCSearch's asks each id once a session
 --   badge(itemID)     -> the verdict badge's answer (NS.ItemSearchVerdict's IVD.For), or nil
 --   order             "chance" (the default) | "quality" | "value" | "quests": the drops' order
 --   rows              how many drops get a badge and are "shown" (nil: every drop)
@@ -780,7 +783,12 @@ local function scanNeed(rows, from, left, me, out, world)
         local d = rows[i]
         if candidate(d) and NPC.WorldRecipe(d, me) == world then
             left = left - 1
-            if me.collect(d.id) == true then out[#out + 1] = d end
+            local new, pending = me.collect(d.id)
+            if new == true then
+                out[#out + 1] = d
+            elseif pending == true and type(me.want) == "function" then
+                me.want(d.id)   -- an uncached candidate it judged: the client is asked for it (IS16-3)
+            end
         end
     end
     return left
@@ -794,7 +802,8 @@ end
 --- (ItemSearch#16, IS16-1). A world-drop recipe (NPC.WorldRecipe) is left out unless me.stillNeedWorld
 --- is on, and then judged after every one of the creature's own finds, wherever the order put it (IS16-2).
 --- At most me.stillNeedScan candidates are asked in all (NS-FIX-8: a hover over a creature with hundreds
---- asked every one); none with me.stillNeed false.
+--- asked every one); none with me.stillNeed false. A judged candidate the client has not loaded is handed
+--- to me.want (IS16-3), so nothing past the asks is ever loaded.
 --- The same rows as `drops` and `world`, not copies.
 --- @param drops table NPC.LiveDrops' rows
 --- @param me table

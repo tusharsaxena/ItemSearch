@@ -773,7 +773,7 @@ Total.
 - npc common: the window keeps every quest and marks the ones the tooltip leaves out, as the settings say (IS15-3)
 - npc common: the Quests tab's filter hides the marked rows until it is ticked, and a row says why (IS15-3)
 
-### test_npc_search_need.lua (9)
+### test_npc_search_need.lua (12)
 
 - npc need: the candidates are recipes, companion pets and mounts only (IS16-1)
 - npc need: lockboxes and junk no longer spend the scan's asks, so it reaches further (IS16-1)
@@ -784,6 +784,9 @@ Total.
 - npc need: world-drop recipes are left out by default, after the creature's own with the switch on (IS16-2)
 - npc need: the creature's own finds are judged before any world recipe, whatever the order (IS16-2)
 - npc need: the creature tooltip leaves the world-drop recipe out until Include world-drop recipes is on (IS16-2)
+- npc need: a hover asks the client for the uncached candidates it judged alone, each once a session (IS16-3)
+- npc need: their arrival refreshes the open creature tooltip once, which then lists them (IS16-3)
+- npc need: an arrival in combat, for an item not asked or after the tooltip moved on refreshes nothing (IS16-3)
 
 ### test_npc_search_lazy.lua (7)
 
@@ -1219,7 +1222,7 @@ Total.
 | test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_common.lua | 15 |
-| test_npc_search_need.lua | 9 |
+| test_npc_search_need.lua | 12 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
@@ -1253,4 +1256,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **951** |
+| **Total** | **954** |

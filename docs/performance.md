@@ -706,6 +706,32 @@ LibKa0s IdLists (each an id input, its Add button and a status line), so `settin
 bytes and 122 lines, ceilings 71,900 and 120). Each is one render's or report's cost, never a frame's
 on a hover.
 
+### Still need: candidates, world-drop recipes and the few (ItemSearch#16, IS16-1 to IS16-4, 2026-12-24)
+
+Still need judges recipes, companion pets and mounts only (IS16-1), so lockboxes, junk and items of
+unknown class no longer spend its twelve asks. A world-drop recipe (a recipe that is a world drop 20 or
+more creatures drop) is left out unless Include world-drop recipes in Still need is on (IS16-2): telling
+one reads the recipe's count through the common turn-in rule's memo (`ItemSourceCounts`, once per item for
+the session), only for a recipe that is a world drop, and a skipped one spends no ask. A judged candidate
+the client has not loaded is asked of the client once a session (IS16-3), at most twelve a hover and never
+a drop it did not judge (FU-IS-FLOOD's lesson); the arrivals cost one generation bump and one tooltip
+refill a frame later, out of combat.
+
+`npcHoverNeedCold` and `npcHoverNeedWarm` (added, three runs, the same figures each time) hover an
+invented creature with 12 trade goods of its own, 20 recipes of its own the client has not loaded and 150
+world-drop recipes at 0.02%, each dropped by 600 creatures (ForeverDB_Full's band patterns drop from 540
+to 670): 796,110 bytes and 743 API calls cold (some 4 ms offline; the first iteration reads the 150
+counts, about 90,000 `drop` entries, and asks the client for the twelve judged recipes; the block makes
+the tooltip's three frames), 5,359 bytes and 2 API calls warm. Both sit under the 16 ms frame budget and
+beside the 200-drop creature's `npcHoverCold` (717,013 bytes) and `npcHoverWarm` (5,359). The suites' and
+scenarios' invented trinkets became companion pets in ForeverDB's class (IS16-1), so every existing
+scenario judges what it judged before and no other figure moved.
+
+The switch moves three deterministic ceilings: `settingsCreaturesTab` reads 760,168 bytes and 47 widgets
+(ceilings 765,700 and 46 before), `settingsCreatureSectionsRepaint` 396,442 bytes and 40 widgets (392,700
+and 39), and `/is list` prints the new row (`reportList` 72,733 bytes and 123 lines, ceilings 73,700 and
+122). Each is one render's or report's cost, never a frame's on a hover.
+
 ### The search tabs (IR-IS-W2, 2026-12-22)
 
 The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the

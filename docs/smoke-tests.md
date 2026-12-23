@@ -20,6 +20,7 @@ free number in its theme, and a retired number is never reused.
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
+| NS-SN-1..6 | NPC Search Still need | Still need on the creature tooltip (ItemSearch#16): world-drop recipes left out by default and back with Include world-drop recipes in Still need, recipes, pets and mounts only, an uncached recipe filled in without a second hover, no item flood, combat and no loop |
 | NS-CT-1..8 | NPC Search common turn-ins | The common turn-in quests left out of the creature tooltip's Quests (ItemSearch#15): the rule over a cloth dropper, its switch, a quest in your log, the Always hide and Never hide lists and their precedence, the window's Common turn-ins filter, a creature's own turn-ins kept, Top drops and Worth per kill unchanged, ForeverDB_Full coming in |
 | WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
@@ -1492,6 +1493,45 @@ base, 785 with Full), so a borderline item can differ with and without it.
   no longer than a creature with as many drops and no such quests. Failure: a donation listed after Full
   came in, a hover hitch, or a Lua error. Result:
 
+## NPC Search Still need
+
+NS-SN-1..6 came with ItemSearch#16 (the owner's rulings of 2026-12-24): Still need judges recipes,
+companion pets and mounts only; a world-drop recipe (a world drop 20 or more creatures drop) is left out
+unless Include world-drop recipes in Still need is on; and a candidate it judged that the client has not
+loaded is asked of the client once a session, the open tooltip refreshed when it arrives. Each needs
+ForeverDB enabled, a character with a crafting profession whose world patterns it lacks (Tailoring or
+Leatherworking for War Reaver's), Settings → Creatures → Contents → Drops at its defaults (Show world
+drops off, Include world-drop recipes in Still need off) and Rows per section at least 5, unless the row
+says otherwise. No toy is judged: the call is recorded in the run's report.
+
+- **NS-SN-1. War Reaver's world patterns are gone.** Hover War Reaver → Still need lists neither Big
+  Voodoo Pants nor Big Voodoo Cloak (nor any other 0.02% pattern), and no line says anything was left out;
+  Top drops and Worth per kill read as before. Failure: a world pattern listed, a "hidden" or count line,
+  or a Lua error. Result:
+- **NS-SN-2. The switch brings them back, after the creature's own.** Tick Include world-drop recipes in
+  Still need and hover War Reaver again → the world patterns you lack are listed, after any recipe, pet or
+  mount of its own; untick it → gone on the next hover. Failure: the tooltip not following the switch, a
+  world pattern above one of the creature's own finds, or a Lua error. Result:
+- **NS-SN-3. Recipes, pets and mounts only.** Hover a creature that drops a lockbox or a junk item past
+  the rows Top drops shows (a Heavy Junkbox dropper, say) → Still need never lists the lockbox or the junk;
+  hover a creature that drops a companion pet or a mount you lack → Still need lists it. Failure: a
+  lockbox or junk item in Still need, a pet or mount you lack missing, or a Lua error. Result:
+- **NS-SN-4. An uncached recipe fills in without a second hover.** `/reload`, then hover (and keep the
+  mouse on) a creature with a recipe of its own you lack that you have not seen this session → within a
+  moment the tooltip refreshes by itself and Still need lists the recipe, without moving the mouse. With
+  `/is debug` on and `/is perf` capturing, the hover's frame shows at most a dozen
+  `GET_ITEM_INFO_RECEIVED`, not hundreds, and no frame over 100 ms. Failure: the recipe only after a second
+  hover, a flood of item loads, a hitch, or a Lua error. Result:
+- **NS-SN-5. Combat.** Pull a creature and, in combat, hover another with an unseen recipe of its own →
+  no Lua error and no "Interface action blocked"; the tooltip may not refresh by itself in combat. After
+  combat, hover it again → the recipe is listed. Failure: a Lua error, a blocked-action message, or the
+  recipe still missing after combat. Result:
+- **NS-SN-6. No loop, no stuck tooltip.** After NS-SN-4's refresh, keep the mouse on the creature for ten
+  seconds, then move to another creature and back → the tooltip refreshes once, never flickers or
+  refreshes again on its own, and follows the mouse as usual (the next creature's block, not the last
+  one's). Failure: repeated refreshes or flicker, a tooltip stuck on the previous creature, or a Lua error.
+  Result:
+
 ## Wowhead link
 
 WH-1..8 came with the owner's request of 2026-12-19, WH-9 with the owner's of 2026-12-22 (FU-IS-WHBOX): the Wowhead key (Ctrl-Alt-W), the window's
@@ -1664,6 +1704,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-SN-1..6 | ItemSearch#16, Still need on the creature tooltip (the owner's rulings of 2026-12-24: world-drop recipes off behind Include world-drop recipes in Still need, recipes, pets and mounts only, load only the few uncached candidates and refresh the open tooltip) | the candidates, the switch, the asks for uncached items and the tooltip's refresh are not yet run in the client |
 | NS-CT-1..8 | ItemSearch#15, the common turn-in quests left out of the creature tooltip's Quests (the owner's rulings of 2026-12-24: a live rule, Say nothing, Behind the filter, Settings lists only) | the rule, its switch, the two lists and the window's filter are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |

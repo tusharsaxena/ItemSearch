@@ -133,7 +133,8 @@ NPC Search's rows (schema v3, 2026-12-18): the creature block's `creatures.*` (i
 Show world drops (`creatures.worldDrops`, ItemSearch#13: the block's and the window's Drops tab's default);
 leave out other factions', races' and classes' quests; group repeatable turn-ins; Hide common turn-in
 quests (`creatures.hideCommon`) and the Always hide and Never hide quest lists (`creatures.questHide`,
-`creatures.questShow`), ItemSearch#15, new keys with no schema step; one switch per
+`creatures.questShow`), ItemSearch#15, new keys with no schema step; Include world-drop recipes in Still
+need (`creatures.stillNeedWorld`, ItemSearch#16, a new key with no schema step); one switch per
 section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests` and `.dropsSort`, on the
 Creatures page. Rows per section stays the item block's `tooltip.rows`. The v2 → v3 step is a no-op
 that stamps the version: the rows arrive with their defaults and no stored value moves. The v3 → v4
@@ -200,6 +201,7 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
 | `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | `AUCTION_HOUSE_CLOSED` also moves the auction scan stamp (`NS.ItemSearchAuction.Stamp`, IR-IS-T4), so a creature's kept static facts are priced again for its worth per kill; the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`); `QUEST_LOG_UPDATE` and `QUEST_TURNED_IN` are quest-only bumps, so a creature's drop badge that reads no quest state is kept (NS-FIX-12) |
 | `QUEST_LOG_UPDATE` | `modules/NPCSearch.lua` | `OnNPCSearchQuestLog` | NPC Search's set of quest ids in your log goes stale; it is read again once, on its next ask (`NS.Compat.QuestLogIDs`), so a burst of updates costs one read; the verdict's generation moves, so each in-log quest's objectives (`NS.NPCSearch.Objectives`, the creature tooltip's progress, IR-IS-T2) are read again once on the next hover |
+| `GET_ITEM_INFO_RECEIVED`, `ITEM_DATA_LOAD_RESULT` | `modules/NPCSearchBadges.lua`, `modules/NPCSearch.lua` | `OnNPCSearchBadgesItem`, `OnNPCSearchNeedItem` | an item Item Search asked the client for came in: the window's pending badge (NS-FIX-10), or a Still need candidate the creature tooltip judged uncached (ItemSearch#16, IS16-3: the held creature lines let go and the open creature tooltip refreshed, a frame later, out of combat) |
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
 
@@ -212,7 +214,8 @@ by a stand-up. Every registration goes through `NS.SafeRegisterEvent`
 the diagnostics report print. The stand-
 down unregisters every event and message and cancels every timer: the AceTimer ones, and each
 one-shot a module arms (the after-load work, the item-name warm, Full's repaint, the creature
-indexes' stepper, the creature pane's Related read, the window's unfold search, the window's badge pass, the window's uncached-item retry and the verdict panel's retry and throttle), which are `C_Timer.NewTimer` handles
+indexes' stepper, the creature pane's Related read, the window's unfold search, the window's badge pass, the window's uncached-item retry, Still need's arrivals' refresh and the verdict
+panel's retry and throttle), which are `C_Timer.NewTimer` handles
 for that reason, never `C_Timer.After` (slash-commands-§7, IS-26). The stand-up re-registers from
 current state.
 
@@ -401,9 +404,20 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   and its end sorts the tab once, view only (`NP.BadgesIn`). A stand-down, the window hiding (an
   `OnHide` hook and each frame's check) and the window showing another subject cancel the pass.
 - *Still need* (the creature tooltip) asks the verdict engine's collection judge, kept per item under
-  the verdict's generation, for at most `C.ITEM_SEARCH.STILL_NEED_SCAN` (12) collectible drops past the
+  the verdict's generation, for at most `C.ITEM_SEARCH.STILL_NEED_SCAN` (12) candidates past the
   top rows, most likely first; the window draws no Still need and asks none, nor does a hover with the
   section switched off (`creatures.sections.stillNeed`, the live context's `stillNeed`, IS13-R2).
+  ItemSearch#16 (the owner's rulings of 2026-12-24): the candidates are recipes, companion pets and mounts
+  (misc subclasses 2 and 5; no toy, since ForeverDB's class cannot tell one from a lockbox and the verdict
+  engine tells one only by a client read per item), so lockboxes, junk and items of unknown class spend no
+  ask (IS16-1). A world-drop recipe (`NPC.WorldRecipe`: a world drop `C.ITEM_SEARCH.WORLD_DROPPERS`, 20,
+  or more creatures drop, through the common turn-in rule's memoized `ItemSourceCounts`) is left out unless
+  `creatures.stillNeedWorld` is on, and then judged after every one of the creature's own finds (IS16-2).
+  A judged candidate the client has not loaded (`C_Item.IsItemDataCachedByID` says so) is asked of the
+  client once a session (`Compat.RequestItem`), so a hover asks for at most 12 items and only ones it
+  judged; their arrival moves `NPC.NeedGeneration` a frame later (the creature lines cache keys on it) and
+  refills the open creature tooltip (`NT.RefreshOpen`, `Compat.RefreshTooltip`: its `RefreshData`, out of
+  combat, while it still shows that creature) (IS16-3).
 
 **A tab's rows built when it is shown (IS13-8).** A creature or quest show builds the shown tab's rows
 alone (`NP.Paint` through `rowsOf`: `NS.NPCSearchCells.CreatureTab` or `QuestTab`); another tab's are built
@@ -464,10 +478,12 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   (`NT.Tabs`' `hidden`).
 - *The creature tooltip* reads the same setting (`NT.Options`' `worldDrops`, in the lines cache's key):
   Top drops lists the creature's own drops while it is off. Still need keeps the world recipes whatever
-  the setting (IS13-7, the owner's ruling): `NPC.LiveDrops` keeps the cut world drops' collectibles
-  aside (the static rows, sorted in the drops' order) and `NPC.StillNeed` scans them after the own drops
+  the setting (IS13-7, the owner's ruling): `NPC.LiveDrops` keeps the cut world drops' Still need
+  candidates aside (the static rows, sorted in the drops' order) and `NPC.StillNeed` scans them after the own drops
   past the top rows, inside the same `STILL_NEED_SCAN` (12) asks, so a cold hover asks at most 12
-  collection reads either way (docs/performance.md, *Still need keeps the world recipes*).
+  collection reads either way (docs/performance.md, *Still need keeps the world recipes*). Since
+  ItemSearch#16 the world-drop recipes among them (20 or more creatures drop them) are left out unless
+  `creatures.stillNeedWorld` is on (IS16-2).
 - Related, Quests and the creature's other tabs are unchanged. An item view lists every source as
   before, world drops included: a world drop is a creature's to hide, never an item's. Test mode's Sample
   Gnoll Scout has two world drops for the smoke tests, Small Glimmering Shard (10978, under the floor) and

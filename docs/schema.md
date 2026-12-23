@@ -77,6 +77,9 @@ ItemSearchDB
       questHide = {},            -- quest ids always left out (Always hide these quests); never one in your log
       questShow = {},            -- quest ids never left out (Never hide these quests), over questHide.
                                  -- New keys, no schema step: an older profile reads these defaults
+      stillNeedWorld = false,    -- ItemSearch#16: Still need judges the world-drop recipes too (a world
+                                 -- drop 20+ creatures drop), after the creature's own finds. A new key,
+                                 -- no schema step
       sections = { quests, drops, stillNeed, worth, vendor, trainer, skins, rare = true },
       sectionOrder = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
                                  -- FU-IS-SECTLIST: the order the block writes its sections in (the

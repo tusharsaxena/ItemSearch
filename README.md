@@ -106,7 +106,7 @@ your old skin stays.
 Creatures get the same treatment. Hover one and its tooltip gains an **Item Search** block with its
 level, rank and spawn count, the quests it belongs to (the ones in your log first, in orange), its
 top drops with their badges (a drop one of your quests needs comes first, with the quest under it),
-the recipes and collectibles you still lack from it, what a kill is worth on average, and what it
+the recipes, pets and mounts you still lack from it, what a kill is worth on average, and what it
 sells, trains or skins into. Press the Item Search key over a creature, or type `/is npc` and a
 name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
 into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows the item's icon and

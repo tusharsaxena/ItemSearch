@@ -37,10 +37,13 @@ local _, NS = ...
 --     a verdict-toned edge read as a wrong quality color, the owner 2026-12-23), no quest mark (a drop for a quest in your log is orange, with
 --     "for <quest> (in your log)" under it, starting where the name does: FU-IS-GAP), the name in its
 --     quality color, C.ITEM_SEARCH.TIP_ICON.GAP past the icon;
---   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), the item's icon
---     edge neutral, the name in its quality color, no check mark (it read as a completed quest's); the
---     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
---     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
+--   * Still need: the recipes, companion pets and mounts you lack past the shown drops
+--     (NS.NPCSearch.StillNeed, ItemSearch#16), the item's icon edge neutral, the name in its quality
+--     color, no check mark (it read as a completed quest's); the world drops' finds stay in it whatever
+--     creatures.worldDrops says (IS13-7, the owner's ruling), but a world-drop recipe (20 or more
+--     creatures drop it) only with creatures.stillNeedWorld on (IS16-2), within the same scan of at most
+--     C.ITEM_SEARCH.STILL_NEED_SCAN candidates; an uncached one it judged is asked of the client and the
+--     tooltip refreshed when it arrives (THE REFRESH, IS16-3);
 --   * Worth per kill: drops (chance x the vendor price, or the auction net when the verdict's rule
 --     says Auction, FU-IS-WORTH) plus money's
 --     average, with the two parts under it;

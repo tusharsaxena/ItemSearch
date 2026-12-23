@@ -625,7 +625,7 @@ local function levelRange(s)
 end
 
 -- "and N more" under a capped section: the library's note role (IR-IS-T5).
--- `plain`: the indent alone, no dot (the creature block's Quests, the owner 2026-12-23).
+-- `plain`: the indent alone, no dot (every creature block section, the owner 2026-12-23; FU-IS-MOREBULLET).
 local function more(out, n, plain)
     if n > 0 then add(out, (plain and INDENT or bullet()) .. L["and %d more"]:format(n), nil, nil, nil, "note") end
 end

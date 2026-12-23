@@ -363,7 +363,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (49)
+### test_npc_search_tip.lua (50)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -402,6 +402,7 @@ Total.
 - npc tip: a vendor's stock and a trainer's counts
 - npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)
 - npc tip: learning a trainer's spells moves its counts on the next hover (SPELLS_CHANGED)
+- npc tip: every section's "and N more" carries no dot, as Quests' (FU-IS-MOREBULLET)
 - npc tip roles: each line names its library role; a role's side has no tone, a meaning tone stays (IR-IS-T5, #142)
 - npc tip roles: the painter draws a role's side in the library's role color, a meaning tone in its own (IR-IS-T5)
 - npc tip roles: a note and the hint draw one point under the body size, at the role's step (IR-IS-T5)
@@ -1164,7 +1165,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 11 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 49 |
+| test_npc_search_tip.lua | 50 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1215,4 +1216,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **921** |
+| **Total** | **922** |

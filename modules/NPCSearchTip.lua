@@ -248,7 +248,7 @@ local function dropsLines(f, o, co, out)
     heading(out, L["Top drops"], "drops", o, ORDER_WORD[co.order] or ORDER_WORD.chance, "muted")
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do dropLine(out, rows[i]) end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local function stillNeedLines(f, o, _, out)
@@ -261,7 +261,7 @@ local function stillNeedLines(f, o, _, out)
         -- a collectible you lack: no border (FU-IS-NOEDGE), no check mark (IR-IS-T3, R4)
         itemRow(out, d, qualityName(itemName(d), d.quality), nil)
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local function worthLines(f, _o, _, out)
@@ -294,7 +294,7 @@ local function vendorLines(f, o, _, out)
         local row = v.rows[i]
         add(out, P.bullet() .. qualityName(itemName(row), row.quality), nil, vendorRight(row))
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local function trainerLines(f, o, _, out)
@@ -324,7 +324,7 @@ local function skinsLines(f, o, _, out)
         local s = rows[i]
         add(out, P.bullet() .. itemName(s), nil, IS.Percent(s.chance) or P.unknownRate, not s.chance and "muted" or nil)
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local SECTION = { quests = questLines, drops = dropsLines, stillNeed = stillNeedLines, worth = worthLines,

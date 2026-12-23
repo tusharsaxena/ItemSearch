@@ -333,11 +333,13 @@ test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     local b = hover(tdp, tip, IDS.stalker)
     local drops = find(b, "Top drops")
     assertTrue(b[drops + 2]:find("Invented Fang", 1, true) ~= nil)
-    assertEqual(b[drops + 3], "  · and 1 more")
+    -- FU-IS-MOREBULLET: no dot, as Quests' (the owner, 2026-12-23)
+    assertEqual(b[drops + 3], "  and 1 more")
 end)
 
--- The owner, 2026-12-23: no dot before a Quests or Worth per kill row, nor the Quests "and N more";
--- the other sections keep theirs (Top drops above).
+-- The owner, 2026-12-23: no dot before a Quests or Worth per kill row, nor the Quests "and N more"
+-- (every creature section's "and N more" since FU-IS-MOREBULLET, below); P.more keeps the dot for
+-- the item tooltip's bulleted rows.
 test("npc tip: Quests and Worth per kill rows, and the Quests \"and N more\", carry no dot", function()
     local NS = enabled()
     local P = NS.ItemSearchTip.Parts
@@ -858,6 +860,33 @@ test("npc tip: learning a trainer's spells moves its counts on the next hover (S
     b = hover(tdp, tip, IDS.artisan)
     -- red under: a lines cache keyed on nothing a learned spell moves
     assertTrue(table.concat(b, "\n") ~= before, "the trainer's counts read the spells known now")
+end)
+
+-- FU-IS-MOREBULLET (the owner, 2026-12-23: "remove the bullet point from the 'and 17 more' from top
+-- drops"): every creature section's "and N more" reads like Quests', the indent and no dot.
+-- red under: Top drops, Still need, Sells and Skinned into writing "  · and N more".
+test("npc tip: every section's \"and N more\" carries no dot, as Quests' (FU-IS-MOREBULLET)", function()
+    local NS = enabled()
+    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
+    local co = NT.Options()
+    for k in pairs(co.sections) do co.sections[k] = true end
+    local o = IST.Options()
+    o.rows, o.hint = 1, false
+    local function two(name) return { { id = IDS.fang, name = name, quality = 1, chance = 0.5 },
+        { id = IDS.pelt, name = name .. " 2", quality = 1, chance = 0.2 } } end
+    local facts = { npc = { minLevel = 30 },
+        quests = { { id = 1, title = "Q1", level = 30, relation = "kill" }, { id = 2, title = "Q2", level = 30, relation = "kill" } },
+        drops = two("Drop"), stillNeed = two("Need"), skins = two("Skin"),
+        vendorLive = { count = 2, rows = two("Ware") } }
+    local mores = 0
+    for _, l in ipairs(NT.Lines(facts, o, co, nil, { level = 30 })) do
+        local text = plain(tostring(l.text))
+        if text:find("and %d+ more$") then
+            mores = mores + 1
+            assertEqual(text, "  and 1 more")
+        end
+    end
+    assertEqual(mores, 5, "Quests, Top drops, Still need, Sells and Skinned into each capped")
 end)
 
 -- ── the library's line roles and section rules (IR-IS-T5, LibKa0s#142, spec §2.5) ─────────────

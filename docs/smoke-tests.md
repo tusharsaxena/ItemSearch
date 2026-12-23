@@ -279,9 +279,9 @@ free number in its theme, and a retired number is never reused.
   time per call, the refill rate the cache was built for. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-21. A bullet on every section's rows.** Hover an item with several sections (Heavy Leather, or
   a cloth with drops and vendors) → every row of Drops from, Gathered from, Sold by, Quests, Crafting,
-  Skinned from and Also, and each "and N more" line, starts with the same muted gold `·` the badge's
-  reasons use; the section headings carry none; a quest's `!` / `?` mark and a recipe's glyph come after
-  the bullet. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
+  Skinned from and Also starts with the same muted gold `·` the badge's reasons use; each "and N more"
+  line is indented with no `·` (FU-IS-ITEMMORE, the owner 2026-12-23); the section headings carry none;
+  a quest's `!` / `?` mark and a recipe's glyph come after the bullet. Result:
 - **IS-22. The block's text sizes.** With the defaults, hover a cloth → the label is the largest line
   (14), the headings 12, the rows, reasons and key hint 1 point smaller than the item's own lines above
   the block (11), which keep the game's size. Settings → Item Search → Item tooltip → Text size: set
@@ -1614,6 +1614,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |
 | NS-TIP-27 | FU-IS-MOREBULLET, no dot before any creature section's "and N more" (the owner, 2026-12-23, with a screenshot: "remove the bullet point from the 'and 17 more' from top drops") | NS-TIP-27 was reworded from "Top drops' and N more keeps its dot", so any earlier result is cleared; not yet run in the client |
 | NS-PERF-22 | FU-IS-FLOOD, a creature's facts never make the client load an item (proven in game 2026-12-23 with a per-frame probe: the first hover of 5854, some 750 drops, fired some 750 `GET_ITEM_INFO_RECEIVED` in one frame, a 300-400 ms hitch in EllesmereUIBlizzardSkin's and ItemTree's handlers) | the first hover's event count and frame time are not yet run in the client; whether WoW Forever 1.60 has `C_Item.IsItemDataCachedByID` is the owner's probe to confirm |

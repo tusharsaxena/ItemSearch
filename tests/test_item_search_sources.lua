@@ -483,7 +483,7 @@ test("item search sources: the tooltip's Gathered from section, after Drops from
     local herbText = NS.Colored("Herbalism", herb.r, herb.g, herb.b)
     assertTrue(text[5]:find("  · Peacebloom | " .. herbText .. " ", 1, true) == 1, "the profession in its own tone: " .. text[5])
     assertTrue(text[5]:find("· 100%", 1, true) ~= nil, "the chance on the right")
-    assertEqual(text[6], "  · and 1 more", "capped at one row")
+    assertEqual(text[6], "  and 1 more", "capped at one row")
     o.rows = 2
     lines = IST.Lines(facts, o, nil, { ranks = {} })
     local fish = NS.Constants.TONE.profFishing

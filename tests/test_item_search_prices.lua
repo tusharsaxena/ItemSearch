@@ -250,7 +250,7 @@ test("item search prices: hiding the other faction's vendors: counted on one dim
     assertTrue(texts(out):find("other-faction", 1, true) == nil, "no player side: nothing hidden")
     -- a cap of 1: "and 1 more" counts only the side shown, then the other side's count
     out = lines(mixed, { faction = "H" }, true, 1)
-    assertEqual(texts(out), "Item Search| |Sold by| |  · Invented Grocer|  · and 1 more|  · +2 other-faction vendors")
+    assertEqual(texts(out), "Item Search| |Sold by| |  · Invented Grocer|  and 1 more|  · +2 other-faction vendors")
 end)
 
 test("item search prices: a source with no spot anywhere says No known spawn on its row tooltip", function()

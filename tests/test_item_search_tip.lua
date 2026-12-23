@@ -150,7 +150,7 @@ test("item search tip: separator, label line, Drops from, Sold by and Quests, in
     assertEqual(b[8], "  · Fixture Gnoll (10-12) | 25%")
     -- red under: the old default of 5 rows per section (ISR3-DW-07: 3), which listed the Kobold too
     assertEqual(b[9], "  · World drop | level 8+")
-    assertEqual(b[10], "  · and 1 more")
+    assertEqual(b[10], "  and 1 more")
     assertEqual(b[12], "Sold by")
     -- neither vendor is in your zone or on your continent: the cheaper first, each with its own
     -- price (round 3 spec §4.4: the trainer's vp 1200, the vendor's vendx 1400)
@@ -521,8 +521,13 @@ test("item search tip: every section's rows start with the reasons' muted gold b
                     "a gap only beside a heading")
             else
                 assertTrue(section ~= nil, "a line under a heading: " .. text)
-                -- red under: the rows' old bare two-space indent
-                assertEqual(text:sub(1, #bullet), bullet, section .. ": " .. text)
+                -- red under: the rows' old bare two-space indent; "and N more" alone is indented with no
+                -- dot (FU-IS-ITEMMORE, the owner 2026-12-23)
+                if text:find("^  and %d+ more$") then
+                    assertEqual(text:sub(1, 2), "  ", section .. ": " .. text)
+                else
+                    assertEqual(text:sub(1, #bullet), bullet, section .. ": " .. text)
+                end
                 if section == "Crafting" and not text:find("professions you don't know", 1, true)
                     and not text:find("more$") then
                     assertEqual(text:sub(#bullet + 1, #bullet + 2), "|T", "the recipe's glyph after the bullet: " .. text)
@@ -548,7 +553,7 @@ test("item search tip: the drop count setting caps the rows, the rest is \"and N
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
     assertEqual(b[6], "  · Fixture Crate | 100%"); assertEqual(b[7], "  · World drop | level 8+")
-    assertEqual(b[8], "  · and 3 more")
+    assertEqual(b[8], "  and 3 more")
 end)
 
 -- The quest-log double: `states[id]` is "log", "ready" (in the log and ReadyForTurnIn) or "done".
@@ -977,17 +982,17 @@ test("item search tip: every section stops at Rows per section, the rest one \"a
     local b = block(tdp, tip)
     local v = find(b, "Sold by")
     -- red under: the cap on Drops from alone (the old dropsShown)
-    assertEqual(b[v + 2], "  · Fixture Trainer | 1200c"); assertEqual(b[v + 3], "  · and 1 more")
+    assertEqual(b[v + 2], "  · Fixture Trainer | 1200c"); assertEqual(b[v + 3], "  and 1 more")
     tdp.show(tip, IDS.leather)
     b = block(tdp, tip)
     local sk = find(b, "Skinned from")
     assertTrue(sk ~= nil, "the Skinned from section, on by default")
-    assertEqual(b[sk + 2], "  · Fixture Kobold (5-6) | 75%"); assertEqual(b[sk + 3], "  · and 1 more")
+    assertEqual(b[sk + 2], "  · Fixture Kobold (5-6) | 75%"); assertEqual(b[sk + 3], "  and 1 more")
     tdp.hide(tip)
     tdp.show(tip, LINEN)
     b = block(tdp, tip)
     local c = find(b, "Crafting")
-    assertTrue(b[c + 3]:find("^  · and %d+ more$") ~= nil, "Crafting capped too: " .. tostring(b[c + 3]))
+    assertTrue(b[c + 3]:find("^  and %d+ more$") ~= nil, "Crafting capped too: " .. tostring(b[c + 3]))
     p.sections.skinned = false
     tdp.show(tip, IDS.leather)
     assertTrue(find(block(tdp, tip), "Skinned from") == nil, "its switch")

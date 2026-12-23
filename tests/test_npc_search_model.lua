@@ -305,6 +305,30 @@ test("npc model: quests leave out gone, unobtainable and other side's, and say w
     assertTrue(rows[1].other); assertFalse(rows[2].other)
 end)
 
+-- FU-IS-RACEBIT: Skyborne's race bits (95 -> 32, 96 -> 33; invented bit patterns, no ForeverDB row),
+-- and a quest in your log never left out as another race's, class's or faction's.
+test("npc model: a Skyborne player's race bit, and a quest in your log never left out as another's (FU-IS-RACEBIT)", function()
+    local NPC = model()
+    local me = { race = 95, class = 1, faction = "A", level = 10 }
+    -- red under: race 95 tested at bit 94
+    assertNil(NPC.QuestExcluded(q(1, "drop", { races = 2 ^ 32 + 77 }), me), "races 1, 3, 4, 7 and Alliance Skyborne")
+    assertEqual(NPC.QuestExcluded(q(1, "drop", { races = 2 ^ 33 + 178 }), me), "other", "the Horde's")
+    me.race, me.faction = 96, "H"
+    assertNil(NPC.QuestExcluded(q(1, "drop", { races = 2 ^ 33 + 178 }), me), "races 2, 5, 6, 8 and Horde Skyborne")
+    assertEqual(NPC.QuestExcluded(q(1, "drop", { races = 2 ^ 32 + 77 }), me), "other")
+    local state = { [2] = "log", [3] = "ready" }
+    me = { race = 1, class = 1, faction = "A", level = 10, questState = function(id) return state[id] or "todo" end }
+    assertEqual(NPC.QuestExcluded(q(1, "kill", { races = 2 }), me), "other", "not in the log: still left out")
+    -- red under: an in-log quest hidden by its mask
+    assertNil(NPC.QuestExcluded(q(2, "kill", { races = 2 }), me))
+    assertNil(NPC.QuestExcluded(q(3, "drop", { classes = 4, flags = { hordeOnly = true } }), me))
+    local rows, hidden = NPC.LiveQuests({ q(1, "kill", { races = 2 }), q(2, "kill", { races = 2 }), q(3, "drop", { classes = 4 }) }, me)
+    local kept = {}
+    for i, r in ipairs(rows) do kept[i] = r.id .. (r.other and "!" or "") .. "=" .. r.status end
+    table.sort(kept)
+    assertEqual(table.concat(kept, ","), "2=log,3=ready"); assertEqual(hidden, 1)
+end)
+
 test("npc model: quest status and order: in your log first, then available, later, done, repeatables last", function()
     local NPC = model()
     local state = { [4] = "log", [5] = "done", [6] = "ready" }

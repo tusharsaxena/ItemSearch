@@ -37,6 +37,27 @@ test("item search: a race or class mask lets in its bits, and nil or 0 means any
     assertTrue(S.MaskAllows(2 ^ 10, 11), "a high bit")
 end)
 
+-- FU-IS-RACEBIT: a quest's race mask is set by the client's playable-race bit, id - 1 for every
+-- playable race but Skyborne's (95, Alliance, bit 32; 96, Horde, bit 33). The masks are bit patterns,
+-- no ForeverDB row: 2^32 + 77 is races 1, 3, 4 and 7 with Alliance Skyborne, 2^33 + 178 races 2, 5,
+-- 6 and 8 with Horde Skyborne.
+test("item search: a race mask reads Skyborne's own bits, 32 and 33, past 2^32 exactly (FU-IS-RACEBIT)", function()
+    local NS = T.newAddon()
+    local S, Compat = NS.ItemSearch, NS.Compat
+    local alliance, horde = 2 ^ 32 + 77, 2 ^ 33 + 178
+    assertEqual(Compat.RaceBit(1), 0); assertEqual(Compat.RaceBit(37), 36)
+    assertEqual(Compat.RaceBit(95), 32); assertEqual(Compat.RaceBit(96), 33)
+    assertNil(Compat.RaceBit(nil)); assertNil(Compat.RaceBit(0)); assertNil(Compat.RaceBit("x"))
+    -- red under: race 95 tested at bit 94
+    assertTrue(S.RaceAllows(alliance, 1)); assertTrue(S.RaceAllows(alliance, 95))
+    assertFalse(S.RaceAllows(alliance, 2)); assertFalse(S.RaceAllows(alliance, 96))
+    assertTrue(S.RaceAllows(horde, 96)); assertTrue(S.RaceAllows(horde, 2))
+    assertFalse(S.RaceAllows(horde, 95)); assertFalse(S.RaceAllows(horde, 1))
+    assertTrue(S.RaceAllows(nil, 95)); assertTrue(S.RaceAllows(0, 95)); assertTrue(S.RaceAllows(alliance, nil))
+    -- a class mask keeps bit id - 1, exact past 2^32
+    assertTrue(S.MaskAllows(2 ^ 40 + 1, 41)); assertFalse(S.MaskAllows(2 ^ 40 + 1, 40)); assertTrue(S.MaskAllows(2 ^ 40 + 1, 1))
+end)
+
 test("item search: SF-DW-01's percent and source merge moved here, and the retired chip's module is gone", function()
     local NS = T.newAddon()
     local S = NS.ItemSearch
@@ -789,6 +810,35 @@ test("item search: the quests are filtered by the player's race and class, each 
     local skins = {}
     for i, s in ipairs(f.skinnedFrom) do skins[i] = s.name .. "=" .. tostring(s.chance) end
     assertEqual(table.concat(skins, ","), "Fixture Kobold=0.75,Fixture Gnoll=0.25")
+end)
+
+-- FU-IS-RACEBIT's safety net: a quest in your log is yours, whatever its race or class mask says. The
+-- static facts keep the refused rows apart, so a quest accepted after the item was first read shows
+-- without the cache emptied.
+test("item search: a quest in your log shows though its race mask refuses you (FU-IS-RACEBIT)", function()
+    local inLog = {}
+    local NS = loaded(function(mm)
+        mm.UnitRace = function() return "R", "R", 2 end
+        mm.UnitClass = function() return "C", "C", 4 end
+        mm.C_QuestLog = {
+            GetLogIndexForQuestID = function(id) if inLog[id] then return 2 end end,
+            IsQuestFlaggedCompleted = function() return false end,
+        }
+    end)
+    local function quests()
+        local f, q, links = NS.ItemSearch.Get(IDS.leather), {}, {}
+        for i, row in ipairs(f.quests) do q[i] = row.title .. "=" .. row.state end
+        for i, row in ipairs(f.questLinks) do links[i] = row.title .. "=" .. row.relation end
+        return table.concat(q, ","), table.concat(links, ",")
+    end
+    local q = quests()
+    assertEqual(q, "Fixture Hunt=todo", "the errand's race mask 5 (bits 1 and 3) leaves race 2 out")
+    inLog[IDS.errand] = true
+    local links
+    q, links = quests()
+    -- red under: a refused quest dropped from the cached static facts for good
+    assertEqual(q, "Fixture Hunt=todo,Fixture Errand=log")
+    assertTrue(links:find("Fixture Errand=", 1, true) ~= nil, links)
 end)
 
 test("item search: an item's facts are kept for the session; a repeat read asks ForeverDB nothing", function()

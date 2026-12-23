@@ -26,7 +26,7 @@ position says so beside its TOC line (toc-file-§5).
 | `core/Database.lua` | AceDB store and the migration runner | conventional |
 | `core/LauncherSetup.lua` | the launcher object (LibKa0s-Launcher-1.0), registered OnEnable | conventional |
 | `core/Compat.lua` | `NS.Compat`: the client calls made outside the library's majors (secret guard, units, a creature id from a unit GUID and a unit tooltip's GUID, items, a tooltip's hyperlink, chat links, spells, professions) | before CompatSearch, which extends it |
-| `core/CompatSearch.lua` | Item Search's own reads: race and class, quests and the quest log's ids, skill ranks, the held modifier, the cached item, the profession window, the bound key (`ChordText`), coins, maps, TomTom, merchants, Auctionator | read inside functions |
+| `core/CompatSearch.lua` | Item Search's own reads: race and class (and a race's bit in a quest's race mask, Skyborne's own, FU-IS-RACEBIT), quests and the quest log's ids, skill ranks, the held modifier, the cached item, the profession window, the bound key (`ChordText`), coins, maps, TomTom, merchants, Auctionator | read inside functions |
 | `core/ForeverDBSetup.lua` | `NS.ForeverDB` (LibKa0s-ForeverDB-1.0, or its all-absent stand-in) | read inside functions; nothing here loads ForeverDB |
 | `core/VerdictSetup.lua` | `NS.Verdict` (LibKa0s-Verdict-1.0) and `NS.VerdictEngine`, this addon's `client = "forever"` instance; `NS.VerdictConfig` | after `core/ItemSearch.lua`: appends event rows and stand-up / stand-down steps at load |
 | `core/RecipesSetup.lua` | `NS.Recipes` (LibKa0s-Recipes-1.0: the recipe table and the gathering nodes, or the library-absent stand-in answering empty forms) | read inside functions; the library builds on the first lookup |

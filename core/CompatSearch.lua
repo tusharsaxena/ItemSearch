@@ -61,6 +61,36 @@ function Compat.PlayerRaceClassIDs()
     return race, class
 end
 
+-- The client's playable-race bit (ChrRaces' PlayableRaceBit): the bit of a quest's race mask a race
+-- sets. It is the race id - 1 for every playable race but Skyborne's, a WoW Forever client quirk
+-- (docs/forever-quirks.md, FU-IS-RACEBIT): High Order Skyborne (95, Alliance) sets bit 32 and its Horde
+-- twin (96) bit 33. Evidence, ForeverDB v2026.12.23.306's own qx race masks: of the 1,928 quests whose
+-- low bits are Alliance races alone and that carry the qflag A, all 1,928 set bit 32 and none bit 33;
+-- of the 1,675 Horde ones (qflag H), all set bit 33 and none bit 32; no mask sets a bit above 33.
+local PLAYABLE_RACE_BIT = { [95] = 32, [96] = 33 }
+
+--- The bit (0-based) a race sets in a quest's race mask: Skyborne's own (95 -> 32, 96 -> 33), else
+--- the race id - 1; nil for no race id.
+--- @param raceID number|nil
+--- @return number|nil
+function Compat.RaceBit(raceID)
+    raceID = plainId(raceID)
+    if not raceID then return nil end
+    return PLAYABLE_RACE_BIT[raceID] or raceID - 1
+end
+
+--- Whether a race or class mask sets `bit` (0-based): true for no mask (nil or 0: any) or no bit.
+--- Exact past 2^32 (ForeverDB's race masks reach 2^33): a Lua number is a double, and halving it with
+--- floor stays exact up to 2^53.
+--- @param mask number|nil
+--- @param bit number|nil
+--- @return boolean
+function Compat.MaskHasBit(mask, bit)
+    mask, bit = plainNumber(mask), plainNumber(bit)
+    if not mask or mask <= 0 or not bit or bit < 0 then return true end
+    return math.floor(mask / 2 ^ bit) % 2 == 1
+end
+
 --- The player's side as ForeverDB's `nfac` writes it: "A" (Alliance) or "H" (Horde), from
 --- UnitFactionGroup; nil for any other answer (a neutral Pandaren, a secret, no API).
 --- @return string|nil

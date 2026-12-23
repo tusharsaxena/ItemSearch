@@ -76,10 +76,11 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (44)
+### test_item_search.lua (46)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
+- item search: a race mask reads Skyborne's own bits, 32 and 33, past 2^32 exactly (FU-IS-RACEBIT)
 - item search: SF-DW-01's percent and source merge moved here, and the retired chip's module is gone
 - item search: crafting rows are the table's recipes in ascending spell order, then the learned ones it lacks
 - item search: the static facts read ForeverDB's drops, vendors, quests and also-rows when loaded
@@ -112,6 +113,7 @@ Total.
 - item search: every quest the item ties to, once, with its relation (IS-9)
 - item search: a reward's and a started quest's rows carry the quest's giver and minimum level (IS-9)
 - item search: the quests are filtered by the player's race and class, each with its live state
+- item search: a quest in your log shows though its race mask refuses you (FU-IS-RACEBIT)
 - item search: an item's facts are kept for the session; a repeat read asks ForeverDB nothing
 - item search: crafting from the shipped table, known through IsPlayerSpell, colored by the rank
 - item search: the profession window teaches a recipe the table lacks, out of combat, after the burst
@@ -173,7 +175,7 @@ Total.
 - item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
 - item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
 
-### test_npc_search_model.lua (37)
+### test_npc_search_model.lua (38)
 
 - npc model: the rank word, a rare's rank over the npc row's
 - npc model: the classic skinning rule, floored at 1
@@ -190,6 +192,7 @@ Total.
 - npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members
 - npc model: a lookup refused in combat leaves the static facts partial
 - npc model: quests leave out gone, unobtainable and other side's, and say why
+- npc model: a Skyborne player's race bit, and a quest in your log never left out as another's (FU-IS-RACEBIT)
 - npc model: quest status and order: in your log first, then available, later, done, repeatables last
 - npc model: one row per quest, its relations merged, kill before drop before gives
 - npc model: a quest's progress from this creature: its kill and loot objectives matched by name (IR-IS-T2, R2)
@@ -363,7 +366,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (50)
+### test_npc_search_tip.lua (52)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -382,6 +385,8 @@ Total.
 - npc tip: the sections follow creatures.sectionOrder, and a move refills the block
 - npc tip: rows stop at tooltip.rows with "and N more"
 - npc tip: Quests and Worth per kill rows, and the Quests "and N more", carry no dot
+- npc tip: a Skyborne player's race-limited drop quest is listed under Quests (FU-IS-RACEBIT)
+- npc tip: a quest in your log is listed though its race mask refuses you (FU-IS-RACEBIT)
 - npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop
 - npc tip: a quest in your log shows its progress from the quest log: "loot 3/10" (IR-IS-T2, R2, R3)
 - npc tip: every objective done is green, and the progress moves with the quest log (IR-IS-T2, R2)
@@ -1152,12 +1157,12 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 44 |
+| test_item_search.lua | 46 |
 | test_recipes_seam.lua | 6 |
 | test_recipe_idle.lua | 7 |
 | test_announce.lua | 11 |
 | test_item_search_rank.lua | 14 |
-| test_npc_search_model.lua | 37 |
+| test_npc_search_model.lua | 38 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
 | test_item_search_prices.lua | 21 |
@@ -1165,7 +1170,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 11 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 50 |
+| test_npc_search_tip.lua | 52 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1216,4 +1221,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **922** |
+| **Total** | **927** |

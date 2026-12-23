@@ -14,13 +14,14 @@ local IDS = FDB.IDS
 local function guid(id, kind) return ("%s-0-1234-0-12-%d-0000ABCDEF"):format(kind or "Creature", id) end
 
 -- The addon enabled with the ForeverDB fake and the tooltip double. `load` false leaves ForeverDB's
--- first ask to the case; `prepare` false leaves the creature indexes unbuilt. The badge is off unless
+-- first ask to the case; `prepare` false leaves the creature indexes unbuilt; `data` is the database
+-- the fake installs (default FDB.fixture()). The badge is off unless
 -- `badge` is true. Answers NS, the mock, the double, the fake.
 local function enabled(opts)
     opts = opts or {}
     local tdp, fake
     local NS, _, m = T.enableAddon{ mock = function(mm)
-        fake = FDB.install(mm, { preset = "present", full = opts.full })
+        fake = FDB.install(mm, { preset = "present", full = opts.full, data = opts.data })
         tdp = TDP.install(mm, { fonts = true })
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         mm.UnitFactionGroup = function() return "Alliance" end
@@ -373,6 +374,36 @@ local function rawLine(tdp, tip, needle)
     local i = find(b, needle)
     return i and tdp.texts(tip)[i + 1], i, b
 end
+
+-- FU-IS-RACEBIT (the owner, 2026-12-23: a High Order Skyborne character's drop quests missing from a
+-- creature's Quests). The fixture's fangs quest with its race mask set to `mask`, the player Alliance
+-- Skyborne, race 95.
+local function skyborne(mask)
+    local data = FDB.fixture()
+    data.qx[IDS.fangs][1] = mask
+    return { data = data, setup = function(mm) mm.UnitRace = function() return "Skyborne", "Skyborne", 95 end end }
+end
+
+test("npc tip: a Skyborne player's race-limited drop quest is listed under Quests (FU-IS-RACEBIT)", function()
+    local _, _, tdp = enabled(skyborne(2 ^ 32 + 1))   -- race 1 and Alliance Skyborne (bit 32)
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Quests") ~= nil, "a Quests section")
+    -- red under: race 95 tested at bit 94, the quest hidden as another race's
+    assertTrue(find(b, "Fixture Fangs |") ~= nil, table.concat(b, " / "))
+end)
+
+test("npc tip: a quest in your log is listed though its race mask refuses you (FU-IS-RACEBIT)", function()
+    local _, m, tdp = enabled(skyborne(2))   -- race 2 only
+    local tip = tdp.tooltip("GameTooltip")
+    assertNil(find(hover(tdp, tip, IDS.stalker), "Fixture Fangs |"), "not in the log: another race's")
+    questLog(m, { IDS.fangs })
+    local b = hover(tdp, tip, IDS.stalker)
+    local quests = find(b, "Quests")
+    assertTrue(quests ~= nil, "a Quests section")
+    -- red under: the in-log quest hidden by its mask
+    assertEqual(b[quests + 2], "  # Fixture Fangs | loot · in your log")
+end)
 
 test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop", function()
     local NS, m, tdp = enabled()

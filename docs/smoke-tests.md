@@ -13,8 +13,8 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..72 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
-| NS-TIP-1..31 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons (R4), their edge neutral and the name in its quality color (FU-IS-EDGE); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT) nor any "and N more" (FU-IS-MOREBULLET); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3) |
+| IS-1..73 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop; a Skyborne character's race-limited quests (FU-IS-RACEBIT) |
+| NS-TIP-1..33 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons (R4), their edge neutral and the name in its quality color (FU-IS-EDGE); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT) nor any "and N more" (FU-IS-MOREBULLET); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3); no stutter on the first tooltips (FU-IS-STUT1); a Skyborne character's race-limited quests (FU-IS-RACEBIT) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..9 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc`; the Sections drag list with a checkbox a row and its order (FU-IS-SECTLIST) |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
@@ -638,6 +638,10 @@ free number in its theme, and a retired number is never reused.
   combat (a target dummy) → the page's combat cover is up; if a box or a row can still be reached, a
   click or a drag writes nothing (one gray "settings are locked during combat" line) and the box goes back. After combat
   the list works again. Failure: a section switched or moved in combat, or a Lua error. Result:
+- **IS-73. A Skyborne character's race-limited quests (FU-IS-RACEBIT).** On a High Order Skyborne
+  character with Westfall Stew in the log, hover Okra (in your bags, or by `/is` search) → Westfall Stew is
+  listed under Quests, marked in your log. Failure: Westfall Stew missing from the item tooltip, or a Lua
+  error. Result:
 
 ## NPC Search tooltip
 
@@ -870,6 +874,11 @@ creature a quest in your log names.
   hover` line say whether the long frame held Item Search work. Failure: a visible hitch on either first
   hover, no recipe build line before it, or `recipes ready before the hover no` after the 10 s wait.
   Result:
+- **NS-TIP-33. A Skyborne character's race-limited quests (FU-IS-RACEBIT).** On a High Order Skyborne
+  character with Westfall Stew and Harvesting the Harvesters in the log, hover a Rusty Harvest Golem →
+  both quests appear under Quests, in orange with their progress (Okra and Golem Isospring counts),
+  beside Keeper of the Flame and Copper Modulator. Failure: either quest missing, a quest with no
+  progress, or a Lua error. Result:
 
 ## NPC Search window
 
@@ -1605,6 +1614,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |
 | NS-TIP-27 | FU-IS-MOREBULLET, no dot before any creature section's "and N more" (the owner, 2026-12-23, with a screenshot: "remove the bullet point from the 'and 17 more' from top drops") | NS-TIP-27 was reworded from "Top drops' and N more keeps its dot", so any earlier result is cleared; not yet run in the client |
 | NS-PERF-22 | FU-IS-FLOOD, a creature's facts never make the client load an item (proven in game 2026-12-23 with a per-frame probe: the first hover of 5854, some 750 drops, fired some 750 `GET_ITEM_INFO_RECEIVED` in one frame, a 300-400 ms hitch in EllesmereUIBlizzardSkin's and ItemTree's handlers) | the first hover's event count and frame time are not yet run in the client; whether WoW Forever 1.60 has `C_Item.IsItemDataCachedByID` is the owner's probe to confirm |
 | DIAG-7 | LN-AD-ItemSearch, the load-time indexing notice (Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES; the owner, 2026-12-23: "whatever indexing is going on at load, give a start and end notification in the chat frame ... also time taken") | the start and end lines and the setting are not yet run in the client |

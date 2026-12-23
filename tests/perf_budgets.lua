@@ -169,9 +169,14 @@
 --   settingsWaypointsTab                bytes 694,294 (ceiling 667,400)
 --   settingsCreatureSectionsRepaint     added: a render of the Creatures Contents tab, `built` 0 and
 --                                       `binds` 7 exact (260,146 bytes)
+-- Re-measured at the LibKa0s v1.140.0 re-vendor (LN-RV-ItemSearch, 2026-12-23; three runs, the same
+-- figures each time), the library's change and no host change (the same frames at the parent commit:
+-- 4,800 and 3,840 bytes):
+--   isLoadFrame1, tipHoverLoadFrame  bytes 6,720 and 5,760 (+1,920 each): the load frame's Stepper 2
+--                                    announcer seams (ForeverDBLoad 3, Stepper 2), no Announce host
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
-    isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
+    isLoadFrame1             = { bytes = 6900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
     isLandedFrame            = { bytes = 9000, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
     isFullLoadFrame          = { bytes = 5000, api = 20, frames = 0, rows = 0, fdbLoads = 1 },
     isRepaint                = { bytes = 95900, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
@@ -235,7 +240,7 @@ local CEIL = {
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
-    tipHoverLoadFrame        = { bytes = 4000, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
+    tipHoverLoadFrame        = { bytes = 5900, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 862757, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverWarm             = { bytes = 5920, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverColdAuction      = { bytes = 875700, api = 485, frames = 3, rows = 0, fdbLoads = 0 },

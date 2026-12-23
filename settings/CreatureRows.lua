@@ -47,8 +47,9 @@ local SECTIONS = {
       tip = L["The creature's other quests, each with its level: the ones you can pick up, the ones you are too low for, and the ones you completed while Hide completed quests is off. You kill it, it drops an objective, it gives the quest or takes it in."] },
     { key = "drops", label = L["Top drops"],
       tip = L["Its likeliest drops in the Top drops order, each with its badge; a drop a quest in your log needs is orange, with the quest under it."] },
+    -- ItemSearch#16 (IS-REV, TDS-01): recipes, pets and mounts only; world-drop recipes behind their switch
     { key = "stillNeed", label = L["Still need (recipes and collectibles)"],
-      tip = L["The drops you would collect, whatever their chance: a recipe for one of your professions you do not know, a pet, mount or toy you lack."] },
+      tip = L["The drops you would collect: a recipe for one of your professions you do not know, a companion pet or mount you lack; world-drop recipes only while Include world-drop recipes in Still need is on."] },
     { key = "worth", label = L["Worth per kill"],
       tip = L["What a kill brings on average: each drop's chance times its vendor price, or its auction price after the cut and deposit when the Keep or Sell comparison says Auction, plus the money it drops."] },
     { key = "vendor", label = L["Vendor stock"],

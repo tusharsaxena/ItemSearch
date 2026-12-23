@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-967%2F967_passing-green)
+![Tests](https://img.shields.io/badge/Tests-968%2F968_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -114,6 +114,10 @@ into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows 
 name, its chance, the quest it is for, its verdict and its Value: what it adds to a kill on average,
 its chance times its vendor price, or its auction price after the cut and the deposit when its
 verdict says Auction. Hover a Value to see both prices.
+Some lines are hidden by default: common turn-in quests (ones that reach a creature only through a
+widely dropped trade good) and world-drop recipes (the patterns 20 or more creatures drop). Settings →
+Creatures → Contents brings them back (Hide common turn-in quests under Quests, Include world-drop
+recipes in Still need under Drops), and its Always hide and Never hide lists hide or keep single quests.
 A creature lists its own drops: the ones
 with a chance of 0.1% or more, and every quest drop. The world drops that ForeverDB gives every creature
 of a level band (no chance, or under 0.1%) stay hidden until you turn on the Drops tab's World drops

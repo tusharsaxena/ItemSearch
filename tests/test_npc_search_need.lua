@@ -380,3 +380,18 @@ test("npc need: an arrival in combat, for an item not asked or after the tooltip
     assertEqual(spy.refreshed, 0, "the tooltip hidden: nothing")
     assertFalse(NS.NPCSearchTip.RefreshOpen(), "nothing open to refresh")
 end)
+
+-- ── the Sections row's tooltip (IS-REV, TDS-01) ──────────────────────────────────────────────
+
+test("npc need: the Still need section's tooltip names what it judges, no toy, world recipes behind their switch (IS-REV)", function()
+    local NS = T.newAddon()
+    local tip
+    for _, s in ipairs(NS.Settings.CREATURE_SECTIONS) do
+        if s.key == "stillNeed" then tip = s.tip end
+    end
+    assertTrue(type(tip) == "string", "the stillNeed row has a tooltip")
+    -- red under: the tooltip written before IS16-1/IS16-2 promised toys and every chance
+    assertNil(tip:find("toy", 1, true), tip)
+    assertNil(tip:find("whatever their chance", 1, true), tip)
+    assertTrue(tip:find("Include world-drop recipes in Still need", 1, true) ~= nil, tip)
+end)

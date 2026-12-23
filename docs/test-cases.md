@@ -774,7 +774,7 @@ Total.
 - npc common: the window keeps every quest and marks the ones the tooltip leaves out, as the settings say (IS15-3)
 - npc common: the Quests tab's filter hides the marked rows until it is ticked, and a row says why (IS15-3)
 
-### test_npc_search_need.lua (12)
+### test_npc_search_need.lua (13)
 
 - npc need: the candidates are recipes, companion pets and mounts only (IS16-1)
 - npc need: lockboxes and junk no longer spend the scan's asks, so it reaches further (IS16-1)
@@ -788,6 +788,7 @@ Total.
 - npc need: a hover asks the client for the uncached candidates it judged alone, each once a session (IS16-3)
 - npc need: their arrival refreshes the open creature tooltip once, which then lists them (IS16-3)
 - npc need: an arrival in combat, for an item not asked or after the tooltip moved on refreshes nothing (IS16-3)
+- npc need: the Still need section's tooltip names what it judges, no toy, world recipes behind their switch (IS-REV)
 
 ### test_npc_search_inlog.lua (12)
 
@@ -1238,7 +1239,7 @@ Total.
 | test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_common.lua | 15 |
-| test_npc_search_need.lua | 12 |
+| test_npc_search_need.lua | 13 |
 | test_npc_search_inlog.lua | 12 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
@@ -1273,4 +1274,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **967** |
+| **Total** | **968** |

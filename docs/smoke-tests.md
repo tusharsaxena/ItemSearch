@@ -1502,7 +1502,8 @@ loaded is asked of the client once a session, the open tooltip refreshed when it
 ForeverDB enabled, a character with a crafting profession whose world patterns it lacks (Tailoring or
 Leatherworking for War Reaver's), Settings → Creatures → Contents → Drops at its defaults (Show world
 drops off, Include world-drop recipes in Still need off) and Rows per section at least 5, unless the row
-says otherwise. No toy is judged: the call is recorded in the run's report.
+says otherwise. No toy is judged, a narrowing of the ruling's "recipes, companion pets, mounts and toys"
+recorded for the owner to confirm in the Record of docs/superpowers/plans/2026-12-24-is-15-16-17.md.
 
 - **NS-SN-1. War Reaver's world patterns are gone.** Hover War Reaver → Still need lists neither Big
   Voodoo Pants nor Big Voodoo Cloak (nor any other 0.02% pattern), and no line says anything was left out;
@@ -1760,7 +1761,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 | ID | Origin | Why it is owed |
 |---|---|---|
 | NS-IL-1..9 | ItemSearch#17, the quests in your log in a section of their own on the creature tooltip (the owner's rulings of 2026-12-24: In your log first, a title line then one have/need line per objective with the drop chance, the progress colors of option A, Top drops' "for <quest>" line recolored, the Sections row and the stored order's migration) | the section, its lines, their alignment and colors, the cap, the Sections row and the migration are not yet run in the client |
-| NS-SN-1..6 | ItemSearch#16, Still need on the creature tooltip (the owner's rulings of 2026-12-24: world-drop recipes off behind Include world-drop recipes in Still need, recipes, pets and mounts only, load only the few uncached candidates and refresh the open tooltip) | the candidates, the switch, the asks for uncached items and the tooltip's refresh are not yet run in the client |
+| NS-SN-1..6 | ItemSearch#16, Still need on the creature tooltip (the owner's rulings of 2026-12-24: world-drop recipes off behind Include world-drop recipes in Still need, recipes, pets and mounts only, load only the few uncached candidates and refresh the open tooltip) | the candidates, the switch, the asks for uncached items and the tooltip's refresh are not yet run in the client; owner call to confirm: toys are not judged (the ruling named them; ForeverDB cannot tell a toy apart), recorded in the plan's Record |
 | NS-CT-1..8 | ItemSearch#15, the common turn-in quests left out of the creature tooltip's Quests (the owner's rulings of 2026-12-24: a live rule, Say nothing, Behind the filter, Settings lists only) | the rule, its switch, the two lists and the window's filter are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |

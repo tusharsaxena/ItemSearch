@@ -513,16 +513,19 @@ local function shownIcons(NS, tip)
     return out
 end
 
-local function edgeOf(s)
-    local v = s.edge.__vertex or {}
-    return table.concat({ v[1], v[2], v[3] }, ",")
+-- No border (FU-IS-NOEDGE, the owner 2026-12-23: "All item icons have a white border, remove this
+-- please"): the slot has no edge fill and its art fills the frame to its
+-- corners (no inset). red under: FU-IS-EDGE's neutral edge fill, the art one physical pixel in.
+local function assertNoBorder(s)
+    assertNil(s.edge, "no edge fill")
+    local p1, r1, q1, x1, y1 = s.art:GetPoint(1)
+    local p2, r2, q2, x2, y2 = s.art:GetPoint(2)
+    assertEqual(table.concat({ tostring(p1), tostring(q1), x1, y1 }, ","), "TOPLEFT,TOPLEFT,0,0", "the art to the top left corner")
+    assertEqual(table.concat({ tostring(p2), tostring(q2), x2, y2 }, ","), "BOTTOMRIGHT,BOTTOMRIGHT,0,0", "the art to the bottom right corner")
+    assertTrue(r1 == s.frame and r2 == s.frame, "anchored to its own frame")
 end
 
-local function toneRGB(NS, tone)
-    return table.concat({ NS.ItemSearchTip.Parts.rgb(tone) }, ",")
-end
-
-test("npc tip: each drop row starts with its item icon, cropped 0.08, its edge neutral whatever the verdict (IR-IS-T3, FU-IS-EDGE)", function()
+test("npc tip: each drop row starts with its item icon, cropped 0.08, with no border whatever the verdict (IR-IS-T3, FU-IS-NOEDGE)", function()
     local NS, m, tdp = enabled({ badge = true })
     m.itemIcons[IDS.tonic] = 135001
     -- each drop's verdict, its look named (the verdict engine's answers are the badge suites')
@@ -541,17 +544,9 @@ test("npc tip: each drop row starts with its item icon, cropped 0.08, its edge n
     assertEqual(icons[1].icon, 134400); assertEqual(icons[2].icon, 135001)
     -- the art cropped by the library's ICON_CROP, never a hand-written inset (skinning-§11)
     assertEqual(table.concat(icons[2].art.__coords, ","), "0.08,0.92,0.08,0.92")
-    -- the edge neutral with the badge on and a verdict known (the owner, 2026-12-23: a verdict-toned edge
-    -- read as a wrong quality color); red under: Auction blue, Toss red
-    local neutral = NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL
-    assertEqual(icons[1].tone, neutral); assertEqual(icons[2].tone, neutral)
-    assertEqual(edgeOf(icons[1]), toneRGB(NS, neutral))
-    assertEqual(edgeOf(icons[2]), toneRGB(NS, neutral))
-    local TONE = NS.Constants.ITEM_SEARCH.BADGE.TONE
-    -- every look's tone: Keep green, Hold yellow, Vendor amber, Auction blue, Toss red; none neutral
-    local ISTI = NS.ItemSearchTipIcons
-    for key, tone in pairs(TONE) do assertEqual(ISTI.ToneOf({ look = key }), tone, key) end
-    assertEqual(ISTI.ToneOf(nil), NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL)
+    -- no border with the badge on and a verdict known (the owner, 2026-12-23: first the verdict-toned
+    -- edge, then the neutral one, "All item icons have a white border, remove this please")
+    assertNoBorder(icons[1]); assertNoBorder(icons[2])
     NB.Badge, AU.Look = badge, look
     -- hung on its line, INDENT units in from its left font string, the line's height (body + PAD)
     local point, rel, _, x = icons[1].frame:GetPoint(1)
@@ -684,18 +679,14 @@ test("npc tip: the clamps of the icon room's correction and its fallback with no
     assertEqual(count.n, K.PROBE_TRIES, "tried PROBE_TRIES paints, then no more")
 end)
 
-test("npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)", function()
+test("npc tip: with the badge off the drop icons stay, with no border (IR-IS-T3, FU-IS-NOEDGE)", function()
     local NS, _, tdp = enabled({ badge = false })
     local tip = tdp.tooltip("GameTooltip")
     hover(tdp, tip, IDS.stalker)
     local icons = shownIcons(NS, tip)
+    -- red under: the icon left out, or a border drawn around it
     assertEqual(#icons, 2)
-    local neutral = NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL
-    -- red under: the icon left out, or edged in a verdict's tone the badge setting switched off
-    for _, s in ipairs(icons) do
-        assertEqual(s.tone, neutral)
-        assertEqual(edgeOf(s), toneRGB(NS, neutral))
-    end
+    for _, s in ipairs(icons) do assertNoBorder(s) end
 end)
 
 test("npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)", function()
@@ -729,15 +720,18 @@ test("npc tip: fewer drop rows hide the icons past them at once; a warm refill s
     local s = NS.ItemSearchTipIcons.Of(tip)[1]
     local sets, set = 0, s.art.SetTexture
     s.art.SetTexture = function(...) sets = sets + 1; return set(...) end
+    local anchors, point = 0, s.art.SetPoint
+    s.art.SetPoint = function(...) anchors = anchors + 1; return point(...) end
     hover(tdp, tip, IDS.stalker)
-    -- red under: the art set again on a refill of the same creature
+    -- red under: the art set again, or anchored again, on a refill of the same creature
     assertEqual(sets, 0)
+    assertEqual(anchors, 0, "the art's anchors set once, when the slot was made")
     NS.db.profile.tooltip.rows = 1
     hover(tdp, tip, IDS.stalker)
     assertEqual(#shownIcons(NS, tip), 1, "the second slot hidden in the paint")
 end)
 
-test("npc tip: Still need rows carry the item icon, its edge neutral, its name in its quality color, no check mark (IR-IS-T3, FU-IS-EDGE)", function()
+test("npc tip: Still need rows carry the item icon with no border, its name in its quality color, no check mark (IR-IS-T3, FU-IS-NOEDGE)", function()
     local NS, _, tdp = enabled()
     local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
     local co = NT.Options()
@@ -753,8 +747,8 @@ test("npc tip: Still need rows carry the item icon, its edge neutral, its name i
     for _, l in ipairs(rows) do
         -- red under: the green check (it read as a completed quest's) before the name
         assertNil(tostring(l.text):find(IST.QuestMark("done"), 1, true), l.text)
-        -- red under: Keep's green edge with the badge on
-        assertEqual(l.iconTone, NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL)
+        -- red under: a tone asked for the icon's edge (there is no edge)
+        assertNil(l.iconTone)
     end
     local r, g, b = NS.QualityColor(2)
     assertTrue(tostring(rows[1].text):find(NS.Colored("Invented Tonic", r, g, b), 1, true) ~= nil, "the name in its quality color")
@@ -763,12 +757,7 @@ test("npc tip: Still need rows carry the item icon, its edge neutral, its name i
     IST.Paint(tip, lines, false, nil)
     local icons = shownIcons(NS, tip)
     assertEqual(#icons, 2)
-    assertEqual(edgeOf(icons[1]), toneRGB(NS, NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL))
-    o.badge = false
-    lines = NT.Lines(facts, o, co, nil, { level = 30 })
-    for _, l in ipairs(lines) do
-        if l.icon then assertEqual(l.iconTone, NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL, "the badge off: neutral") end
-    end
+    assertNoBorder(icons[1]); assertNoBorder(icons[2])
 end)
 
 test("npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again", function()

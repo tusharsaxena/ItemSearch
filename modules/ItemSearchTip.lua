@@ -1267,7 +1267,7 @@ local function paintLine(tip, line, p)
         n = addTo(tip, line, ISTI.Spaced(line, roomSize, ISTI.Asked(tip, roomSize)))
         if line.icon then
             p.ik = p.ik + 1
-            ISTI.Claim(tip, block, p.ik, n, line.icon, line.iconTone, roomSize)
+            ISTI.Claim(tip, block, p.ik, n, line.icon, roomSize)
         end
     else
         n = addTo(tip, line)

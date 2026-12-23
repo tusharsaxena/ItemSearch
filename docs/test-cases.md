@@ -374,14 +374,14 @@ Total.
 - npc tip: a quest ready to turn in is the green `?` with "turn in" (IR-IS-T1, R1)
 - npc tip: a quest not picked up is the `!`; too low the dim `!` "from level N" (IR-IS-T1, R1)
 - npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)
-- npc tip: each drop row starts with its item icon, cropped 0.08, its edge neutral whatever the verdict (IR-IS-T3, FU-IS-EDGE)
+- npc tip: each drop row starts with its item icon, cropped 0.08, with no border whatever the verdict (IR-IS-T3, FU-IS-NOEDGE)
 - npc tip: a drop row's name starts GAP past its icon, the "for <quest>" line under the name (FU-IS-GAP, F1)
 - npc tip: the icon's room is measured in the line's font and asked wider when drawn narrow (FU-IS-GAP2)
 - npc tip: the clamps of the icon room's correction and its fallback with no measure (FU-IS-GAP2)
-- npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)
+- npc tip: with the badge off the drop icons stay, with no border (IR-IS-T3, FU-IS-NOEDGE)
 - npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)
 - npc tip: fewer drop rows hide the icons past them at once; a warm refill sets nothing again (IR-IS-T3)
-- npc tip: Still need rows carry the item icon, its edge neutral, its name in its quality color, no check mark (IR-IS-T3, FU-IS-EDGE)
+- npc tip: Still need rows carry the item icon with no border, its name in its quality color, no check mark (IR-IS-T3, FU-IS-NOEDGE)
 - npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again
 - npc tip: the options read the defaults, and an unknown order or modifier falls back
 - npc tip: a vendor's stock and a trainer's counts

@@ -648,10 +648,10 @@ creature a quest in your log names.
   · level N" (the verb `kill`, `loot`, `starts` or `ends`, IR-IS-T2); the other faction's, race's and class's quests are absent; a creature that takes cloth
   turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
   character (or the reverse), or each turn-in on its own row. Result:
-- **NS-TIP-4. No verdict color on drops (FU-IS-EDGE, reworded 2026-12-23).** Each shown drop row's
-  item icon has a neutral gray edge, with Show the badge on or off, then the name in its quality color
-  (gray poor, white common, green uncommon, blue rare, purple epic); no glyph of its own. Failure: a
-  green, yellow, amber, blue or red edge, or a name not in its quality color. Result:
+- **NS-TIP-4. No verdict color on drops (FU-IS-NOEDGE, reworded 2026-12-23).** Each shown drop row's
+  item icon has no border at all, with Show the badge on or off, then the name in its quality color
+  (gray poor, white common, green uncommon, blue rare, purple epic); no glyph of its own. Failure: any
+  border around an icon (white, gray or colored), or a name not in its quality color. Result:
 - **NS-TIP-5. The first hover after login.** Log in, open nothing, hover a creature → no block (and no
   hitch); hover it again a moment later → the block shows (ForeverDB loaded and the creature indexes
   built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result:
@@ -717,24 +717,24 @@ creature a quest in your log names.
   "gives", or a raw `%s`/`%d`. Result:
 - **NS-TIP-17. Item icons on Top drops (IR-IS-T3, R4).** With Show the badge on, hover a creature with
   drops → each Top drops row starts with the item's own icon, a little in from the tooltip's left, as
-  tall as the line, its art cropped (no gray built-in border inside it), with a 1 px neutral gray edge
-  (FU-IS-EDGE, reworded 2026-12-23: no verdict color), then the name in its quality color a small gap after it, every name starting at the same x; no
+  tall as the line, its art cropped (no gray built-in border inside it) and no border around it
+  (FU-IS-NOEDGE, reworded 2026-12-23), then the name in its quality color a small gap after it, every name starting at the same x; no
   `!`, `?` or verdict glyph before the name. A drop for a quest in your log is orange, with "for
   <quest> (in your log)" under it. An item the client has no icon for shows the question-mark glyph,
-  whole. Failure: an icon off its line or overlapping the name, a blurred or 2 px edge, a colored edge,
-  or a quest mark on a drop row. Result:
+  whole. Failure: an icon off its line or overlapping the name, a border around an icon, or a quest
+  mark on a drop row. Result:
 - **NS-TIP-18. Item icons on Still need, no check (IR-IS-T3, R4).** On a character with a crafting
   profession, hover a creature that drops a recipe you lack (NS-WD-8's) → each Still need row starts with
-  the item's icon with a neutral gray edge (FU-IS-EDGE, reworded 2026-12-23), then the name in its
-  quality color and its chance; no green check (it read as a completed quest's). Failure: a check mark,
-  a missing icon, or a green edge. Result:
+  the item's icon with no border (FU-IS-NOEDGE, reworded 2026-12-23), then the name in its quality
+  color and its chance; no green check (it read as a completed quest's). Failure: a check mark, a
+  missing icon, or a border around an icon. Result:
 - **NS-TIP-19. The icons follow the tooltip (IR-IS-T3).** Hover a creature with 3 drops, then one with
   1, then an item, a player and the first creature again; hold one for ten seconds while its health
   changes; change the UI scale (System → Graphics → UI Scale) and hover again → each icon sits on its
   row, none left behind on another tooltip or past the rows shown, no flicker on a held tooltip, and
-  the edge still one crisp pixel after the scale change. With `/is debug on`, the session's first
+  the icon still crisp and unbordered after the scale change (FU-IS-NOEDGE, reworded 2026-12-23). With `/is debug on`, the session's first
   creature hover's `[TIMING]` line shows no hitch beyond NS-TIP-5's. Failure: a stray icon, a blink,
-  or an edge that smears or vanishes. Result:
+  or an icon that smears or grows a border. Result:
 - **NS-TIP-20. Worth per kill matches the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).** With
   Auctionator loaded, Compare with Auctionator prices on (Keep or Sell → Prices) and a scan done, hover
   a creature whose drops include a tradeable item that sells on the auction house for well over a
@@ -784,7 +784,7 @@ creature a quest in your log names.
   size, under 8, or a heading that ignores its setting. Result:
 - **NS-TIP-25. A gap after each item icon, the quest line under the name (FU-IS-GAP, F1).** Hover a
   creature with drops and a recipe you lack, one of its drops wanted by a quest in your log → on every
-  Top drops and Still need row a clear gap of about 4 px lies between the icon's colored edge and the
+  Top drops and Still need row a clear gap of about 4 px lies between the icon's right side and the
   first letter of the name, the same on every row; the orange "for <quest> (in your log)" line under a
   quest drop starts at exactly the x of the name above it. Move the body text size to 13 and back to 11
   on the Item tooltip tab → the gap and the alignment hold at each size. Failure: a name touching its
@@ -793,7 +793,7 @@ creature a quest in your log names.
 - **NS-TIP-26. Top drops / Still need: a clear gap between every icon and its name (and the quest
   sub-line under the name) (FU-IS-GAP2).** With `/is debug on`, hover a creature with Top drops and
   Still need rows, one drop wanted by a quest in your log → on every row a clear gap of about 4 px lies
-  between the icon's colored edge and the first letter of the name; the orange "for <quest> (in your
+  between the icon's right side and the first letter of the name; the orange "for <quest> (in your
   log)" line starts at the name's x. The console shows one `[TIP] tip icon room: asked N, drawn X, now
   asking M (font <face> <size>)` line, and none on a second hover of the same creature. Move the body
   text size to 13 → one new `[TIP]` line on the next hover, and the gap holds. Failure: a name touching
@@ -838,11 +838,12 @@ creature a quest in your log names.
   between creature sections, a creature heading flush against the line above or below it while the item
   tooltip's are spaced, or a full blank line.
   Result: pass (the owner, 2026-12-23: "tooltips look great now")
-- **NS-TIP-31. Item icons without a colored border (FU-IS-EDGE).** With Show the badge on, hover a
-  creature with Top drops and Still need rows whose items have different verdicts → every icon has the
-  same thin neutral gray edge; each name is in its item quality's color (a poor drop gray, a common one
-  white, an uncommon recipe green). Failure: a green, yellow, amber, blue or red icon edge, or a name
-  that is not in its quality color. Result:
+- **NS-TIP-31. No border around the icons (FU-IS-EDGE, FU-IS-NOEDGE, reworded 2026-12-23).** With Show
+  the badge on, hover a creature with Top drops and Still need rows whose items have different verdicts
+  → no icon has a border (no white, gray or colored edge: the art runs to the icon's own edges, at the
+  same size and place as before, the gap to the name unchanged); each name is in its item quality's
+  color (a poor drop gray, a common one white, an uncommon recipe green). Failure: any border around an
+  icon, an icon that moved or changed size, or a name that is not in its quality color. Result:
 - **NS-TIP-32. No stutter on the first tooltips after `/reload` (FU-IS-STUT1).** `/is debug on`,
   `/reload`, wait some 10 s without touching anything (do not run `/is diagnostics` first: its recipe
   count builds the index itself), then hover an item, then a creature → neither first hover stutters; the
@@ -1556,6 +1557,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18, NS-TIP-19, NS-TIP-25, NS-TIP-26 | FU-IS-NOEDGE, the creature tooltip's item icons with no border at all (the owner, 2026-12-23, with a screenshot: "All item icons have a white border, remove this please") | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 and NS-TIP-19 were reworded from the neutral edge and NS-TIP-25 and NS-TIP-26 from the "colored edge", so any earlier result is cleared; the borderless icons are not yet run in the client |
 | NS-TIP-32 | FU-IS-STUT1, the recipe index built at the idle moment a step a frame (the owner, 2026-12-23: "There is still a micro stutter on first tooltip load after a /reload - can something be done about this?") | the idle build and the first hovers after it are not yet run in the client |
 | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 | FU-IS-EDGE, the creature tooltip's item icons with a neutral edge whatever the verdict (the owner, 2026-12-23: "remove the icon border quality coloring - its distracting (and also seems incorrect). Instead the item name should be colored by quality") | NS-TIP-4, NS-TIP-17 and NS-TIP-18 were reworded from the verdict-colored edge, so any earlier result is cleared; the neutral edges are not yet run in the client |
 | NS-WIN-21 | FU-IS-REV, the review of the IR follow-ups (Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22): its click step still read R7's select-then-open after FU-IS-PANE made a Drops row open its item on the first click | NS-WIN-21's click step was reworded, so any earlier result is cleared; the one-click open from a Value cell is not yet run in the client |

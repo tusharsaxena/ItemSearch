@@ -217,23 +217,22 @@ local function questLines(f, o, _, out, me)
     P.more(out, rest, true)   -- no dot in Quests (the owner, 2026-12-23)
 end
 
--- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with its
--- edge in `iconTone` (NS.ItemSearchTipIcons), then the name; the chance on the right. `tone` nil: the
+-- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with no
+-- border (NS.ItemSearchTipIcons, FU-IS-NOEDGE), then the name; the chance on the right. `tone` nil: the
 -- row role's colors (IR-IS-T5); an unknown chance dim.
-local function itemRow(out, d, name, tone, iconTone)
+local function itemRow(out, d, name, tone)
     add(out, name, tone, IS.Percent(d.chance) or P.unknownRate, not d.chance and "muted" or tone)
-    local line = out[#out]
-    line.icon, line.iconTone = NS.ItemSearchTipIcons.Icon(d.id), iconTone
+    out[#out].icon = NS.ItemSearchTipIcons.Icon(d.id)
 end
 
--- A drop row (IR-IS-T3, R4): the item's icon, its edge neutral (FU-IS-EDGE),
+-- A drop row (IR-IS-T3, R4): the item's icon, no border (FU-IS-NOEDGE),
 -- no quest mark (a quest drop in your log says so on its "for <quest>" line), the name in its quality
 -- color, or orange for an in-log quest's drop.
 local function dropLine(out, d)
     local name = itemName(d)
     if not d.forQuest then name = qualityName(name, d.quality) end
     local tone = d.forQuest and "inLog" or nil
-    itemRow(out, d, name, tone, C.ITEM_SEARCH.TIP_ICON.NEUTRAL)
+    itemRow(out, d, name, tone)
     if d.forQuest then
         -- its sub-line starts where the name does: the icon's room, laid at paint (FU-IS-GAP, F1)
         add(out, L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
@@ -258,8 +257,8 @@ local function stillNeedLines(f, o, _, out)
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do
         local d = rows[i]
-        -- a collectible you lack: a neutral edge (FU-IS-EDGE), no check mark (IR-IS-T3, R4)
-        itemRow(out, d, qualityName(itemName(d), d.quality), nil, C.ITEM_SEARCH.TIP_ICON.NEUTRAL)
+        -- a collectible you lack: no border (FU-IS-NOEDGE), no check mark (IR-IS-T3, R4)
+        itemRow(out, d, qualityName(itemName(d), d.quality), nil)
     end
     P.more(out, rest)
 end

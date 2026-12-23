@@ -138,27 +138,29 @@ test("item search tip: separator, label line, Drops from, Sold by and Quests, in
     -- owner ruling R11: the label line reads Item Search, and no other line names the addon
     assertEqual(b[2], "Item Search", "the label line, nothing at its right yet")
     assertEqual(find(b, "Item Search"), 2, "no title line")
-    assertEqual(b[3], "Drops from")
-    -- a gap line under every heading (FU-IS-HEADGAP): Drops from's, Sold by's and Quests'
-    assertEqual(b[4], " "); assertEqual(b[11], " "); assertEqual(b[15], " ")
+    assertEqual(b[4], "Drops from")
+    -- a gap line above and under every heading (FU-IS-HEADGAP, FU-IS-HEADGAP2): Drops from's (the
+    -- one above it under the label), Sold by's and Quests'
+    assertEqual(b[3], " "); assertEqual(b[5], " "); assertEqual(b[11], " "); assertEqual(b[13], " ")
+    assertEqual(b[16], " "); assertEqual(b[18], " ")
     -- ranked for a level-80 player standing nowhere (feedback spec §3): the object and the
     -- container (no level) before the creatures far below the band, each tier by chance
-    assertEqual(b[5], "  · Fixture Crate | 100%")
-    assertEqual(b[6], "  · Fixture Coffer | 5.0%")
-    assertEqual(b[7], "  · Fixture Gnoll (10-12) | 25%")
+    assertEqual(b[6], "  · Fixture Crate | 100%")
+    assertEqual(b[7], "  · Fixture Coffer | 5.0%")
+    assertEqual(b[8], "  · Fixture Gnoll (10-12) | 25%")
     -- red under: the old default of 5 rows per section (ISR3-DW-07: 3), which listed the Kobold too
-    assertEqual(b[8], "  · World drop | level 8+")
-    assertEqual(b[9], "  · and 1 more")
-    assertEqual(b[10], "Sold by")
+    assertEqual(b[9], "  · World drop | level 8+")
+    assertEqual(b[10], "  · and 1 more")
+    assertEqual(b[12], "Sold by")
     -- neither vendor is in your zone or on your continent: the cheaper first, each with its own
     -- price (round 3 spec §4.4: the trainer's vp 1200, the vendor's vendx 1400)
-    assertEqual(b[12], "  · Fixture Trainer | 1200c"); assertEqual(b[13], "  · Fixture Vendor | 1400c")
+    assertEqual(b[14], "  · Fixture Trainer | 1200c"); assertEqual(b[15], "  · Fixture Vendor | 1400c")
     -- IS-9: the quest that rewards the blade is a Quests line of its own, labeled (the old Also
     -- section, off by default, folded in)
-    assertEqual(b[14], "Quests")
-    assertTrue(b[16]:find("Reward from:|r Fixture Errand (12)", 1, true) ~= nil, b[16])
+    assertEqual(b[17], "Quests")
+    assertTrue(b[19]:find("Reward from:|r Fixture Errand (12)", 1, true) ~= nil, b[19])
     -- red under: a hint with nothing bound
-    assertEqual(#b, 16)
+    assertEqual(#b, 19)
     assertTrue(find(b, "open in Item Search") == nil)
 end)
 
@@ -394,7 +396,7 @@ test("item search tip: Separator line off: no spacer and no hairline; the label 
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
     -- red under: the label line tied to the separator's switch (14a: always drawn with the block)
-    assertEqual(b[1], "Item Search"); assertEqual(b[2], "Drops from")
+    assertEqual(b[1], "Item Search"); assertEqual(b[2], " ", "the gap above the first heading"); assertEqual(b[3], "Drops from")
     assertFalse(tex:IsShown(), "no hairline")
     local label = tip.__lines[2]
     local t = NS.Constants.TONE.mutedGold
@@ -416,22 +418,22 @@ test("item search tip: sections follow their switches and the stored order; Ques
     -- red under: a switched-off section drawn, an unknown key (or the retired "also") failing, or the
     -- stored order ignored
     assertEqual(b[1], "Item Search")
-    assertEqual(b[2], "Quests")
+    assertEqual(b[3], "Quests")
     -- red under: the old Also section's "Reward from | <Title>", the relation as a heading to infer
-    assertTrue(b[4]:find("|t |c%x+Reward from:|r Fixture Errand %(12%)") ~= nil, b[4])
-    assertEqual(b[5], "Sold by")
+    assertTrue(b[5]:find("|t |c%x+Reward from:|r Fixture Errand %(12%)") ~= nil, b[5])
+    assertEqual(b[7], "Sold by")
     assertTrue(find(b, "Drops from") == nil)
     assertTrue(find(b, "Also") == nil, "no Also section")
     tdp.show(tip, IDS.letter)
-    assertTrue(block(tdp, tip)[4]:find("|t |c%x+Starts quest:|r Fixture Summons %(15%)") ~= nil, block(tdp, tip)[4])
+    assertTrue(block(tdp, tip)[5]:find("|t |c%x+Starts quest:|r Fixture Summons %(15%)") ~= nil, block(tdp, tip)[5])
     -- two quests: each its own line, by level
     tdp.show(tip, IDS.cloak)
     b = block(tdp, tip)
-    assertTrue(b[4]:find("Reward from:|r Fixture Errand (12)", 1, true) ~= nil, b[4])
-    assertTrue(b[5]:find("Reward from:|r Fixture Hunt (14)", 1, true) ~= nil, b[5])
+    assertTrue(b[5]:find("Reward from:|r Fixture Errand (12)", 1, true) ~= nil, b[5])
+    assertTrue(b[6]:find("Reward from:|r Fixture Hunt (14)", 1, true) ~= nil, b[6])
     -- an objective with no drop row: Used in quest
     tdp.show(tip, IDS.leather)
-    assertTrue(block(tdp, tip)[4]:find("Used in quest:|r Fixture", 1, true) ~= nil, block(tdp, tip)[4])
+    assertTrue(block(tdp, tip)[5]:find("Used in quest:|r Fixture", 1, true) ~= nil, block(tdp, tip)[5])
 end)
 
 -- A facts table for IST.Lines (ForeverDB loaded), every section empty but what `extra` sets.
@@ -513,8 +515,10 @@ test("item search tip: every section's rows start with the reasons' muted gold b
                 section = text
                 seen[text] = true
             elseif text == " " then
-                -- the gap line under a heading (FU-IS-HEADGAP), never a row
-                assertTrue(HEADINGS[bare(tip.__lines[n - 1].text)] == true, "a gap only under a heading")
+                -- the gap line under a heading (FU-IS-HEADGAP) or above one (FU-IS-HEADGAP2), never a row
+                local next = tip.__lines[n + 1]
+                assertTrue(HEADINGS[bare(tip.__lines[n - 1].text)] == true or (next ~= nil and HEADINGS[bare(next.text)] == true),
+                    "a gap only beside a heading")
             else
                 assertTrue(section ~= nil, "a line under a heading: " .. text)
                 -- red under: the rows' old bare two-space indent
@@ -543,8 +547,8 @@ test("item search tip: the drop count setting caps the rows, the rest is \"and N
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
-    assertEqual(b[5], "  · Fixture Crate | 100%"); assertEqual(b[6], "  · World drop | level 8+")
-    assertEqual(b[7], "  · and 3 more")
+    assertEqual(b[6], "  · Fixture Crate | 100%"); assertEqual(b[7], "  · World drop | level 8+")
+    assertEqual(b[8], "  · and 3 more")
 end)
 
 -- The quest-log double: `states[id]` is "log", "ready" (in the log and ReadyForTurnIn) or "done".
@@ -951,16 +955,16 @@ test("item search tip: the rows follow the player: the level band and the zone m
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
     -- red under: the old chance-only order (Gnoll after Coffer) for a level-11 player
-    assertEqual(b[4], "  · Fixture Crate | 100%")
-    assertEqual(b[5], "  · Fixture Gnoll (10-12) | 25%", "in the band [6, 14]: with the object and the container, by chance")
-    assertEqual(b[6], "  · Fixture Coffer | 5.0%")
+    assertEqual(b[5], "  · Fixture Crate | 100%")
+    assertEqual(b[6], "  · Fixture Gnoll (10-12) | 25%", "in the band [6, 14]: with the object and the container, by chance")
+    assertEqual(b[7], "  · Fixture Coffer | 5.0%")
     m.C_Map = { GetBestMapForUnit = function() return IDS.mapA end,
         GetMapInfo = function(id) if id == IDS.mapA then return { mapType = 3 } end end }
     m.__context.level = 80
     tdp.hide(tip)
     tdp.show(tip, IDS.blade)
     b = block(tdp, tip)
-    assertEqual(b[4], "  · Fixture Gnoll (10-12) | 25%", "a spot in your zone first, whatever its level")
+    assertEqual(b[5], "  · Fixture Gnoll (10-12) | 25%", "a spot in your zone first, whatever its level")
     assertEqual(NS.ItemSearch.Me().mapID, IDS.mapA)
 end)
 

@@ -11,7 +11,8 @@ local _, NS = ...
 --   * a line in a library role a step under the body (IR-IS-T5, LibKa0s#142: "and N more", the note
 --     role, and the key hint, the hint roles)  the body size plus TooltipBlock's SIZES.small (-1),
 --     never under C.ITEM_SEARCH.TIP_FONT.MIN
---   * the gap line under a section heading (FU-IS-HEADGAP)  C.ITEM_SEARCH.TIP_HEAD_GAP (1), never a
+--   * the gap line under a section heading (FU-IS-HEADGAP), the one above it and a creature section
+--     rule's spacer, the gap above its heading (FU-IS-HEADGAP2)  C.ITEM_SEARCH.TIP_HEAD_GAP (1), never a
 --     setting: about 3 px with the client's line spacing
 -- The separator's spacer line keeps its own font. A line's left font string, and its right one when
 -- the line has a right side, take the size. The crafting rows' profession column, font strings of
@@ -99,13 +100,15 @@ end
 -- ── the roles ──────────────────────────────────────────────────────────────────────────────
 
 --- The size a block line is drawn in: "label", "heading", "small" (a library note or hint role,
---- IR-IS-T5), "gap" (the gap line under a heading, FU-IS-HEADGAP) or "body" (ISTF.Sizes' keys); nil for the separator's spacer and a section rule's (their
---- font is left as it is).
+--- IR-IS-T5), "gap" (the gap line under or above a heading and a section rule's spacer, FU-IS-HEADGAP,
+--- FU-IS-HEADGAP2) or "body" (ISTF.Sizes' keys); nil for the separator's spacer (its font is left as it is).
 --- @param line table IST.Lines' line
 --- @return string|nil
 function ISTF.Role(line)
-    if line.rule or line.sectionRule then return nil end
-    if line.headGap then return "gap" end
+    if line.rule then return nil end
+    -- a section rule's spacer is the gap above its heading (FU-IS-HEADGAP2): the gap's size, never
+    -- left in whatever font the client's line string holds (the full blank line above Top drops)
+    if line.headGap or line.sectionRule then return "gap" end
     if line.label then return "label" end
     if line.heading then return "heading" end
     if SMALL_ROLE[line.role] then return "small" end

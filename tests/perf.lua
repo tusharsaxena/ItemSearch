@@ -650,9 +650,18 @@ end
 --   itemSearchTipWarm   9764 =  9739.6 + 24
 --   npcTipCold         12768 = 12743.2 + 24
 --   npcTipWarm         10089 = 10064.8 + 24
+-- Raised by the gap above a section heading (FU-IS-HEADGAP2, 2026-12-23; reason in docs/performance.md):
+-- every heading has a gap line above it too, except where a creature section's rule spacer is that gap.
+-- Each new line costs a warm paint 320 bytes (the double's line record), so each ceiling moves by
+-- exactly its scenario's measured rise (three runs, the same figures each time): the blade's block
+-- three lines (960 warm, 1,648 cold with the lines' own tables), the creature's one (320 warm, 372 cold):
+--   itemSearchTipCold  29941 = 28293 + 1648 (29916.2 measured)
+--   itemSearchTipWarm  10724 =  9764 +  960 (10699.6)
+--   npcTipCold         13140 = 12768 +  372 (13115.2)
+--   npcTipWarm         10409 = 10089 +  320 (10384.8)
 -- ---------------------------------------------------------------------------------------------
-local CEILINGS = { itemSearchTipCold = 28293, itemSearchTipWarm = 9764, itemSearchTipAsk = 24,
-    npcTipCold = 12768, npcTipWarm = 10089, npcIndexBuild = 14217, npcIndexStep = 35945,
+local CEILINGS = { itemSearchTipCold = 29941, itemSearchTipWarm = 10724, itemSearchTipAsk = 24,
+    npcTipCold = 13140, npcTipWarm = 10409, npcIndexBuild = 14217, npcIndexStep = 35945,
     npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 78100 }
 
 print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

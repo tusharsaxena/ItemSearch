@@ -621,7 +621,8 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     local room = tonumber(label.right:match("^|T[^:]+:" .. B.HEIGHT .. ":(%d+):0:0:%d+:%d+:0:1:0:1|t$"))
     assertTrue(room ~= nil, "the badge's room is the line's right side: " .. tostring(label.right))
     assertEqual(b[3], "Item info is still loading", "the hint under the badge, no tier")
-    assertEqual(b[4], "Drops from")
+    assertEqual(b[4], " ", "the gap above the first heading (FU-IS-HEADGAP2)")
+    assertEqual(b[5], "Drops from")
     for _, line in ipairs(b) do assertTrue(line:find("Medium", 1, true) == nil, "no tier anywhere: " .. line) end
     local badge = IST.BadgeOf(tip)
     assertTrue(badge ~= nil, "the tooltip's badge")
@@ -682,12 +683,12 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     S.reasons = false
     tdp.hide(tip); tdp.show(tip, IDS.blade)
     b = block(tdp, tip)
-    assertTrue(badge.frame:IsShown()); assertEqual(b[3], "Drops from", "Explain the badge off")
+    assertTrue(badge.frame:IsShown()); assertEqual(b[3], " "); assertEqual(b[4], "Drops from", "Explain the badge off")
     S.badge, S.reasons = false, true
     tdp.hide(tip); tdp.show(tip, IDS.blade)
     b = block(tdp, tip)
     -- red under: the reasons drawn with the badge off
-    assertEqual(b[2], "Item Search"); assertEqual(b[3], "Drops from")
+    assertEqual(b[2], "Item Search"); assertEqual(b[3], " "); assertEqual(b[4], "Drops from")
     assertFalse(badge.frame:IsShown(), "no badge")
     assertFalse(NS.ItemSearchTip.Options().badge)
 end)

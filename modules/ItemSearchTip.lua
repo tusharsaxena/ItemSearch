@@ -59,7 +59,8 @@ local _, NS = ...
 --     gold, then, below a High confidence, the fix, muted ("Open your profession window to rank
 --     recipes");
 --   * the switched-on sections in the settings' order (IST.ORDER by default), each a heading in
---     the library's heading role (gtip.title, IR-IS-T5), unbulleted, a gap line under it (FU-IS-HEADGAP),
+--     the library's heading role (gtip.title, IR-IS-T5), unbulleted, a gap line under it (FU-IS-HEADGAP)
+--     and the same above it (FU-IS-HEADGAP2; the first one's between the label or reasons and it),
 --     and its rows, an empty section left out. Every
 --     row, "and N more" and the "+N ..." count lines included, starts with the badge reasons' bullet,
 --     "  · " with the dot in muted gold (the owner, 2026-11-28); a quest's mark and a recipe's glyph
@@ -591,11 +592,24 @@ local function gap(out)
     out[#out + 1] = { text = " ", headGap = true }
 end
 
--- A section's heading (Drops from, Crafting, ...): its icon (the player's pick or the shipped one,
--- NS.ItemSearchHeadIcons; IS-7), then the text, unbulleted, in the library's heading role (gtip.title,
--- IR-IS-T5), drawn at the heading size (IST.Paint, NS.ItemSearchTipFonts), then the gap under it.
--- Every caller writes a row after it. Answers the heading's line (out[#out] is the gap).
+-- The gap above a heading (FU-IS-HEADGAP2, the owner 2026-12-23: "the gap above and below the sub
+-- header text"): the same gap line, unless the line before is already a spacer in the gap's size (a
+-- creature section's rule, whose own line is the gap above its heading), so two never stack. A
+-- block's first heading takes it too: the body is written apart from the label, so it lands between
+-- the label (or the badge's reasons) and that heading.
+local function above(out)
+    local last = out[#out]
+    if last and (last.headGap or last.sectionRule) then return end
+    gap(out)
+end
+
+-- A section's heading (Drops from, Crafting, ...): the gap above it, its icon (the player's pick or
+-- the shipped one, NS.ItemSearchHeadIcons; IS-7), then the text, unbulleted, in the library's heading
+-- role (gtip.title, IR-IS-T5), drawn at the heading size (IST.Paint, NS.ItemSearchTipFonts), then the
+-- gap under it. Every caller writes a row after it, so the block never ends on a gap. Answers the
+-- heading's line (out[#out] is the gap).
 local function heading(out, text, key, o)
+    above(out)
     add(out, NS.ItemSearchHeadIcons.Title(key, text, o.icons, o.iconColors), nil, nil, nil, "heading")
     local line = out[#out]
     line.heading = true
@@ -862,7 +876,7 @@ end
 
 -- The line helpers the creature block (modules/NPCSearchTip.lua, ItemSearch#10) writes with, so both
 -- blocks share one bullet, heading, cap and "and N more" (and their memos, emptied on a skin switch).
-IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, indent = INDENT, add = add, heading = heading, gap = gap,
+IST.Parts = { rgb = rgb, colored = colored, bullet = bullet, indent = INDENT, add = add, heading = heading, gap = gap, above = above,
     more = more, hint = hint, capped = capped, verdictLook = VERDICT_LOOK, unknownRate = UNKNOWN_RATE }
 
 local SECTION = { drops = dropsLines, gathered = gatheredLines, vendors = vendorLines, quests = questLines, crafting = craftingLines,
@@ -1208,7 +1222,7 @@ end
 
 -- The line `n` just written on `tip` at its role's size (NS.ItemSearchTipFonts): the label's, a
 -- heading's or the body's; its right font string too when it has a right side (the badge's room on
--- the label line). The spacer keeps its font.
+-- the label line). The separator's spacer keeps its font; a section rule's spacer is a gap line.
 local function sizeLine(tip, line, p, n)
     local role = F.Role(line)
     if not (role and n) then return end

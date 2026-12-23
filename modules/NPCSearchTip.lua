@@ -60,7 +60,9 @@ local _, NS = ...
 -- not a role. The sizes stay the block's settings (label, heading, body), a note and the hint a step
 -- under the body (NS.ItemSearchTipFonts). With the Separator line setting on, a rule (block:Rule) lies
 -- on a spacer line between every two sections, the separator above the label as before. Under every
--- heading with rows a gap line (P.gap, C.ITEM_SEARCH.TIP_HEAD_GAP points; FU-IS-HEADGAP).
+-- heading with rows a gap line (P.gap, C.ITEM_SEARCH.TIP_HEAD_GAP points; FU-IS-HEADGAP), and above
+-- every heading the same gap: the rule's spacer, drawn in the gap's size, where a rule lies there, else
+-- a gap line (P.above; FU-IS-HEADGAP2), never both.
 --
 -- THE LINES ARE KEPT per tooltip (NS.NPCSearchTipCache, modules/NPCSearchTipCache.lua), so a refill
 -- of a held creature paints the kept lines without NPC.Live or NT.Lines.
@@ -136,11 +138,18 @@ end
 
 -- ── the sections ────────────────────────────────────────────────────────────────────────────
 
--- A section's heading (the library's heading role, through P.heading), with a rule on a spacer line
--- above it when a section is already written and the separator setting is on (IR-IS-T5, LibKa0s#142),
--- and the item block's gap line under it (P.heading, FU-IS-HEADGAP).
-local function heading(out, text, key, o, right, rightTone)
+-- What sits above a heading: a rule on a spacer line when a section is already written and the
+-- separator setting is on (IR-IS-T5, LibKa0s#142), its line drawn in the gap's size so the rule's line
+-- IS the gap above (FU-IS-HEADGAP2); else the item block's plain gap line (P.above).
+local function above(out, o)
     if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
+    P.above(out)
+end
+
+-- A section's heading (the library's heading role, through P.heading): the rule or gap above it
+-- (above; P.heading adds no second one), and the gap line under it (P.heading, FU-IS-HEADGAP).
+local function heading(out, text, key, o, right, rightTone)
+    above(out, o)
     local line = P.heading(out, text, HEAD_ICON[key] or key, o)
     line.right, line.rightTone = right, rightTone
 end
@@ -268,7 +277,7 @@ end
 local function worthLines(f, o, _, out)
     local w = f.worth
     if type(w) ~= "table" or (w.total or 0) <= 0 then return end
-    if o.header and #out > 0 then out[#out + 1] = { text = " ", sectionRule = true } end
+    above(out, o)
     add(out, L["Worth per kill"], nil, Compat.CoinText(w.total), nil, "heading")
     out[#out].heading = true
     if (w.drops or 0) > 0 and (w.money or 0) > 0 then

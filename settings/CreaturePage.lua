@@ -2,7 +2,7 @@ local _, NS = ...
 -- settings/CreaturePage.lua — the Creatures page's host piece (FU-IS-SECTLIST, the owner 2026-12-23):
 -- settings/Pages.lua registers the page and takes it.
 --
---   Settings.CreaturePage.Sections   Sections' afterSubgroup: the creature block's seven sections as
+--   Settings.CreaturePage.Sections   Sections' afterSubgroup: the creature block's eight sections as
 --                                    one drag list, a row a section with its enabled checkbox
 --                                    (settings/SectionList.lua), in the order the block writes them.
 --                                    A drop writes the whole order through the seam

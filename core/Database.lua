@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 5
+NS.SCHEMA_VERSION = 6
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -50,6 +50,38 @@ local function migrateWaypoints(_, profile)
     if v ~= nil then profile.waypoints = v end
 end
 
+-- 5 -> 6 (ItemSearch#17, IS17-1): the creature block's In your log section (`creatures.sections.inLog`,
+-- on by default) comes first, before Quests. A stored `creatures.sectionOrder` without it gets it just
+-- before "quests". AceDB keeps an array index by index, stripping each entry equal to the default's at
+-- logout and filling the gaps from the default on load, so the stored list is read with the v5 default
+-- in its gaps, then written back whole (the new default would fill them wrongly: it is one longer and
+-- starts with inLog). Nothing stored writes nothing, so the default (inLog first) stands. Idempotent: an
+-- order with inLog is left as it is.
+local V5_ORDER = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" }
+
+local function insertInLog(_, profile)
+    local creatures = type(profile) == "table" and profile.creatures
+    local stored = type(creatures) == "table" and creatures.sectionOrder
+    if type(stored) ~= "table" then return end
+    local last = #V5_ORDER
+    for k, key in pairs(stored) do
+        if key == "inLog" then return end
+        if type(k) == "number" and k > last then last = k end
+    end
+    local order = {}
+    for i = 1, last do
+        local key = stored[i]
+        if key == nil then key = V5_ORDER[i] end
+        if key ~= nil then order[#order + 1] = key end
+    end
+    local at = #order + 1   -- no Quests stored: the block writes it after every stored section
+    for i, key in ipairs(order) do
+        if key == "quests" then at = i; break end
+    end
+    table.insert(order, at, "inLog")
+    creatures.sectionOrder = order
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldAlso },
@@ -61,6 +93,7 @@ local STEPS = {
     { to = 3, run = function() end },
     { to = 4, perProfile = true, run = retireAuctionColumn },
     { to = 5, perProfile = true, run = migrateWaypoints },
+    { to = 6, perProfile = true, run = insertInLog },
 }
 
 function NS:InitDB()

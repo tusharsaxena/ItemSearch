@@ -95,8 +95,8 @@ test("database: v5 maps a stored Waypoints choice onto the library's shared list
     A.addon:OnInitialize()
     local p = _G.ItemSearchDB.profiles
     -- red under: no step 5 (a value off the shared list left in the store, which the row then refuses)
-    assertEqual(A.SCHEMA_VERSION, 5)
-    assertEqual(A.db.global.schemaVersion, 5)
+    assertTrue(A.SCHEMA_VERSION >= 5)
+    assertEqual(A.db.global.schemaVersion, A.SCHEMA_VERSION)
     assertEqual(rawget(p.Tom, "waypoints"), "tomtom", "TomTom keeps its meaning")
     assertEqual(rawget(p.Arrow, "waypoints"), "arrow", "the arrow keeps its meaning")
     assertEqual(rawget(p.Auto, "waypoints"), "auto")
@@ -104,4 +104,32 @@ test("database: v5 maps a stored Waypoints choice onto the library's shared list
     T.assertNil(rawget(p.Bare, "waypoints"), "nothing stored: nothing written, the default stands")
     A:RunMigrations()
     assertEqual(rawget(p.Tom, "waypoints"), "tomtom", "idempotent")
+end)
+
+test("database: v6 writes the creature block's In your log section just before Quests in a stored order (ItemSearch#17, IS17-1)", function()
+    local A = T.newAddon()
+    _G.ItemSearchDB = { global = { schemaVersion = 5 }, profiles = {
+        -- moved whole: every entry differs from the v5 default, so every entry is stored
+        Moved = { creatures = { sectionOrder = { "drops", "quests", "worth", "stillNeed", "skins", "vendor", "trainer" } } },
+        -- AceDB stripped the entries equal to the v5 default (1 and 2: quests, drops): gaps there
+        Gapped = { creatures = { sectionOrder = { [3] = "skins", [4] = "stillNeed", [5] = "worth", [6] = "vendor",
+            [7] = "trainer" } } },
+        Short = { creatures = { sectionOrder = { "worth" } } },
+        Done = { creatures = { sectionOrder = { "drops", "inLog", "quests" } } },
+        Bare = {}, NoOrder = { creatures = { hideGray = true } },
+    } }
+    A.addon:OnInitialize()
+    local p = _G.ItemSearchDB.profiles
+    local function order(name) return table.concat(p[name].creatures.sectionOrder, ",") end
+    -- red under: no step 6 (the stored order read with the new default in its gaps, In your log last)
+    assertEqual(A.SCHEMA_VERSION, 6); assertEqual(A.db.global.schemaVersion, 6)
+    assertEqual(order("Moved"), "drops,inLog,quests,worth,stillNeed,skins,vendor,trainer")
+    assertEqual(order("Gapped"), "inLog,quests,drops,skins,stillNeed,worth,vendor,trainer", "the gaps read from the v5 default")
+    assertEqual(order("Short"), "worth,drops,stillNeed,worth,vendor,trainer,skins,inLog",
+        "a short list read with the v5 default after it; no Quests in it, so In your log last, Quests after it")
+    assertEqual(order("Done"), "drops,inLog,quests", "an order with In your log stays as it is")
+    T.assertNil(rawget(p.Bare, "creatures"), "nothing stored: nothing written, the default stands")
+    T.assertNil(rawget(p.NoOrder.creatures, "sectionOrder"))
+    A:RunMigrations()
+    assertEqual(order("Moved"), "drops,inLog,quests,worth,stillNeed,skins,vendor,trainer", "idempotent")
 end)

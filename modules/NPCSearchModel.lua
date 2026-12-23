@@ -530,21 +530,24 @@ local function killOf(o, creature)
     return name == want or name == want .. " slain"
 end
 
--- Whether it is one of the quest's items this creature drops, by the item's name.
+-- The quest's item this creature drops that the objective is for, by the item's name: its id, or nil
+-- (the In your log section reads the creature's drop chance for it, ItemSearch#17, IS17-1).
 local function lootOf(o, q, items)
     local name = lowered(o.name)
-    if not name or (o.type ~= nil and o.type ~= "item") then return false end
+    if not name or (o.type ~= nil and o.type ~= "item") then return nil end
     for _, it in ipairs(list(q.items)) do
         local id = type(it) == "table" and num(it.id) or nil
-        if id and lowered(items[id]) == name then return true end
+        if id and lowered(items[id]) == name then return id end
     end
-    return false
+    return nil
 end
 
 --- A quest's progress from this creature (IR-IS-T2, ruling R2): for each of its `kill` and `drop`
---- relations in order, the quest-log objectives it answers, `{ relation, have, need, finished }`. A
---- kill matches a "monster" objective by the creature's name, a drop an "item" objective by the name
---- of one of `q.items`. A new list, empty when nothing matches.
+--- relations in order, the quest-log objectives it answers, `{ relation, have, need, finished, name,
+--- itemID }` (`name` the objective's own text without its counts, `itemID` a drop's item: the In your log
+--- section's sub-lines, ItemSearch#17, IS17-1). A kill matches a "monster" objective by the creature's
+--- name, a drop an "item" objective by the name of one of `q.items`. A new list, empty when nothing
+--- matches.
 --- @param q table a LiveQuests row (`relations`, `items`)
 --- @param objectives table|nil NS.Compat.QuestObjectives' list
 --- @param names table|nil `{ creature = name, items = { [itemID] = name } }`
@@ -555,10 +558,11 @@ function NPC.QuestProgress(q, objectives, names)
     local items, used = list(names.items), {}
     for _, rel in ipairs(list(q.relations)) do
         for i, o in ipairs(objectives) do
-            if not used[i] and type(o) == "table"
-                and ((rel == "kill" and killOf(o, names.creature)) or (rel == "drop" and lootOf(o, q, items))) then
+            local itemID = not used[i] and type(o) == "table" and rel == "drop" and lootOf(o, q, items) or nil
+            if itemID or (not used[i] and type(o) == "table" and rel == "kill" and killOf(o, names.creature)) then
                 used[i] = true
-                out[#out + 1] = { relation = rel, have = num(o.have), need = num(o.need), finished = o.finished == true }
+                out[#out + 1] = { relation = rel, have = num(o.have), need = num(o.need), finished = o.finished == true,
+                    name = str(o.name), itemID = itemID }
             end
         end
     end

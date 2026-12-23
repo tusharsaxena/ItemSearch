@@ -252,10 +252,10 @@ test("npc tip: a quest under a collapsed log header still reads as in your log (
     m.GetQuestLogTitle = function() return "Elwynn Forest", 0, nil, true, true end
     m.fireEvent("QUEST_LOG_UPDATE")
     local b = hover(tdp, tip, IDS.stalker)
-    local quests = find(b, "Quests")
-    assertTrue(quests ~= nil, "a Quests section")
+    local inLog = find(b, "In your log")
+    assertTrue(inLog ~= nil, "an In your log section (ItemSearch#17)")
     -- red under: the log set's miss read as "todo" without asking IsOnQuest
-    assertEqual(b[quests + 2], "  # Fixture Fangs | loot · in your log")
+    assertEqual(b[inLog + 2], "  # Fixture Fangs")
     m.GetNumQuestLogEntries, m.GetQuestLogTitle = nil, nil
 end)
 
@@ -396,10 +396,10 @@ test("npc tip: a quest in your log is listed though its race mask refuses you (F
     assertNil(find(hover(tdp, tip, IDS.stalker), "Fixture Fangs |"), "not in the log: another race's")
     questLog(m, { IDS.fangs })
     local b = hover(tdp, tip, IDS.stalker)
-    local quests = find(b, "Quests")
-    assertTrue(quests ~= nil, "a Quests section")
+    local inLog = find(b, "In your log")
+    assertTrue(inLog ~= nil, "an In your log section (ItemSearch#17)")
     -- red under: the in-log quest hidden by its mask
-    assertEqual(b[quests + 2], "  # Fixture Fangs | loot · in your log")
+    assertEqual(b[inLog + 2], "  # Fixture Fangs")
 end)
 
 test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop", function()
@@ -408,9 +408,10 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     local tip = tdp.tooltip("GameTooltip")
     questLog(m, { IDS.fangs })
     local b = hover(tdp, tip, IDS.stalker)
-    local quests = find(b, "Quests")
-    assertTrue(quests ~= nil, "a Quests section")
-    assertEqual(b[quests + 2], "  # Fixture Fangs | loot · in your log")
+    -- In your log, first (ItemSearch#17): no objective read, so the relation alone under the title
+    local quests = find(b, "In your log")
+    assertTrue(quests ~= nil, "an In your log section")
+    assertEqual(b[quests + 2], "  # Fixture Fangs"); assertEqual(b[quests + 3], "#loot")
     local raw = tdp.texts(tip)
     -- red under: the in-log quest marked with the orange `!` (the old inLog mark) rather than the `?`
     assertTrue(raw[3 + quests]:find(IST.QuestMark("log"), 1, true) ~= nil, "the in-log `?`: " .. raw[3 + quests])
@@ -423,7 +424,8 @@ test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1),
     local line = tip.__lines[1 + quests + 2]
     -- red under: the in-log row drawn plain rather than the owner token is.inLog
     assertEqual(table.concat({ line.r, line.g, line.b }, ","), table.concat({ r, g, bl }, ","))
-    assertEqual(tip.__lines[1 + drops + 3].r, r)
+    -- the drop's "for <quest>" line: its objective's progress tone, none read so the in-progress one (IS17-1)
+    assertEqual(tip.__lines[1 + drops + 3].r, (NS.SkinColor("is.objProgress")))
 end)
 
 -- The stalker's fangs quest in your log, its Invented Fang objective at `have` of `need`.
@@ -442,46 +444,41 @@ local function keptRow(NS, tip, needle)
     return nil
 end
 
-test("npc tip: a quest in your log shows its progress from the quest log: \"loot 3/10\" (IR-IS-T2, R2, R3)", function()
+test("npc tip: a quest in your log shows its progress from the quest log: \"3/10 Invented Fang\" (IR-IS-T2, R2, R3; IS17-1)", function()
     local NS, m, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
     fangsAt(m, 3, 10)
-    local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    -- red under: "loot · in your log" (no progress read) or the old "its drop" word
-    assertEqual(b[at], "  # Fixture Fangs | loot 3/10")
-    assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "inLog")
-    -- several objectives from this creature: "<verb> a/b" each in relation order, a finished one green
-    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
-    local facts = { quests = { { id = 1, title = "Yeti Hunt", level = 30, relation = "kill", relations = { "kill", "drop" },
+    local _, at, b = rawLine(tdp, tip, "Fixture Fangs")
+    -- red under: no progress read (the relation alone) or the old "its drop" word
+    assertEqual(b[at], "  # Fixture Fangs"); assertEqual(b[at + 1], "#3/10 Invented Fang (60%)")
+    assertEqual(keptRow(NS, tip, "3/10 Invented Fang").tone, "objProgress")
+    -- the window's Need column keeps the right side's words (NT.QuestNeed): "<verb> a/b" each in
+    -- relation order, a finished one green
+    local NT = NS.NPCSearchTip
+    local q = { id = 1, title = "Yeti Hunt", level = 30, relation = "kill", relations = { "kill", "drop" },
         status = "log", inLog = true, progress = { { relation = "kill", have = 8, need = 8, finished = true },
-            { relation = "drop", have = 3, need = 10, finished = false } } } } }
-    local co = NT.Options()
-    for k in pairs(co.sections) do co.sections[k] = k == "quests" end
-    local line
-    for _, l in ipairs(NT.Lines(facts, IST.Options(), co, nil, { level = 30 })) do
-        if tostring(l.text):find("Yeti Hunt", 1, true) then line = l end
-    end
-    assertTrue(line ~= nil, "the quest row")
+            { relation = "drop", have = 3, need = 10, finished = false } } }
+    local right, tone = NT.QuestNeed(q)
     -- red under: the finished objective drawn in the row's in-log tone, or one objective alone
-    assertEqual(line.right, NS.ItemSearchTip.Parts.colored("kill 8/8", "good") .. " · loot 3/10")
-    assertEqual(line.rightTone, "inLog")
+    assertEqual(right, NS.ItemSearchTip.Parts.colored("kill 8/8", "good") .. " · loot 3/10")
+    assertEqual(tone, "inLog")
 end)
 
 test("npc tip: every objective done is green, and the progress moves with the quest log (IR-IS-T2, R2)", function()
     local NS, m, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
     fangsAt(m, 3, 10)
-    local _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  # Fixture Fangs | loot 3/10")
-    -- red under: the right side kept from the build before the quest log update
+    local _, at, b = rawLine(tdp, tip, "Fixture Fangs")
+    assertEqual(b[at + 1], "#3/10 Invented Fang (60%)")
+    -- red under: the sub-line kept from the build before the quest log update
     fangsAt(m, 10, 10)
-    _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  # Fixture Fangs | loot 10/10")
-    assertEqual(keptRow(NS, tip, "Fixture Fangs").rightTone, "good", "every objective done: green")
-    -- no objective of this creature's: the verb and "in your log"
+    _, at, b = rawLine(tdp, tip, "Fixture Fangs")
+    assertEqual(b[at + 1], "#10/10 Invented Fang (60%)")
+    assertEqual(keptRow(NS, tip, "10/10 Invented Fang").tone, "objDone", "the objective done: its green (IS17-1)")
+    -- no objective of this creature's: the relation alone, muted
     questLog(m, { IDS.fangs }, nil, nil, { [IDS.fangs] = { { text = "Linen Cloth: 1/6", type = "item" } } })
-    _, at, b = rawLine(tdp, tip, "Fixture Fangs |")
-    assertEqual(b[at], "  # Fixture Fangs | loot · in your log")
+    _, at, b = rawLine(tdp, tip, "Fixture Fangs")
+    assertEqual(b[at + 1], "#loot")
 end)
 
 test("npc tip: the objectives are read once per quest log generation, not per refill (IR-IS-T2)", function()
@@ -505,16 +502,17 @@ test("npc tip: a quest ready to turn in is the green `?` with \"turn in\" (IR-IS
     local IST = NS.ItemSearchTip
     local tip = tdp.tooltip("GameTooltip")
     questLog(m, { IDS.fangs }, IDS.fangs)
-    local raw, at, b = rawLine(tdp, tip, "Fixture Fangs |")
+    local raw, at, b = rawLine(tdp, tip, "Fixture Fangs")
     assertTrue(raw ~= nil, "the quest row")
-    assertEqual(b[at], "  # Fixture Fangs | loot · turn in")
+    -- In your log (ItemSearch#17): the title, then one "turn in" line
+    assertEqual(b[at], "  # Fixture Fangs"); assertEqual(b[at + 1], "#turn in")
     assertTrue(raw:find(IST.QuestMark("ready"), 1, true) ~= nil, "the green `?`: " .. raw)
     local kept
     for _, line in ipairs(NS.NPCSearchTipCache.Of(tip)) do
         if not kept and tostring(line.text):find("Fixture Fangs", 1, true) then kept = line end
     end
-    -- red under: the right side drawn in the in-log tone rather than green
-    assertEqual(kept and kept.rightTone, "good")
+    -- red under: the title drawn in the in-log tone rather than green
+    assertEqual(kept and kept.tone, "good")
     local drops = find(b, "Top drops")
     assertNil(tdp.texts(tip)[2 + drops]:find(IST.QuestMark("ready"), 1, true), "the drop: its icon, no mark (IR-IS-T3)")
 end)
@@ -659,6 +657,8 @@ test("npc tip: the icon's room is measured in the line's font and asked wider wh
     local ISTI = NS.ItemSearchTipIcons
     local tip = tdp.tooltip("GameTooltip")
     questLog(m, { IDS.fangs })
+    -- In your log off: its sub-lines' lead is measured on the same probe (ItemSearch#17, its own suite)
+    NS.db.profile.creatures.sections.inLog = false
     local logged, real = {}, NS.Debug
     NS.Debug = function(cat, fmt, ...)
         if cat == "TIP" then logged[#logged + 1] = fmt:format(...) end
@@ -953,7 +953,7 @@ end
 test("npc tip roles: each line names its library role; a role's side has no tone, a meaning tone stays (IR-IS-T5, #142)", function()
     local NS = enabled()
     local lines = roleLines(NS, "K")
-    for _, h in ipairs({ "Quests", "Top drops", "Worth per kill", "Sells 1" }) do
+    for _, h in ipairs({ "In your log", "Top drops", "Worth per kill", "Sells 1" }) do
         local l = lineWith(lines, h)
         assertTrue(l ~= nil, h)
         -- red under: the heading drawn in the addon's own muted gold, no role
@@ -965,7 +965,7 @@ test("npc tip roles: each line names its library role; a role's side has no tone
     local fang = lineWith(lines, "Invented Fang")
     assertEqual(fang.role, "row"); assertNil(fang.tone); assertNil(fang.rightTone)
     local sub = lineWith(lines, "for Yeti Hunt")
-    assertEqual(sub.role, "subrow"); assertEqual(sub.tone, "inLog")
+    assertEqual(sub.role, "subrow"); assertEqual(sub.tone, "objProgress", "its objective's progress tone (IS17-1)")
     local part = lineWith(lines, "in drops")
     assertEqual(part.role, "subrow"); assertNil(part.tone); assertNil(part.rightTone)
     local more = lineWith(lines, "and 2 more")
@@ -1004,7 +1004,7 @@ test("npc tip roles: the painter draws a role's side in the library's role color
     assertEqual(left(drawn("Top drops")), role("heading"))
     assertEqual(right(drawn("Top drops")), tone("muted"), "the order word: its own dim tone")
     assertEqual(left(drawn("Invented Fang")), role("row")); assertEqual(right(drawn("Invented Fang")), role("row", "right"))
-    assertEqual(left(drawn("for Yeti Hunt")), tone("inLog"), "a meaning tone wins")
+    assertEqual(left(drawn("for Yeti Hunt")), tone("objProgress"), "a meaning tone wins")
     assertEqual(left(drawn("in drops")), role("subrow")); assertEqual(right(drawn("in drops")), role("subrow", "right"))
     assertEqual(left(drawn("and 2 more")), role("note"))
     assertEqual(left(drawn("open in Item Search")), role("hint-action"))

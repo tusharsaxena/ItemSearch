@@ -37,7 +37,7 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (8)
+### test_database.lua (9)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -47,6 +47,7 @@ Total.
 - database: v3 stamps the creature settings' arrival and moves no stored value (NPC Search)
 - database: v4 retires the Drops table's Auction column switch in every stored profile (IR-IS-W4, R8)
 - database: v5 maps a stored Waypoints choice onto the library's shared list, once (IR-IS-ADOPT, LibKa0s#141)
+- database: v6 writes the creature block's In your log section just before Quests in a stored order (ItemSearch#17, IS17-1)
 
 ### test_bus.lua (3)
 
@@ -388,7 +389,7 @@ Total.
 - npc tip: a Skyborne player's race-limited drop quest is listed under Quests (FU-IS-RACEBIT)
 - npc tip: a quest in your log is listed though its race mask refuses you (FU-IS-RACEBIT)
 - npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop
-- npc tip: a quest in your log shows its progress from the quest log: "loot 3/10" (IR-IS-T2, R2, R3)
+- npc tip: a quest in your log shows its progress from the quest log: "3/10 Invented Fang" (IR-IS-T2, R2, R3; IS17-1)
 - npc tip: every objective done is green, and the progress moves with the quest log (IR-IS-T2, R2)
 - npc tip: the objectives are read once per quest log generation, not per refill (IR-IS-T2)
 - npc tip: a quest ready to turn in is the green `?` with "turn in" (IR-IS-T1, R1)
@@ -788,6 +789,21 @@ Total.
 - npc need: their arrival refreshes the open creature tooltip once, which then lists them (IS16-3)
 - npc need: an arrival in combat, for an item not asked or after the tooltip moved on refreshes nothing (IS16-3)
 
+### test_npc_search_inlog.lua (12)
+
+- npc inlog: a quest's progress names the item a loot objective is for and the objective's own text (IS17-1)
+- npc inlog: In your log is a section of its own, first in the default order and on by default (IS17-1)
+- npc inlog: a quest in your log leaves Quests for In your log: its title, then "have/need item (chance)" (IS17-1)
+- npc inlog: a kill objective reads "have/need <the objective's text>" with no chance (IS17-1)
+- npc inlog: each objective line's tone says how far along it is: 0/Y, X/Y, Y/Y, unknown (IS17-1, option A)
+- npc inlog: a quest ready to turn in is the green `?` in the good tone with one "turn in" line (IS17-1)
+- npc inlog: a quest it only gives or takes in has one muted relation line (IS17-1)
+- npc inlog: the cap and "and N more" count quests, not lines (IS17-1)
+- npc inlog: an empty section draws no heading; switched off, Quests still keeps only the rest (IS17-1)
+- npc inlog: a stored order without inLog writes it just before Quests (IS17-1)
+- npc inlog: an objective line starts under the title's first letter, the mark's room measured at paint (IS17-1)
+- npc inlog: Top drops' "for <quest>" line keeps its words, in its objective's progress tone (IS17-1)
+
 ### test_npc_search_lazy.lua (7)
 
 - npc lazy: a creature's tab counts from the raw lists match the rows a full build makes, tab by tab
@@ -944,7 +960,7 @@ Total.
 - npc settings: the choices check their values; a bad one is refused through the seam
 - npc settings: the block's rows dim with either switch off; the window rows with the window off
 - npc settings: the page's Defaults puts every row back and touches no other page
-- npc settings: Sections is one drag list of the block's seven sections with their checkboxes; Rare and spawn count and Hide gray drops under Details
+- npc settings: Sections is one drag list of the block's eight sections with their checkboxes; Rare and spawn count and Hide gray drops under Details
 - npc settings: a move writes creatures.sectionOrder whole; a row's box switches its section; Defaults restores both
 - npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default
 - npc settings: Search finds Items off lists no item; Creatures and Quests still list theirs
@@ -1186,7 +1202,7 @@ Total.
 | test_loadorder.lua | 8 |
 | test_schema.lua | 7 |
 | test_locale.lua | 5 |
-| test_database.lua | 8 |
+| test_database.lua | 9 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
@@ -1223,6 +1239,7 @@ Total.
 | test_npc_search_world.lua | 19 |
 | test_npc_search_common.lua | 15 |
 | test_npc_search_need.lua | 12 |
+| test_npc_search_inlog.lua | 12 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
@@ -1256,4 +1273,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **954** |
+| **Total** | **967** |

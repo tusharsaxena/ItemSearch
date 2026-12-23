@@ -12,5 +12,6 @@ return {
         ["core/CompatSearch.lua"] = { fulfil = true },
         ["tests/test_item_search.lua"] = { fulfil = true },
         ["tests/test_npc_search_tip.lua"] = { fulfil = true },
+        ["tests/test_npc_search_inlog.lua"] = { fulfil = true },
     },
 }

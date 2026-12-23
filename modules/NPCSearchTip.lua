@@ -27,16 +27,26 @@ local _, NS = ...
 -- switched by creatures.sections and capped at tooltip.rows with "and N more"):
 --   * the separator and the label line "Item Search", whose right side carries the facts: "Level a-b
 --     · <rank> · N spawns" (the spawns with the Rare and spawn count switch);
---   * Quests: in your log first, the `!` and the line in the owner token is.inLog (orange) with
---     "<why> · in your log" on the right; then the rest with the gray `?` (a check when turned in)
---     and "<why> · level N"; grouped repeatables last ("repeatable (N)");
+--   * In your log (ItemSearch#17, IS17-1, the owner's rulings of 2026-12-24): every quest in your log,
+--     ready to turn in too, each a block: the title line (the in-log `?` and the title in is.inLog, the
+--     green `?` and the good tone once ready; no level, nothing on the right), then one objective
+--     sub-line per objective this creature answers (NPC.QuestProgress): a loot one "3/10 Okra (48%)" with
+--     the creature's drop chance for that item ("(?)" unknown), a kill one "4/20 Harvest Golem slain";
+--     each in its progress tone (objTodo 0/Y, objProgress X/Y or unknown, objDone Y/Y; option A). A ready
+--     quest has one "turn in" sub-line (objTurnIn), a quest it only gives or takes in one muted relation
+--     sub-line ("starts here", "ends here"). A sub-line starts under the title's first letter: the title's
+--     lead (indent, mark, space) is measured at paint (THE LEAD, NS.ItemSearchTipIcons). The cap and
+--     "and N more" count quests, not lines;
+--   * Quests: every other row (to pick up, too low, done while Hide completed quests is off) with its
+--     mark and "<why> · level N"; grouped repeatables last ("repeatable (N)");
 --   * Top drops, in creatures.order (chance by default; the order word on the heading's right), the
 --     creature's own drops unless creatures.worldDrops is on (ItemSearch#13: a drop with no chance or one
 --     under 0.1% that no quest wants is a world drop, left out of Top drops): the
 --     item's own icon (IR-IS-T3, R4; NS.ItemSearchTipIcons), its 1 px edge always neutral (FU-IS-EDGE:
 --     a verdict-toned edge read as a wrong quality color, the owner 2026-12-23), no quest mark (a drop for a quest in your log is orange, with
---     "for <quest> (in your log)" under it, starting where the name does: FU-IS-GAP), the name in its
---     quality color, C.ITEM_SEARCH.TIP_ICON.GAP past the icon;
+--     "for <quest> (in your log)" under it, starting where the name does: FU-IS-GAP, in the progress tone of
+--     that quest's objective for the item, ItemSearch#17), the name in its quality color,
+--     C.ITEM_SEARCH.TIP_ICON.GAP past the icon;
 --   * Still need: the recipes, companion pets and mounts you lack past the shown drops
 --     (NS.NPCSearch.StillNeed, ItemSearch#16), the item's icon edge neutral, the name in its quality
 --     color, no check mark (it read as a completed quest's); the world drops' finds stay in it whatever
@@ -94,19 +104,23 @@ local block = IST.Block
 --- The sections in the order they are written by default (spec §4; creatures.sectionOrder's default,
 --- the Contents tab's drag list moves them, FU-IS-SECTLIST), and which are on by default; `rare` is the
 --- label line's rank and spawn count, never ordered.
-NT.ORDER = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" }
-NT.SECTIONS = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true, trainer = true,
-    skins = true, rare = true }
+--- In your log first, before Quests (ItemSearch#17, IS17-1).
+NT.ORDER = { "inLog", "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" }
+NT.SECTIONS = { inLog = true, quests = true, drops = true, stillNeed = true, worth = true, vendor = true,
+    trainer = true, skins = true, rare = true }
 --- The "show it" setting's values (creatures.modifier).
 NT.MODIFIERS = { "always", "shift", "ctrl", "alt" }
 
 -- Each section's heading icon: the item block's section whose icon it shares (NS.ItemSearchHeadIcons);
 -- none for a section with no item twin.
-local HEAD_ICON = { quests = "quests", drops = "drops", vendor = "vendors", trainer = "crafting", skins = "skinned" }
+local HEAD_ICON = { inLog = "quests", quests = "quests", drops = "drops", vendor = "vendors", trainer = "crafting",
+    skins = "skinned" }
 
 -- A quest's short verb for this creature (IR-IS-T2, ruling R2): it is an objective to kill, it drops
 -- an objective's item, it starts or it ends the quest.
 local RELATION = { kill = L["kill"], drop = L["loot"], gives = L["starts"], ends = L["ends"] }
+-- An In your log quest's one muted sub-line when no objective of its is this creature's (IS17-1).
+local RELATION_HERE = { kill = L["kill"], drop = L["loot"], gives = L["starts here"], ends = L["ends here"] }
 local ORDER_WORD = { chance = L["by chance"], quality = L["by quality"], value = L["by value"],
     quests = L["quests first"] }
 
@@ -209,10 +223,11 @@ end
 --- @return string text, string tone
 NT.QuestNeed = questRight
 
+-- Quests keeps every row not in your log (In your log has those, ItemSearch#17, IS17-1).
 local function questLines(f, o, _, out, me)
     local rows = {}
     for _, q in ipairs(f.quests or {}) do
-        if not (o.hideCompleted and q.status == "done") then rows[#rows + 1] = q end
+        if not q.inLog and not (o.hideCompleted and q.status == "done") then rows[#rows + 1] = q end
     end
     if #rows == 0 then return end
     heading(out, L["Quests"], "quests", o)
@@ -227,6 +242,86 @@ local function questLines(f, o, _, out, me)
     P.more(out, rest)   -- no dot in Quests (the owner, 2026-12-23)
 end
 
+-- ── In your log (ItemSearch#17, IS17-1) ─────────────────────────────────────────────────────
+
+--- An objective's progress tone (the owner's option A, 2026-12-24): done (finished, or have at need)
+--- objDone, none yet (0/Y) objTodo, else objProgress, which an unknown count takes too.
+--- @param p table a NPC.QuestProgress entry
+--- @return string a C.TONE key
+function NT.ProgressTone(p)
+    local have, need = p.have, p.need
+    if p.finished or (have and need and have >= need) then return "objDone" end
+    if have == 0 and need then return "objTodo" end
+    return "objProgress"
+end
+
+local function chanceOf(f, itemID)
+    for _, d in ipairs(f.drops or {}) do
+        if d.id == itemID then return d.chance end
+    end
+    return nil
+end
+
+-- An objective's words: "have/need <item> (<chance>)" for a loot one, "have/need <text>" for a kill one;
+-- without a count, the item and its chance or the text alone.
+local function objectiveText(f, p)
+    local what
+    if p.relation == "drop" then
+        local name = p.name or (p.itemID and L["Item %d"]:format(p.itemID)) or ""
+        what = L["%s (%s)"]:format(name, IS.Percent(chanceOf(f, p.itemID)) or P.unknownRate)
+    else
+        what = p.name or RELATION[p.relation] or ""
+    end
+    if p.have and p.need then return L["%d/%d %s"]:format(p.have, p.need, what) end
+    return what
+end
+
+-- A sub-line under a title whose lead (indent, mark, space) is `lead`: it starts under the title's first
+-- letter, the lead's width measured at paint (IST.Paint, NS.ItemSearchTipIcons' THE LEAD).
+local function subLine(out, text, tone, lead)
+    add(out, text, tone, nil, nil, "subrow")
+    out[#out].underMark = lead
+end
+
+local function inLogQuest(f, out, q)
+    local lead = P.indent .. questMarkOf(q) .. " "
+    local ready = q.status == "ready"
+    add(out, lead .. (q.title or L["Quest %d"]:format(q.id)), ready and "good" or "inLog")
+    if ready then return subLine(out, L["turn in"], "objTurnIn", lead) end
+    local progress = type(q.progress) == "table" and q.progress or {}
+    for _, p in ipairs(progress) do subLine(out, objectiveText(f, p), NT.ProgressTone(p), lead) end
+    if #progress == 0 then subLine(out, RELATION_HERE[q.relation] or L["in your log"], "muted", lead) end
+end
+
+local function inLogLines(f, o, _, out)
+    local rows = {}
+    for _, q in ipairs(f.quests or {}) do
+        if q.inLog then rows[#rows + 1] = q end
+    end
+    if #rows == 0 then return end   -- an empty section draws no heading
+    heading(out, L["In your log"], "inLog", o)
+    local shown, rest = P.capped(rows, o.rows)   -- quests, not lines
+    for i = 1, shown do inLogQuest(f, out, rows[i]) end
+    P.more(out, rest)
+end
+
+-- The tone of Top drops' "for <quest> (in your log)" line (IS17-1, the owner: "Keep the words"): the
+-- progress tone of that quest's objective for the item; a ready quest's objectives are done; none
+-- matching, the in-progress tone.
+local function forQuestTone(f, d)
+    local fq = d.forQuest
+    if fq.status == "ready" then return "objDone" end
+    for _, q in ipairs(f.quests or {}) do
+        if q.id == fq.id then
+            for _, p in ipairs(type(q.progress) == "table" and q.progress or {}) do
+                if p.relation == "drop" and p.itemID == d.id then return NT.ProgressTone(p) end
+            end
+            break
+        end
+    end
+    return "objProgress"
+end
+
 -- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with no
 -- border (NS.ItemSearchTipIcons, FU-IS-NOEDGE), then the name; the chance on the right. `tone` nil: the
 -- row role's colors (IR-IS-T5); an unknown chance dim.
@@ -238,15 +333,15 @@ end
 -- A drop row (IR-IS-T3, R4): the item's icon, no border (FU-IS-NOEDGE),
 -- no quest mark (a quest drop in your log says so on its "for <quest>" line), the name in its quality
 -- color, or orange for an in-log quest's drop.
-local function dropLine(out, d)
+local function dropLine(out, d, f)
     local name = itemName(d)
     if not d.forQuest then name = qualityName(name, d.quality) end
     local tone = d.forQuest and "inLog" or nil
     itemRow(out, d, name, tone)
     if d.forQuest then
         -- its sub-line starts where the name does: the icon's room, laid at paint (FU-IS-GAP, F1)
-        add(out, L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
-            nil, nil, "subrow")
+        add(out, L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)),
+            forQuestTone(f, d), nil, nil, "subrow")
         out[#out].underIcon = true
     end
 end
@@ -256,7 +351,7 @@ local function dropsLines(f, o, co, out)
     if #rows == 0 then return end
     heading(out, L["Top drops"], "drops", o, ORDER_WORD[co.order] or ORDER_WORD.chance, "muted")
     local shown, rest = P.capped(rows, o.rows)
-    for i = 1, shown do dropLine(out, rows[i]) end
+    for i = 1, shown do dropLine(out, rows[i], f) end
     P.more(out, rest)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
@@ -336,7 +431,7 @@ local function skinsLines(f, o, _, out)
     P.more(out, rest)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
-local SECTION = { quests = questLines, drops = dropsLines, stillNeed = stillNeedLines, worth = worthLines,
+local SECTION = { inLog = inLogLines, quests = questLines, drops = dropsLines, stillNeed = stillNeedLines, worth = worthLines,
     vendor = vendorLines, trainer = trainerLines, skins = skinsLines }
 
 -- ── the lines ───────────────────────────────────────────────────────────────────────────────
@@ -418,7 +513,8 @@ local function sameOrder(stored)
 end
 
 -- The order as stored (creatures.sectionOrder), known sections once each, then any missing section in
--- the default order (NT.ORDER); NT.ORDER itself for no stored list.
+-- the default order (NT.ORDER); NT.ORDER itself for no stored list. A missing In your log goes just before
+-- Quests (ItemSearch#17, IS17-1: core/Database.lua's v6 step writes it there in the store).
 local function sectionOrderOf(stored)
     if type(stored) ~= "table" then return NT.ORDER end
     if sameOrder(stored) then return lastOrder.out end
@@ -427,7 +523,12 @@ local function sectionOrderOf(stored)
         if SECTION[key] and not seen[key] then seen[key] = true; out[#out + 1] = key end
     end
     for _, key in ipairs(NT.ORDER) do
-        if not seen[key] then out[#out + 1] = key end
+        if not seen[key] and key ~= "inLog" then out[#out + 1] = key end
+    end
+    if not seen.inLog then
+        for i, key in ipairs(out) do
+            if key == "quests" then table.insert(out, i, "inLog"); break end
+        end
     end
     local copy = {}
     for i, key in ipairs(stored) do copy[i] = key end

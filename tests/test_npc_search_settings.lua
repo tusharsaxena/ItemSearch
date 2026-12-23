@@ -32,6 +32,7 @@ local ROWS = {
     { "creatures.enabled",            "General", "" },
     { "creatures.modifier",           "General", "Display" },
     { "creatures.order",              "General", "Display" },
+    { "creatures.sections.inLog",     "Contents", "Sections" },
     { "creatures.sections.quests",    "Contents", "Sections" },
     { "creatures.sections.drops",     "Contents", "Sections" },
     { "creatures.sections.stillNeed", "Contents", "Sections" },
@@ -171,18 +172,18 @@ local function listOf(ctx)
     return table.concat(labels, ","), table.concat(ticks)
 end
 
-local NT_DEFAULT = "Quests,Top drops,Still need (recipes and collectibles),Worth per kill,Vendor stock,Trainer spells,Skinned into"
+local NT_DEFAULT = "In your log,Quests,Top drops,Still need (recipes and collectibles),Worth per kill,Vendor stock,Trainer spells,Skinned into"
 
-test("npc settings: Sections is one drag list of the block's seven sections with their checkboxes; Rare and spawn count and Hide gray drops under Details", function()
+test("npc settings: Sections is one drag list of the block's eight sections with their checkboxes; Rare and spawn count and Hide gray drops under Details", function()
     local NS = enabled({ load = false })
-    -- red under: no creature order to drag (the block's order fixed in NT.ORDER)
+    -- red under: no creature order to drag (the block's order fixed in NT.ORDER); In your log first (IS17-1)
     assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","),
-        "quests,drops,stillNeed,worth,vendor,trainer,skins", "the default is today's order")
+        "inLog,quests,drops,stillNeed,worth,vendor,trainer,skins", "the default order")
     local ctx = openContents(NS)
     assertTrue(ctx.isSectionList ~= nil and type(ctx.isSectionList.Stats) == "function", "the library's pooled ReorderPool")
     local labels, ticks = listOf(ctx)
     assertEqual(labels, NT_DEFAULT)
-    assertEqual(ticks, "1111111")
+    assertEqual(ticks, "11111111")
     local heads, boxes = {}, {}
     local function walk(w)
         if type(w) ~= "table" then return end
@@ -200,25 +201,29 @@ test("npc settings: a move writes creatures.sectionOrder whole; a row's box swit
     local NS = enabled({ load = false })
     local CP = NS.addon.Settings.CreaturePage
     local ctx = openContents(NS)
-    assertTrue(CP.Move(7, 1))
-    assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","), "skins,quests,drops,stillNeed,worth,vendor,trainer")
-    assertEqual(table.concat(NS.NPCSearchTip.Options().sectionOrder, ","), "skins,quests,drops,stillNeed,worth,vendor,trainer",
+    assertTrue(CP.Move(8, 1))
+    assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","), "skins,inLog,quests,drops,stillNeed,worth,vendor,trainer")
+    assertEqual(table.concat(NS.NPCSearchTip.Options().sectionOrder, ","), "skins,inLog,quests,drops,stillNeed,worth,vendor,trainer",
         "the block reads it")
     NS.Helpers.RefreshPanel(ctx, true)
     local rows = ctx.isSectionOrder.rows
     assertEqual((listOf(ctx)), "Skinned into," .. NT_DEFAULT:gsub(",Skinned into$", ""))
-    rows[3].check:__fire("OnValueChanged", false)   -- Top drops, now third
+    rows[4].check:__fire("OnValueChanged", false)   -- Top drops, now fourth
     assertFalse(NS.GetSetting("creatures.sections.drops"), "the same saved key as the old switch")
     local _, ticks = listOf(ctx)
-    assertEqual(ticks, "1101111")
+    assertEqual(ticks, "11101111")
+    rows[2].check:__fire("OnValueChanged", false)   -- In your log (IS17-1): its own switch
+    assertFalse(NS.GetSetting("creatures.sections.inLog"))
+    assertFalse(NS.NPCSearchTip.Options().sections.inLog, "the block reads it")
+    rows[2].check:__fire("OnValueChanged", true)
     -- red under: a refused order (a bad key, one twice, rare among them)
     assertFalse((NS.SetByPath("creatures.sectionOrder", { "quests", "quests" })))
     assertFalse((NS.SetByPath("creatures.sectionOrder", { "rare", "quests" })))
     NS.Helpers.RestoreDefaults("creatures", ctx)
     NS.Helpers.RefreshPanel(ctx)
-    assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","), "quests,drops,stillNeed,worth,vendor,trainer,skins")
+    assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","), "inLog,quests,drops,stillNeed,worth,vendor,trainer,skins")
     assertEqual(listOf(ctx), NT_DEFAULT)
-    assertEqual(select(2, listOf(ctx)), "1111111")
+    assertEqual(select(2, listOf(ctx)), "11111111")
 end)
 
 test("npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default", function()

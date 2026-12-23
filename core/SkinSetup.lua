@@ -58,6 +58,13 @@ NS.SKIN_TOKENS = {
     ["is.tipLabel"]  = { default = { 0.80, 0.68, 0.36, 1 }, follow = "gtip.title" },
     -- A quest in your log on the creature block (and the drops it needs): orange, beside the quest marks.
     ["is.inLog"]     = { default = { 1.00, 0.69, 0.00, 1 }, follow = "sem.warn" },
+    -- An In your log objective line's progress (ItemSearch#17, IS17-1, the owner's option A, 2026-12-24):
+    -- 0/Y soft red (#ff8080), X/Y pale yellow (#ffe680), Y/Y light green (#7dff7d, paler than a ready
+    -- title's green), "turn in" light blue (#80d8ff). Top drops' "for <quest>" line takes them too.
+    ["is.objTodo"]     = { default = { 1.00, 128 / 255, 128 / 255, 1 }, follow = "sem.bad" },
+    ["is.objProgress"] = { default = { 1.00, 230 / 255, 128 / 255, 1 }, follow = "sem.statusWarn" },
+    ["is.objDone"]     = { default = { 125 / 255, 1.00, 125 / 255, 1 }, follow = "sem.good" },
+    ["is.objTurnIn"]   = { default = { 128 / 255, 216 / 255, 1.00, 1 }, follow = "sem.info" },
     -- The tooltip block's hairline separator: a dim gold under Ka0s Default, every other skin's divider.
     ["is.tipRule"]   = { default = { 0.55, 0.46, 0.25, 0.9 }, follow = "divider" },
     -- The flat text button's fill and edge (NS.Chrome.TextButton).

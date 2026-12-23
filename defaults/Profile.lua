@@ -93,8 +93,10 @@ NS.defaults = {
         -- turn-ins grouped to one row, and each section's switch. Rows per section are the item
         -- block's (tooltip.rows). Show world drops (ItemSearch#13), off: a creature's drops with no
         -- chance or one under 0.1% that no quest wants are left out of the block and, to start with, out
-        -- of the window's Drops tab. sectionOrder (FU-IS-SECTLIST): the order the block writes its seven
+        -- of the window's Drops tab. sectionOrder (FU-IS-SECTLIST): the order the block writes its eight
         -- sections in, the Contents tab's drag list (NS.NPCSearchTip.ORDER's; `rare` is the label line's).
+        -- In your log (ItemSearch#17, IS17-1) comes first, before Quests (schema v6 writes it there in an
+        -- order stored before it, core/Database.lua).
         creatures = {
             enabled = true, modifier = "always", order = "chance", hideGray = false, hideOther = true,
             groupRepeat = true, worldDrops = false,
@@ -103,9 +105,9 @@ NS.defaults = {
             hideCommon = true, questHide = {}, questShow = {},
             -- ItemSearch#16 (IS16-2): Still need judges the world-drop recipes too (default: left out)
             stillNeedWorld = false,
-            sections = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true,
+            sections = { inLog = true, quests = true, drops = true, stillNeed = true, worth = true, vendor = true,
                 trainer = true, skins = true, rare = true },
-            sectionOrder = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
+            sectionOrder = { "inLog", "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
         },
         -- Record the prices the merchant window shows (into global.prices,
         -- modules/ItemSearchPrices.lua), and when ForeverDB_Full loads: "window" (the window's first

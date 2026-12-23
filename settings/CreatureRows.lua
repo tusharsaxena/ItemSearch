@@ -40,8 +40,11 @@ local NEEDS_ITEM_BLOCK = " " .. L["Needs Add Item Search to item tooltips (Item 
 -- default of creatures.sectionOrder), then the label line's Rare and spawn count, each with its
 -- switch's label and tooltip.
 local SECTIONS = {
+    -- ItemSearch#17 (IS17-1): the quests in your log in a section of their own, first
+    { key = "inLog", label = L["In your log"],
+      tip = L["The creature's quests in your log, ready to turn in too: each title, then your progress on every objective this creature answers, a drop with its chance here (3/10 Okra (48%)). Red not started, yellow under way, green done; turn in in blue."] },
     { key = "quests", label = L["Quests"],
-      tip = L["The quests the creature belongs to: the ones in your log first, marked in orange, then the rest with their level. You kill it, it drops an objective, it gives the quest or takes it in."] },
+      tip = L["The creature's other quests, each with its level: the ones you can pick up, the ones you are too low for, and the ones you completed while Hide completed quests is off. You kill it, it drops an objective, it gives the quest or takes it in."] },
     { key = "drops", label = L["Top drops"],
       tip = L["Its likeliest drops in the Top drops order, each with its badge; a drop a quest in your log needs is orange, with the quest under it."] },
     { key = "stillNeed", label = L["Still need (recipes and collectibles)"],
@@ -113,7 +116,7 @@ end
 
 -- ── Contents ────────────────────────────────────────────────────────────────────────────────
 
--- The order's check: the seven orderable sections (not `rare`, a part of the label line), once each.
+-- The order's check: the eight orderable sections (not `rare`, a part of the label line), once each.
 local ORDER_KEYS = {}
 for _, s in ipairs(SECTIONS) do
     if s.key ~= "rare" then ORDER_KEYS[#ORDER_KEYS + 1] = s.key end

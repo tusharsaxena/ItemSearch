@@ -24,7 +24,8 @@ local function tailData()
     local D = FDB.fixture()
     D.npc[TAILER] = { "Fixture Tailer", nil, 30, 31, 0 }
     local function item(id, name)
-        D.item[id] = { name, 2, 0, 30, 15, 0, 0, 9990001 }
+        -- class 15 subclass 2 (a companion pet): a Still need candidate (ItemSearch#16, IS16-1)
+        D.item[id] = { name, 2, 0, 30, 15, 2, 0, 9990001 }
     end
     item(OWN[1], "Invented Tail Hide"); D.drop[OWN[1]] = { TAILER, 5000 }
     item(OWN[2], "Invented Tail Bead"); D.drop[OWN[2]] = { TAILER, 10 }

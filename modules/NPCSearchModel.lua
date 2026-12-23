@@ -49,8 +49,9 @@ local _, NS = ...
 --   groupRepeat       false lists each repeatable on its own row (default: grouped by title)
 --   hideGray          true leaves out the gray (poor) drops that no quest wants
 --   worldDrops        false leaves out the world drops (NPC.IsWorldDrop, ItemSearch#13): no row, no badge;
---                     only counted, and their collectibles kept aside for Still need, which lists world
---                     recipes whatever this says (IS13-7, the owner's ruling). Nil or true keeps every drop
+--                     only counted, and their Still need candidates (recipes, pets, mounts: IS16-1) kept
+--                     aside for Still need, which lists world recipes whatever this says (IS13-7, the
+--                     owner's ruling). Nil or true keeps every drop
 --   dropCount(itemID) -> how many creatures drop the item (ForeverDB.ItemSourceCounts' `creatures`), or nil:
 --                     the common turn-in rule's count (NPC.CommonTurnIn, ItemSearch#15); none, no rule
 --   hideCommon        false keeps the common turn-ins (default: left out, while dropCount answers)
@@ -629,10 +630,16 @@ end
 
 local function chanceKey(c) return num(c) or -1 end
 
--- An item the verdict's collection part can call new: a recipe, a miscellaneous item (pets,
--- mounts, toys) or one whose class is not known.
-local function collectible(d)
-    return d.classID == nil or d.classID == CLASS.recipe or d.classID == CLASS.misc
+-- The miscellaneous subclasses Still need judges: companion pets (2) and mounts (5).
+local NEED_MISC = { [2] = true, [5] = true }
+
+-- A Still need candidate (ItemSearch#16, IS16-1, the owner's ruling of 2026-12-24): a recipe, a
+-- companion pet or a mount, the drops the verdict's collection part can call new. Lockboxes, junk and
+-- items of unknown class are not judged, so the scan's asks reach further. No toy: ForeverDB's class
+-- cannot tell one (a toy is a misc junk or other item, as a lockbox is) and the verdict engine tells
+-- one only by a client read per item (C_ToyBox.GetToyInfo), unmeasured on WoW Forever.
+local function candidate(d)
+    return d.classID == CLASS.recipe or (d.classID == CLASS.misc and NEED_MISC[d.subclassID] == true)
 end
 
 --- Whether a static drop row is a world drop (ItemSearch#13): not a quest drop (no quest rows) and its
@@ -695,7 +702,8 @@ end
 --- `badgePending`, for the window's badge pass to fill (NS-FIX-9). With me.worldDrops false the world
 --- drops (NPC.IsWorldDrop) are left out before anything else, and only counted (ItemSearch#13: no row
 --- copied, sorted or badged for them); a world drop kept is marked `worldDrop`. While they are left out
---- and Still need is asked for (me.collect, me.stillNeed not false), their collectibles are kept aside,
+--- and Still need is asked for (me.collect, me.stillNeed not false), its candidates among them (recipes,
+--- pets and mounts, IS16-1) are kept aside,
 --- the static rows themselves, in the drops' order: Still need lists world recipes whatever the cut
 --- (IS13-7, the owner's ruling).
 --- `also` (NPC.LiveQuests' third answer, ItemSearch#15) are the common turn-ins left out of the quests:
@@ -705,7 +713,7 @@ end
 --- @param quests table NPC.LiveQuests' rows
 --- @param me table
 --- @param also table|nil NPC.LiveQuests' aside rows
---- @return table rows, number hidden the world drops left out, table|nil their collectibles
+--- @return table rows, number hidden the world drops left out, table|nil their Still need candidates
 function NPC.LiveDrops(drops, quests, me, also)
     local shown = {}
     for _, q in ipairs(quests) do
@@ -719,7 +727,7 @@ function NPC.LiveDrops(drops, quests, me, also)
         local world = NPC.IsWorldDrop(d)
         if world and cut then
             hidden = hidden + 1
-            if aside and collectible(d) and not (me.hideGray and d.quality == 0) then aside[#aside + 1] = d end
+            if aside and candidate(d) and not (me.hideGray and d.quality == 0) then aside[#aside + 1] = d end
         else
             local ids, logged, status = dropQuests(d, shown)
             if not (me.hideGray and d.quality == 0 and #ids == 0) then
@@ -746,13 +754,13 @@ function NPC.LiveDrops(drops, quests, me, also)
     return out, hidden, aside
 end
 
--- Ask me.collect over `rows` from `from` on, collectibles only, while `left` asks remain; the new ones
--- go to `out`. Answers the asks left.
+-- Ask me.collect over `rows` from `from` on, candidates only (IS16-1), while `left` asks remain; the
+-- new ones go to `out`. Answers the asks left.
 local function scanNeed(rows, from, left, me, out)
     for i = from, #rows do
+        if left <= 0 then break end
         local d = rows[i]
-        if collectible(d) then
-            if left <= 0 then break end
+        if candidate(d) then
             left = left - 1
             if me.collect(d.id) == true then out[#out + 1] = d end
         end
@@ -762,10 +770,11 @@ end
 
 --- What the player still needs from the creature: the drops past the first me.rows (every drop when
 --- me.rows is nil) the verdict's collection part calls new (me.collect), at any chance, most likely
---- first as `drops` is ordered, then the world drops' collectibles LiveDrops kept aside (`world`, when
+--- first as `drops` is ordered, then the world drops' candidates LiveDrops kept aside (`world`, when
 --- it left the world drops out), most likely first: world recipes stay in Still need whatever the World
---- drops setting (IS13-7, the owner's ruling). At most me.stillNeedScan collectible drops are asked in
---- all (NS-FIX-8: a hover over a creature with hundreds asked every one); none with me.stillNeed false.
+--- drops setting (IS13-7, the owner's ruling). Only recipes, companion pets and mounts are judged
+--- (ItemSearch#16, IS16-1). At most me.stillNeedScan candidates are asked in all (NS-FIX-8: a hover over
+--- a creature with hundreds asked every one); none with me.stillNeed false.
 --- The same rows as `drops` and `world`, not copies.
 --- @param drops table NPC.LiveDrops' rows
 --- @param me table

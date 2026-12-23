@@ -233,7 +233,7 @@ do
     local D = FDB.fixture()
     D.npc[HOARDER] = { "Fixture Hoarder", nil, 30, 31, 0 }
     for i = 1, DROPS do
-        D.item[FIRST_ITEM + i - 1] = { ("Invented Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
+        D.item[FIRST_ITEM + i - 1] = { ("Invented Trinket %d"):format(i), 2, 0, 30, 15, 2, 0, 9990001 }
         D.drop[FIRST_ITEM + i - 1] = { HOARDER, 9000 - i }
     end
     local NS6, _, m6 = loadAddon{ mock = function(mm)
@@ -370,7 +370,7 @@ do
     D.npc[TAILER] = { "Fixture Tailer", nil, 55, 56, 0 }
     for i = 1, OWN + TAIL do
         local id = FIRST_ITEM + i - 1
-        D.item[id] = { ("Invented Tail Trinket %d"):format(i), 2, 0, 55, 15, 0, 0, 9990001 }
+        D.item[id] = { ("Invented Tail Trinket %d"):format(i), 2, 0, 55, 15, 2, 0, 9990001 }
         D.drop[id] = { TAILER, i <= OWN and 9000 - 700 * i or 0 }
     end
     local NS7, _, m7 = loadAddon{ mock = function(mm)

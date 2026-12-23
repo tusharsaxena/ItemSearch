@@ -311,8 +311,9 @@ return function()
             D.item[FIRST_NAME + i - 1] = { ("Invented Name %05d"):format(i), 1 + i % 4, 0, 1 + i % 60, 15, 0, 0, 9990001 }
         end
         D.npc[HOARDER] = { "Fixture Budget Hoarder", nil, 30, 31, 0 }
+        -- the trinkets are misc subclass 2 (companion pets), so Still need judges them (ItemSearch#16, IS16-1)
         for i = 1, DROPS do
-            D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
+            D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 2, 0, 9990001 }
             D.drop[FIRST_DROP + i - 1] = { HOARDER, 9000 - 40 * i }
         end
         if common then
@@ -717,7 +718,8 @@ return function()
     -- ── the creature tooltip's item icons: 3 Top drops and 3 Still need rows (IR-IS-T3, R4) ──────
     -- The badge on (each edge in its verdict's tone) and every drop past the top rows judged a
     -- collectible you lack (the verdict engine's PeekJudge answered newCollect: the fixture's invented
-    -- trinkets are no recipe, pet, mount or toy), so the hover hangs six icon frames. FIRST is a fresh
+    -- trinkets are companion pets in ForeverDB's class, so Still need judges them, IS16-1, but the client
+    -- knows no pet for them), so the hover hangs six icon frames. FIRST is a fresh
     -- tooltip's first block (the six frames made); COLD and WARM as above.
     do
         local TDP = dofile("tests/mock_tooltip_data.lua")

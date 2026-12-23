@@ -468,8 +468,8 @@ end)
 
 test("npc model: still need: collectibles past the shown rows, any chance", function()
     local NPC = model()
-    local rows = { drop(1, 0.9, { classID = 9 }), drop(2, 0.5, { classID = 15 }), drop(3, 0.01, { classID = 9 }),
-        drop(4, 0.01, { classID = 2 }), drop(5, nil, { classID = 15 }) }
+    local rows = { drop(1, 0.9, { classID = 9 }), drop(2, 0.5, { classID = 15, subclassID = 2 }), drop(3, 0.01, { classID = 9 }),
+        drop(4, 0.01, { classID = 2 }), drop(5, nil, { classID = 15, subclassID = 5 }) }
     local new = { [1] = true, [3] = true, [4] = true, [5] = true }
     local need = NPC.StillNeed(rows, { rows = 1, collect = function(id) return new[id] == true end })
     -- red under: a weapon (class 2) asked of the collection part, or a shown row listed again

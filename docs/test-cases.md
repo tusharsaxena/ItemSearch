@@ -773,6 +773,13 @@ Total.
 - npc common: the window keeps every quest and marks the ones the tooltip leaves out, as the settings say (IS15-3)
 - npc common: the Quests tab's filter hides the marked rows until it is ticked, and a row says why (IS15-3)
 
+### test_npc_search_need.lua (4)
+
+- npc need: the candidates are recipes, companion pets and mounts only (IS16-1)
+- npc need: lockboxes and junk no longer spend the scan's asks, so it reaches further (IS16-1)
+- npc need: the world drops set aside keep only the candidates, after the creature's own (IS16-1)
+- npc need: at most the scan's asks, past the rows shown, in the drops' order (characterization)
+
 ### test_npc_search_lazy.lua (7)
 
 - npc lazy: a creature's tab counts from the raw lists match the rows a full build makes, tab by tab
@@ -1207,6 +1214,7 @@ Total.
 | test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_common.lua | 15 |
+| test_npc_search_need.lua | 4 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
@@ -1240,4 +1248,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **942** |
+| **Total** | **946** |

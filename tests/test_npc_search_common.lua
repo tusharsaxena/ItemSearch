@@ -8,10 +8,11 @@
 -- (tests/_kit/mock_foreverdb.lua); no ForeverDB row is copied.
 
 local T = _G.IS_TEST
-local test, assertEqual, assertTrue, assertFalse =
-    T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local test, assertEqual, assertTrue, assertFalse, assertNil =
+    T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
 
 local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local TDP = dofile("tests/mock_tooltip_data.lua")
 
 local function model() return T.newAddon().NPCSearch end
 
@@ -101,6 +102,29 @@ test("npc common: the window keeps them, marked, and a grouped repeatable is com
     assertEqual(#rows, 0); assertEqual(#aside, 2, "each left-out repeatable aside")
 end)
 
+test("npc common: the precedence: in your log, then Never hide, then Always hide, then the rule (IS15-2)", function()
+    local NPC = model()
+    local state = { [4] = "log" }
+    local me = { level = 10, dropCount = counter(), questState = function(id) return state[id] or "todo" end,
+        questShow = { [1] = true, [3] = true }, questHide = { [2] = true, [3] = true, [4] = true } }
+    local rows, _, aside = NPC.LiveQuests({
+        q(1, "drop", { { id = 7 } }),   -- common, but on Never hide: listed
+        q(2, "gives"),                  -- not common, but on Always hide: left out
+        q(3, "kill"),                   -- on both lists: Never hide wins
+        q(4, "drop", { { id = 7 } }),   -- on Always hide and common, but in your log: listed
+        q(5, "drop", { { id = 7 } }),   -- the rule alone
+    }, me, NAMES)
+    -- red under: a list ignored, Always hide over Never hide, or an in-log quest hidden by a list
+    assertEqual(ids(rows), "1,3,4"); assertEqual(ids(aside), "2,5")
+    me.hideCommon = false
+    rows = NPC.LiveQuests({ q(2, "gives"), q(5, "drop", { { id = 7 } }) }, me, NAMES)
+    assertEqual(ids(rows), "5", "the switch off: the rule off, Always hide still hides")
+    me.keepCommon = true
+    rows = NPC.LiveQuests({ q(2, "gives"), q(5, "drop", { { id = 7 } }) }, me, NAMES)
+    assertEqual(rows[2].id, 5); assertFalse(rows[2].common)
+    assertEqual(rows[1].id, 2); assertTrue(rows[1].common); assertEqual(rows[1].commonWhy, "always")
+end)
+
 test("npc common: the counts are read once per item while a hover judges its quests (IS15-1)", function()
     local NPC = model()
     local asked = {}
@@ -150,14 +174,27 @@ local function bootData()
 end
 
 local function enabled()
+    local tdp
     local NS, _, m = T.enableAddon{ mock = function(mm)
         FDB.install(mm, { preset = "present", data = bootData() })
+        tdp = TDP.install(mm, { fonts = true })
+        mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
     end }
     NS.db.char = NS.db.char or {}
+    NS.db.profile.tooltip.badge = false
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
     NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
     assertTrue(NS.NPCSearch.Prepare(), "the indexes build")
-    return NS, m
+    m.__now = (m.__now or 0) + 1   -- a later frame: the load's frame is over
+    m.__fireTimers()
+    return NS, m, tdp
+end
+
+local function hoverText(tdp)
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.hide(tip)
+    tdp.showUnit(tip, ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(BOOT))
+    return table.concat(tdp.texts(tip), "\n")
 end
 
 -- ItemSourceCounts counted per item (the memo's evidence).
@@ -217,4 +254,94 @@ test("npc common: the counts are memoized for the session and read again once Fo
     -- red under: base counts kept after Full landed (Full's are larger: Runecloth 279 -> 785)
     assertEqual(#calls, first * 2, "Full in: read again")
     NS.ItemSearch.FullIn = fullIn
+end)
+
+-- ── the settings (IS15-2) ───────────────────────────────────────────────────────────────────
+
+test("npc common: the switch and the two lists: rows under Contents > Quests, on by default, empty lists (IS15-2)", function()
+    local NS = enabled()
+    local G = NS.GetSetting
+    assertTrue(G("creatures.hideCommon")); assertEqual(#G("creatures.questHide"), 0); assertEqual(#G("creatures.questShow"), 0)
+    for _, path in ipairs({ "creatures.hideCommon", "creatures.questHide", "creatures.questShow" }) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row ~= nil, path .. " is a schema row")
+        assertEqual(row.group, "Contents"); assertEqual(row.subgroup, "Quests")
+    end
+    -- red under: a list that takes anything (the CLI could store junk the model reads as ids)
+    assertFalse((NS.SetByPath("creatures.questHide", { "x" })))
+    assertFalse((NS.SetByPath("creatures.questHide", { DONATE_A, DONATE_A })))
+    assertFalse((NS.SetByPath("creatures.questHide", { 1.5 })))
+    assertTrue((NS.SetByPath("creatures.questHide", { DONATE_A })))
+    assertTrue((NS.SetByPath("creatures.questHide", {})))
+end)
+
+test("npc common: the creature tooltip follows the switch and the lists, its kept lines rebuilt (IS15-2)", function()
+    local NS, _, tdp = enabled()
+    NS.db.profile.tooltip.rows = 10
+    local text = hoverText(tdp)
+    assertTrue(text:find("Invented Pages", 1, true) ~= nil, text)
+    -- red under: the donations on the tooltip, or a count line for them (the owner's option A says nothing)
+    assertNil(text:find("Invented Donation", 1, true), text)
+    assertNil(text:find("hidden", 1, true), "no line about hidden quests")
+    NS.SetByPath("creatures.hideCommon", false)
+    text = hoverText(tdp)
+    assertTrue(text:find("Invented Donation", 1, true) ~= nil, "the switch off: the kept lines rebuilt")
+    NS.SetByPath("creatures.hideCommon", true)
+    NS.SetByPath("creatures.questShow", { DONATE_A })
+    text = hoverText(tdp)
+    assertTrue(text:find("Invented Donation", 1, true) ~= nil, "Never hide lists it")
+    assertNil(text:find("Invented Further Donation", 1, true))
+    NS.SetByPath("creatures.questHide", { PAGES })
+    text = hoverText(tdp)
+    assertNil(text:find("Invented Pages", 1, true), "Always hide leaves it out")
+end)
+
+test("npc common: the lists' writers keep a quest on one list only and write a new list each time (IS15-2)", function()
+    local NS = enabled()
+    local CP = NS.addon.Settings.CreaturePage
+    local before = NS.GetSetting("creatures.questHide")
+    assertTrue(CP.AddQuest("questHide", DONATE_A))
+    local after = NS.GetSetting("creatures.questHide")
+    assertTrue(after ~= before, "a new table (the lines cache compares it by identity)")
+    assertEqual(table.concat(after, ","), tostring(DONATE_A))
+    -- red under: a quest on both lists
+    local ok, why = CP.AddQuest("questShow", DONATE_A)
+    assertFalse(ok); assertTrue(type(why) == "string" and why:find("Always hide", 1, true) ~= nil, tostring(why))
+    assertFalse((CP.AddQuest("questHide", DONATE_A)), "already there")
+    assertTrue(CP.RemoveQuest("questHide", DONATE_A))
+    assertEqual(#NS.GetSetting("creatures.questHide"), 0)
+    assertTrue(CP.AddQuest("questShow", DONATE_A))
+    local entries = CP.Entries("questShow")
+    assertEqual(#entries, 1); assertEqual(entries[1].id, DONATE_A)
+    -- the quest's name from ForeverDB, read only once it is loaded
+    local name = CP.QUEST_KIND.info(DONATE_A)
+    assertEqual(name, "Invented Donation")
+end)
+
+test("npc common: the page draws both lists under Quests (IS15-2)", function()
+    local NS = enabled()
+    local ctx = NS.Helpers.__panelFor("creatures")
+    ctx.panel.__isTree = true
+    ctx.panel:Show()
+    ctx.panel:__fire("OnShow")
+    ctx.activeTab = "Contents"
+    NS.Helpers.RefreshPanel(ctx, true)
+    NS.SetByPath("creatures.questHide", { DONATE_A })
+    NS.Helpers.RefreshPanel(ctx, true)
+    local heads, boxes, texts = {}, {}, {}
+    local function walk(w)
+        if type(w) ~= "table" then return end
+        if w.type == "Heading" then heads[#heads + 1] = w.text end
+        if w.type == "CheckBox" and w.labelText then boxes[w.labelText] = true end
+        if type(w.text) == "string" then texts[#texts + 1] = w.text end
+        if type(w.labelText) == "string" then texts[#texts + 1] = w.labelText end
+        for _, c in ipairs(w.children or {}) do walk(c) end
+    end
+    walk(NS.Helpers.EnsureScroll(ctx))
+    local all = table.concat(texts, "\n")
+    assertTrue(boxes["Hide common turn-in quests"], "the switch")
+    -- red under: no lists drawn (the rows are skipRender maps)
+    assertTrue(all:find("Always hide these quests", 1, true) ~= nil, all)
+    assertTrue(all:find("Never hide these quests", 1, true) ~= nil, all)
+    assertTrue(all:find("Invented Donation", 1, true) ~= nil, "the entry named")
 end)

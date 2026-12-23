@@ -426,9 +426,26 @@ local function sectionOrderOf(stored)
     return out
 end
 
+-- A stored quest id list (creatures.questHide, creatures.questShow, ItemSearch#15) as a set, kept per
+-- stored table: every write stores a new list (settings/CreaturePage.lua's writers, the seam's map rows),
+-- so an unchanged list answers the same set again and the lines cache compares it by identity.
+local NO_QUESTS = {}
+local setsOf = setmetatable({}, { __mode = "k" })
+
+local function questSet(stored)
+    if type(stored) ~= "table" or #stored == 0 then return NO_QUESTS end
+    local set = setsOf[stored]
+    if set then return set end
+    set = {}
+    for _, id in ipairs(stored) do if type(id) == "number" then set[id] = true end end
+    setsOf[stored] = set
+    return set
+end
+
 --- The creature block's settings, read now (every key under creatures): `{ enabled, modifier, order,
---- hideGray, otherFaction, groupRepeat, worldDrops, sections, sectionOrder }` (`sectionOrder`: the
---- order the sections are written in, FU-IS-SECTLIST). `otherFaction` is creatures.hideOther's
+--- hideGray, otherFaction, groupRepeat, worldDrops, hideCommon, questHide, questShow, sections,
+--- sectionOrder }` (`sectionOrder`: the order the sections are written in, FU-IS-SECTLIST; `questHide`
+--- and `questShow` the lists as sets, ItemSearch#15, IS15-2). `otherFaction` is creatures.hideOther's
 --- opposite (NS.NPCSearch.Me's word). ONE TABLE, REFILLED, as IST.Options: read it within the call.
 --- @return table
 function NT.Options()
@@ -439,6 +456,8 @@ function NT.Options()
     co.hideGray, co.otherFaction = setting("hideGray", false) == true, setting("hideOther", true) ~= true
     co.groupRepeat = setting("groupRepeat", true) ~= false
     co.worldDrops = setting("worldDrops", false) == true
+    co.hideCommon = setting("hideCommon", true) ~= false
+    co.questHide, co.questShow = questSet(setting("questHide")), questSet(setting("questShow"))
     co.sectionOrder = sectionOrderOf(setting("sectionOrder"))
     local stored = setting("sections")
     for key, on in pairs(NT.SECTIONS) do

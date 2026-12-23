@@ -11,7 +11,9 @@ local _, NS = ...
 --     enabled checkbox, over creatures.sections.* and creatures.sectionOrder, settings/CreaturePage.lua);
 --     Details (Rare and spawn count, the label line's facts, and Hide gray drops); Drops (Show world drops, ItemSearch#13:
 --     the block's and the window's Drops tab's default, so it never dims with the block's switch); Quests
---     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins).
+--     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins, Hide common
+--     turn-in quests, and the Always hide and Never hide quest lists, ItemSearch#15: map rows drawn as two
+--     id lists under the subsection, settings/CreaturePage.lua).
 --   * Item Search window: Search finds (Items, Creatures, Quests: what the Item Search window's search box lists);
 --     Drops table (the order a creature's Drops tab starts in).
 -- Rows per section is the item block's (tooltip.rows, Item Search > Item tooltip > Display); the
@@ -117,6 +119,20 @@ for _, s in ipairs(SECTIONS) do
 end
 Settings.CREATURE_ORDER_KEYS = ORDER_KEYS
 Settings.CREATURE_SECTIONS_HEADING = L["Sections"]
+Settings.CREATURE_QUESTS_HEADING = L["Quests"]
+
+-- A quest id list's check (creatures.questHide, creatures.questShow): a plain list of whole positive
+-- numbers, none twice, empty allowed.
+local function questIds(v)
+    if type(v) ~= "table" then return false end
+    local seen, n = {}, 0
+    for _, id in pairs(v) do
+        n = n + 1
+        if type(id) ~= "number" or id < 1 or id ~= math.floor(id) or seen[id] then return false end
+        seen[id] = true
+    end
+    return n == #v
+end
 
 local function contents()
     local C = D.creatures
@@ -142,13 +158,23 @@ local function contents()
     M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
         L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Still need lists the world recipes you lack and Worth per kill counts every drop either way."]:format(floor, floor),
         { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
-    local quests = M.with(details, { subgroup = L["Quests"] })
+    local quests = M.with(details, { subgroup = Settings.CREATURE_QUESTS_HEADING })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],
         L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."]
             .. NEEDS_BLOCK, quests)
     M.bool("creatures.groupRepeat", C.groupRepeat, L["Group repeatable turn-ins into one row"],
         L["Draw a repeatable quest offered under one title in many places (a cloth donation in every capital) as one row, after the others."]
             .. NEEDS_BLOCK, quests)
+    -- ItemSearch#15 (IS15-2): the common turn-in rule's switch and the two lists (precedence: in your log,
+    -- Never hide, Always hide, the rule). An open window repaints: its Quests tab's filter reads them.
+    local lists = M.with(quests, { onChange = repaintSearchWindow })
+    M.bool("creatures.hideCommon", C.hideCommon, L["Hide common turn-in quests"],
+        L["Leave out of Quests the quests that reach a creature only through a trade good %d or more creatures drop, such as a cloth donation's Runecloth. A quest in your log always shows. The Item Search window's Quests tab lists them behind its filter, and Top drops and Worth per kill still count them."]:format(NS.Constants.ITEM_SEARCH.COMMON_DROPPERS)
+            .. NEEDS_BLOCK, lists)
+    M.map("creatures.questHide", C.questHide, questIds, L["Always hide these quests"],
+        L["Quests the creature tooltip never lists, whatever the rule, unless they are in your log."] .. NEEDS_BLOCK, lists)
+    M.map("creatures.questShow", C.questShow, questIds, L["Never hide these quests"],
+        L["Quests the creature tooltip always lists, even when they are common turn-ins or on Always hide."] .. NEEDS_BLOCK, lists)
 end
 
 -- ── Item Search window ──────────────────────────────────────────────────────────────────────────────────

@@ -183,6 +183,13 @@
 --   isLandedFrame                    bytes 9,046 (the creature build's Begin joins the summary)
 --   npcHoverIconsFirst, itemHoverFirst, recipeIndexStep  frames 7, 2, 1: the recipe job's Begin makes
 --                                    the announcer's frame there (itemHoverFirst API calls 37)
+-- Moved by the common turn-in settings (ItemSearch#15, IS15-2, 2026-12-24; three runs, the same figures
+-- each time): Creatures > Contents > Quests gains the Hide common turn-in quests switch and the Always hide
+-- and Never hide quest lists, two LibKa0s IdLists (each an id input, its Add button and its status line);
+-- `/is list` lists the three new rows:
+--   settingsCreaturesTab              bytes 750,667, widgets 46 (ceilings 638,800 and 35)
+--   settingsCreatureSectionsRepaint   bytes 385,026, widgets 39 (ceilings 265,400 and 35)
+--   reportList                        bytes 72,305, lines 122 (ceilings 71,900 and 120)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 17900, api = 24, frames = 1, rows = 0, fdbLoads = 1 },
@@ -236,7 +243,7 @@ local CEIL = {
     historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
     reportDiagnostics        = { bytes = 325000, api = 132, frames = 18, lines = 50 },
-    reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
+    reportList               = { bytes = 73700, api = 0, frames = 0, lines = 122 },
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
@@ -244,8 +251,8 @@ local CEIL = {
     settingsSectionOrderRepaint = { bytes = 953400, api = 1, frames = 0, widgets = 94, built = 0, binds = 6 },
     settingsWaypointsTab     = { bytes = 708200, api = 29, frames = 0, widgets = 64 },
     settingsCreaturesFirst   = { bytes = 194600, api = 7, frames = 4, widgets = 12 },
-    settingsCreaturesTab     = { bytes = 638800, api = 42, frames = 23, widgets = 35 },
-    settingsCreatureSectionsRepaint = { bytes = 265400, api = 1, frames = 0, widgets = 35, built = 0, binds = 7 },
+    settingsCreaturesTab     = { bytes = 765700, api = 42, frames = 23, widgets = 46 },
+    settingsCreatureSectionsRepaint = { bytes = 392700, api = 1, frames = 0, widgets = 39, built = 0, binds = 7 },
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },

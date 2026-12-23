@@ -946,6 +946,17 @@ L["Leave out other factions', races' and classes' quests"] = true
 L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."] = true
 L["Group repeatable turn-ins into one row"] = true
 L["Draw a repeatable quest offered under one title in many places (a cloth donation in every capital) as one row, after the others."] = true
+-- ItemSearch#15 (IS15-2): the common turn-in quests and the Always hide / Never hide quest lists
+L["Hide common turn-in quests"] = true
+L["Leave out of Quests the quests that reach a creature only through a trade good %d or more creatures drop, such as a cloth donation's Runecloth. A quest in your log always shows. The Item Search window's Quests tab lists them behind its filter, and Top drops and Worth per kill still count them."] = true
+L["Always hide these quests"] = true
+L["Quests the creature tooltip never lists, whatever the rule, unless they are in your log."] = true
+L["Never hide these quests"] = true
+L["Quests the creature tooltip always lists, even when they are common turn-ins or on Always hide."] = true
+L["Type a quest id, or shift-click a quest link into the box."] = true
+L["Not a quest id."] = true
+L["Quest %d is on this list already."] = true
+L["Quest %d is on %s: remove it there first."] = true
 L["Needs Enable the Item Search window (Item Search > Item Search window)."] = true
 L["Search finds"] = true
 L["The Item Search window's search box lists the items whose name matches, or the item with that id."] = true

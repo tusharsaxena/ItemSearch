@@ -45,6 +45,9 @@ local ROWS = {
     { "creatures.worldDrops",         "Contents", "Drops" },
     { "creatures.hideOther",          "Contents", "Quests" },
     { "creatures.groupRepeat",        "Contents", "Quests" },
+    { "creatures.hideCommon",         "Contents", "Quests" },
+    { "creatures.questHide",          "Contents", "Quests" },
+    { "creatures.questShow",          "Contents", "Quests" },
     { "window.searchItems",           "Item Search window", "Search finds" },
     { "window.searchNPCs",            "Item Search window", "Search finds" },
     { "window.searchQuests",          "Item Search window", "Search finds" },
@@ -88,6 +91,8 @@ test("npc settings: the spec's defaults: on, always, chance, every section, gray
         assertTrue(G("creatures.sections." .. key), key .. " on")
     end
     assertFalse(G("creatures.hideGray")); assertTrue(G("creatures.hideOther")); assertTrue(G("creatures.groupRepeat"))
+    -- ItemSearch#15 (IS15-2): the common turn-ins hidden, no quest on either list
+    assertTrue(G("creatures.hideCommon")); assertEqual(#G("creatures.questHide"), 0); assertEqual(#G("creatures.questShow"), 0)
     assertTrue(G("window.searchItems")); assertTrue(G("window.searchNPCs")); assertTrue(G("window.searchQuests"))
     assertEqual(G("window.dropsSort"), "chance")
     -- red under: the retired Auction column's switch still in the tree (IR-IS-W4, R8: one Value column)

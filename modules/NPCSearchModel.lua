@@ -54,7 +54,10 @@ local _, NS = ...
 --   dropCount(itemID) -> how many creatures drop the item (ForeverDB.ItemSourceCounts' `creatures`), or nil:
 --                     the common turn-in rule's count (NPC.CommonTurnIn, ItemSearch#15); none, no rule
 --   hideCommon        false keeps the common turn-ins (default: left out, while dropCount answers)
---   keepCommon        true keeps them, marked `common` (the window's Quests tab hides them behind its filter)
+--   questHide         `{ [questID] = true }`: quests always left out (creatures.questHide, IS15-2)
+--   questShow         `{ [questID] = true }`: quests never left out (creatures.questShow), over questHide
+--   keepCommon        true keeps the quests these leave out, marked `common` (the window's Quests tab
+--                     hides them behind its filter)
 --
 -- SAME FAMILY, OTHER LEVELS AND QUEST-ITEM DROPPERS (NPC.Related) and THE QUEST VIEW
 -- (NPC.QuestStatic, NPC.QuestStatus) read the reader too and are pure the same way; the window asks
@@ -478,7 +481,7 @@ local function groupRepeatables(rows)
             g.ids[#g.ids + 1] = q.id
             g.count = g.count + 1
             -- common only when every one of them is (one in your log is not, IS15-1)
-            if g.common and not q.common then g.common = false end
+            if g.common and not q.common then g.common, g.commonWhy = false, nil end
             if (STATUS_TIER[q.status] or 5) < (STATUS_TIER[g.status] or 5) then
                 g.status, g.inLog, g.progress = q.status, q.inLog, q.progress
             end
@@ -537,20 +540,27 @@ function NPC.QuestProgress(q, objectives, names)
     return out
 end
 
--- Whether the player's quest row `q` (its status read) is left out as a common turn-in (ItemSearch#15):
--- never a quest in your log; else the rule, while me.hideCommon is not false.
+local function listed(set, id) return type(set) == "table" and set[id] == true end
+
+-- Why the player's quest row `q` (its status read) is left out of the creature's quests (ItemSearch#15,
+-- the owner's precedence, highest first): a quest in your log always shows (nil); then Never hide
+-- (me.questShow: nil); then Always hide (me.questHide: "always"); then the rule while me.hideCommon is
+-- not false (NPC.CommonTurnIn: "common").
 local function commonOut(q, me, names)
-    if q.inLog or me.hideCommon == false then return false end
-    return NPC.CommonTurnIn(q, me, type(names) == "table" and names.classes or nil)
+    if q.inLog or listed(me.questShow, q.id) then return nil end
+    if listed(me.questHide, q.id) then return "always" end
+    if me.hideCommon == false then return nil end
+    return NPC.CommonTurnIn(q, me, type(names) == "table" and names.classes or nil) and "common" or nil
 end
 
 --- The creature's quests for the player: one row per quest, `{ id, title, level, minLevel,
---- relation, relations, items, status, inLog, progress, repeatable, other, common, grouped, ids, count }`,
---- in your log first, then available, later, done, and the grouped repeatables last; how many were
---- left out (gone, unobtainable, another's); and the common turn-ins left out (ItemSearch#15,
---- NPC.CommonTurnIn: never one in your log), their rows aside, so the drops still name them (Top drops,
---- Worth per kill and the in-log line do not change). With me.keepCommon they are kept instead, marked
---- `common`, and nothing is aside. `progress` (NPC.QuestProgress) only on a quest in your log not yet
+--- relation, relations, items, status, inLog, progress, repeatable, other, common, commonWhy, grouped,
+--- ids, count }`, in your log first, then available, later, done, and the grouped repeatables last; how
+--- many were left out (gone, unobtainable, another's); and the quests ItemSearch#15 leaves out (the
+--- common turn-ins, NPC.CommonTurnIn, and Always hide's, never one in your log or on Never hide), their
+--- rows aside, so the drops still name them (Top drops, Worth per kill and the in-log line do not
+--- change). With me.keepCommon they are kept instead, marked `common` (`commonWhy` "common" or
+--- "always"), and nothing is aside. `progress` (NPC.QuestProgress) only on a quest in your log not yet
 --- ready, read through `me.objectives(questID)` with `names` (the creature's and its drops' names, and
 --- the drops' classes). New rows; `quests` is QuestsOf's.
 --- @param quests table
@@ -568,11 +578,11 @@ function NPC.LiveQuests(quests, me, names)
             q.status = NPC.QuestStatus(q, me)
             q.inLog = inLog(q.status)
             q.repeatable = type(q.flags) == "table" and q.flags.repeatable == true or false
-            local common = commonOut(q, me, names)
-            if common and not me.keepCommon then
+            local cut = commonOut(q, me, names)
+            if cut and not me.keepCommon then
                 aside[#aside + 1] = q
             else
-                q.common = common
+                q.common, q.commonWhy = cut ~= nil, cut
                 if q.status == "log" and type(me.objectives) == "function" then
                     q.progress = NPC.QuestProgress(q, me.objectives(q.id), names)
                 end

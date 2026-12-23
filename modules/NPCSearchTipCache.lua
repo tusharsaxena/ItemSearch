@@ -21,7 +21,8 @@ local _, NS = ...
 --   * every option the lines read: the item block's (header, hint, hideCompleted, badge, rows, icons,
 --     iconColors, test) and the creature block's (order, hideGray, otherFaction, groupRepeat, worldDrops,
 --     the sections' order, FU-IS-SECTLIST: NT.Options answers the same table while it is unchanged, and
---     each section's switch).
+--     each section's switch; hideCommon and the questHide and questShow sets, ItemSearch#15: each the
+--     same set while its stored list is unchanged).
 
 NS.NPCSearchTipCache = NS.NPCSearchTipCache or {}
 local NTC = NS.NPCSearchTipCache
@@ -33,7 +34,8 @@ local Compat = NS.Compat
 local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> { last, by = { [npcID] = entry }, order }
 
 local OPTIONS = { "header", "hint", "hideCompleted", "badge", "rows", "icons", "iconColors", "test" }
-local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops", "sectionOrder" }
+local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops", "sectionOrder", "hideCommon",
+    "questHide", "questShow" }
 
 local function same(seen, t, keys)
     for i = 1, #keys do
@@ -62,6 +64,7 @@ local function build(npcID, static, o, co, keyText)
     meOpts.groupRepeat, meOpts.hideGray, meOpts.badge = co.groupRepeat, co.hideGray, o.badge
     -- the section off asks none of Still need's collect reads (IS13-R2); the key holds the sections
     meOpts.worldDrops, meOpts.stillNeed = co.worldDrops, co.sections.stillNeed ~= false
+    meOpts.hideCommon, meOpts.questHide, meOpts.questShow = co.hideCommon, co.questHide, co.questShow
     local me = NPC.Me(meOpts)
     local facts = NPC.Live(static, me)
     facts.id = npcID

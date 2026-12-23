@@ -423,7 +423,7 @@ local function badgeKept(itemID) return NS.NPCSearchBadges.Peek(itemID) end
 --- The live context for the player now (NPC.Live's `me`): level, race, class, faction, ranks, the
 --- known-spell and quest-state reads, the collection and badge reads, the items' drop counts (the
 --- common turn-in rule's, ItemSearch#15), and `opts`' order, rows, otherFaction, groupRepeat, hideGray,
---- hideCommon and keepCommon (IS15-1) and worldDrops (false leaves the world drops out, ItemSearch#13). `opts.badge` false leaves the badges out; `opts.badgeNow`
+--- hideCommon, questHide, questShow and keepCommon (IS15-1, IS15-2) and worldDrops (false leaves the world drops out, ItemSearch#13). `opts.badge` false leaves the badges out; `opts.badgeNow`
 --- (the window's, NS-FIX-8) works out that many badges now, within `opts.badgeBudget` ms (NS-FIX-9),
 --- and only reads the kept ones past them (`badgeKept`). `opts.stillNeed` false leaves Still need out (the window draws none); the tooltip's
 --- scans at most C.ITEM_SEARCH.STILL_NEED_SCAN collectible drops (`stillNeedScan`).
@@ -437,7 +437,8 @@ function NPC.Me(opts)
         level = Compat.UnitLevel("player"), race = race, class = class, faction = Compat.PlayerFactionLetter(),
         ranks = Compat.SkillLineRanks(), knows = Compat.SpellKnown, questState = NPC.QuestState, collect = collect,
         objectives = NPC.Objectives, dropCount = dropCount,
-        hideCommon = opts.hideCommon, keepCommon = opts.keepCommon,
+        hideCommon = opts.hideCommon, keepCommon = opts.keepCommon, questHide = opts.questHide,
+        questShow = opts.questShow,
         order = opts.order, rows = opts.rows, otherFaction = opts.otherFaction, groupRepeat = opts.groupRepeat,
         hideGray = opts.hideGray, worldDrops = opts.worldDrops, stillNeed = opts.stillNeed,
         stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,

@@ -285,6 +285,12 @@ C.ITEM_SEARCH = {
     -- ForeverDB lists for every creature of a level band; the window and the creature tooltip hide them
     -- unless creatures.worldDrops or the Drops tab's filter shows them (NS.NPCSearch.IsWorldDrop).
     DROP_FLOOR = 0.001,
+    -- A common turn-in (ItemSearch#15, IS15-1, the owner's live rule of 2026-12-24): a quest reaches a
+    -- creature only through drops that COMMON_DROPPERS or more creatures drop (ForeverDB.ItemSourceCounts'
+    -- `creatures`, read from whatever is loaded), none of them a quest item. 100 sits between the trade goods
+    -- (the 2026-12-23 build: Runecloth 279 creatures on the base, 785 with ForeverDB_Full; Silk 495 and 1181;
+    -- Mageweave 275 and 855) and a creature's own turn-ins (Poacher's Den's parts and Heavy Junkbox, 11 each).
+    COMMON_DROPPERS = 100,
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
         LEFT_W = 260, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,

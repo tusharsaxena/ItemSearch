@@ -755,6 +755,17 @@ Total.
 - npc world: the creature tooltip's drop lines follow the same rule and setting
 - npc world: the Still need section off asks no collection read on a cold hover; on, it does (IS13-R2)
 
+### test_npc_search_common.lua (8)
+
+- npc common: the threshold is 100 creatures (IS15-1)
+- npc common: a drop-only quest whose items 100 or more creatures drop is left out; the rest kept (IS15-1)
+- npc common: a quest in your log always shows; the rule off or no counts hides nothing (IS15-1)
+- npc common: the window keeps them, marked, and a grouped repeatable is common only when every one is (IS15-1)
+- npc common: the counts are read once per item while a hover judges its quests (IS15-1)
+- npc common: the bootlegger's cloth donations are left out by default; its other quests stay (IS15-1)
+- npc common: hidden quests change no drop: Top drops' quest marks, order and Worth per kill (IS15-1)
+- npc common: the counts are memoized for the session and read again once ForeverDB_Full is in (IS15-1)
+
 ### test_npc_search_lazy.lua (7)
 
 - npc lazy: a creature's tab counts from the raw lists match the rows a full build makes, tab by tab
@@ -1188,6 +1199,7 @@ Total.
 | test_npc_search_uncached.lua | 6 |
 | test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
+| test_npc_search_common.lua | 8 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
 | test_item_search_header_marks.lua | 6 |
@@ -1221,4 +1233,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **927** |
+| **Total** | **935** |

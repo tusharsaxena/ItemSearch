@@ -374,6 +374,26 @@ local function collect(itemID)
     return new
 end
 
+-- How many creatures drop each item (ForeverDB.ItemSourceCounts' `creatures`), the common turn-in rule's
+-- count (ItemSearch#15, IS15-1), kept per item for the session: a count is a static fact of the tables
+-- read now, so the memo is emptied only when those change, ForeverDB_Full coming in (IS.FullIn) or the
+-- reader changing (test mode). `false` keeps an item no count answered for. Never a load: the reader
+-- is read only while ForeverDB is loaded, and ItemSourceCounts builds no row and no index.
+local counts = { by = {}, db = nil, full = nil }
+
+local function dropCount(itemID)
+    local IS = NS.ItemSearch
+    local db, full = IS.Reader(), IS.FullIn()
+    if db ~= counts.db or full ~= counts.full then counts.by, counts.db, counts.full = {}, db, full end
+    local kept = counts.by[itemID]
+    if kept ~= nil then return kept or nil end
+    local fn = type(db) == "table" and db.ItemSourceCounts or nil
+    local c = type(fn) == "function" and IS.State() == "loaded" and fn(itemID) or nil
+    local n = type(c) == "table" and type(c.creatures) == "number" and c.creatures or nil
+    counts.by[itemID] = n or false
+    return n
+end
+
 -- The item's verdict badge, as the item tooltip's, kept per item (NS.NPCSearchBadges' memo). With
 -- `budgetMs` (the window's show, NS-FIX-9), once that many ms of the real clock are spent from the
 -- first call, a badge not kept is put off (nil, true): the window's badge pass works it out later.
@@ -401,8 +421,9 @@ end
 local function badgeKept(itemID) return NS.NPCSearchBadges.Peek(itemID) end
 
 --- The live context for the player now (NPC.Live's `me`): level, race, class, faction, ranks, the
---- known-spell and quest-state reads, the collection and badge reads, and `opts`' order, rows,
---- otherFaction, groupRepeat, hideGray and worldDrops (false leaves the world drops out, ItemSearch#13). `opts.badge` false leaves the badges out; `opts.badgeNow`
+--- known-spell and quest-state reads, the collection and badge reads, the items' drop counts (the
+--- common turn-in rule's, ItemSearch#15), and `opts`' order, rows, otherFaction, groupRepeat, hideGray,
+--- hideCommon and keepCommon (IS15-1) and worldDrops (false leaves the world drops out, ItemSearch#13). `opts.badge` false leaves the badges out; `opts.badgeNow`
 --- (the window's, NS-FIX-8) works out that many badges now, within `opts.badgeBudget` ms (NS-FIX-9),
 --- and only reads the kept ones past them (`badgeKept`). `opts.stillNeed` false leaves Still need out (the window draws none); the tooltip's
 --- scans at most C.ITEM_SEARCH.STILL_NEED_SCAN collectible drops (`stillNeedScan`).
@@ -415,7 +436,8 @@ function NPC.Me(opts)
     local me = {
         level = Compat.UnitLevel("player"), race = race, class = class, faction = Compat.PlayerFactionLetter(),
         ranks = Compat.SkillLineRanks(), knows = Compat.SpellKnown, questState = NPC.QuestState, collect = collect,
-        objectives = NPC.Objectives,
+        objectives = NPC.Objectives, dropCount = dropCount,
+        hideCommon = opts.hideCommon, keepCommon = opts.keepCommon,
         order = opts.order, rows = opts.rows, otherFaction = opts.otherFaction, groupRepeat = opts.groupRepeat,
         hideGray = opts.hideGray, worldDrops = opts.worldDrops, stillNeed = opts.stillNeed,
         stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,

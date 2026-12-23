@@ -847,8 +847,12 @@ creature a quest in your log names.
   `/reload`, wait some 10 s without touching anything (do not run `/is diagnostics` first: its recipe
   count builds the index itself), then hover an item, then a creature → neither first hover stutters; the
   debug console shows a `[TIMING] ItemSearch-recipes: N steps, X ms of steps in all, largest step Y ms`
-  line before the hovers. Failure: a visible hitch on either first hover, or no recipe build line before
-  it after the 10 s wait. Result:
+  line before the hovers, and the item hover's `[TIMING] item hover` line says `recipes ready before the
+  hover yes` (FU-IS-STUT2). If a hover still stutters, copy the console: its `first item block: the next
+  frames …` or `first creature block: the next frames …` line and any `gc step after a cold creature
+  hover` line say whether the long frame held Item Search work. Failure: a visible hitch on either first
+  hover, no recipe build line before it, or `recipes ready before the hover no` after the 10 s wait.
+  Result:
 
 ## NPC Search window
 

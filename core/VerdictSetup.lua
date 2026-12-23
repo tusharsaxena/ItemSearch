@@ -109,7 +109,12 @@ local host = {
     client = CLIENT,
     L = NS.L,
     config = function() return NS.VerdictConfig() end,
-    debug = function(tag, msg) NS.Debug(tag, "%s", msg) end,
+    debug = function(tag, msg)
+        -- a gear read (RefreshGear's "gear: ..." line) is counted, so the item hover's timing line can
+        -- say whether that hover took the lazy snapshot (FU-IS-STUT2; modules/ItemSearchTip.lua)
+        if type(msg) == "string" and msg:find("^gear:") then NS.VerdictGearReads = (NS.VerdictGearReads or 0) + 1 end
+        NS.Debug(tag, "%s", msg)
+    end,
     deferWhile = function() return NS.Compat.InCombatLockdown() end,
     registerEvent = function(event, fn)
         if not ROUTED[event] then

@@ -967,6 +967,53 @@ the budgets' deterministic clock (0.05 ms a read) the whole build passed as one 
 held to 5 ms by that clock, apart from one builder part (at most 250 recipes, some 0.6 ms offline), which
 cannot yield.
 
+### The first blocks' evidence (FU-IS-STUT2, 2026-12-23)
+
+The owner's capture after a `/reload` (WoW Forever, 2026-12-23; ForeverDB and Full loaded by another
+addon at idle, Pawn, Auctionator and TomTom loaded; `/is diagnostics` run first, so the recipe index was
+already built): `creature hover 5858: 21.9 ms (facts(cold) 18.4, lines 2.4, paint 1.1) heap +2.5 MB
+drops=857`, then `first creature block: the next frame began 351 ms after the hover returned` and
+`long frame: 350 ms (last Item Search work: creature hover 5858 (22 ms), 367 ms before the frame ended,
+heap +0.2 MB)`. Later hovers of the same creature took 0.7-1.4 ms; a cold hover of a creature with no
+drops 1.2 ms and no long frame. So the stutter felt is mainly that 350 ms frame after the first creature
+hover, not the hover's own 22 ms (whose `facts(cold)` 18.4 ms for an 857-drop creature is within the
+50 ms first-open budget, though over the 16 ms frame budget a later hover is held to; it is paid once
+per creature a session).
+
+Between the hover's return and the next frame Item Search runs two one-shot timers on the next frame:
+the first block's `afterFirst` (one clock read and its line) and, after a cold hover, one collector step
+(`collectgarbage("step", 256)`, `GC_STEP_KB`). Nothing else: no OnUpdate, no stepper, no item request
+(the capture's `0 asks`); the hung icons' frames and textures and the block's lines are made inside the
+hover (its `Show and layout 1.1 ms`), though the client resolves their fonts and draws them in its own
+next frame. Offline, on a 323 MB live heap of small tables with a weak table and writes into old tables
+(Lua 5.1.5, 3,000 frames of 0.2 MB of garbage each): one `step(256)` averaged 0.19 ms, exceeded 1 ms in
+90 frames and 10 ms in 9, and reached 22.5 ms when it landed on the large array; without the explicit
+step the collector's own allocation-paced steps reached 37.3 ms in the same loop. That is tens of ms
+(some 100 ms at the four-to-five-times in-game factor), never hundreds, and the collector pays the same
+work without it, so `gcStep` is not shown to be the 350 ms and stays as it is (no FU-IS-STUT4).
+
+The new lines settle it in the next capture (`docs/debug.md`, "Timing lines"): `first creature block:
+the next frames <ms>, <ms> ms (Item Search work meanwhile: …)` gives that frame's length with every piece
+of Item Search work in it, and `gc step after a cold creature hover: <ms> ms, heap <+/-MB>` the step's
+own cost (a long-frame line after it names `gc step (<ms> ms)`). A 350 ms frame whose work list holds
+only a small `gc step` is the client's first layout of the block (a font face or size it rasterizes for
+the first time: the capture's `tip icon room: … now asking 28` moved the icon room's font size) or
+another addon's tooltip hook. The item hover gets the same treatment (`item hover <id>` and `first item
+block: the next frames`), with whether the recipe index was ready and whether the hover took the lazy gear
+snapshot. Every line is behind debug logging (`NS.Timing.Start`/`Clock`/`TraceFrames` answer nil while
+off, and the watch's OnUpdate runs only while on); no perf ceiling moved.
+
+### The gear snapshot stays lazy (FU-IS-STUT3, not built, 2026-12-23)
+
+The verdict's gear snapshot is read on the first gear item judged (`StandUp{ lazy = true }`,
+LibKa0s#108: the first read waits for the first hover or window ask, as ForeverDB's load does, and is
+quiet). Measured offline over 16 worn items and 16 bag items: `NS.VerdictEngine:Snapshot()` alone, cold,
+1.38-1.58 ms and 161,920 bytes, 522 client calls (96 `C_TooltipInfo.GetHyperlink`, 96 `C_Item.GetItemInfo`);
+the first gear item hover with it 2.1-3.4 ms and 352,912 bytes (565 calls), 1.0-1.3 ms and 188,747 bytes
+once the snapshot was taken. A read at idle would be one unstepped call above the 5 ms step budget in game
+(1.4-1.6 ms offline is past 5 ms / 4, and a real character carries more bag items and real tooltip scans),
+so it was not built: the owner did not approve it, and it needs `ReadGear` stepped in LibKa0s first.
+
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 
 Item Search no longer loads ForeverDB or ForeverDB_Full itself. `IS.Schedule` hands LibKa0s-ForeverDB-1.0's

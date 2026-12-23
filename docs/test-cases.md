@@ -632,7 +632,7 @@ Total.
 - npc pane: without ForeverDB a creature and a quest show no tabs, and no error
 - npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)
 
-### test_debug_timing.lua (6)
+### test_debug_timing.lua (12)
 
 - debug timing: nothing at all while debug logging is off
 - debug timing: a creature hover, a window show and the key each write their parts
@@ -640,6 +640,12 @@ Total.
 - debug timing: a long frame is logged with the last Item Search work; a short one is not
 - debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's
 - debug timing: the first creature block names its parts and the next frame; a cold hover steps the collector
+- debug timing: an item hover writes its parts, the recipe index and gear snapshot flags and its lines
+- debug timing: the item hover line says when the hover took the lazy gear snapshot
+- debug timing: the first item and creature blocks log the next frames whatever their length
+- debug timing: the collector step after a cold creature hover says its cost
+- debug timing: the idle recipe build says when it finished, its steps and its largest step
+- debug timing: with debug logging off an item hover and the first blocks write nothing
 
 ### test_npc_search_step.lua (11)
 
@@ -1140,7 +1146,7 @@ Total.
 | test_item_search_window.lua | 58 |
 | test_item_search_browse.lua | 19 |
 | test_npc_search_pane.lua | 14 |
-| test_debug_timing.lua | 6 |
+| test_debug_timing.lua | 12 |
 | test_npc_search_step.lua | 11 |
 | test_npc_search_badges.lua | 14 |
 | test_npc_search_view.lua | 14 |
@@ -1179,4 +1185,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **893** |
+| **Total** | **899** |

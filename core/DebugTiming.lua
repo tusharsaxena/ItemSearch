@@ -22,6 +22,12 @@
 --     a drop of GC_DROP_MB or more says the collector ran in it, so a GC pause reads apart from the
 --     client's own layout or render (NS-FIX-9). The OnUpdate is set only while logging is on
 --     (performance: nothing per frame when off).
+--   * THE FIRST BLOCK'S FRAMES (FU-IS-STUT2). NS.Timing.TraceFrames(label), called as the session's
+--     first item block and first creature block return, has the watch log the next TRACE_FRAMES frames
+--     whatever their length (the hitch watch logs only those past HITCH_MS), with every NS.Timing.Note
+--     made meanwhile: "[TIMING] <label>: the next frames <ms>, <ms> ms (Item Search work meanwhile: ...;
+--     heap <+MB>)". Two frames, since the watch's OnUpdate may run in the hover's own frame first. A
+--     long frame whose list holds only small Item Search work is the client's or another addon's.
 
 local _, NS = ...
 
@@ -30,11 +36,14 @@ NS.Timing = T
 
 local HITCH_MS = 100
 local GC_DROP_MB = 1
+local TRACE_FRAMES = 2
+local TRACE_WORK = 8   -- at most this many notes kept in a trace
 
 local counters, last = {}, nil
 local split   -- the timer T.Split opened sub-parts in (NS-DBG-2), until its next Mark or its Done
 local watcher
 local frameKB   -- the heap at the last OnUpdate (the hitch watch's)
+local trace     -- TraceFrames' frames to log: { label, kb, work = {}, frames = {} }, or nil
 
 local function on() return NS.State ~= nil and NS.State.debug == true end
 local function clock() return debugprofilestop() end
@@ -137,6 +146,26 @@ end
 function T.Note(what)
     if not on() then return end
     last = { what = what, at = clock() }
+    local tr = trace
+    if tr and #tr.work < TRACE_WORK then tr.work[#tr.work + 1] = what end
+end
+
+--- Have the watch log the next TRACE_FRAMES frames' lengths, whatever they are, with the notes made
+--- meanwhile (the session's first item and creature blocks). Nothing while debug logging is off.
+--- @param label string
+function T.TraceFrames(label)
+    if not on() then return end
+    trace = { label = label, kb = heapKB(), work = {}, frames = {} }
+end
+
+-- One frame of a trace: its length kept; the line once TRACE_FRAMES are in.
+local function traceFrame(ms, kb)
+    local tr = trace
+    tr.frames[#tr.frames + 1] = ("%.0f"):format(ms)
+    if #tr.frames < TRACE_FRAMES then return end
+    trace = nil
+    NS.Debug("TIMING", "%s: the next frames %s ms (Item Search work meanwhile: %s; heap %+.1f MB)", tr.label,
+        table.concat(tr.frames, ", "), #tr.work > 0 and table.concat(tr.work, ", ") or "none", (kb - tr.kb) / 1024)
 end
 
 -- The heap's move across the frame, for the long-frame line ("" before the first read).
@@ -150,6 +179,7 @@ local function onUpdate(_, elapsed)
     local kb, before = heapKB(), frameKB
     frameKB = kb
     local ms = (elapsed or 0) * 1000
+    if trace then traceFrame(ms, kb) end
     if ms < HITCH_MS then return end
     local since = last and ("last Item Search work: %s, %.0f ms before the frame ended"):format(last.what, clock() - last.at)
         or "no Item Search work this session"
@@ -174,3 +204,4 @@ function T.Watcher() return watcher end
 
 --- The hitch threshold, for the tests.
 T.HITCH_MS = HITCH_MS
+T.TRACE_FRAMES = TRACE_FRAMES

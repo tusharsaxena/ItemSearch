@@ -473,9 +473,19 @@ local function countItemReads(fn)
     return out, n
 end
 
+-- With debug logging on it says what it cost and notes itself, so a long frame after it names it
+-- (FU-IS-STUT2: on a 323 MB heap offline one step(256) averaged 0.19 ms and reached 22.5 ms when it
+-- landed on a large table; the collector's own steps reached 37 ms without it).
 local function gcStep()
     gcTimer = nil
+    local t0 = NS.Timing.Clock()
+    local kb = t0 and collectgarbage("count")
     collectgarbage("step", C.ITEM_SEARCH.GC_STEP_KB)
+    if not t0 then return end
+    local ms = (NS.Timing.Clock() or t0) - t0
+    NS.Debug("TIMING", "gc step after a cold creature hover: %.1f ms, heap %+.1f MB", ms,
+        (collectgarbage("count") - kb) / 1024)
+    NS.Timing.Note(("gc step (%.1f ms)"):format(ms))
 end
 
 -- The frame after the first block: when it began, from the hover's return (debugprofilestop).
@@ -528,6 +538,7 @@ local function onUnit(tip, data)
         if first then
             local t0 = NS.Timing.Clock()
             nextTimer = C_Timer.NewTimer(0, function() afterFirst(t0) end)
+            NS.Timing.TraceFrames("first creature block")
         end
     end
     if not cached and not gcTimer then gcTimer = C_Timer.NewTimer(0, gcStep) end

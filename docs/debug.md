@@ -22,6 +22,26 @@ and nothing at all while it is off:
 - **A creature hover:** `creature hover <id>: <ms> ms (facts(cold|cached) …, lines …, paint …,
   badge Nx …, collect(Judge) Nx …) heap <+MB> drops=<n>`. The two counters are the per-drop verdict
   badges and the "do you still need it" checks inside the hover.
+- **An item hover (FU-IS-STUT2):** `item hover <id>: <ms> ms (facts …, verdict …, lines …, paint …)
+  heap <+MB> recipes ready before the hover yes|no, gear snapshot taken here yes|no, lines=<n>, first
+  block on this tooltip yes|no`. `recipes ready … no` means the hover built (or finished) the recipe
+  index in its frame, the library's sync fallback; `gear snapshot taken here yes` that the verdict's lazy
+  gear read ran in it (the first gear item judged, LibKa0s#108); `first block on this tooltip yes` that
+  the tooltip had never carried an item or creature block, so the client made its first lines' fonts.
+- **The first blocks' next frames (FU-IS-STUT2):** after the session's first item block and first
+  creature block, `first item block: the next frames <ms>, <ms> ms (Item Search work meanwhile: <what>,
+  …; heap <+/-MB>)` and the same with `first creature block`, whatever the frames' length (the long-frame
+  line below needs 100 ms). Two frames, since the watch may run in the hover's own frame first; the work
+  is every timing line or note Item Search wrote meanwhile (`none` when it did nothing). A long frame
+  with `none`, or with only small work, is the client's (its first layout of the block, a font size it
+  rasterizes for the first time) or another addon's tooltip hook.
+- **The collector step after a cold creature hover (FU-IS-STUT2):** `gc step after a cold creature
+  hover: <ms> ms, heap <+/-MB>`, on the frame after the hover; a long frame after it names `gc step
+  (<ms> ms)` as the last Item Search work.
+- **The idle recipe build (FU-IS-STUT1):** `ItemSearch-recipes: <n> steps, <ms> ms of steps in all,
+  largest step <ms> ms` when LibKa0s-Recipes-1.0's index finishes at the idle moment (the stepper's own
+  line), and `ItemSearch-recipes step <n>: <ms> ms (over the 5 ms budget)` for a step past twice it.
+  None prints when something else built the index first (a hover, or `/is diagnostics`' recipe count).
 - **The Wowhead key:** `wowhead key: <ms> ms (decide …) act=<item|npc|quest>=<id>`, or `act=none`
   over nothing. `decide` is the read of what is under the pointer (modules/Wowhead.lua, WH.Hovered).
 - **The Item Search key:** `key press: <ms> ms (decide …) act=<item|creature|close|open>`. The

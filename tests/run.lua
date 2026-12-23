@@ -281,7 +281,7 @@ Kit.run{
         "test_item_search",
         "test_recipes_seam",
         "test_recipe_idle",
-        -- the load-time indexing notice (LN-AD-ItemSearch, LibKa0s-Stepper-1.0 minor 2's Announce)
+        -- the load-time indexing notice (LN-AD-ItemSearch, LibKa0s-Stepper-1.0 minor 3's Announce)
         "test_announce",
         "test_item_search_rank",
         "test_npc_search_model",

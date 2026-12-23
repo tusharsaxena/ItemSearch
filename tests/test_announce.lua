@@ -62,8 +62,8 @@ test("announce: the host prints through the addon's own chat printer", function(
     local NS, _, m = T.enableAddon()
     local got
     NS.Print = function(line) got = line end
-    hostOf(m).print("Indexing: recipes...")
-    assertEqual(got, "Indexing: recipes...")
+    hostOf(m).print("Indexing done: recipes 0.42 s")
+    assertEqual(got, "Indexing done: recipes 0.42 s")
 end)
 
 test("announce: the setting is a General > Master controls row, a bool defaulting on", function()
@@ -121,9 +121,9 @@ end)
 
 -- The idle recipe build from start to end, on the kit's timer queue (each __fireTimers is a frame and
 -- runs every armed handle, the announcer's linger included) and the real clock (so the build takes
--- more than one frame, as in tests/test_recipe_idle.lua): one start line and one end line, and the end
--- line names the library's recipe job, never Item Search's own stepper.
-test("announce: the idle recipe build prints one start and one end line, no second line", function()
+-- more than one frame, as in tests/test_recipe_idle.lua): the end line alone (Stepper 3: no start line),
+-- and it names the library's recipe job, never Item Search's own stepper.
+test("announce: the idle recipe build prints one end line and no start line", function()
     local NS, _, m = T.enableAddon{ mock = function(mm)
         mm.InCombatLockdown = function() return false end
         mm.debugprofilestop = function() return os.clock() * 1000 end   -- the real clock: a stepped build
@@ -137,7 +137,7 @@ test("announce: the idle recipe build prints one start and one end line, no seco
     for _ = 1, 400 do
         m.__now = m.__now + 0.016
         m.__fireTimers()
-        if R.IndexReady() and #lines >= 2 then break end
+        if R.IndexReady() and #lines >= 1 then break end
     end
     for _ = 1, 3 do m.__now = m.__now + 4; m.__fireTimers() end   -- the linger
     assertTrue(R.IndexReady(), "the index is built")
@@ -147,7 +147,7 @@ test("announce: the idle recipe build prints one start and one end line, no seco
         if line:find("^Indexing done: ") then dones = dones + 1 end
         assertFalse(line:find("ItemSearch-recipes", 1, true) ~= nil, "no line names the host's own stepper")
     end
-    assertEqual(starts, 1, "one start line: " .. table.concat(lines, " / "))
+    assertEqual(starts, 0, "no start line: " .. table.concat(lines, " / "))
     assertEqual(dones, 1, "one end line: " .. table.concat(lines, " / "))
     assertTrue(lines[#lines]:find("recipes", 1, true) ~= nil, "the end line names the recipe index")
 end)

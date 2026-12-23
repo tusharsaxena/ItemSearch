@@ -1,8 +1,8 @@
 local addonName, NS = ...
--- core/AnnounceSetup.lua — the load-time indexing notice (LibKa0s-Stepper-1.0 minor 2's Announce;
+-- core/AnnounceSetup.lua — the load-time indexing notice (LibKa0s-Stepper-1.0 minor 3's Announce;
 -- Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/, item LN-AD-ItemSearch). The owner, 2026-12-23:
 -- whatever indexing runs at load gets a start and an end line in chat, with the time taken; one
--- summary per addon, behind the profile setting `announceLoad` (default on).
+-- summary per addon (the start line dropped by the owner later that day: minor 3 prints the end line alone), behind the profile setting `announceLoad` (default on).
 --
 -- Item Search's load-time work is all the library's shared jobs, announced by the library's own seams:
 -- the ForeverDB load and an idle ForeverDB_Full load (the load scheduler), the creature indexes' build

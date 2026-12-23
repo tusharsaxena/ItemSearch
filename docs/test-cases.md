@@ -152,7 +152,7 @@ Total.
 - announce: stood down reads off and unhosts; the stand-up hosts again
 - announce: perf-held reads off
 - announce: test mode reads off
-- announce: the idle recipe build prints one start and one end line, no second line
+- announce: the idle recipe build prints one end line and no start line
 - announce: with the setting off the idle recipe build prints nothing
 - announce: an older winning Stepper copy with no Announce is left alone
 

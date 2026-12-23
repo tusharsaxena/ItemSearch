@@ -1579,11 +1579,11 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   console fades in; its close mark → it fades out. Untick General → Window → Fade windows and displays →
   `/is debug` opens and closes it at once. Escape closes it at once either way. Tick the fade again.
   Result: pass (owner-marked 2026-12-16)
-- **DIAG-7. Load-time indexing in chat (LN-AD-ItemSearch, LibKa0s v1.140.0 Stepper 2).** With General →
+- **DIAG-7. Load-time indexing in chat (LN-AD-ItemSearch, LibKa0s v1.140.1 Stepper 3).** With General →
   Master controls → Announce load-time indexing in chat ticked (the default), `/reload` with the setting
-  on: one 'Indexing: ...' line and one 'Indexing done: ...' line with times in chat, under this addon
-  prefix; setting off: no lines. (Another Ka0s addon that takes part in the same shared work may print
-  the pair under its own prefix instead; never both.) Result:
+  on: one 'Indexing done: ...' line with times in chat, under this addon prefix, and no 'Indexing: ...'
+  start line; setting off: no lines. (Another Ka0s addon that takes part in the same shared work may
+  print the line under its own prefix instead; never both.) Result:
 
 ## Degraded
 

@@ -681,6 +681,31 @@ section rule is hung. Nothing rose, so no ceiling moved (three runs, the same fi
 474 API calls (476), `npcHoverIconsFirst` 4,039,797 with 295 (297), `npcHoverIconsCold` 740,163 with
 271 (272); the item block's figures are unchanged.
 
+### Common turn-in quests (ItemSearch#15, IS15-1 to IS15-4, 2026-12-24)
+
+The creature model judges each quest that reaches a creature through its drops alone against the common
+turn-in rule: every linking item no quest item and dropped by 100 or more creatures. The count is
+LibKa0s-ForeverDB-1.0's `ItemSourceCounts` (it counts the item's `drop` row and builds no row, no index
+and no sort), read once per item and memoized for the session in `modules/NPCSearch.lua`; the memo is
+emptied only when ForeverDB_Full comes in (its rows are longer: Runecloth 279 creatures on the base, 785
+with Full) or the reader changes (test mode). A quest the creature gives, ends or is killed for, or one a
+quest item keeps, reads no count. The hidden quests are handed to the drops aside, so Top drops and Worth
+per kill build exactly as before.
+
+`npcHoverCommonCold` and `npcHoverCommonWarm` (added, three runs, the same figures each time) hover an
+invented creature 30 drop-only quests reach through one item 300 creatures drop: 175,160 bytes and 33 API
+calls cold (some 1.3 ms offline; the first iteration reads the one count, the block makes the tooltip's
+one frame), 3,949 bytes and 2 API calls warm (the lines cache keys on the switch and both lists' sets,
+each the same table while its stored list is unchanged). Both sit far under the 16 ms frame budget and
+under the 200-drop creature's `npcHoverCold` (717,013 bytes) and `npcHoverWarm` (5,359).
+
+The settings move three deterministic ceilings: the Creatures Contents tab gains the switch and two
+LibKa0s IdLists (each an id input, its Add button and a status line), so `settingsCreaturesTab` reads
+750,667 bytes and 46 widgets (ceilings 638,800 and 35 before) and `settingsCreatureSectionsRepaint`
+385,026 bytes and 39 widgets (265,400 and 35); `/is list` prints the three new rows (`reportList` 72,305
+bytes and 122 lines, ceilings 71,900 and 120). Each is one render's or report's cost, never a frame's
+on a hover.
+
 ### The search tabs (IR-IS-W2, 2026-12-22)
 
 The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the

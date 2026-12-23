@@ -190,6 +190,12 @@
 --   settingsCreaturesTab              bytes 750,667, widgets 46 (ceilings 638,800 and 35)
 --   settingsCreatureSectionsRepaint   bytes 385,026, widgets 39 (ceilings 265,400 and 35)
 --   reportList                        bytes 72,305, lines 122 (ceilings 71,900 and 120)
+-- Added by the common turn-in rule (ItemSearch#15, IS15-4, 2026-12-24; three runs, the same figures each
+-- time; reason in docs/performance.md): a creature 30 drop-only quests reach through one item 300
+-- creatures drop, every quest judged and none listed (one ItemSourceCounts read, memoized for the
+-- session; the cold hover's first block makes the tooltip's one frame):
+--   npcHoverCommonCold                175,160 bytes, 33 API calls, frames 1, 1.3 to 1.4 ms
+--   npcHoverCommonWarm                3,949 bytes, 2 API calls
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 17900, api = 24, frames = 1, rows = 0, fdbLoads = 1 },
@@ -267,6 +273,8 @@ local CEIL = {
     recipeIndexStep          = { bytes = 3187800, frames = 1 },
     itemHoverFirstIdle       = { bytes = 177600, api = 32, frames = 1, rows = 0, fdbLoads = 0 },
     npcHoverIconsFirstIdle   = { bytes = 930700, api = 301, frames = 6, rows = 0, fdbLoads = 0 },
+    npcHoverCommonCold       = { bytes = 178700, api = 34, frames = 1, rows = 0, fdbLoads = 0 },
+    npcHoverCommonWarm       = { bytes = 4100, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
@@ -277,6 +285,10 @@ local WIDE, FIRST_DROPPER, WIDE_SOURCES = 9850001, 990500, 300
 -- creatures drop it, the second half sell it, so a cold show builds Drops from's 150 rows alone and Sold
 -- by's 150 on its first pick.
 local MIXED = 9850002
+-- A creature with many common turn-ins (ItemSearch#15, IS15-4): TURNIN drops WIDE (WIDE_SOURCES creatures
+-- drop it, over C.ITEM_SEARCH.COMMON_DROPPERS) and TURNINS invented quests want it alone, a cloth donation's
+-- shape; only in the instance that measures it.
+local TURNIN, FIRST_TURNIN, TURNINS = 990981, 990600, 30
 
 return function()
     local PB = dofile("tests/_kit/perf_budget.lua")
@@ -293,7 +305,7 @@ return function()
 
     -- The invented data: the kit's fixture, plus NAMES items whose names all hold "in" (a two-letter
     -- query's worst case: every name is a hit), plus a creature dropping DROPS invented items.
-    local function data(wide)
+    local function data(wide, common)
         local D = FDB.fixture()
         for i = 1, NAMES do
             D.item[FIRST_NAME + i - 1] = { ("Invented Name %05d"):format(i), 1 + i % 4, 0, 1 + i % 60, 15, 0, 0, 9990001 }
@@ -302,6 +314,20 @@ return function()
         for i = 1, DROPS do
             D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
             D.drop[FIRST_DROP + i - 1] = { HOARDER, 9000 - 40 * i }
+        end
+        if common then
+            -- the turn-in creature and the quests that reach it through the wide item alone (IS15-4)
+            D.npc[TURNIN] = { "Fixture Budget Bootlegger", nil, 55, 56, 0 }
+            D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 7, 5, 0, 9990001 }
+            local list = { TURNIN, 3000 }
+            for i = 1, WIDE_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + i - 1, 100 end
+            D.drop[WIDE] = list
+            for i = 1, TURNINS do
+                local q = FIRST_TURNIN + i - 1
+                D.quest[q] = { ("Invented Donation %d"):format(i), 50, 45 }
+                D.qx[q] = { nil, nil, nil, nil, nil, nil, nil, nil, nil, { WIDE } }
+            end
+            return D
         end
         if not wide then return D end
         -- the wide item and its droppers, only in the instance that measures them (more creatures change
@@ -326,10 +352,10 @@ return function()
 
     -- A fresh instance over the fake (Full present), enabled, PLAYER_ENTERING_WORLD fired, ForeverDB
     -- NOT yet loaded. Answers NS, the mock, the fake handle and the counters a check samples.
-    local function boot(extra, wide)
+    local function boot(extra, wide, common)
         local fake
         local NS, _, m = loadAddon{ mock = function(mm)
-            fake = FDB.install(mm, { preset = "present", data = data(wide), full = "present" })
+            fake = FDB.install(mm, { preset = "present", data = data(wide, common), full = "present" })
             if extra then extra(mm) end
             mm.GetCoinTextureString = function(copper) return tostring(copper) end
             -- every drop in the client's item cache, so a badge is worked out for it (NS-FIX-10)
@@ -635,6 +661,28 @@ return function()
             counters = k3, setup = function() NS3.ItemSearch.Invalidate(); m3.__fireTimers() end }))
         B:frame("npcHoverWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverWarm", { iters = 10,
             counters = k3 }))
+    end
+
+    -- ── the creature tooltip over a creature with many common turn-ins (ItemSearch#15, IS15-4) ──────
+    -- TURNIN's TURNINS quests reach it through the wide item alone, so the hover judges each one (one
+    -- ItemSourceCounts read for the item, memoized for the session) and lists none of them. COLD empties
+    -- the kept facts before each hover (the counts memo survives, as it does a recipe learned); WARM refills.
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS11, m11, _, k11 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end, false, true)
+        NS11.db.profile.tooltip.badge = false
+        NS11.ForeverDB.Available()
+        assert(NS11.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local facts = NS11.NPCSearch.Get(TURNIN, { badge = false })
+        assert(facts and facts.commonHidden == TURNINS, "perf budgets: the turn-in creature hid "
+            .. tostring(facts and facts.commonHidden) .. " common turn-ins, not " .. TURNINS)
+        local tip = tdp.tooltip("GameTooltip")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(TURNIN)
+        B:frame("npcHoverCommonCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverCommonCold", { iters = 5,
+            counters = k11, setup = function() NS11.ItemSearch.Invalidate(); m11.__fireTimers() end }))
+        B:frame("npcHoverCommonWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverCommonWarm", { iters = 10,
+            counters = k11 }))
     end
 
     -- ── the creature tooltip's cold hover with Auctionator loaded (R5, IR-IS-T4; IR-IS-REV) ──────────

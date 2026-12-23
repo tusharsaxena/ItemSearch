@@ -44,7 +44,8 @@ creature hover ──► TooltipDataProcessor post call (Unit) ──► gates: 
            ├── a rebuild stepping (ForeverDB_Full loaded) ──► drawn from the indexes built before
            └──► NPC.Get(npcID): the kept static facts (one per creature, NPC.StaticFacts over the
                 library's DropsOf, QuestsOf, VendorItems, Trains, SkinsInto, Rare, Money, ...) + NPC.Live
-                (the quest-log set, level, race, class, faction, ranks, the verdict glyphs)
+                (the quest-log set, level, race, class, faction, ranks, the verdict glyphs; the common
+                turn-ins left out of Quests by ItemSourceCounts' memoized counts, ItemSearch#15)
            ──► the lines cache (modules/NPCSearchTipCache.lua) or NT.Lines ──► IST.Paint through the
                item block's block: label facts, Quests, Top drops, Still need, Worth per kill, Sells,
                Trains, Skinned into, the key hint

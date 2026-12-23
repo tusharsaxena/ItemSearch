@@ -72,6 +72,11 @@ ItemSearchDB
                                  -- that no quest wants; the block's and the window Drops tab's default
       hideOther = true,          -- leave out other factions', races' and classes' quests (and gone ones)
       groupRepeat = true,        -- group repeatable turn-ins into one row, sorted last
+      hideCommon = true,         -- ItemSearch#15: leave the common turn-in quests out of Quests (every
+                                 -- relation a drop, every linking item 100+ creatures drop, no quest item)
+      questHide = {},            -- quest ids always left out (Always hide these quests); never one in your log
+      questShow = {},            -- quest ids never left out (Never hide these quests), over questHide.
+                                 -- New keys, no schema step: an older profile reads these defaults
       sections = { quests, drops, stillNeed, worth, vendor, trainer, skins, rare = true },
       sectionOrder = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
                                  -- FU-IS-SECTLIST: the order the block writes its sections in (the

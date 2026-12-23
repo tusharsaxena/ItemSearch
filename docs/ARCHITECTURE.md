@@ -131,7 +131,9 @@ icons are semantic and stay fixed (the owner's ruling, 2026-12-13). The panel ro
 NPC Search's rows (schema v3, 2026-12-18): the creature block's `creatures.*` (its switch, under
 `tooltip.enabled`; the modifier, always / Shift / Ctrl / Alt; the top drops order; Hide gray drops;
 Show world drops (`creatures.worldDrops`, ItemSearch#13: the block's and the window's Drops tab's default);
-leave out other factions', races' and classes' quests; group repeatable turn-ins; one switch per
+leave out other factions', races' and classes' quests; group repeatable turn-ins; Hide common turn-in
+quests (`creatures.hideCommon`) and the Always hide and Never hide quest lists (`creatures.questHide`,
+`creatures.questShow`), ItemSearch#15, new keys with no schema step; one switch per
 section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests` and `.dropsSort`, on the
 Creatures page. Rows per section stays the item block's `tooltip.rows`. The v2 → v3 step is a no-op
 that stamps the version: the rows arrive with their defaults and no stored value moves. The v3 → v4
@@ -234,6 +236,18 @@ Full load still armed for Item Search alone is canceled rather than landing for 
 the window's ask: Full is not asked again until a `/reload`, the Load ForeverDB (Full) row dims, the
 footer reads "Full did not load" and the diagnostics line carries `fullReason`. The settings
 panel never opens in combat (the library refuses, options-ui-§2).
+
+**Common turn-in quests (ItemSearch#15).** A quest reaches a creature that is not its giver, ender or
+kill target through the drops it wants; when every one of those is a trade good 100 or more creatures
+drop (`C.ITEM_SEARCH.COMMON_DROPPERS`; LibKa0s-ForeverDB-1.0's `ItemSourceCounts`, read from whatever is
+loaded, the base and Full once it is in) and none is a quest item, the quest is a common turn-in
+(`NPC.CommonTurnIn`, the owner's live rule: no shipped list, so nothing to re-derive per build).
+`NPC.LiveQuests` leaves it out of the creature tooltip's Quests by the owner's precedence (a quest in your
+log, Never hide, Always hide, the rule while `creatures.hideCommon` is on) and hands the left-out rows to
+`NPC.LiveDrops`, so Top drops' quest marks and order, Worth per kill and the in-log line do not change.
+The tooltip says nothing of them (the owner's option A). The window's facts keep them, marked `common`,
+behind the Quests tab's Common turn-ins filter. The counts are memoized per item for the session
+(`modules/NPCSearch.lua`), emptied when ForeverDB_Full comes in or the reader changes.
 
 The creature block (NPC Search) keeps the same rules on the Unit post call. The creature id comes from
 the unit's GUID (`data.guid`, else the tooltip's `GetUnit` through `UnitGUID`), and the GUID meets

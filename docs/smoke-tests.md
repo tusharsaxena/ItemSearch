@@ -20,6 +20,7 @@ free number in its theme, and a retired number is never reused.
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
+| NS-CT-1..8 | NPC Search common turn-ins | The common turn-in quests left out of the creature tooltip's Quests (ItemSearch#15): the rule over a cloth dropper, its switch, a quest in your log, the Always hide and Never hide lists and their precedence, the window's Common turn-ins filter, a creature's own turn-ins kept, Top drops and Worth per kill unchanged, ForeverDB_Full coming in |
 | WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -1442,6 +1443,55 @@ build may move them a little.
   tooltip's Showing line reads `everything`, not "no world drops". Open 7448 and hover the funnel → it
   reads `no world drops`. Failure: "no world drops" beside a plain funnel, or a Lua error. Result:
 
+## NPC Search common turn-ins
+
+NS-CT-1..8 came with ItemSearch#15 (the owner's rulings of 2026-12-24): a quest that reaches a creature
+only through drops 100 or more creatures drop, none of them a quest item, is a common turn-in and is left
+out of the creature tooltip's Quests. Each needs ForeverDB enabled, Settings → Creatures → Contents →
+Quests at its defaults (Hide common turn-in quests on, both lists empty) and Rows per section at least 5,
+unless the row says otherwise. ForeverDB_Full makes the counts larger (Runecloth 279 creatures on the
+base, 785 with Full), so a borderline item can differ with and without it.
+
+- **NS-CT-1. A cloth dropper lists its own quests, not the cloth turn-ins.** Hover Blackrock Bootlegger
+  (`/is npc Blackrock Bootlegger` finds it) → Quests lists none of the cloth donations ("A Donation of
+  Runecloth" and its siblings, "Additional Runecloth") and no line about hidden quests; Top drops still
+  lists Runecloth with its quest mark as before, and Worth per kill reads the same as with the switch off
+  (NS-CT-2). Failure: a cloth donation listed, a "hidden" or count line, Runecloth missing from Top drops
+  or unmarked, Worth per kill changed, or a Lua error. Result:
+- **NS-CT-2. The switch brings them back.** Untick Hide common turn-in quests and hover Blackrock
+  Bootlegger again → the cloth donations are listed under Quests (repeatables grouped as before); tick it
+  → gone on the next hover. Failure: the tooltip not following the switch, or a Lua error. Result:
+- **NS-CT-3. A quest in your log always shows.** Pick up a cloth donation (or any common turn-in, such as
+  a "Craftsman's Writ" or an Argent Dawn cauldron turn-in) and hover a creature that drops its item →
+  it is listed, in the in-log tone with its progress, even with the switch on and even after adding its id
+  to Always hide these quests. Failure: an in-log quest missing, or a Lua error. Result:
+- **NS-CT-4. Always hide these quests.** Under Settings → Creatures → Contents → Quests, type a quest id a
+  creature lists (one it gives, say) into Always hide these quests and press Add → the entry shows the
+  quest's name and id; hover that creature → the quest is gone from Quests. Remove it (the X) → back on
+  the next hover. Failure: the entry unnamed with ForeverDB loaded, the quest still listed, or a Lua error.
+  Result:
+- **NS-CT-5. Never hide these quests, and one list only.** Add a cloth donation's id (or shift-click its
+  quest link) to Never hide these quests → hover Blackrock Bootlegger: that donation is listed, the others
+  not. Now try adding the same id to Always hide these quests → it is refused with a line saying it is on
+  Never hide these quests (the typed text kept). Failure: the donation still hidden, a quest on both lists,
+  or a Lua error. Result:
+- **NS-CT-6. The window's Quests tab keeps them behind its filter.** Open Blackrock Bootlegger in the
+  window (`/is npc Blackrock Bootlegger`) and pick its Quests tab → the cloth donations are not listed and
+  the funnel is filled; its menu has Common turn-ins, unchecked, beside Other faction's quests. Check it →
+  the donations are listed; hover one → its tooltip says `Creature tooltip: Hidden: a common turn-in` (or
+  `on Always hide these quests` for one on that list). Uncheck it → hidden again. Failure: the donations
+  listed by default, no Common turn-ins choice, the hover not saying why, or a Lua error. Result:
+- **NS-CT-7. A creature's own turn-ins stay.** Hover a creature whose quest wants an item only a few
+  creatures drop (the parts Poacher's Den's quests want drop from 11 creatures; or a Heavy Junkbox
+  dropper) → those quests are listed. Hover a creature dropping a quest item many creatures drop (the
+  Green Hills of Stranglethorn pages, an Alterac Valley medal) → that quest is listed too. Failure: either
+  quest missing, or a Lua error. Result:
+- **NS-CT-8. ForeverDB_Full coming in, and no hitch.** With `/is debug` on, `/reload`, hover Blackrock
+  Bootlegger before the window's first open (the base ForeverDB only) → the donations are hidden; open the
+  window (ForeverDB_Full loads) and hover it again → still hidden, and the cold `creature hover` line is
+  no longer than a creature with as many drops and no such quests. Failure: a donation listed after Full
+  came in, a hover hitch, or a Lua error. Result:
+
 ## Wowhead link
 
 WH-1..8 came with the owner's request of 2026-12-19, WH-9 with the owner's of 2026-12-22 (FU-IS-WHBOX): the Wowhead key (Ctrl-Alt-W), the window's
@@ -1614,6 +1664,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-CT-1..8 | ItemSearch#15, the common turn-in quests left out of the creature tooltip's Quests (the owner's rulings of 2026-12-24: a live rule, Say nothing, Behind the filter, Settings lists only) | the rule, its switch, the two lists and the window's filter are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |
 | NS-TIP-27 | FU-IS-MOREBULLET, no dot before any creature section's "and N more" (the owner, 2026-12-23, with a screenshot: "remove the bullet point from the 'and 17 more' from top drops") | NS-TIP-27 was reworded from "Top drops' and N more keeps its dot", so any earlier result is cleared; not yet run in the client |

@@ -843,6 +843,12 @@ creature a quest in your log names.
   same thin neutral gray edge; each name is in its item quality's color (a poor drop gray, a common one
   white, an uncommon recipe green). Failure: a green, yellow, amber, blue or red icon edge, or a name
   that is not in its quality color. Result:
+- **NS-TIP-32. No stutter on the first tooltips after `/reload` (FU-IS-STUT1).** `/is debug on`,
+  `/reload`, wait some 10 s without touching anything (do not run `/is diagnostics` first: its recipe
+  count builds the index itself), then hover an item, then a creature → neither first hover stutters; the
+  debug console shows a `[TIMING] ItemSearch-recipes: N steps, X ms of steps in all, largest step Y ms`
+  line before the hovers. Failure: a visible hitch on either first hover, or no recipe build line before
+  it after the 10 s wait. Result:
 
 ## NPC Search window
 
@@ -1546,6 +1552,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-TIP-32 | FU-IS-STUT1, the recipe index built at the idle moment a step a frame (the owner, 2026-12-23: "There is still a micro stutter on first tooltip load after a /reload - can something be done about this?") | the idle build and the first hovers after it are not yet run in the client |
 | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 | FU-IS-EDGE, the creature tooltip's item icons with a neutral edge whatever the verdict (the owner, 2026-12-23: "remove the icon border quality coloring - its distracting (and also seems incorrect). Instead the item name should be colored by quality") | NS-TIP-4, NS-TIP-17 and NS-TIP-18 were reworded from the verdict-colored edge, so any earlier result is cleared; the neutral edges are not yet run in the client |
 | NS-WIN-21 | FU-IS-REV, the review of the IR follow-ups (Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22): its click step still read R7's select-then-open after FU-IS-PANE made a Drops row open its item on the first click | NS-WIN-21's click step was reworded, so any earlier result is cleared; the one-click open from a Value cell is not yet run in the client |
 | NS-TIP-30, NS-TIP-29, NS-TIP-23 | FU-IS-HEADGAP3, the creature block spaced like the item block with no rule between its sections (the owner, 2026-12-23, on FU-IS-HEADGAP2's creature tooltip: "no gaps", "horizontal separator between sub sections", "make npc tooltips also like item tooltips") | NS-TIP-23 and NS-TIP-29 were reworded from the section rules, so any earlier result is cleared; the creature spacing against the item tooltip's is not yet run in the client |

@@ -132,6 +132,16 @@ Total.
 - item search: the crafting rows never write to the shared records or lists
 - item search: a learned entry for a recipe the newer table carries is pruned on the first session
 
+### test_recipe_idle.lua (7)
+
+- recipe idle: the stand-up queues the idle job, which builds the index a step a frame
+- recipe idle: every step keeps to the step budget
+- recipe idle: an item hover after the idle build builds nothing
+- recipe idle: a hover before the build finishes it from where the steps were
+- recipe idle: combat puts the job and the steps off until its end
+- recipe idle: the stand-down stops the build and the stand-up resumes it
+- recipe idle: with the tooltip and the window off nothing builds until one is switched on
+
 ### test_item_search_rank.lua (14)
 
 - item search rank: the level band is [level - 5, level + 3], a range overlapping it is in
@@ -1109,6 +1119,7 @@ Total.
 | test_window.lua | 10 |
 | test_item_search.lua | 44 |
 | test_recipes_seam.lua | 6 |
+| test_recipe_idle.lua | 7 |
 | test_item_search_rank.lua | 14 |
 | test_npc_search_model.lua | 37 |
 | test_item_search_sources.lua | 21 |
@@ -1168,4 +1179,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **886** |
+| **Total** | **893** |

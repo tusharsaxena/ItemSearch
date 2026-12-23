@@ -469,6 +469,10 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   runs on a later frame (the window paints "ForeverDB: loading…" meanwhile); the load itself is still a
   one-time hitch of the 12 MB load, at a moment the player is idle. The item-name index (no stepped form
   in the library) is built once in a frame of its own after the creature steps (docs/performance.md).
+- LibKa0s-Recipes-1.0's recipe index (some 3 MB, the first item hover's crafting rows read it) is built
+  at the idle moment, a step a frame (`IS.StartRecipeIndex`, the `ItemSearch-recipes` WhenIdle job queued
+  at the stand-up; FU-IS-STUT1). A hover before it finishes still builds the rest in its own frame (the
+  library's sync fallback), and so does any other first lookup (`/is diagnostics`' recipe count).
 - The gathering nodes' skills are typed in from the classic values and keyed by the English node
   names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1; probe P-LOC1).
 - The Wowhead key reads a quest from GameTooltip's own data (`Enum.TooltipDataType.Quest`) or from a

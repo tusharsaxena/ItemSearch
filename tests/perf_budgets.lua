@@ -44,10 +44,12 @@
 --   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1); a
 --               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14);
 --               a hover with 3 Top drops and 3 Still need rows and their hung item icons, its first
---               block, cold and warm (IR-IS-T3)
+--               block, cold and warm (IR-IS-T3); the first item hover before the idle recipe build,
+--               and the first item hover and badge-on creature hover after it (FU-IS-STUT1)
 --   Stepped     the creature index build (PrepareIndexesStep), the badges for the rows in view and
 --               the Badge sort's fill (W16), each on a clock that reads 0.05 ms more at every
---               debugprofilestop call, so the step count is the same on every run
+--               debugprofilestop call, so the step count is the same on every run; the idle recipe
+--               index build (FU-IS-STUT1), on the real clock, as the library bounds its steps by it
 -- Every id a fixture invents is outside ForeverDB's ranges (the kit fake's 990000..990999, and the
 -- 9600001.. and 9840001.. blocks here); no ForeverDB row is copied (LICENSING: the kit's mock and
 -- invented rows only).
@@ -150,6 +152,13 @@
 --   npcHoverCold                      bytes 860,672 (848,115 before; ceiling 850,200 + 12,557)
 --   npcHoverWarm                      bytes 5,791 (5,471; ceiling 5,600 + 320)
 --   npcHoverIconsWarm                 bytes 9,343 (8,767; ceiling 8,950 + 576)
+-- Added by the recipe index at idle (FU-IS-STUT1, 2026-12-23; five runs, the same figures each time;
+-- reason in docs/performance.md): the first item hover before any idle build (the library's sync
+-- fallback builds the whole recipe index in the hover: 3,297,589 bytes), the idle build itself (two
+-- steps on the real clock, 3,125,272 bytes over the run; its step count follows the machine, so no
+-- ceiling), and the first item hover and the first badge-on creature hover after it (174,059 and
+-- 912,421 bytes; npcHoverIconsFirst, the same hover before the build, stays 4,039,797):
+--   itemHoverFirst, recipeIndexStep, itemHoverFirstIdle, npcHoverIconsFirstIdle
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -222,6 +231,10 @@ local CEIL = {
     npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
     npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverIconsWarm        = { bytes = 9526, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    itemHoverFirst           = { bytes = 3363600, api = 32, frames = 1, rows = 0, fdbLoads = 0 },
+    recipeIndexStep          = { bytes = 3187800, frames = 0 },
+    itemHoverFirstIdle       = { bytes = 177600, api = 32, frames = 1, rows = 0, fdbLoads = 0 },
+    npcHoverIconsFirstIdle   = { bytes = 930700, api = 301, frames = 6, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
@@ -636,6 +649,74 @@ return function()
             counters = k6, setup = function() NS6.ItemSearch.Invalidate(); m6.__fireTimers() end }))
         B:frame("npcHoverIconsWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsWarm", { iters = 10,
             counters = k6 }))
+    end
+
+    -- ── the recipe index at idle and the first hovers after it (FU-IS-STUT1) ──────────────────────
+    -- The session's first item hover read LibKa0s-Recipes-1.0's index (its crafting rows), which the
+    -- library's sync fallback built whole in the hover's frame: itemHoverFirst, the hover with no idle
+    -- build before it (the path a hover before the idle moment still takes). The idle job builds it a
+    -- step a frame (recipeIndexStep, from the idle moment: the job's frame, then one IndexStep a frame);
+    -- itemHoverFirstIdle and npcHoverIconsFirstIdle are the first item hover and the first creature
+    -- hover with the badge on (3 Top drops and 3 Still need rows, as npcHoverIconsFirst) after it.
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS8, _, _, k8 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end)
+        NS8.ForeverDB.Available()
+        assert(not NS8.Recipes.IndexReady(), "perf budgets: the recipe index was built before the first hover")
+        local tip = tdp.tooltip("GameTooltip")
+        B:frame("itemHoverFirst", function() tdp.show(tip, IDS.blade) end, spec("itemHoverFirst", { counters = k8 }))
+        assert(NS8.Recipes.IndexReady(), "perf budgets: the first item hover did not read the recipe index")
+    end
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS9, m9, _, k9 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end)
+        NS9.ForeverDB.Available()
+        local R, S = NS9.Recipes, m9.LibStub("LibKa0s-Stepper-1.0")
+        local function frame()
+            m9.__now = (m9.__now or 0) + 0.016   -- a frame's GetTime (the stepper keeps out of a skipped one)
+            m9.__fireTimers()
+        end
+        local k9s = { api = k9.api, frames = k9.frames }
+        B:stepped("recipeIndexStep", function()
+            frame()
+            return R.IndexReady() == true
+        end, spec("recipeIndexStep", { counters = k9s, start = function()
+            -- the real clock: the library bounds a step by debugprofilestop, and the deterministic clock's
+            -- 0.05 ms a read lets the whole build pass as one step (the step count then varies with the
+            -- machine, so it has no ceiling; the largest step is judged against the 5 ms budget)
+            m9.debugprofilestop = function() return os.clock() * 1000 end
+            local idle = S.__idleFrame
+            idle:GetScript("OnEvent")(idle, "PLAYER_ENTERING_WORLD")
+            frame()   -- the idle moment: the job starts the stepper (its first step is the next frame's)
+            assert(NS9.ItemSearch.RecipeStepper(), "perf budgets: the idle job started no recipe stepper")
+        end }))
+        local tip = tdp.tooltip("GameTooltip")
+        B:frame("itemHoverFirstIdle", function() tdp.show(tip, IDS.blade) end, spec("itemHoverFirstIdle",
+            { counters = k9 }))
+    end
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS10, m10, _, k10 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end)
+        NS10.db.profile.tooltip.badge = true
+        NS10.ItemSearchVerdict.PeekJudge = function() return { collect = true, verdict = "newCollect" } end
+        NS10.ForeverDB.Available()
+        assert(NS10.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local S = m10.LibStub("LibKa0s-Stepper-1.0")
+        local idle = S.__idleFrame
+        idle:GetScript("OnEvent")(idle, "PLAYER_ENTERING_WORLD")
+        for _ = 1, 200 do
+            if NS10.Recipes.IndexReady() then break end
+            m10.__now = (m10.__now or 0) + 0.016
+            m10.__fireTimers()
+        end
+        assert(NS10.Recipes.IndexReady(), "perf budgets: the idle recipe build never finished")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
+        local tip = tdp.tooltip("GameTooltip")
+        B:frame("npcHoverIconsFirstIdle", function() tdp.showUnit(tip, guid) end, spec("npcHoverIconsFirstIdle",
+            { counters = k10 }))
     end
 
     -- ── the audit's row 12 (F7): a cold show of an item WIDE_SOURCES invented creatures drop ─────────

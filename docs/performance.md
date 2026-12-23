@@ -809,7 +809,7 @@ under its budget; the figures below are three runs, the same each time.
 
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 71 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 75 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -832,8 +832,8 @@ and search figure the other checks hold), and one that 150 of them drop and the 
 | Wowhead | `wowheadFirstOpen` |
 | Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
 | Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
-| Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
-| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3), `npcHoverColdAuction` (the cold creature hover with Auctionator loaded, every drop priced; IR-IS-REV) |
+| Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run; `recipeIndexStep` (the idle recipe index build, FU-IS-STUT1) on the real clock |
+| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3), `npcHoverColdAuction` (the cold creature hover with Auctionator loaded, every drop priced; IR-IS-REV), `itemHoverFirst` (the first item hover before the idle recipe build: the sync fallback), `itemHoverFirstIdle` and `npcHoverIconsFirstIdle` (the first item hover and badge-on creature hover after it; FU-IS-STUT1) |
 
 Recorded for step 3 of the run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`): the
 second frame after the first open's load builds the item-name index over the 30,000 names in one frame,
@@ -934,6 +934,38 @@ Item Search's 13-18 ms of hover work had returned. Item Search now names its par
 bytes offline) and `npcHoverWarm` (0.3 ms, 4,591 bytes). Not done: the client's own first layout of
 the block (fonts, textures) cannot be warmed without a tooltip on screen; the A/B says whether it is
 Item Search's at all.
+
+### The recipe index at idle (FU-IS-STUT1, 2026-12-23)
+
+The owner (2026-12-23): "There is still a micro stutter on first tooltip load after a /reload". The
+session's first item hover read LibKa0s-Recipes-1.0's index (its crafting rows, `IS.CraftingRows`'
+`ByReagent`, and `IS.Learned`'s once-a-session prune through `Get`), and the library's sync fallback
+built the whole index in the hover's frame: the shipped table's 2,494 recipes, some 3 MB resident, 6-8 ms
+offline; the first creature hover with the badge on did the same. Item Search never stepped it. Now the
+stand-up queues one LibKa0s-Stepper-1.0 WhenIdle job (`ItemSearch-recipes`), whose frame hears
+`PLAYER_ENTERING_WORLD`; at the idle moment (some 5 s after the loading screen, out of combat, never under
+a load's hold or in its skipped frame) it calls `NS.Recipes.StartIndexing{ budget = INDEX_STEP.BUDGET (5),
+combat = "pause", lifecycle = NS.Lifecycle }`: one budgeted step a frame, paused in combat, canceled at the
+stand-down and resumed at the stand-up, nothing while the tooltip and the window are both switched off
+(started when one is switched on). The table is not ForeverDB's, so it waits for no load. A hover before
+the build finishes keeps the sync fallback, which finishes the build from where the steps were (correct,
+not faster); so does any other first lookup, `/is diagnostics`' recipe count among them (the owner's
+2026-12-23 capture ran it before the first hover, so the index was already built there). While another
+addon's copy builds the same index, both steppers advance the one shared job (StartIndexing answers nil
+once it is ready).
+
+| Offline (`tests/perf_budgets.lua`, five runs) | Before | After |
+|---|---|---|
+| The first item hover (the kit's blade) | `itemHoverFirst`: 3,297,589 bytes, 7.2-9.9 ms (the whole index built in it) | `itemHoverFirstIdle`: 174,059 bytes, 0.9-1.3 ms |
+| The first creature hover, badge on, 3 Top drops and 3 Still need icons | `npcHoverIconsFirst`: 4,039,797 bytes, 9.6-11.6 ms | `npcHoverIconsFirstIdle`: 912,421 bytes, 4.0-5.0 ms |
+| The build itself | in the hover's frame | `recipeIndexStep`: 2 steps on the real clock, largest 5.1-5.2 ms (budget 5, limit 10), 3,125,272 bytes over the run |
+
+`itemHoverFirst` (the hover with no idle build before it, the path a hover before the idle moment still
+takes) and `npcHoverIconsFirst` keep measuring the sync fallback; the existing ceilings did not move.
+`recipeIndexStep` runs on the real clock because the library bounds a step by `debugprofilestop`; under
+the budgets' deterministic clock (0.05 ms a read) the whole build passed as one step. In game a step is
+held to 5 ms by that clock, apart from one builder part (at most 250 recipes, some 0.6 ms offline), which
+cannot yield.
 
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 

@@ -280,6 +280,7 @@ Kit.run{
         -- Item Search (moved from Ka0s Drop Watcher, DropWatcher#19), each case on a fresh instance
         "test_item_search",
         "test_recipes_seam",
+        "test_recipe_idle",
         "test_item_search_rank",
         "test_npc_search_model",
         "test_item_search_sources",

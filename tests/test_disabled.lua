@@ -61,6 +61,13 @@ local function bringUp()
     enable()
     NS.db.profile.skin.pickerSeen = true
     NS.addon:OnEnable()
+    -- LibKa0s-Stepper-1.0's idle queue keeps one library-owned frame for every host, made on the first
+    -- WhenIdle (Item Search's recipe build, queued at the stand-up, FU-IS-STUT1) and waiting on
+    -- PLAYER_ENTERING_WORLD; the client fires it once, and the frame lets the event go. It is the
+    -- library's, not this addon's, so it is not a survivor (its idle timer is cleared below with the rest).
+    local stepLib = M.LibStub("LibKa0s-Stepper-1.0", true)
+    local idleFrame = stepLib and stepLib.__idleFrame
+    if idleFrame then idleFrame:GetScript("OnEvent")(idleFrame, "PLAYER_ENTERING_WORLD") end
     -- Timers an earlier suite left queued (a library window's deferred paint) are not this addon's.
     for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
     return regSet()

@@ -228,6 +228,18 @@ test("item search settings: a dimmed knob names what it needs; the block's switc
     assertNil(R("window.barClassColor").disabledIf)
 end)
 
+-- FU-IS-STALETEXT: since the scheduler's idle load (LibKa0s#150) ForeverDB loads a few seconds after
+-- login while Item Search is wanted, so the block's switch no longer says "never at login" or "the first
+-- time you hover". red under: the stale wording.
+test("item search settings: the block's switch says ForeverDB loads at the idle moment after login, not on the first hover", function()
+    local NS = enabled()
+    local tip = NS.SchemaRuntime.FindRow("tooltip.enabled").tooltip
+    assertTrue(tip:find("never at login", 1, true) == nil, tip)
+    assertTrue(tip:find("the first time you hover", 1, true) == nil, tip)
+    assertTrue(tip:find("a few seconds after you log in", 1, true) ~= nil, tip)
+    assertTrue(tip:find("never in combat", 1, true) ~= nil, tip)
+end)
+
 test("item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)", function()
     local NS = enabled()
     local R = NS.SchemaRuntime.FindRow

@@ -645,6 +645,9 @@ IS-01 (ForeverDB loaded from a login-event path, `clients-§11`) and its depende
 that described the login load) are **fixed** in IS-F1.11 by conforming, the owner's choice of the
 audit's Option A: ForeverDB loads on a feature's first ask (the first item hover, deferred a frame,
 or the window's first open), never at login, so the register carries no `clients-§11` row.
+Since LibKa0s#150 (the owner's ruling of 2026-12-19, performance-§14) the library's shared scheduler
+loads it at the idle moment a few seconds after login instead (`IS.Schedule`, `moment = "idle"`), a
+feature's first ask only bringing that load forward; still never in combat and never while Item Search is off.
 `docs/audits/2026-11-28/06_FIX_PASS.md` still reads "open for the owner": it is frozen as written.
 
 Settled upstream by standard v2.122.0 (WowAddonStandards 2026-11-28, so the register carries no row

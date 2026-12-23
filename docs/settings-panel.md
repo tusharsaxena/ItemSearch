@@ -87,7 +87,10 @@ Item Search key is General > Keybindings'.
 ### Item tooltip
 
 *Add Item Search to item tooltips* (`tooltip.enabled`, solo) leads the tab with no heading
-(options-ui-§7's master switch); every other row here dims while it is off.
+(options-ui-§7's master switch); every other row here dims while it is off. Its tooltip says when
+ForeverDB loads (FU-IS-STALETEXT): a few seconds after login at the library scheduler's idle moment
+(LibKa0s#150, `IS.Schedule`), or sooner on an item hover or the window's open, never in combat, and
+never while this switch and the window's are both off.
 
 | Subsection | Rows (schema paths) |
 |---|---|

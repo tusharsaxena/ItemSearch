@@ -844,12 +844,13 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (25)
+### test_item_search_settings.lua (26)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
 - item search settings: the seam refuses an out-of-range count, a fractional size and a bad order
 - item search settings: a dimmed knob names what it needs; the block's switch dims its sub-rows
+- item search settings: the block's switch says ForeverDB loads at the idle moment after login, not on the first hover
 - item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)
 - item search settings: the switches reach the load, and the window's switch closes an open window
 - item search settings: the section order is a drag list in the stored order; a move writes it whole
@@ -1161,7 +1162,7 @@ Total.
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 17 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 25 |
+| test_item_search_settings.lua | 26 |
 | test_npc_search_settings.lua | 12 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
@@ -1185,4 +1186,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **899** |
+| **Total** | **900** |

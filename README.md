@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-899%2F899_passing-green)
+![Tests](https://img.shields.io/badge/Tests-900%2F900_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -137,7 +137,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/is` on
 
 ## How the search and the badge work
 
-- ForeverDB holds the game's items, creatures, vendors and quests. Item Search loads it the first time you need it, on your first hover or when you first open the window, and never at login or in combat.
+- ForeverDB holds the game's items, creatures, vendors and quests. Item Search loads it a few seconds after you log in, once the game is idle, or sooner on your first hover or when you first open the window, and never in combat. With the tooltip block and the window both off, it never loads.
 - For each item it collects the sources from ForeverDB and from its own recipe and gathering lists, then puts the best ones for you first: spots in your zone, quests already in your log, recipes you know and can still skill up on. Vendors your side can't use go last.
 - It adds what it sees for itself. Opening a vendor writes down the price of everything that vendor sells, so a later search names it, and opening a profession window teaches it any recipe its own list is missing.
 - The badge's word comes from how useful the item still is to this character. When nothing gives it a reason to stay, the price decides between Auction and Vendor. While something is still unknown (ForeverDB loading, the item's details, Pawn's score) the badge says Hold with a low score and works the word out again once that arrives.

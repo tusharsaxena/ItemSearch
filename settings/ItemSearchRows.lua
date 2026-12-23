@@ -241,7 +241,7 @@ local function itemTooltipTab()
     local at = { page = PAGE, group = L["Item tooltip"] }
     local off = M.unless("tooltip.enabled", true)
     M.bool("tooltip.enabled", T.enabled, L["Add Item Search to item tooltips"],
-        L["Under every item tooltip (your bags, chat links, the loot window, other addons' tooltips), say where the item drops, who sells it, its quests and its recipes. Needs the ForeverDB addon: without it the tooltip shows nothing of Item Search. ForeverDB loads the first time you hover an item or open the Item Search window, out of combat, never at login."],
+        L["Under every item tooltip (your bags, chat links, the loot window, other addons' tooltips), say where the item drops, who sells it, its quests and its recipes. Needs the ForeverDB addon: without it the tooltip shows nothing of Item Search. ForeverDB loads a few seconds after you log in, or sooner when you hover an item or open the Item Search window first, and never in combat. With this and the Item Search window both off, it never loads."],
         M.with(at, { solo = true, onChange = refreshSearch }))
     local sub = M.with(at, { subgroup = L["Display"], disabledIf = off })
     M.bool("tooltip.comparison", T.comparison, L["Comparison tooltips too"],

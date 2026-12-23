@@ -602,7 +602,8 @@ its ceiling.
 
 ### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
 
-Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4). The
+Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4; the edge is
+neutral since FU-IS-EDGE, 2026-12-23, at the same cost). The
 edge cannot be inline markup, so each icon is a small frame of the tooltip's own that the shared
 TooltipBlock hangs on its line (`block:Hang`), kept per tooltip and reused, its size, inset, tone and
 art set again only when they moved (`modules/ItemSearchTipIcons.lua`). The hang approach is within the
@@ -785,6 +786,13 @@ under its budget; the figures below are three runs, the same each time.
   bytes 1,235,444 against 1,447,100 before), and a render of the tab makes no row and binds the six
   sections again. The new `settingsSectionOrderRepaint` (a structural render of the Contents tab)
   holds `built` 0 and `binds` 6 exactly, 1.6 ms and 942,848 bytes.
+- **The Sections lists** (FU-IS-SECTLIST, 2026-12-23). Both Contents tabs draw one pooled list, a row a
+  section with an AceGUI CheckBox made once a pooled row. The Creatures tab's first visit builds its list
+  (`settingsCreaturesTab` 626,267 bytes, 41 API calls, 23 frames, against ceilings 359,600, 2 and 0), and
+  a render of it makes no row and binds the seven sections again (`settingsCreatureSectionsRepaint`,
+  `built` 0, `binds` 7, 260,146 bytes, 0.75 ms). The Item Search tab's figures stand (its list rows now
+  carry their boxes, and the seven section checkboxes the flow drew are gone); `settingsWaypointsTab`,
+  whose setup visits that tab, rose to 694,294 bytes.
 - **Kept bodies** (LibKa0s#160). The Item Search and Creatures pages render with `keep`; a tab you
   return to is re-shown with no widget made. `settingsCreaturesFirst` records the body it draws:
   190,750 bytes (188,854), ceiling 194,600.
@@ -808,7 +816,7 @@ under its budget; the figures below are three runs, the same each time.
 
 ### Frame budgets (PL-R-ItemSearch, 2026-12-20, performance-§13)
 
-Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 71 checks through the kit's
+Before its table, `tests/perf.lua` runs `tests/perf_budgets.lua`: 75 checks through the kit's
 `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run exits 1 when any is over.
 Wall clock (the largest iteration, or the largest step) is held to the owner's budgets times the kit's
 machine factor of 2: a first open 50 ms, a transition, a repaint or any other frame 16 ms, one step of
@@ -829,10 +837,10 @@ and search figure the other checks hold), and one that 150 of them drop and the 
 | Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcRelatedRead` (the frame after a cold show: its related groups read), `npcSort`, `npcFilter`, `npcWorldFlip` |
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
 | Wowhead | `wowheadFirstOpen` |
-| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
+| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`, `settingsCreatureSectionsRepaint`: a render of its Contents tab, the pooled Sections list's `built` 0 and `binds` 7, FU-IS-SECTLIST) |
 | Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
-| Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run |
-| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3), `npcHoverColdAuction` (the cold creature hover with Auctionator loaded, every drop priced; IR-IS-REV) |
+| Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run; `recipeIndexStep` (the idle recipe index build, FU-IS-STUT1) on the real clock |
+| Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3), `npcHoverColdAuction` (the cold creature hover with Auctionator loaded, every drop priced; IR-IS-REV), `itemHoverFirst` (the first item hover before the idle recipe build: the sync fallback), `itemHoverFirstIdle` and `npcHoverIconsFirstIdle` (the first item hover and badge-on creature hover after it; FU-IS-STUT1) |
 
 Recorded for step 3 of the run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`): the
 second frame after the first open's load builds the item-name index over the 30,000 names in one frame,
@@ -933,6 +941,117 @@ Item Search's 13-18 ms of hover work had returned. Item Search now names its par
 bytes offline) and `npcHoverWarm` (0.3 ms, 4,591 bytes). Not done: the client's own first layout of
 the block (fonts, textures) cannot be warmed without a tooltip on screen; the A/B says whether it is
 Item Search's at all.
+
+### The recipe index at idle (FU-IS-STUT1, 2026-12-23)
+
+The owner (2026-12-23): "There is still a micro stutter on first tooltip load after a /reload". The
+session's first item hover read LibKa0s-Recipes-1.0's index (its crafting rows, `IS.CraftingRows`'
+`ByReagent`, and `IS.Learned`'s once-a-session prune through `Get`), and the library's sync fallback
+built the whole index in the hover's frame: the shipped table's 2,494 recipes, some 3 MB resident, 6-8 ms
+offline; the first creature hover with the badge on did the same. Item Search never stepped it. Now the
+stand-up queues one LibKa0s-Stepper-1.0 WhenIdle job (`ItemSearch-recipes`), whose frame hears
+`PLAYER_ENTERING_WORLD`; at the idle moment (some 5 s after the loading screen, out of combat, never under
+a load's hold or in its skipped frame) it calls `NS.Recipes.StartIndexing{ budget = INDEX_STEP.BUDGET (5),
+combat = "pause", lifecycle = NS.Lifecycle }`: one budgeted step a frame, paused in combat, canceled at the
+stand-down and resumed at the stand-up, nothing while the tooltip and the window are both switched off
+(started when one is switched on). The table is not ForeverDB's, so it waits for no load. A hover before
+the build finishes keeps the sync fallback, which finishes the build from where the steps were (correct,
+not faster); so does any other first lookup, `/is diagnostics`' recipe count among them (the owner's
+2026-12-23 capture ran it before the first hover, so the index was already built there). While another
+addon's copy builds the same index, both steppers advance the one shared job (StartIndexing answers nil
+once it is ready).
+
+| Offline (`tests/perf_budgets.lua`, five runs) | Before | After |
+|---|---|---|
+| The first item hover (the kit's blade) | `itemHoverFirst`: 3,297,589 bytes, 7.2-9.9 ms (the whole index built in it) | `itemHoverFirstIdle`: 174,059 bytes, 0.9-1.3 ms |
+| The first creature hover, badge on, 3 Top drops and 3 Still need icons | `npcHoverIconsFirst`: 4,039,797 bytes, 9.6-11.6 ms | `npcHoverIconsFirstIdle`: 912,421 bytes, 4.0-5.0 ms |
+| The build itself | in the hover's frame | `recipeIndexStep`: 2 steps on the real clock, largest 5.1-5.2 ms (budget 5, limit 10), 3,125,272 bytes over the run |
+
+`itemHoverFirst` (the hover with no idle build before it, the path a hover before the idle moment still
+takes) and `npcHoverIconsFirst` keep measuring the sync fallback; the existing ceilings did not move.
+`recipeIndexStep` runs on the real clock because the library bounds a step by `debugprofilestop`; under
+the budgets' deterministic clock (0.05 ms a read) the whole build passed as one step. In game a step is
+held to 5 ms by that clock, apart from one builder part (at most 250 recipes, some 0.6 ms offline), which
+cannot yield.
+
+### The first blocks' evidence (FU-IS-STUT2, 2026-12-23)
+
+The owner's capture after a `/reload` (WoW Forever, 2026-12-23; ForeverDB and Full loaded by another
+addon at idle, Pawn, Auctionator and TomTom loaded; `/is diagnostics` run first, so the recipe index was
+already built): `creature hover 5858: 21.9 ms (facts(cold) 18.4, lines 2.4, paint 1.1) heap +2.5 MB
+drops=857`, then `first creature block: the next frame began 351 ms after the hover returned` and
+`long frame: 350 ms (last Item Search work: creature hover 5858 (22 ms), 367 ms before the frame ended,
+heap +0.2 MB)`. Later hovers of the same creature took 0.7-1.4 ms; a cold hover of a creature with no
+drops 1.2 ms and no long frame. So the stutter felt is mainly that 350 ms frame after the first creature
+hover, not the hover's own 22 ms (whose `facts(cold)` 18.4 ms for an 857-drop creature is within the
+50 ms first-open budget, though over the 16 ms frame budget a later hover is held to; it is paid once
+per creature a session).
+
+Between the hover's return and the next frame Item Search runs two one-shot timers on the next frame:
+the first block's `afterFirst` (one clock read and its line) and, after a cold hover, one collector step
+(`collectgarbage("step", 256)`, `GC_STEP_KB`). Nothing else: no OnUpdate, no stepper, no item request
+(the capture's `0 asks`); the hung icons' frames and textures and the block's lines are made inside the
+hover (its `Show and layout 1.1 ms`), though the client resolves their fonts and draws them in its own
+next frame. Offline, on a 323 MB live heap of small tables with a weak table and writes into old tables
+(Lua 5.1.5, 3,000 frames of 0.2 MB of garbage each): one `step(256)` averaged 0.19 ms, exceeded 1 ms in
+90 frames and 10 ms in 9, and reached 22.5 ms when it landed on the large array; without the explicit
+step the collector's own allocation-paced steps reached 37.3 ms in the same loop. That is tens of ms
+(some 100 ms at the four-to-five-times in-game factor), never hundreds, and the collector pays the same
+work without it, so `gcStep` is not shown to be the 350 ms and stays as it is (no FU-IS-STUT4).
+
+The new lines settle it in the next capture (`docs/debug.md`, "Timing lines"): `first creature block:
+the next frames <ms>, <ms> ms (Item Search work meanwhile: …)` gives that frame's length with every piece
+of Item Search work in it, and `gc step after a cold creature hover: <ms> ms, heap <+/-MB>` the step's
+own cost (a long-frame line after it names `gc step (<ms> ms)`). A 350 ms frame whose work list holds
+only a small `gc step` is the client's first layout of the block (a font face or size it rasterizes for
+the first time: the capture's `tip icon room: … now asking 28` moved the icon room's font size) or
+another addon's tooltip hook. The item hover gets the same treatment (`item hover <id>` and `first item
+block: the next frames`), with whether the recipe index was ready and whether the hover took the lazy gear
+snapshot. Every line is behind debug logging (`NS.Timing.Start`/`Clock`/`TraceFrames` answer nil while
+off, and the watch's OnUpdate runs only while on); no perf ceiling moved.
+
+### No item load per drop in a creature's facts (FU-IS-FLOOD, 2026-12-23)
+
+Proven in game on WoW Forever with a per-frame probe (2026-12-23): the first hover of creature 5854
+(some 750 drops) fired `GET_ITEM_INFO_RECEIVED` some 750 times in one frame. EllesmereUIBlizzardSkin
+(558 ms) and ItemTree (138 ms) handle each one, so the hover made a 300-400 ms hitch while Item Search's
+own CPU was 17 ms. The cause: the cold facts read `C_Item.GetItemInfo` for every drop (its sell price for
+the worth per kill, `sellOf` in `modules/NPCSearchModel.lua`), and on Forever a `GetItemInfo` on an item
+the client has not loaded makes the client load it and fire the event. The debug line's `first block:
+item info 12 reads 0 asks` counted only the block's own lines, which is why it was missed.
+
+Now nothing on a creature's path makes the client load an item to judge it. `NS.Compat.LoadedItemInfo`
+answers the client's item info only for an item already loaded, asked through
+`C_Item.IsItemDataCachedByID` (`NS.Compat.ItemLoaded`; guarded, since whether WoW Forever 1.60 has it is
+unconfirmed, though Ketho's forever API set lists it). The cold facts' per-drop worth reads it, so an
+unloaded drop prices from ForeverDB's `iprice` sell, which is the same number in practice and was
+already the fallback (a cold `GetItemInfo` answered nothing until the load arrived). Still need's
+`collect` reads it, so an unloaded drop answers false, unkept, as before. `NS.Compat.ItemCached`, the
+badges' check, answers false for an unloaded item without a `GetItemInfo`, so a hover's badge stays
+pending as before and the window's badge pass still asks with `RequestItem`, as it always has. Without
+the API, the facts read the client for no drop (every drop's worth from `iprice`, with no client bind
+type or stack size for the auction judge), and the client is read only for what the block draws: its
+badges' rows and Still need's scan of at most `STILL_NEED_SCAN` (12) collectibles. The item tooltip and
+the window's own asks are unchanged.
+
+Offline: `tests/perf.lua` gains `npcFactsFlood`, which marks the 620-drop creature's every drop unloaded
+and fails the run if its cold facts make any `GetItemInfo` on one (0 after, 620 before). The many-drops
+window scenarios give the mock `IsItemDataCachedByID` (every drop cached there), so their figures stay
+as they were (`npcWindowShowMany` 492,033 net, `npcWindowShowWorld` 133,300); without it the facts read
+no client info, which allocates less gross (a fresh world show 1,420,740 bytes against 1,870,788) but
+moved the collector's pace past the net ceilings. In `tests/perf_budgets.lua` (no API in its mock)
+`npcHoverCold` fell from 852,837 to 706,021 bytes; no ceiling moved.
+
+### The gear snapshot stays lazy (FU-IS-STUT3, not built, 2026-12-23)
+
+The verdict's gear snapshot is read on the first gear item judged (`StandUp{ lazy = true }`,
+LibKa0s#108: the first read waits for the first hover or window ask, as ForeverDB's load does, and is
+quiet). Measured offline over 16 worn items and 16 bag items: `NS.VerdictEngine:Snapshot()` alone, cold,
+1.38-1.58 ms and 161,920 bytes, 522 client calls (96 `C_TooltipInfo.GetHyperlink`, 96 `C_Item.GetItemInfo`);
+the first gear item hover with it 2.1-3.4 ms and 352,912 bytes (565 calls), 1.0-1.3 ms and 188,747 bytes
+once the snapshot was taken. A read at idle would be one unstepped call above the 5 ms step budget in game
+(1.4-1.6 ms offline is past 5 ms / 4, and a real character carries more bag items and real tooltip scans),
+so it was not built: the owner did not approve it, and it needs `ReadGear` stepped in LibKa0s first.
 
 ### Large loads on the scheduler (PL-R-ItemSearch SCHED+NOSTACK, 2026-12-20, performance-§14)
 

@@ -144,7 +144,8 @@ meaning, anything off the shared list reads as auto, and nothing stored writes n
 Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17): the Item Search and Creatures pages render with
 `keep` (`settings/Pages.lua`), so a tab click, a skin change and a profile switch (`reloadProfile`
 refreshes the panels under `O.ViewSwitch(nil, ...)`) re-show a tab's body and run its refreshers.
-Section order's list is LibKa0s-Widgets-1.0's pooled `ReorderPool` (LibKa0s#161), built once with its
+Each page's Sections list (FU-IS-SECTLIST, `settings/SectionList.lua`: a row a section, its drag handle
+and an enabled checkbox) is LibKa0s-Widgets-1.0's pooled `ReorderPool` (LibKa0s#161), built once with its
 host and bound again on each render; the Waypoints tab takes a `KeepProbe` on the choice whose value
 shows or hides the arrow's rows. The Keep or Sell page is not kept: its Weights and Unwanted types
 tabs are LibKa0s-Verdict-1.0's host tabs, which vouch for no faithful re-show (a library follow-up).
@@ -328,7 +329,8 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   corrected only after a hover loaded them. A badge is never worked out from an item the client has
   not loaded: without it `IVD.ClientFacts` knows no sell price, auction or bind, and the verdict says a
   plain Hold. `NB.Badge` asks `IVD.ClientCached` first (`Compat.ItemCached`, a `GetItemInfo` read that
-  builds no table; test mode's canned items count as loaded), and an item not loaded answers pending:
+  builds no table, skipped for an item `C_Item.IsItemDataCachedByID` calls unloaded so the ask never
+  loads it, FU-IS-FLOOD; test mode's canned items count as loaded), and an item not loaded answers pending:
   the muted `...`, last under the Badge sort, nothing kept in the memo. The window's badges (the
   show's first ones and the pass's) ask the client for the item (`Compat.RequestItem`) at most once an
   item a window show, a visit counting toward the pass's `MOST`, and the item then waits: `NB.Want`
@@ -469,6 +471,10 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   runs on a later frame (the window paints "ForeverDB: loading…" meanwhile); the load itself is still a
   one-time hitch of the 12 MB load, at a moment the player is idle. The item-name index (no stepped form
   in the library) is built once in a frame of its own after the creature steps (docs/performance.md).
+- LibKa0s-Recipes-1.0's recipe index (some 3 MB, the first item hover's crafting rows read it) is built
+  at the idle moment, a step a frame (`IS.StartRecipeIndex`, the `ItemSearch-recipes` WhenIdle job queued
+  at the stand-up; FU-IS-STUT1). A hover before it finishes still builds the rest in its own frame (the
+  library's sync fallback), and so does any other first lookup (`/is diagnostics`' recipe count).
 - The gathering nodes' skills are typed in from the classic values and keyed by the English node
   names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1; probe P-LOC1).
 - The Wowhead key reads a quest from GameTooltip's own data (`Enum.TooltipDataType.Quest`) or from a
@@ -641,6 +647,9 @@ IS-01 (ForeverDB loaded from a login-event path, `clients-§11`) and its depende
 that described the login load) are **fixed** in IS-F1.11 by conforming, the owner's choice of the
 audit's Option A: ForeverDB loads on a feature's first ask (the first item hover, deferred a frame,
 or the window's first open), never at login, so the register carries no `clients-§11` row.
+Since LibKa0s#150 (the owner's ruling of 2026-12-19, performance-§14) the library's shared scheduler
+loads it at the idle moment a few seconds after login instead (`IS.Schedule`, `moment = "idle"`), a
+feature's first ask only bringing that load forward; still never in combat and never while Item Search is off.
 `docs/audits/2026-11-28/06_FIX_PASS.md` still reads "open for the owner": it is frozen as written.
 
 Settled upstream by standard v2.122.0 (WowAddonStandards 2026-11-28, so the register carries no row

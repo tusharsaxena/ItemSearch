@@ -32,15 +32,16 @@ local ROWS = {
     { "creatures.enabled",            "General", "" },
     { "creatures.modifier",           "General", "Display" },
     { "creatures.order",              "General", "Display" },
-    { "creatures.sections.quests",    "Contents", "Sections shown" },
-    { "creatures.sections.drops",     "Contents", "Sections shown" },
-    { "creatures.sections.stillNeed", "Contents", "Sections shown" },
-    { "creatures.sections.worth",     "Contents", "Sections shown" },
-    { "creatures.sections.vendor",    "Contents", "Sections shown" },
-    { "creatures.sections.trainer",   "Contents", "Sections shown" },
-    { "creatures.sections.skins",     "Contents", "Sections shown" },
-    { "creatures.sections.rare",      "Contents", "Sections shown" },
-    { "creatures.hideGray",           "Contents", "Sections shown" },
+    { "creatures.sections.quests",    "Contents", "Sections" },
+    { "creatures.sections.drops",     "Contents", "Sections" },
+    { "creatures.sections.stillNeed", "Contents", "Sections" },
+    { "creatures.sections.worth",     "Contents", "Sections" },
+    { "creatures.sections.vendor",    "Contents", "Sections" },
+    { "creatures.sections.trainer",   "Contents", "Sections" },
+    { "creatures.sections.skins",     "Contents", "Sections" },
+    { "creatures.sectionOrder",       "Contents", "Sections" },
+    { "creatures.sections.rare",      "Contents", "Details" },
+    { "creatures.hideGray",           "Contents", "Details" },
     { "creatures.worldDrops",         "Contents", "Drops" },
     { "creatures.hideOther",          "Contents", "Quests" },
     { "creatures.groupRepeat",        "Contents", "Quests" },
@@ -67,7 +68,12 @@ test("npc settings: every spec §6 row is on the Creatures page, in order, on it
         assertTrue(row.clients == nil, want[1] .. " declares no clients (Forever only)")
         local stored = NS.GetSetting(want[1])
         assertTrue(stored ~= nil, want[1] .. " reads a default")
-        assertEqual(row.default, stored, want[1] .. "'s default is the defaults tree's")
+        if type(row.default) == "table" then
+            -- a list default (creatures.sectionOrder): the stored copy holds the same entries
+            assertEqual(table.concat(stored, ","), table.concat(row.default, ","), want[1] .. "'s default is the defaults tree's")
+        else
+            assertEqual(row.default, stored, want[1] .. "'s default is the defaults tree's")
+        end
     end
     assertTrue(rowOf(NS, "creatures.enabled").solo, "the master switch leads unheaded")
     assertEqual(NS.ValidateSchema(), 0, "the schema validates, the page known")
@@ -133,6 +139,80 @@ test("npc settings: the page's Defaults puts every row back and touches no other
     assertTrue(NS.GetSetting("creatures.sections.vendor"))
     assertTrue(NS.GetSetting("window.searchQuests"))
     assertEqual(NS.GetSetting("tooltip.rows"), 7, "Rows per section is the Item Search page's")
+end)
+
+-- ── the Sections list (FU-IS-SECTLIST, the owner 2026-12-23) ──────────────────────────────────
+
+-- Show the Creatures page on its Contents tab; answer its ctx.
+local function openContents(NS)
+    local ctx = NS.Helpers.__panelFor("creatures")
+    assertTrue(ctx ~= nil, "the Creatures page was built")
+    ctx.panel.__isTree = true
+    ctx.panel:Show()
+    ctx.panel:__fire("OnShow")
+    ctx.activeTab = "Contents"
+    NS.Helpers.RefreshPanel(ctx, true)
+    return ctx
+end
+
+local function listOf(ctx)
+    local labels, ticks = {}, {}
+    for i, row in ipairs(ctx.isSectionOrder.rows) do
+        if row:IsShown() then
+            labels[i], ticks[i] = row.check.labelText, row.check:GetValue() and "1" or "0"
+        end
+    end
+    return table.concat(labels, ","), table.concat(ticks)
+end
+
+local NT_DEFAULT = "Quests,Top drops,Still need (recipes and collectibles),Worth per kill,Vendor stock,Trainer spells,Skinned into"
+
+test("npc settings: Sections is one drag list of the block's seven sections with their checkboxes; Rare and spawn count and Hide gray drops under Details", function()
+    local NS = enabled({ load = false })
+    -- red under: no creature order to drag (the block's order fixed in NT.ORDER)
+    assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","),
+        "quests,drops,stillNeed,worth,vendor,trainer,skins", "the default is today's order")
+    local ctx = openContents(NS)
+    assertTrue(ctx.isSectionList ~= nil and type(ctx.isSectionList.Stats) == "function", "the library's pooled ReorderPool")
+    local labels, ticks = listOf(ctx)
+    assertEqual(labels, NT_DEFAULT)
+    assertEqual(ticks, "1111111")
+    local heads, boxes = {}, {}
+    local function walk(w)
+        if type(w) ~= "table" then return end
+        if w.type == "Heading" then heads[#heads + 1] = w.text end
+        if w.type == "CheckBox" and w.labelText then boxes[w.labelText] = true end
+        for _, c in ipairs(w.children or {}) do walk(c) end
+    end
+    walk(NS.Helpers.EnsureScroll(ctx))
+    assertEqual(table.concat(heads, ","), "Sections,Details,Drops,Quests")
+    assertTrue(boxes["Rare and spawn count"] and boxes["Hide gray drops"], "the two plain checkboxes under Details")
+    assertNil(boxes["Top drops"], "no section switch drawn in the flow")
+end)
+
+test("npc settings: a move writes creatures.sectionOrder whole; a row's box switches its section; Defaults restores both", function()
+    local NS = enabled({ load = false })
+    local CP = NS.addon.Settings.CreaturePage
+    local ctx = openContents(NS)
+    assertTrue(CP.Move(7, 1))
+    assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","), "skins,quests,drops,stillNeed,worth,vendor,trainer")
+    assertEqual(table.concat(NS.NPCSearchTip.Options().sectionOrder, ","), "skins,quests,drops,stillNeed,worth,vendor,trainer",
+        "the block reads it")
+    NS.Helpers.RefreshPanel(ctx, true)
+    local rows = ctx.isSectionOrder.rows
+    assertEqual((listOf(ctx)), "Skinned into," .. NT_DEFAULT:gsub(",Skinned into$", ""))
+    rows[3].check:__fire("OnValueChanged", false)   -- Top drops, now third
+    assertFalse(NS.GetSetting("creatures.sections.drops"), "the same saved key as the old switch")
+    local _, ticks = listOf(ctx)
+    assertEqual(ticks, "1101111")
+    -- red under: a refused order (a bad key, one twice, rare among them)
+    assertFalse((NS.SetByPath("creatures.sectionOrder", { "quests", "quests" })))
+    assertFalse((NS.SetByPath("creatures.sectionOrder", { "rare", "quests" })))
+    NS.Helpers.RestoreDefaults("creatures", ctx)
+    NS.Helpers.RefreshPanel(ctx)
+    assertEqual(table.concat(NS.GetSetting("creatures.sectionOrder"), ","), "quests,drops,stillNeed,worth,vendor,trainer,skins")
+    assertEqual(listOf(ctx), NT_DEFAULT)
+    assertEqual(select(2, listOf(ctx)), "1111111")
 end)
 
 test("npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default", function()

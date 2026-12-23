@@ -32,6 +32,8 @@ NS.defaults = {
         scale   = 1,        -- the Item Search window's scale (0.5 .. 2)
         alpha   = 1,        -- the Item Search window's opacity (0 .. 1)
         locked  = false,    -- the Item Search window cannot be dragged while true
+        -- The load-time indexing notice in chat (LN-AD-ItemSearch, core/AnnounceSetup.lua): on by default.
+        announceLoad = true,
         -- The General > Window tab (FF-2, LibKa0s#98): windows fade in on show and out on hide, the
         -- durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at every
         -- show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.
@@ -91,12 +93,14 @@ NS.defaults = {
         -- turn-ins grouped to one row, and each section's switch. Rows per section are the item
         -- block's (tooltip.rows). Show world drops (ItemSearch#13), off: a creature's drops with no
         -- chance or one under 0.1% that no quest wants are left out of the block and, to start with, out
-        -- of the window's Drops tab.
+        -- of the window's Drops tab. sectionOrder (FU-IS-SECTLIST): the order the block writes its seven
+        -- sections in, the Contents tab's drag list (NS.NPCSearchTip.ORDER's; `rare` is the label line's).
         creatures = {
             enabled = true, modifier = "always", order = "chance", hideGray = false, hideOther = true,
             groupRepeat = true, worldDrops = false,
             sections = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true,
                 trainer = true, skins = true, rare = true },
+            sectionOrder = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
         },
         -- Record the prices the merchant window shows (into global.prices,
         -- modules/ItemSearchPrices.lua), and when ForeverDB_Full loads: "window" (the window's first

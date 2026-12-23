@@ -5,11 +5,12 @@ local addonName, NS = ...
 --
 --   Item Search   the rows of settings/ItemSearchRows.lua and settings/ItemSearchArrowRows.lua on
 --                 five schema tabs (Item tooltip, Contents, Badge, Item Search window, Waypoints),
---                 the section order's drag list under its Section order heading (settings/ItemSearchPage.lua)
+--                 the sections' drag list under its Sections heading (settings/ItemSearchPage.lua)
 --                 and the arrow's Reset position after its Position block. The Item Search key is
 --                 General > Keybindings' alone.
 --   Creatures     the rows of settings/CreatureRows.lua (NPC Search, ItemSearch#10) on three schema tabs
---                 (General, Contents, Item Search window).
+--                 (General, Contents, Item Search window), the sections' drag list under its Sections
+--                 heading (settings/CreaturePage.lua).
 --   Keep or Sell  every input that decides the badge's word: the Prices tab (the Auctionator
 --                 comparison, settings/ItemSearchRows.lua), then the verdict's six settings,
 --                 LibKa0s-Verdict-1.0's drop-in section (owner ruling R10, `NS.Verdict.Settings`):
@@ -24,7 +25,7 @@ local addonName, NS = ...
 -- KEPT BODIES (LibKa0s#160, the owner's R17): the Item Search and Creatures pages render with
 -- `keep`, so a tab click, a skin change and a profile switch (core/ItemSearch.lua's reloadProfile,
 -- under O.ViewSwitch) re-show a tab's body and run its refreshers instead of building it again. Every
--- value they show has a refresher: the schema rows the library's, the section order list its Refresh
+-- value they show has a refresher: the schema rows the library's, each Sections list its Refresh
 -- (settings/ItemSearchPage.lua), the icon choosers their own; the one shape no refresher redraws, the
 -- arrow's rows that the Waypoints choice shows or hides, is a probe (the Map pins hook below). The
 -- Keep or Sell page is not kept: its Weights and Unwanted types tabs are LibKa0s-Verdict-1.0's host
@@ -33,25 +34,28 @@ local addonName, NS = ...
 local H   = NS.Helpers
 local L   = NS.L
 local ISP = NS.Settings.ItemSearchPage
+local CP  = NS.Settings.CreaturePage
 
 local PAGES = {
     { key = "itemSearch", title = L["Item Search"],
       tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections, filters and their order, the section icons, the badge, the Item Search window, the waypoints and Item Search's arrow) to their defaults."],
       keep = true,
-      -- The Contents tab's drag list under Section order, its icon choosers under Section icons (IS-7),
-      -- the Waypoints tab's probe on its choice, and the arrow Position block's Reset position
-      -- (settings/ItemSearchArrowRows.lua). The pooled list parks itself when its placeholder is
-      -- released (ISP.SectionOrder's OnRelease), so the page needs no beforeClear.
+      -- The Contents tab's drag list under Sections (FU-IS-SECTLIST), its icon choosers under Section
+      -- icons (IS-7), the Waypoints tab's probe on its choice, and the arrow Position block's Reset
+      -- position (settings/ItemSearchArrowRows.lua). The pooled list parks itself when its placeholder
+      -- is released (settings/SectionList.lua's OnRelease), so the page needs no beforeClear.
       afterSubgroup = (function()
-          local hooks = { [NS.Settings.ITEM_SEARCH_SECTION_ORDER] = function(ctx) ISP.SectionOrder(ctx) end,
+          local hooks = { [NS.Settings.ITEM_SEARCH_SECTIONS_HEADING] = function(ctx) ISP.Sections(ctx) end,
               [NS.Settings.ITEM_SEARCH_SECTION_ICONS] = function(ctx) ISP.SectionIcons(ctx) end,
               [NS.Settings.ITEM_SEARCH_MAP_PINS] = function(ctx) ISP.WaypointsProbe(ctx) end }
           for name, fn in pairs(NS.Settings.ITEM_SEARCH_ARROW_HOOKS or {}) do hooks[name] = fn end
           return hooks
       end)() },
     -- NPC Search (ItemSearch#10): the creature block and the window's creature rows (settings/CreatureRows.lua).
+    -- The Contents tab's drag list under Sections (FU-IS-SECTLIST, settings/CreaturePage.lua).
     { key = NS.Settings.CREATURES_PAGE, title = L["Creatures"], keep = true,
-      tip = L["Reset the Creatures page's settings (the creature tooltip's block, its sections and quests, and what the Item Search window's search finds and how a creature's drops start sorted) to their defaults."] },
+      tip = L["Reset the Creatures page's settings (the creature tooltip's block, its sections, their order and quests, and what the Item Search window's search finds and how a creature's drops start sorted) to their defaults."],
+      afterSubgroup = { [NS.Settings.CREATURE_SECTIONS_HEADING] = function(ctx) CP.Sections(ctx) end } },
 }
 
 -- ── the Keep or Sell page: Prices, then the verdict's section (owner ruling R10) ─────────────

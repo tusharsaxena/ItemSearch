@@ -21,7 +21,34 @@ and nothing at all while it is off:
 
 - **A creature hover:** `creature hover <id>: <ms> ms (facts(cold|cached) …, lines …, paint …,
   badge Nx …, collect(Judge) Nx …) heap <+MB> drops=<n>`. The two counters are the per-drop verdict
-  badges and the "do you still need it" checks inside the hover.
+  badges and the "do you still need it" checks inside the hover. A cold hover (the creature's facts
+  built in it) adds `cold facts: item info N reads (M not loaded), K skipped` (FU-IS-FLOOD): N client
+  item info reads the facts made (each a `GetItemInfo`), M of them on an item the client had not loaded
+  (on WoW Forever each such read makes the client load the item and fire `GET_ITEM_INFO_RECEIVED`, which
+  every addon listening handles: M should be 0), and K drops whose info was left unread because the
+  client had not loaded them, or cannot say without loading (no `C_Item.IsItemDataCachedByID`), their
+  worth priced from ForeverDB's `iprice` instead. The session's first block also adds `first block: item
+  info N reads M asks, …`: the block's own lines' reads (its badges and Still need), not the facts'.
+- **An item hover (FU-IS-STUT2):** `item hover <id>: <ms> ms (facts …, verdict …, lines …, paint …)
+  heap <+MB> recipes ready before the hover yes|no, gear snapshot taken here yes|no, lines=<n>, first
+  block on this tooltip yes|no`. `recipes ready … no` means the hover built (or finished) the recipe
+  index in its frame, the library's sync fallback; `gear snapshot taken here yes` that the verdict's lazy
+  gear read ran in it (the first gear item judged, LibKa0s#108); `first block on this tooltip yes` that
+  the tooltip had never carried an item or creature block, so the client made its first lines' fonts.
+- **The first blocks' next frames (FU-IS-STUT2):** after the session's first item block and first
+  creature block, `first item block: the next frames <ms>, <ms> ms (Item Search work meanwhile: <what>,
+  …; heap <+/-MB>)` and the same with `first creature block`, whatever the frames' length (the long-frame
+  line below needs 100 ms). Two frames, since the watch may run in the hover's own frame first; the work
+  is every timing line or note Item Search wrote meanwhile (`none` when it did nothing). A long frame
+  with `none`, or with only small work, is the client's (its first layout of the block, a font size it
+  rasterizes for the first time) or another addon's tooltip hook.
+- **The collector step after a cold creature hover (FU-IS-STUT2):** `gc step after a cold creature
+  hover: <ms> ms, heap <+/-MB>`, on the frame after the hover; a long frame after it names `gc step
+  (<ms> ms)` as the last Item Search work.
+- **The idle recipe build (FU-IS-STUT1):** `ItemSearch-recipes: <n> steps, <ms> ms of steps in all,
+  largest step <ms> ms` when LibKa0s-Recipes-1.0's index finishes at the idle moment (the stepper's own
+  line), and `ItemSearch-recipes step <n>: <ms> ms (over the 5 ms budget)` for a step past twice it.
+  None prints when something else built the index first (a hover, or `/is diagnostics`' recipe count).
 - **The Wowhead key:** `wowhead key: <ms> ms (decide …) act=<item|npc|quest>=<id>`, or `act=none`
   over nothing. `decide` is the read of what is under the pointer (modules/Wowhead.lua, WH.Hovered).
 - **The Item Search key:** `key press: <ms> ms (decide …) act=<item|creature|close|open>`. The
@@ -56,7 +83,9 @@ and nothing at all while it is off:
   `badges in view:` line follow. A `not loaded` count that never comes back as `badge items in`
   while the rows stay on screen means the client never answered the request. A creature tooltip's `collect(Judge) Nx` is at most 12 (Still need's
   bound) and 0 for a drop already judged since the verdict's last change.
-- **The stepped index build:** any step over 8 ms (`index step <n>: <ms> ms`), and on finishing
+- **The stepped index build:** any step clearly over the 5 ms budget, past twice it (LibKa0s-Stepper-1.0's
+  OVER_FACTOR, FU-IS-STEPLOG): `index step <n>: <ms> ms (over the 5 ms budget)`; a step a hair over 5 ms
+  is the budget met and writes nothing. On finishing
   `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms` (`<steps>` counts every
   step this session). Once a build has finished, nothing steps again unless ForeverDB_Full comes in
   (NS-FIX-9), and the first step of any later run is always logged, however cheap: `index step <n>

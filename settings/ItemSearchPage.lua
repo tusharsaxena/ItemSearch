@@ -1,13 +1,15 @@
-local addonName, NS = ...
+local _, NS = ...
 -- settings/ItemSearchPage.lua — the Item Search page's host pieces (Item Search spec §4.7,
 -- mockup board 3; moved from Ka0s Drop Watcher, DropWatcher#19): settings/Pages.lua registers the
 -- page and takes these.
 --
---   Settings.ItemSearchPage.SectionOrder  Section order's afterSubgroup: the section order as a drag
---                                         list (LibKa0s-Widgets-1.0 ReorderPool, the widget set's
---                                         pooled reorder control, options-ui-§18; LibKa0s#161), a row
---                                         per section in the stored order. A drop writes the whole
---                                         order through the seam (`tooltip.order`, a map row).
+--   Settings.ItemSearchPage.Sections      Sections' afterSubgroup (FU-IS-SECTLIST): the block's
+--                                         sections as one drag list, a row a section with its enabled
+--                                         checkbox (settings/SectionList.lua over LibKa0s-Widgets-1.0's
+--                                         ReorderPool, options-ui-§18; LibKa0s#161), in the stored
+--                                         order. A drop writes the whole order through the seam
+--                                         (`tooltip.order`, a map row); a box its section's switch
+--                                         (`tooltip.sections.<key>`).
 --   Settings.ItemSearchPage.SectionIcons  Section icons' afterSubgroup (IS-7): one LibKa0s O.IconChooser
 --                                         per section heading, over the `tooltip.icons` and
 --                                         `tooltip.iconColors` map rows (NS.ItemSearchHeadIcons).
@@ -18,59 +20,19 @@ local addonName, NS = ...
 --                                         on the choice that shows or hides the arrow's rows.
 --
 -- The page has no Keybindings tab: the Item Search key is set on General > Keybindings (the
--- settings reorg of 2026-11-29).
---
--- THE HOST IS BUILT ONCE and re-parented to a fresh AceGUI placeholder on each render, as Drops ›
--- Situations' table is (Ka0s Drop Watcher's settings/PageEditors.lua): its rows are raw frames, and a raw frame left on
--- a released AceGUI container would ride it into whatever AceGUI hands that container to next. The
--- placeholder's own OnRelease parks it (options-ui-§19, the canonical undo). The page keeps its tab
--- bodies (`keep`, LibKa0s#160; settings/Pages.lua): a tab click or a profile switch leaves the host on
--- its kept placeholder, hidden and shown with it, and the refresher binds the rows again. THE LIST IS BUILT ONCE with the host (LibKa0s-Widgets-1.0's ReorderPool, LibKa0s#161): it owns
--- its rows, handles and boxes, made once and bound again on every render (`Refresh`), so nothing is
--- made per render and nothing rides an AceGUI pool. Park ends a drag in flight and keeps the rows.
+-- settings reorg of 2026-11-29). The list's host, its rows and their lifetime are
+-- settings/SectionList.lua's.
 
 local Settings = NS.Settings
 local L        = NS.L
+local SL       = Settings.SectionList
 
 local ISP = {}
 Settings.ItemSearchPage = ISP
 
 ISP.ORDER_PATH = "tooltip.order"
-ISP.ROW_H      = 24   -- a row's box
-ISP.STRIDE     = 28   -- top of a row to the next row's top: the drop arithmetic's step
-local HANDLE_W_FALLBACK = 30
-local LABEL_GAP = 8
 
 local function H() return NS.Helpers end
-
-local function widgets()
-    local W = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
-    return (W and W.ReorderPool) and W or nil
-end
-
-local function labelOf(key)
-    for _, s in ipairs(Settings.ITEM_SEARCH_SECTIONS) do
-        if s.key == key then return s.label end
-    end
-    return key
-end
-
--- ── pure ────────────────────────────────────────────────────────────────────────────────────
-
---- `order` with its `from`th entry moved to `to` (a fresh table; `order` is not changed). An
---- index outside the list leaves the order as it was.
---- @param order table
---- @param from number
---- @param to number
---- @return table
-function ISP.Moved(order, from, to)
-    local out = {}
-    for i, key in ipairs(order) do out[i] = key end
-    if type(from) ~= "number" or type(to) ~= "number" or not out[from] then return out end
-    local key = table.remove(out, from)
-    table.insert(out, math.max(1, math.min(#out + 1, to)), key)
-    return out
-end
 
 --- The sections in the order the tooltip writes them (NS.ItemSearchTip.Options' order: the stored
 --- one, known keys once each, any missing key after it in the default order).
@@ -79,107 +41,31 @@ function ISP.Order()
     return NS.ItemSearchTip.Options().order
 end
 
+-- The list's spec (settings/SectionList.lua): the item block's sections, their switches and order.
+ISP.SPEC = {
+    orderPath = ISP.ORDER_PATH,
+    sections = Settings.ITEM_SEARCH_SECTIONS,
+    pathOf = function(key) return "tooltip.sections." .. key end,
+    order = function() return ISP.Order() end,
+    disabled = function() return NS.GetSetting("tooltip.enabled") ~= true end,
+    help = L["Tick a section to show it in the tooltip. Drag a section by its handle to change the order the tooltip writes them in."],
+}
+
+--- `order` with its `from`th entry moved to `to` (SectionList.Moved; a fresh table).
+ISP.Moved = SL.Moved
+
 --- Move one section and store the whole order through the seam. Answers the seam's answer.
 --- @param from number
 --- @param to number
-function ISP.Move(from, to)
-    if from == to then return true end
-    return NS.SchemaRuntime.Set(ISP.ORDER_PATH, ISP.Moved(ISP.Order(), from, to))
-end
+function ISP.Move(from, to) return SL.Move(ISP.SPEC, from, to) end
 
--- ── the list ────────────────────────────────────────────────────────────────────────────────
-
-local function gutter()
-    local W = widgets()
-    return (W and W.ROW_BOX and W.ROW_BOX.HANDLE_W) or HANDLE_W_FALLBACK
-end
-
--- A row's label, made once per pooled row (the list's `create`).
-local function createRow(row)
-    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    row.label:SetPoint("LEFT", row, "LEFT", gutter() + LABEL_GAP, 0)
-    row.label:SetJustifyH("LEFT")
-end
-
--- Row `i` names the section the tooltip writes `i`th, in the panel's body color (the list's `bind`);
--- answers the carried copy's words.
-local function bindRow(row, i)
-    local key = ISP.Order()[i]
-    row.key = key
-    row.label:SetText(labelOf(key))
-    local r, g, b = NS.SkinPanelColor("text.body")
-    if r then row.label:SetTextColor(r, g, b) end
-    return { ghostText = labelOf(key), draggable = true }
-end
-
--- The host and its one list, built once (ReorderPool, LibKa0s#161): a drop stores the new order and
--- binds the rows again. `t.rows` is the pool (top to bottom), for the suites.
-local function buildHost(ctx)
-    local host = CreateFrame("Frame", nil, ctx.panel)
-    host:Hide()
-    local t = { host = host, rows = {} }
-    local W = widgets()
-    if not W then return t end
-    t.list = W.ReorderPool(host, {
-        stride = ISP.STRIDE, rowHeight = ISP.ROW_H, owner = addonName,
-        count = function() return #Settings.ITEM_SEARCH_SECTIONS end,
-        handleIcon = NS.Icon and NS.Icon("move") or nil,
-        handleTooltip = L["Drag to reorder"],
-        create = createRow, bind = bindRow,
-        onMove = function(from, to)
-            if ISP.Move(from, to) then t.list:Refresh() end
-        end,
-    })
-    t.rows = t.list.frames
-    return t
-end
-
--- Bind every row again: the stored order, the skin's colors.
-local function paintRows(t)
-    if t.list then t.list:Refresh() end
-end
-
---- End a drag in flight (the list keeps its rows), then park the host: the placeholder's OnRelease
---- (a structural refresh releasing the body), and the suites.
+--- End a drag in flight, then park the list's host (SectionList.Park).
 --- @param ctx table
-function ISP.Park(ctx)
-    if ctx.isSectionList then ctx.isSectionList:Cancel() end
-    local t = ctx.isSectionOrder
-    if not t then return end
-    t.host:Hide()
-    t.host:SetParent(ctx.panel)
-    t.host:ClearAllPoints()
-end
+function ISP.Park(ctx) SL.Park(ctx) end
 
---- Section order's afterSubgroup (its heading is the subsection's, drawn by the flow engine): the
---- one-line help, then the drag list on a placeholder the height of its rows. Repainted on every render and after every write (Defaults, a profile
---- switch, `/is set`), through the page's refreshers.
+--- Sections' afterSubgroup: the help and the drag list (SectionList.Render).
 --- @param ctx table
-function ISP.SectionOrder(ctx)
-    local h = H()
-    local scroll = h.EnsureScroll(ctx)
-    if not scroll then return end
-    h.TextRow(ctx, L["The order the tooltip writes its sections in. Drag a section by its handle to move it."],
-        { fontObject = "GameFontHighlightSmall", gapBelow = true }) -- the row gap above the list (LibKa0s#127)
-    local holder = H().AceGUI:Create("SimpleGroup")
-    NS.SkinPaintAce(holder)
-    holder:SetLayout(nil)
-    holder:SetFullWidth(true)
-    holder:SetHeight(ISP.STRIDE * #Settings.ITEM_SEARCH_SECTIONS + 4)
-    scroll:AddChild(holder)
-    local t = ctx.isSectionOrder or buildHost(ctx)
-    ctx.isSectionOrder = t
-    NS.SkinOnRelease(holder, function(w)
-        if t.host:GetParent() == w.frame then ISP.Park(ctx) end
-    end)
-    t.host:SetParent(holder.frame)
-    t.host:ClearAllPoints()
-    t.host:SetAllPoints(holder.frame)
-    t.host:Show()
-    paintRows(t)
-    ctx.isSectionList = t.list
-    ctx.refreshers[#ctx.refreshers + 1] = function() paintRows(t) end
-end
+function ISP.Sections(ctx) SL.Render(ctx, ISP.SPEC) end
 
 -- ── the Waypoints tab's probe (LibKa0s#160) ──────────────────────────────────────────────────
 

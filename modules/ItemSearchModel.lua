@@ -7,7 +7,9 @@ local _, NS = ...
 -- IS.Facts(itemID, ctx) answers
 --   { id, item, drops, gathered, worldMinLevel, vendors, quests, crafting, rewardFrom,
 --     startsQuest, questLinks, skinnedFrom, unnamedObjects, testSources, fishingHerbs, ranks, fdb }
--- (`questLinks`: every quest the item ties to, once each, with its relation, IS.QuestLinks; IS-9)
+-- (`questLinks`: every quest the item ties to, once each, with its relation, IS.QuestLinks; IS-9;
+-- the static half's `refusedQuests`: the quests the player's race or class mask refused, nil when
+-- none, which IS.Live adds back while one is in the log, FU-IS-RACEBIT)
 -- in two halves. IS.Static(itemID, ctx) is the part that cannot change in a session (ForeverDB is
 -- static data, the recipe table is shipped, a quest's masks and the player's race and class are
 -- fixed), so modules/ItemSearch.lua keeps it per item. IS.Live(static, ctx) copies it and adds what
@@ -370,15 +372,25 @@ end
 
 -- ── quests ──────────────────────────────────────────────────────────────────────────────────
 
---- Whether a race or class mask lets `id` in: a nil mask or a nil id means any; otherwise the
---- mask's bit `id - 1` is set.
+--- Whether a class mask lets `id` in: a nil mask or a nil id means any; otherwise the mask's bit
+--- `id - 1` is set (NS.Compat.MaskHasBit, exact past 2^32).
 --- @param mask number|nil
 --- @param id number|nil
 --- @return boolean
 function IS.MaskAllows(mask, id)
-    mask, id = num(mask), num(id)
-    if not mask or mask <= 0 or not id or id < 1 then return true end
-    return floor(mask / 2 ^ (id - 1)) % 2 == 1
+    id = num(id)
+    if not id or id < 1 then return true end
+    return NS.Compat.MaskHasBit(mask, id - 1)
+end
+
+--- Whether a race mask lets `raceID` in: a nil mask or a nil race means any; otherwise the race's
+--- playable-race bit is set (NS.Compat.RaceBit: id - 1, but Skyborne's 32 and 33, FU-IS-RACEBIT).
+--- The creature model's quest filter reads the same two (modules/NPCSearchModel.lua).
+--- @param mask number|nil
+--- @param raceID number|nil
+--- @return boolean
+function IS.RaceAllows(mask, raceID)
+    return NS.Compat.MaskHasBit(mask, NS.Compat.RaceBit(raceID))
 end
 
 --- A quest's first giver whose name is not a test or dev one (round 3 spec §4.3), for the tooltip
@@ -440,14 +452,20 @@ local function briefRow(db, q)
     return q
 end
 
--- One reader row onto `out` when the player's race and class may take it. `source`: the row came from
--- QuestsSourcingItem, so it is marked `source = true` (IS.QuestLinks reads it as Used in quest, never
--- Drop for quest).
-local function addQuestRow(out, db, q, ctx, source)
-    if type(q) ~= "table" or not num(q.id) then return end
-    if not (IS.MaskAllows(q.races, ctx.race) and IS.MaskAllows(q.classes, ctx.class)) then return end
-    out[#out + 1] = { id = q.id, title = q.title, level = num(q.level), minLevel = num(q.minLevel),
+-- One reader row onto `out` when the player's race and class may take it, else onto `refused`, made on
+-- the first refusal (FU-IS-RACEBIT: IS.Live shows a refused quest that is in your log); answers
+-- `refused`. `source`: the row came from QuestsSourcingItem, so it is marked `source = true`
+-- (IS.QuestLinks reads it as Used in quest, never Drop for quest).
+local function addQuestRow(out, refused, db, q, ctx, source)
+    if type(q) ~= "table" or not num(q.id) then return refused end
+    local into = out
+    if not (IS.RaceAllows(q.races, ctx.race) and IS.MaskAllows(q.classes, ctx.class)) then
+        refused = refused or {}
+        into = refused
+    end
+    into[#into + 1] = { id = q.id, title = q.title, level = num(q.level), minLevel = num(q.minLevel),
         preQuests = list(q.preQuests), giver = questGiver(db, q.id), source = source or nil }
+    return refused
 end
 
 local function hasQuest(rows, id)
@@ -463,15 +481,20 @@ end
 -- quest id: a quest the item is both is an objective row. The rows are few, so the repeat check is a
 -- scan, with no set allocated on every cold hover (tests/perf.lua itemSearchTipCold). A reader without
 -- QuestsSourcingItem (an older library) answers the objectives alone.
+-- The second answer is the rows the player's race or class mask refused (FU-IS-RACEBIT), or nil when
+-- none was: a quest in your log is shown whatever its mask (IS.Live), and the static facts are kept
+-- for the session, so a quest accepted later must still be at hand.
 local function questRows(db, itemID, ctx)
-    local out = {}
-    for _, q in ipairs(list(db.QuestsForItem(itemID))) do addQuestRow(out, db, q, ctx, false) end
+    local out, refused = {}, nil
+    for _, q in ipairs(list(db.QuestsForItem(itemID))) do refused = addQuestRow(out, refused, db, q, ctx, false) end
     if type(db.QuestsSourcingItem) == "function" then
         for _, q in ipairs(list(db.QuestsSourcingItem(itemID))) do
-            if not (type(q) == "table" and hasQuest(out, q.id)) then addQuestRow(out, db, q, ctx, true) end
+            if not (type(q) == "table" and (hasQuest(out, q.id) or (refused and hasQuest(refused, q.id)))) then
+                refused = addQuestRow(out, refused, db, q, ctx, true)
+            end
         end
     end
-    return out
+    return out, refused
 end
 
 -- ── how an item ties to a quest (ItemSearch#9) ──────────────────────────────────────────────
@@ -712,7 +735,7 @@ local function fromForeverDB(out, db, itemID, ctx)
     splitGathered(out, describedDrops(out, db, src))
     out.worldMinLevel = type(src) == "table" and num(src.worldMinLevel) or nil
     out.vendors = vendorsOf(db, src, itemID, ctx, out)
-    out.quests = questRows(db, itemID, ctx)
+    out.quests, out.refusedQuests = questRows(db, itemID, ctx)
     local rewards = {}
     for _, q in ipairs(list(db.RewardFrom(itemID))) do rewards[#rewards + 1] = briefRow(db, q) end
     out.rewardFrom = rewards
@@ -766,7 +789,7 @@ function IS.BadgeStatic(itemID, ctx)
     local vendors
     if type(db.ItemVendors) == "function" then vendors = db.ItemVendors(itemID) else vendors = db.ItemSources(itemID) end
     out.vendors = vendorsOf(db, vendors, itemID, ctx, out)
-    out.quests = questRows(db, itemID, ctx)
+    out.quests, out.refusedQuests = questRows(db, itemID, ctx)
     out.startsQuest = briefRow(db, db.StartsQuest(itemID))
     return out
 end
@@ -802,8 +825,29 @@ local function liveCrafting(rows, ctx)
     return out
 end
 
+-- FU-IS-RACEBIT's safety net: the quests the player's race or class mask refused (the static facts'
+-- `refusedQuests`) that are in the player's log, as live rows, or nil when none is. A quest in your log
+-- is yours to finish, whatever its mask says.
+local function inLogRefused(static, ctx)
+    local refused = static.refusedQuests
+    if type(refused) ~= "table" or type(ctx.questState) ~= "function" then return nil end
+    local out
+    for _, q in ipairs(refused) do
+        local state = ctx.questState(q.id)
+        if state == "log" or state == "ready" then
+            local row = copy(q)
+            row.state = state
+            out = out or {}
+            out[#out + 1] = row
+        end
+    end
+    return out
+end
+
 --- A new facts table: `static`'s fields with the live reads added (see the header for `ctx`).
---- `static` itself is never changed, so a cached one can be read again.
+--- `static` itself is never changed, so a cached one can be read again. A quest the player's race or
+--- class mask refused is added to `quests` and `questLinks` while it is in the player's log
+--- (FU-IS-RACEBIT).
 --- @param static table IS.Static's answer
 --- @param ctx table
 --- @return table
@@ -811,7 +855,13 @@ function IS.Live(static, ctx)
     ctx = ctx or {}
     local out = copy(static)
     out.quests = liveQuests(static.quests, ctx)
-    out.questLinks = liveQuests(list(static.questLinks), ctx)
+    local back = inLogRefused(static, ctx)
+    if back then
+        for _, row in ipairs(back) do out.quests[#out.quests + 1] = row end
+        out.questLinks = liveQuests(IS.QuestLinks(out), ctx)
+    else
+        out.questLinks = liveQuests(list(static.questLinks), ctx)
+    end
     out.crafting = liveCrafting(static.crafting, ctx)
     out.ranks = type(ctx.ranks) == "table" and ctx.ranks or nil
     return out

@@ -27,14 +27,14 @@ local ROWS = {
     { "tooltip.labelSize",         "Item tooltip", "Text size" },
     { "tooltip.headingSize",       "Item tooltip", "Text size" },
     { "tooltip.bodySize",          "Item tooltip", "Text size" },
-    { "tooltip.sections.drops",    "Contents", "Sections shown" },
-    { "tooltip.sections.gathered", "Contents", "Sections shown" },
-    { "tooltip.sections.vendors",  "Contents", "Sections shown" },
-    { "tooltip.sections.quests",   "Contents", "Sections shown" },
-    { "tooltip.sections.crafting", "Contents", "Sections shown" },
-    { "tooltip.sections.skinned",  "Contents", "Sections shown" },
-    { "tooltip.hideCompleted",     "Contents", "Sections shown" },
-    { "tooltip.order",             "Contents", "Section order" },
+    { "tooltip.sections.drops",    "Contents", "Sections" },
+    { "tooltip.sections.gathered", "Contents", "Sections" },
+    { "tooltip.sections.vendors",  "Contents", "Sections" },
+    { "tooltip.sections.quests",   "Contents", "Sections" },
+    { "tooltip.sections.crafting", "Contents", "Sections" },
+    { "tooltip.sections.skinned",  "Contents", "Sections" },
+    { "tooltip.order",             "Contents", "Sections" },
+    { "tooltip.hideCompleted",     "Contents", "Details" },
     { "tooltip.icons",             "Contents", "Section icons" },
     { "tooltip.iconColors",        "Contents", "Section icons" },
     { "myProfessionsOnly",         "Contents", "Filters and data" },
@@ -121,10 +121,22 @@ local function openPage(NS, tab)
     return ctx
 end
 
+-- The list's rows top to bottom: each row's checkbox label (FU-IS-SECTLIST: the label is the box's).
 local function labels(ctx)
     local out = {}
-    for i, row in ipairs(ctx.isSectionOrder.rows) do out[i] = row.label:GetText() end
+    for i, row in ipairs(ctx.isSectionOrder.rows) do
+        if row:IsShown() then out[i] = row.check.labelText end
+    end
     return table.concat(out, ",")
+end
+
+-- The list's ticks top to bottom, "1" a ticked row's, "0" an unticked one's.
+local function ticks(ctx)
+    local out = {}
+    for i, row in ipairs(ctx.isSectionOrder.rows) do
+        if row:IsShown() then out[i] = row.check:GetValue() and "1" or "0" end
+    end
+    return table.concat(out)
 end
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
@@ -228,6 +240,18 @@ test("item search settings: a dimmed knob names what it needs; the block's switc
     assertNil(R("window.barClassColor").disabledIf)
 end)
 
+-- FU-IS-STALETEXT: since the scheduler's idle load (LibKa0s#150) ForeverDB loads a few seconds after
+-- login while Item Search is wanted, so the block's switch no longer says "never at login" or "the first
+-- time you hover". red under: the stale wording.
+test("item search settings: the block's switch says ForeverDB loads at the idle moment after login, not on the first hover", function()
+    local NS = enabled()
+    local tip = NS.SchemaRuntime.FindRow("tooltip.enabled").tooltip
+    assertTrue(tip:find("never at login", 1, true) == nil, tip)
+    assertTrue(tip:find("the first time you hover", 1, true) == nil, tip)
+    assertTrue(tip:find("a few seconds after you log in", 1, true) ~= nil, tip)
+    assertTrue(tip:find("never in combat", 1, true) ~= nil, tip)
+end)
+
 test("item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)", function()
     local NS = enabled()
     local R = NS.SchemaRuntime.FindRow
@@ -269,22 +293,29 @@ end)
 
 -- ── the page ────────────────────────────────────────────────────────────────────────────────
 
-test("item search settings: the section order is a drag list in the stored order; a move writes it whole", function()
+-- FU-IS-SECTLIST (the owner, 2026-12-23, two screenshots: "Make both of these just the drag and drop
+-- container with an enabled checkbox for each row"): Sections shown and Section order are one Sections
+-- list, a row a section, each row the drag handle and an enabled checkbox with the section's label.
+test("item search settings: Sections is one drag list, a row a section with its checkbox, in the stored order", function()
     local NS = enabled()
     local ISP = NS.addon.Settings.ItemSearchPage
     local ctx = openPage(NS, "Contents")
-    -- red under: no afterSubgroup hook (no list), or a list in a fixed order
-    -- The list sits under its own Section order subsection heading, drawn once, as a Heading.
-    local found = {}
+    -- red under: the old Sections shown checkbox grid and a separate Section order list
+    local found, boxes = {}, {}
     local function walk(w)
         if type(w) ~= "table" then return end
-        if w.text == "Section order" then found[#found + 1] = w.type end
+        if w.type == "Heading" then found[#found + 1] = w.text end
+        if w.type == "CheckBox" and w.labelText then boxes[w.labelText] = true end
         for _, c in ipairs(w.children or {}) do walk(c) end
     end
     walk(NS.Helpers.EnsureScroll(ctx))
-    -- red under: the list's own plain label beside (or instead of) the subsection heading
-    assertEqual(table.concat(found, ","), "Heading", "one Section order heading")
+    local heads = table.concat(found, ",")
+    assertTrue(heads:find("Sections,Details", 1, true) == 1, "Sections then Details lead the tab: " .. heads)
+    assertTrue(not heads:find("Sections shown", 1, true) and not heads:find("Section order", 1, true), heads)
+    assertTrue(boxes["Hide completed quests"], "Hide completed quests stays a plain checkbox under the list")
+    assertNil(boxes["Drops from"], "no section switch drawn in the flow: the list's rows are its checkboxes")
     assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from")
+    assertEqual(ticks(ctx), "111111")
     local list = ctx.isSectionList
     -- red under: a ReorderList controller made afresh each render (LibKa0s#161)
     assertTrue(list ~= nil and type(list.Stats) == "function", "the library's pooled ReorderPool")
@@ -301,6 +332,57 @@ test("item search settings: the section order is a drag list in the stored order
     assertEqual(list:Stats().count, 6)
     -- The page's Defaults puts the default order back.
     NS.Helpers.RestoreDefaults("itemSearch", ctx)
+    assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), table.concat(NS.ItemSearchTip.ORDER, ","))
+end)
+
+test("item search settings: a row's checkbox switches its own section, and follows the row through a move", function()
+    local NS = enabled()
+    local ISP = NS.addon.Settings.ItemSearchPage
+    local ctx = openPage(NS, "Contents")
+    local rows = ctx.isSectionOrder.rows
+    -- untick the second row, Gathered from
+    rows[2].check:__fire("OnValueChanged", false)
+    -- red under: no checkbox in the row, or one that writes another key
+    assertFalse(NS.GetSetting("tooltip.sections.gathered"), "the same saved key as the old switch")
+    assertFalse(NS.ItemSearchTip.Options().sections.gathered, "the tooltip reads it")
+    assertEqual(ticks(ctx), "101111")
+    -- move Gathered from to the end: its box goes with it, unticked
+    assertTrue(ISP.Move(2, 6))
+    NS.Helpers.RefreshPanel(ctx, true)
+    assertEqual(labels(ctx), "Drops from,Sold by,Quests,Crafting,Skinned from,Gathered from")
+    assertEqual(ticks(ctx), "111110", "the tick is the section's, not the row's")
+    -- a write from elsewhere (/is set, a profile switch) reaches the box through the refresher
+    assertTrue(NS.SchemaRuntime.Set("tooltip.sections.drops", false))
+    NS.Helpers.RefreshPanel(ctx)
+    assertEqual(ticks(ctx), "011110")
+    -- every box dims with the tooltip block off (each section's row did, options-ui-§21)
+    NS.SchemaRuntime.Set("tooltip.enabled", false)
+    NS.Helpers.RefreshPanel(ctx)
+    assertTrue(rows[1].check.disabled, "dimmed with the block off")
+    NS.SchemaRuntime.Set("tooltip.enabled", true)
+    NS.Helpers.RefreshPanel(ctx)
+    assertFalse(rows[1].check.disabled)
+    -- the page's Defaults ticks every section again and puts the order back
+    NS.Helpers.RestoreDefaults("itemSearch", ctx)
+    NS.Helpers.RefreshPanel(ctx)
+    assertEqual(ticks(ctx), "111111")
+    assertEqual(labels(ctx), "Drops from,Gathered from,Sold by,Quests,Crafting,Skinned from")
+end)
+
+test("item search settings: in combat a row's checkbox and a move are refused, nothing written (options-ui-§2)", function()
+    local NS, m = enabled()
+    local ISP = NS.addon.Settings.ItemSearchPage
+    local ctx = openPage(NS, "Contents")
+    local rows = ctx.isSectionOrder.rows
+    local real = m.InCombatLockdown
+    m.InCombatLockdown = function() return true end
+    rows[1].check:__fire("OnValueChanged", false)
+    local moved = ISP.Move(1, 3)
+    m.InCombatLockdown = real
+    -- red under: a host write that skips the combat lock
+    assertTrue(NS.GetSetting("tooltip.sections.drops"), "the switch is not written")
+    assertTrue(rows[1].check:GetValue(), "the box goes back to the stored value")
+    assertFalse(moved, "the move is refused")
     assertEqual(table.concat(NS.ItemSearchTip.Options().order, ","), table.concat(NS.ItemSearchTip.ORDER, ","))
 end)
 
@@ -349,7 +431,7 @@ end)
 -- headed by this addon's words (settings/ItemSearchArrowRows.lua).
 local SUBSECTIONS = {
     { "Item tooltip", ",Display,Text size" },
-    { "Contents", "Sections shown,Section order,Section icons,Filters and data" },
+    { "Contents", "Sections,Details,Section icons,Filters and data" },
     { "Badge", "In the tooltip,Look" },
     { "Item Search window", "Opening and data,Bars" },
     { "Waypoints", "Map pins,Arrow look,Arrow text,Arrow position" },

@@ -33,12 +33,12 @@ local _, NS = ...
 --   * Top drops, in creatures.order (chance by default; the order word on the heading's right), the
 --     creature's own drops unless creatures.worldDrops is on (ItemSearch#13: a drop with no chance or one
 --     under 0.1% that no quest wants is a world drop, left out of Top drops): the
---     item's own icon (IR-IS-T3, R4; NS.ItemSearchTipIcons), its 1 px edge in the verdict's tone
---     (neutral with the badge off), no quest mark (a drop for a quest in your log is orange, with
+--     item's own icon (IR-IS-T3, R4; NS.ItemSearchTipIcons), its 1 px edge always neutral (FU-IS-EDGE:
+--     a verdict-toned edge read as a wrong quality color, the owner 2026-12-23), no quest mark (a drop for a quest in your log is orange, with
 --     "for <quest> (in your log)" under it, starting where the name does: FU-IS-GAP), the name in its
 --     quality color, C.ITEM_SEARCH.TIP_ICON.GAP past the icon;
 --   * Still need: the collectibles past the shown drops (NS.NPCSearch.StillNeed), the item's icon
---     edged in Keep's tone, no check mark (it read as a completed quest's); the
+--     edge neutral, the name in its quality color, no check mark (it read as a completed quest's); the
 --     world recipes stay in it whatever creatures.worldDrops says (IS13-7, the owner's ruling), within
 --     the same scan of at most C.ITEM_SEARCH.STILL_NEED_SCAN collectibles;
 --   * Worth per kill: drops (chance x the vendor price, or the auction net when the verdict's rule
@@ -82,8 +82,9 @@ local P = IST.Parts
 local TipBlock = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
 local block = IST.Block
 
---- The sections in the order they are written (spec §4), and which are on by default; `rare` is the
---- label line's rank and spawn count.
+--- The sections in the order they are written by default (spec §4; creatures.sectionOrder's default,
+--- the Contents tab's drag list moves them, FU-IS-SECTLIST), and which are on by default; `rare` is the
+--- label line's rank and spawn count, never ordered.
 NT.ORDER = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" }
 NT.SECTIONS = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true, trainer = true,
     skins = true, rare = true }
@@ -217,23 +218,22 @@ local function questLines(f, o, _, out, me)
     P.more(out, rest, true)   -- no dot in Quests (the owner, 2026-12-23)
 end
 
--- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with its
--- edge in `iconTone` (NS.ItemSearchTipIcons), then the name; the chance on the right. `tone` nil: the
+-- An item row (Top drops, Still need): the item's icon first (IR-IS-T3, R4), hung by IST.Paint with no
+-- border (NS.ItemSearchTipIcons, FU-IS-NOEDGE), then the name; the chance on the right. `tone` nil: the
 -- row role's colors (IR-IS-T5); an unknown chance dim.
-local function itemRow(out, d, name, tone, iconTone)
+local function itemRow(out, d, name, tone)
     add(out, name, tone, IS.Percent(d.chance) or P.unknownRate, not d.chance and "muted" or tone)
-    local line = out[#out]
-    line.icon, line.iconTone = NS.ItemSearchTipIcons.Icon(d.id), iconTone
+    out[#out].icon = NS.ItemSearchTipIcons.Icon(d.id)
 end
 
--- A drop row (IR-IS-T3, R4): the item's icon edged in its verdict's tone (neutral with the badge off),
+-- A drop row (IR-IS-T3, R4): the item's icon, no border (FU-IS-NOEDGE),
 -- no quest mark (a quest drop in your log says so on its "for <quest>" line), the name in its quality
 -- color, or orange for an in-log quest's drop.
-local function dropLine(out, d, o)
+local function dropLine(out, d)
     local name = itemName(d)
     if not d.forQuest then name = qualityName(name, d.quality) end
     local tone = d.forQuest and "inLog" or nil
-    itemRow(out, d, name, tone, NS.ItemSearchTipIcons.ToneOf(o.badge and d.badge or nil))
+    itemRow(out, d, name, tone)
     if d.forQuest then
         -- its sub-line starts where the name does: the icon's room, laid at paint (FU-IS-GAP, F1)
         add(out, L["for %s (in your log)"]:format(d.forQuest.title or L["Quest %d"]:format(d.forQuest.id)), "inLog",
@@ -247,8 +247,8 @@ local function dropsLines(f, o, co, out)
     if #rows == 0 then return end
     heading(out, L["Top drops"], "drops", o, ORDER_WORD[co.order] or ORDER_WORD.chance, "muted")
     local shown, rest = P.capped(rows, o.rows)
-    for i = 1, shown do dropLine(out, rows[i], o) end
-    P.more(out, rest)
+    for i = 1, shown do dropLine(out, rows[i]) end
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local function stillNeedLines(f, o, _, out)
@@ -258,11 +258,10 @@ local function stillNeedLines(f, o, _, out)
     local shown, rest = P.capped(rows, o.rows)
     for i = 1, shown do
         local d = rows[i]
-        -- a collectible you lack: Keep's edge (neutral with the badge off), no check mark (IR-IS-T3, R4)
-        local edge = o.badge and C.ITEM_SEARCH.BADGE.TONE.keep or C.ITEM_SEARCH.TIP_ICON.NEUTRAL
-        itemRow(out, d, qualityName(itemName(d), d.quality), nil, edge)
+        -- a collectible you lack: no border (FU-IS-NOEDGE), no check mark (IR-IS-T3, R4)
+        itemRow(out, d, qualityName(itemName(d), d.quality), nil)
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local function worthLines(f, _o, _, out)
@@ -295,7 +294,7 @@ local function vendorLines(f, o, _, out)
         local row = v.rows[i]
         add(out, P.bullet() .. qualityName(itemName(row), row.quality), nil, vendorRight(row))
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local function trainerLines(f, o, _, out)
@@ -325,7 +324,7 @@ local function skinsLines(f, o, _, out)
         local s = rows[i]
         add(out, P.bullet() .. itemName(s), nil, IS.Percent(s.chance) or P.unknownRate, not s.chance and "muted" or nil)
     end
-    P.more(out, rest)
+    P.more(out, rest, true)   -- no dot, as Quests' (FU-IS-MOREBULLET)
 end
 
 local SECTION = { quests = questLines, drops = dropsLines, stillNeed = stillNeedLines, worth = worthLines,
@@ -371,7 +370,7 @@ end
 --- @return table
 function NT.Lines(facts, o, co, keyText, me)
     local body = {}
-    for _, key in ipairs(NT.ORDER) do
+    for _, key in ipairs(co.sectionOrder or NT.ORDER) do
         if co.sections[key] then SECTION[key](facts, o, co, body, me) end
     end
     if #body == 0 then return body end
@@ -396,8 +395,40 @@ for _, k in ipairs(NT.MODIFIERS) do VALID_MODIFIER[k] = true end
 -- The one table NT.Options answers, refilled per call (its sections table too).
 local co = { sections = {} }
 
+-- The last stored section order (a copy) and its answer: Options runs on every hover, so an unchanged
+-- order answers the same table again (the lines cache compares it by identity, NPCSearchTipCache).
+local lastOrder = { stored = nil, out = nil }
+
+local function sameOrder(stored)
+    local copy = lastOrder.stored
+    if not copy or #copy ~= #stored then return false end
+    for i = 1, #stored do
+        if copy[i] ~= stored[i] then return false end
+    end
+    return true
+end
+
+-- The order as stored (creatures.sectionOrder), known sections once each, then any missing section in
+-- the default order (NT.ORDER); NT.ORDER itself for no stored list.
+local function sectionOrderOf(stored)
+    if type(stored) ~= "table" then return NT.ORDER end
+    if sameOrder(stored) then return lastOrder.out end
+    local out, seen = {}, {}
+    for _, key in ipairs(stored) do
+        if SECTION[key] and not seen[key] then seen[key] = true; out[#out + 1] = key end
+    end
+    for _, key in ipairs(NT.ORDER) do
+        if not seen[key] then out[#out + 1] = key end
+    end
+    local copy = {}
+    for i, key in ipairs(stored) do copy[i] = key end
+    lastOrder.stored, lastOrder.out = copy, out
+    return out
+end
+
 --- The creature block's settings, read now (every key under creatures): `{ enabled, modifier, order,
---- hideGray, otherFaction, groupRepeat, worldDrops, sections }`. `otherFaction` is creatures.hideOther's
+--- hideGray, otherFaction, groupRepeat, worldDrops, sections, sectionOrder }` (`sectionOrder`: the
+--- order the sections are written in, FU-IS-SECTLIST). `otherFaction` is creatures.hideOther's
 --- opposite (NS.NPCSearch.Me's word). ONE TABLE, REFILLED, as IST.Options: read it within the call.
 --- @return table
 function NT.Options()
@@ -408,6 +439,7 @@ function NT.Options()
     co.hideGray, co.otherFaction = setting("hideGray", false) == true, setting("hideOther", true) ~= true
     co.groupRepeat = setting("groupRepeat", true) ~= false
     co.worldDrops = setting("worldDrops", false) == true
+    co.sectionOrder = sectionOrderOf(setting("sectionOrder"))
     local stored = setting("sections")
     for key, on in pairs(NT.SECTIONS) do
         local v
@@ -462,21 +494,45 @@ local function cancelHoverTimers()
     if gcTimer then gcTimer:Cancel(); gcTimer = nil end
 end
 
--- The item reads of the first block's lines, counted (Compat's two item reads wrapped for the call).
+-- The item reads `fn` makes, counted (Compat's item reads wrapped for the call): `info` the client
+-- item info reads (each a GetItemInfo), `unloaded` those that found the item not loaded (on WoW
+-- Forever each made the client load it and fire GET_ITEM_INFO_RECEIVED), `ask` the load requests and
+-- `skipped` the non-loading reads (Compat.LoadedItemInfo) that left an unloaded item alone (FU-IS-FLOOD:
+-- the first block's line counted only its own paint's reads, so a cold facts' 750 loads went unseen).
 local function countItemReads(fn)
-    local info, ask = Compat.ItemInfoByID, Compat.RequestItem
-    local n = { info = 0, ask = 0 }
-    Compat.ItemInfoByID = function(...) n.info = n.info + 1; return info(...) end
+    local info, ask, loaded = Compat.ItemInfoByID, Compat.RequestItem, Compat.LoadedItemInfo
+    local n = { info = 0, unloaded = 0, ask = 0, skipped = 0 }
+    Compat.ItemInfoByID = function(...)
+        n.info = n.info + 1
+        local it = info(...)
+        if it == nil then n.unloaded = n.unloaded + 1 end
+        return it
+    end
     Compat.RequestItem = function(...) n.ask = n.ask + 1; return ask(...) end
+    Compat.LoadedItemInfo = function(id)
+        local it = loaded(id)
+        if it == nil and Compat.ItemLoaded(id) ~= true then n.skipped = n.skipped + 1 end
+        return it
+    end
     local ok, out = pcall(fn)
-    Compat.ItemInfoByID, Compat.RequestItem = info, ask
+    Compat.ItemInfoByID, Compat.RequestItem, Compat.LoadedItemInfo = info, ask, loaded
     if not ok then error(out, 0) end
     return out, n
 end
 
+-- With debug logging on it says what it cost and notes itself, so a long frame after it names it
+-- (FU-IS-STUT2: on a 323 MB heap offline one step(256) averaged 0.19 ms and reached 22.5 ms when it
+-- landed on a large table; the collector's own steps reached 37 ms without it).
 local function gcStep()
     gcTimer = nil
+    local t0 = NS.Timing.Clock()
+    local kb = t0 and collectgarbage("count")
     collectgarbage("step", C.ITEM_SEARCH.GC_STEP_KB)
+    if not t0 then return end
+    local ms = (NS.Timing.Clock() or t0) - t0
+    NS.Debug("TIMING", "gc step after a cold creature hover: %.1f ms, heap %+.1f MB", ms,
+        (collectgarbage("count") - kb) / 1024)
+    NS.Timing.Note(("gc step (%.1f ms)"):format(ms))
 end
 
 -- The frame after the first block: when it began, from the hover's return (debugprofilestop).
@@ -502,7 +558,12 @@ local function onUnit(tip, data)
         return false
     end
     local cached = NPC.Kept(npcID) ~= nil
-    local static = NPC.Static(npcID)
+    local static, factReads
+    if not cached and t then
+        static, factReads = countItemReads(function() return NPC.Static(npcID) end)
+    else
+        static = NPC.Static(npcID)
+    end
     NS.Timing.Mark(t, cached and "facts(cached)" or "facts(cold)")
     if not static then NS.Timing.Done(t, "(no facts)"); return false end
     local first = firstBlock and t ~= nil
@@ -519,6 +580,10 @@ local function onUnit(tip, data)
     IST.Paint(tip, lines, true, -npcID)
     NS.Timing.Mark(t, "paint")
     local extra = ("drops=%d"):format(#(static.drops or {}))
+    if factReads then
+        extra = extra .. (" cold facts: item info %d reads (%d not loaded), %d skipped"):format(factReads.info,
+            factReads.unloaded, factReads.skipped)
+    end
     if first then
         extra = extra .. (" first block: item info %d reads %d asks, Show and layout %.1f ms"):format(reads.info,
             reads.ask, (NS.Timing.Clock() or p0) - p0)
@@ -529,6 +594,7 @@ local function onUnit(tip, data)
         if first then
             local t0 = NS.Timing.Clock()
             nextTimer = C_Timer.NewTimer(0, function() afterFirst(t0) end)
+            NS.Timing.TraceFrames("first creature block")
         end
     end
     if not cached and not gcTimer then gcTimer = C_Timer.NewTimer(0, gcStep) end

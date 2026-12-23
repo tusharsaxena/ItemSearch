@@ -19,8 +19,9 @@ local _, NS = ...
 --     half reads: the quest states, the ranks, the known spells, the collection), the skin's looks
 --     (IST.LooksGeneration), the key hint's text and the player's level;
 --   * every option the lines read: the item block's (header, hint, hideCompleted, badge, rows, icons,
---     iconColors, test) and the creature block's (order, hideGray, otherFaction, groupRepeat, worldDrops
---     and each section's switch).
+--     iconColors, test) and the creature block's (order, hideGray, otherFaction, groupRepeat, worldDrops,
+--     the sections' order, FU-IS-SECTLIST: NT.Options answers the same table while it is unchanged, and
+--     each section's switch).
 
 NS.NPCSearchTipCache = NS.NPCSearchTipCache or {}
 local NTC = NS.NPCSearchTipCache
@@ -32,7 +33,7 @@ local Compat = NS.Compat
 local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> { last, by = { [npcID] = entry }, order }
 
 local OPTIONS = { "header", "hint", "hideCompleted", "badge", "rows", "icons", "iconColors", "test" }
-local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops" }
+local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops", "sectionOrder" }
 
 local function same(seen, t, keys)
     for i = 1, #keys do

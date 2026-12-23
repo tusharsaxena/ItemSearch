@@ -326,34 +326,49 @@ test("npc step: once a build has finished, a later run's first step writes an \"
 end)
 
 -- PL-R-ItemSearch item 4 (performance-§13, the owner's ruling of 2026-12-19: stepped work at most 5 ms a
--- step). Every stepped pass's budget is 5 ms, and an index step past it is logged. red under: the
--- badges' 8 ms show budget, 6 ms view rate or 8 ms fill slice, or a warning only past 8 ms.
-test("npc step: every stepped pass is held to the owner's 5 ms a step, and an index step past 5 ms is logged", function()
+-- step). Every stepped pass's budget is 5 ms. FU-IS-STEPLOG (the owner's log of 2026-12-23: some 370
+-- "index step N: 5.0 ms (over the 5 ms budget)" lines a load): an index step is logged only when it is
+-- clearly over, past LibKa0s-Stepper-1.0's OVER_FACTOR (2) x the budget, the library stepper's own
+-- convention. red under: the badges' 8 ms show budget, 6 ms view rate or 8 ms fill slice, a step just
+-- past 5 ms logged, or one past 10 ms not logged.
+local function overLines(stepReads)
     local NS, m, _, fake, spy = enabled()
-    local C = NS.Constants.ITEM_SEARCH
-    assertTrue(C.INDEX_STEP.BUDGET <= 5, "index step")
-    assertTrue(C.BADGE_STEP.SHOW_BUDGET <= 5, "the show's badges")
-    assertTrue(C.BADGE_STEP.VIEW.RATE <= 5, "the rows in view")
-    assertTrue(C.BADGE_STEP.FILL.SLICE <= 5, "the Badge sort's fill")
     local lines = {}
     NS.Debug = function(tag, fmt, ...) if tag == "TIMING" then lines[#lines + 1] = fmt:format(...) end end
     NS.State.debug = true
-    -- one step that spends 6 ms on the debug clock (six reads at 1 ms a read; with the stepper's own
-    -- end read, 7 ms: over 5, under the old 8) and finishes the build
+    -- one step that spends stepReads ms on the debug clock (a read is 1 ms; the stepper's own end read
+    -- adds one more) and finishes the build
     local lib, real = NS.ForeverDB, NS.ForeverDB.PrepareIndexesStep
     lib.PrepareIndexesStep = function(budget, ...)
         if (budget or 0) <= 0 then return real(budget, ...) end
-        for _ = 1, 6 do m.debugprofilestop() end
+        for _ = 1, stepReads do m.debugprofilestop() end
         return true
     end
     NS.ItemSearch.Ask()
     NS.NPCSearch.PrepareSoon()
     runOut(NS, m, fake, spy)
-    local over
-    for _, l in ipairs(lines) do if l:find("over the 5 ms budget", 1, true) then over = l end end
-    assertTrue(over ~= nil, "no over-budget line:\n" .. table.concat(lines, "\n"))
+    local over = {}
+    for _, l in ipairs(lines) do if l:find("over the 5 ms budget", 1, true) then over[#over + 1] = l end end
     lib.PrepareIndexesStep = real
     spy.restore()
+    return over, lines, NS
+end
+
+test("npc step: every stepped pass is held to the owner's 5 ms a step; an index step is logged only past 2x the budget", function()
+    local over, lines, NS = overLines(6)
+    local C = NS.Constants.ITEM_SEARCH
+    assertTrue(C.INDEX_STEP.BUDGET <= 5, "index step")
+    assertTrue(C.BADGE_STEP.SHOW_BUDGET <= 5, "the show's badges")
+    assertTrue(C.BADGE_STEP.VIEW.RATE <= 5, "the rows in view")
+    assertTrue(C.BADGE_STEP.FILL.SLICE <= 5, "the Badge sort's fill")
+    -- 7 ms: over the budget, not clearly over
+    assertEqual(#over, 0, "a 7 ms step is not logged:\n" .. table.concat(lines, "\n"))
+    local summary
+    for _, l in ipairs(lines) do if l:find("index build:", 1, true) then summary = l end end
+    assertTrue(summary ~= nil, "the build's summary line stays:\n" .. table.concat(lines, "\n"))
+    -- 12 ms: past 2 x 5
+    over, lines = overLines(11)
+    assertEqual(#over, 1, "a 12 ms step is logged:\n" .. table.concat(lines, "\n"))
 end)
 
 -- PL-IS-14 (ItemSearch#14): the session's first index build queues the first lookup's setup for an

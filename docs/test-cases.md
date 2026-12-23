@@ -76,10 +76,11 @@ Total.
 - window: test mode refuses to start in combat
 - window: Master scale and opacity reach the window
 
-### test_item_search.lua (44)
+### test_item_search.lua (46)
 
 - item search: the skill-up color is orange, yellow, green, gray at the classic breakpoints
 - item search: a race or class mask lets in its bits, and nil or 0 means any
+- item search: a race mask reads Skyborne's own bits, 32 and 33, past 2^32 exactly (FU-IS-RACEBIT)
 - item search: SF-DW-01's percent and source merge moved here, and the retired chip's module is gone
 - item search: crafting rows are the table's recipes in ascending spell order, then the learned ones it lacks
 - item search: the static facts read ForeverDB's drops, vendors, quests and also-rows when loaded
@@ -112,6 +113,7 @@ Total.
 - item search: every quest the item ties to, once, with its relation (IS-9)
 - item search: a reward's and a started quest's rows carry the quest's giver and minimum level (IS-9)
 - item search: the quests are filtered by the player's race and class, each with its live state
+- item search: a quest in your log shows though its race mask refuses you (FU-IS-RACEBIT)
 - item search: an item's facts are kept for the session; a repeat read asks ForeverDB nothing
 - item search: crafting from the shipped table, known through IsPlayerSpell, colored by the rank
 - item search: the profession window teaches a recipe the table lacks, out of combat, after the burst
@@ -132,6 +134,30 @@ Total.
 - item search: the crafting rows never write to the shared records or lists
 - item search: a learned entry for a recipe the newer table carries is pruned on the first session
 
+### test_recipe_idle.lua (7)
+
+- recipe idle: the stand-up queues the idle job, which builds the index a step a frame
+- recipe idle: every step keeps to the step budget
+- recipe idle: an item hover after the idle build builds nothing
+- recipe idle: a hover before the build finishes it from where the steps were
+- recipe idle: combat puts the job and the steps off until its end
+- recipe idle: the stand-down stops the build and the stand-up resumes it
+- recipe idle: with the tooltip and the window off nothing builds until one is switched on
+
+### test_announce.lua (11)
+
+- announce: OnEnable registers Item Search with the five shared load-time jobs
+- announce: the host is registered before the stand-up queues the recipe idle job
+- announce: the host prints through the addon's own chat printer
+- announce: the setting is a General > Master controls row, a bool defaulting on
+- announce: enabled() reads off while the setting is off
+- announce: stood down reads off and unhosts; the stand-up hosts again
+- announce: perf-held reads off
+- announce: test mode reads off
+- announce: the idle recipe build prints one end line and no start line
+- announce: with the setting off the idle recipe build prints nothing
+- announce: an older winning Stepper copy with no Announce is left alone
+
 ### test_item_search_rank.lua (14)
 
 - item search rank: the level band is [level - 5, level + 3], a range overlapping it is in
@@ -149,7 +175,7 @@ Total.
 - item search rank: the cap shows the first n, counts the rest, and clamps n to a whole 1 to 20
 - item search rank: the defaults: rows 3, only the professions you know on, no dropsShown
 
-### test_npc_search_model.lua (37)
+### test_npc_search_model.lua (38)
 
 - npc model: the rank word, a rare's rank over the npc row's
 - npc model: the classic skinning rule, floored at 1
@@ -166,6 +192,7 @@ Total.
 - npc model: the static facts are empty until ForeverDB is loaded, and with a reader lacking the members
 - npc model: a lookup refused in combat leaves the static facts partial
 - npc model: quests leave out gone, unobtainable and other side's, and say why
+- npc model: a Skyborne player's race bit, and a quest in your log never left out as another's (FU-IS-RACEBIT)
 - npc model: quest status and order: in your log first, then available, later, done, repeatables last
 - npc model: one row per quest, its relations merged, kill before drop before gives
 - npc model: a quest's progress from this creature: its kill and loot objectives matched by name (IR-IS-T2, R2)
@@ -339,7 +366,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (48)
+### test_npc_search_tip.lua (52)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -355,8 +382,11 @@ Total.
 - npc tip: the gates: the tooltip switch, the creature switch, the stand-down and the modifier
 - npc tip: never twice: a second post call for the same creature without a clear writes nothing
 - npc tip: each section switches off; every section off is no block at all
+- npc tip: the sections follow creatures.sectionOrder, and a move refills the block
 - npc tip: rows stop at tooltip.rows with "and N more"
 - npc tip: Quests and Worth per kill rows, and the Quests "and N more", carry no dot
+- npc tip: a Skyborne player's race-limited drop quest is listed under Quests (FU-IS-RACEBIT)
+- npc tip: a quest in your log is listed though its race mask refuses you (FU-IS-RACEBIT)
 - npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop
 - npc tip: a quest in your log shows its progress from the quest log: "loot 3/10" (IR-IS-T2, R2, R3)
 - npc tip: every objective done is green, and the progress moves with the quest log (IR-IS-T2, R2)
@@ -364,19 +394,20 @@ Total.
 - npc tip: a quest ready to turn in is the green `?` with "turn in" (IR-IS-T1, R1)
 - npc tip: a quest not picked up is the `!`; too low the dim `!` "from level N" (IR-IS-T1, R1)
 - npc tip: a completed quest is the green check, shown only with Hide completed off (IR-IS-T1, R1)
-- npc tip: each drop row starts with its item icon, cropped 0.08, edged in its verdict's tone (IR-IS-T3, R4)
+- npc tip: each drop row starts with its item icon, cropped 0.08, with no border whatever the verdict (IR-IS-T3, FU-IS-NOEDGE)
 - npc tip: a drop row's name starts GAP past its icon, the "for <quest>" line under the name (FU-IS-GAP, F1)
 - npc tip: the icon's room is measured in the line's font and asked wider when drawn narrow (FU-IS-GAP2)
 - npc tip: the clamps of the icon room's correction and its fallback with no measure (FU-IS-GAP2)
-- npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)
+- npc tip: with the badge off the drop icons stay, with no border (IR-IS-T3, FU-IS-NOEDGE)
 - npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)
 - npc tip: fewer drop rows hide the icons past them at once; a warm refill sets nothing again (IR-IS-T3)
-- npc tip: Still need rows carry the item icon in Keep's tone and no check mark (IR-IS-T3, R4)
+- npc tip: Still need rows carry the item icon with no border, its name in its quality color, no check mark (IR-IS-T3, FU-IS-NOEDGE)
 - npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again
 - npc tip: the options read the defaults, and an unknown order or modifier falls back
 - npc tip: a vendor's stock and a trainer's counts
 - npc tip: a stand-down cancels a next-frame prepare still pending (slash-commands-§7, IS-26)
 - npc tip: learning a trainer's spells moves its counts on the next hover (SPELLS_CHANGED)
+- npc tip: every section's "and N more" carries no dot, as Quests' (FU-IS-MOREBULLET)
 - npc tip roles: each line names its library role; a role's side has no tone, a meaning tone stays (IR-IS-T5, #142)
 - npc tip roles: the painter draws a role's side in the library's role color, a meaning tone in its own (IR-IS-T5)
 - npc tip roles: a note and the hint draw one point under the body size, at the role's step (IR-IS-T5)
@@ -622,7 +653,7 @@ Total.
 - npc pane: without ForeverDB a creature and a quest show no tabs, and no error
 - npc pane: a quest's title and a creature of unknown level name a skin token that exists (no error)
 
-### test_debug_timing.lua (6)
+### test_debug_timing.lua (12)
 
 - debug timing: nothing at all while debug logging is off
 - debug timing: a creature hover, a window show and the key each write their parts
@@ -630,6 +661,12 @@ Total.
 - debug timing: a long frame is logged with the last Item Search work; a short one is not
 - debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's
 - debug timing: the first creature block names its parts and the next frame; a cold hover steps the collector
+- debug timing: an item hover writes its parts, the recipe index and gear snapshot flags and its lines
+- debug timing: the item hover line says when the hover took the lazy gear snapshot
+- debug timing: the first item and creature blocks log the next frames whatever their length
+- debug timing: the collector step after a cold creature hover says its cost
+- debug timing: the idle recipe build says when it finished, its steps and its largest step
+- debug timing: with debug logging off an item hover and the first blocks write nothing
 
 ### test_npc_search_step.lua (11)
 
@@ -642,7 +679,7 @@ Total.
 - npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
 - npc step: once the indexes are built for the tables read now, a window show arms no step
 - npc step: once a build has finished, a later run's first step writes an "after the build" [TIMING] line
-- npc step: every stepped pass is held to the owner's 5 ms a step, and an index step past 5 ms is logged
+- npc step: every stepped pass is held to the owner's 5 ms a step; an index step is logged only past 2x the budget
 - npc step: the first build queues an idle pre-warm that keeps the target creature's facts
 
 ### test_npc_search_badges.lua (14)
@@ -687,6 +724,14 @@ Total.
 - npc uncached: an arrival in combat waits for combat's end
 - npc uncached: for a cached drop the window's badge is the item tooltip's
 - npc uncached: under the Badge sort the fill asks for nothing off screen, and an arrival lands in place
+
+### test_npc_search_flood.lua (5)
+
+- npc flood: with IsItemDataCachedByID the cold facts read no unloaded item, and its worth falls back to iprice
+- npc flood: with IsItemDataCachedByID a first hover's facts, badges and Still need load no item
+- npc flood: without IsItemDataCachedByID the cold facts read the client for no drop and price from iprice
+- npc flood: Compat's non-loading reads answer only a loaded item, and none without the API
+- npc flood: the cold hover's debug line names the facts' client item reads and the unloaded ones
 
 ### test_npc_search_world.lua (19)
 
@@ -828,15 +873,18 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (25)
+### test_item_search_settings.lua (28)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
 - item search settings: the seam refuses an out-of-range count, a fractional size and a bad order
 - item search settings: a dimmed knob names what it needs; the block's switch dims its sub-rows
+- item search settings: the block's switch says ForeverDB loads at the idle moment after login, not on the first hover
 - item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)
 - item search settings: the switches reach the load, and the window's switch closes an open window
-- item search settings: the section order is a drag list in the stored order; a move writes it whole
+- item search settings: Sections is one drag list, a row a section with its checkbox, in the stored order
+- item search settings: a row's checkbox switches its own section, and follows the row through a move
+- item search settings: in combat a row's checkbox and a move are refused, nothing written (options-ui-§2)
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
 - item search settings: a render parks the list first; its host never rides a released placeholder; the pooled list is kept
 - item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
@@ -856,13 +904,15 @@ Total.
 - item search settings: a tab click and a profile switch re-show the kept Contents body, refreshed (IR-IS-ADOPT, #160)
 - item search settings: a profile whose Waypoints choice hides the arrow's rows builds the tab anew (IR-IS-ADOPT, #160 probe)
 
-### test_npc_search_settings.lua (12)
+### test_npc_search_settings.lua (14)
 
 - npc settings: every spec §6 row is on the Creatures page, in order, on its tab, with its default
 - npc settings: the spec's defaults: on, always, chance, every section, gray kept, others left out, grouped
 - npc settings: the choices check their values; a bad one is refused through the seam
 - npc settings: the block's rows dim with either switch off; the window rows with the window off
 - npc settings: the page's Defaults puts every row back and touches no other page
+- npc settings: Sections is one drag list of the block's seven sections with their checkboxes; Rare and spawn count and Hide gray drops under Details
+- npc settings: a move writes creatures.sectionOrder whole; a row's box switches its section; Defaults restores both
 - npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default
 - npc settings: Search finds Items off lists no item; Creatures and Quests still list theirs
 - npc settings: the Drops tab starts in window.dropsSort's order, and Reset puts that order back
@@ -1107,10 +1157,12 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
-| test_item_search.lua | 44 |
+| test_item_search.lua | 46 |
 | test_recipes_seam.lua | 6 |
+| test_recipe_idle.lua | 7 |
+| test_announce.lua | 11 |
 | test_item_search_rank.lua | 14 |
-| test_npc_search_model.lua | 37 |
+| test_npc_search_model.lua | 38 |
 | test_item_search_sources.lua | 21 |
 | test_item_search_source_quest.lua | 7 |
 | test_item_search_prices.lua | 21 |
@@ -1118,7 +1170,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 11 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 48 |
+| test_npc_search_tip.lua | 52 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1129,11 +1181,12 @@ Total.
 | test_item_search_window.lua | 58 |
 | test_item_search_browse.lua | 19 |
 | test_npc_search_pane.lua | 14 |
-| test_debug_timing.lua | 6 |
+| test_debug_timing.lua | 12 |
 | test_npc_search_step.lua | 11 |
 | test_npc_search_badges.lua | 14 |
 | test_npc_search_view.lua | 14 |
 | test_npc_search_uncached.lua | 6 |
+| test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
@@ -1144,8 +1197,8 @@ Total.
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 17 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 25 |
-| test_npc_search_settings.lua | 12 |
+| test_item_search_settings.lua | 28 |
+| test_npc_search_settings.lua | 14 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
 | test_npc_test_mode.lua | 9 |
@@ -1168,4 +1221,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **886** |
+| **Total** | **927** |

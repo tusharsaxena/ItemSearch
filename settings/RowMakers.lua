@@ -11,6 +11,7 @@ local _, NS = ...
 --   M.unless(path, want)                 the library's `disabledIf` predicate: dimmed while `path` is not `want`
 --   M.choices{ v1, label1, ... }         a dropdown's ordered { value, text } list
 --   M.wholeIn(lo, hi), M.isColor         checks
+--   M.orderOf(keys)                      a section order's check: known keys, none twice, at least one
 --   M.Collect(fn)                        run fn with every maker adding to a fresh list; answer it
 --
 -- LOAD-BEARING: after settings/Schema.lua (NS.GetSetting at call time) and before every page file.
@@ -45,6 +46,23 @@ local function wholeIn(lo, hi)
     return function(v) return within(v) and v == math.floor(v) end
 end
 
+-- A section order's check (the Contents tabs' drag lists): every entry one of `keys` (a list), none
+-- twice, at least one, a plain list.
+local function orderOf(keys)
+    local known = {}
+    for _, k in ipairs(keys) do known[k] = true end
+    return function(v)
+        if type(v) ~= "table" or #v == 0 then return false end
+        local seen, n = {}, 0
+        for _, key in pairs(v) do
+            n = n + 1
+            if not known[key] or seen[key] then return false end
+            seen[key] = true
+        end
+        return n == #v
+    end
+end
+
 local function nonEmptyString(v) return type(v) == "string" and v:match("%S") ~= nil end
 
 local function unit(n) return type(n) == "number" and n == n and n >= 0 and n <= 1 end
@@ -60,7 +78,7 @@ local function isColor(v)
 end
 
 Settings.Checks = { isBool = isBool, inRange = inRange, oneOf = oneOf, wholeIn = wholeIn,
-    nonEmptyString = nonEmptyString, isColor = isColor }
+    nonEmptyString = nonEmptyString, isColor = isColor, orderOf = orderOf }
 
 -- ── the dimming predicate ───────────────────────────────────────────────────────────────────
 
@@ -114,7 +132,7 @@ end
 
 Settings.RowMakers = {
     add = add, bool = bool, pick = pick, slider = slider, map = map,
-    with = with, unless = unless, choices = choices, wholeIn = wholeIn, isColor = isColor,
+    with = with, unless = unless, choices = choices, wholeIn = wholeIn, isColor = isColor, orderOf = orderOf,
     Collect = function(fn)
         local out, saved = {}, into
         into = out

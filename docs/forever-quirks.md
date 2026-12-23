@@ -332,5 +332,20 @@ length (P-AH1) and the gathering nodes on a localized client (P-LOC1).
   `ADDON_ACTION_BLOCKED` on the first hover, and a first use in combat waits for the combat to end.
   How long the one frame of the load takes is not measured; it is not carried as a probe.
 
+- **Skyborne's race bit is not its race id - 1** (FU-IS-RACEBIT, 2026-12-23). *Client:* Forever
+  (1.60.1). A quest's race mask (ForeverDB's `qx` position 1) sets the client's playable-race bit for
+  each race that may take it. That bit is the race id - 1 for every playable race but Skyborne's: High
+  Order Skyborne (`UnitRace` id 95, Alliance) sets bit 32 and its Horde twin (96) bit 33, so the masks
+  run past 2^32. *Measured:* the owner's High Order Skyborne character (race id 95) saw a creature's drop
+  quests, in its log, left out of the creature tooltip as another race's, because bit 94 was tested.
+  ForeverDB v2026.12.23.306's own `qx` masks settle the mapping: of the 1,928 quests whose low bits
+  name Alliance races only and whose `qflag` carries `A`, all 1,928 set bit 32 and none sets bit 33; of
+  the 1,675 Horde ones (`qflag` `H`), all set bit 33 and none sets bit 32; no mask sets a bit above 33.
+  *Cost:* a Skyborne character sees every race-limited quest hidden as another race's, in the item and
+  the creature tooltips alike. *Do:* `Compat.RaceBit` maps the race id to its bit (95 to 32, 96 to 33,
+  else id - 1) and `Compat.MaskHasBit` tests it with floor division, exact up to 2^53; both quest
+  filters read them (`IS.RaceAllows`). A quest in the player's log is never hidden as another race's,
+  class's or faction's, whatever its masks say.
+
 Read the catalog above before writing any Forever workaround, and file a finding here with the
 client version and build it was measured on.

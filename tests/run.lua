@@ -280,6 +280,9 @@ Kit.run{
         -- Item Search (moved from Ka0s Drop Watcher, DropWatcher#19), each case on a fresh instance
         "test_item_search",
         "test_recipes_seam",
+        "test_recipe_idle",
+        -- the load-time indexing notice (LN-AD-ItemSearch, LibKa0s-Stepper-1.0 minor 3's Announce)
+        "test_announce",
         "test_item_search_rank",
         "test_npc_search_model",
         "test_item_search_sources",
@@ -305,6 +308,7 @@ Kit.run{
         "test_npc_search_badges",
         "test_npc_search_view",
         "test_npc_search_uncached",
+        "test_npc_search_flood",
         "test_npc_search_world",
         "test_npc_search_lazy",
         "test_item_search_tabs",

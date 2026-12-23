@@ -61,6 +61,36 @@ function Compat.PlayerRaceClassIDs()
     return race, class
 end
 
+-- The client's playable-race bit (ChrRaces' PlayableRaceBit): the bit of a quest's race mask a race
+-- sets. It is the race id - 1 for every playable race but Skyborne's, a WoW Forever client quirk
+-- (docs/forever-quirks.md, FU-IS-RACEBIT): High Order Skyborne (95, Alliance) sets bit 32 and its Horde
+-- twin (96) bit 33. Evidence, ForeverDB v2026.12.23.306's own qx race masks: of the 1,928 quests whose
+-- low bits are Alliance races alone and that carry the qflag A, all 1,928 set bit 32 and none bit 33;
+-- of the 1,675 Horde ones (qflag H), all set bit 33 and none bit 32; no mask sets a bit above 33.
+local PLAYABLE_RACE_BIT = { [95] = 32, [96] = 33 }
+
+--- The bit (0-based) a race sets in a quest's race mask: Skyborne's own (95 -> 32, 96 -> 33), else
+--- the race id - 1; nil for no race id.
+--- @param raceID number|nil
+--- @return number|nil
+function Compat.RaceBit(raceID)
+    raceID = plainId(raceID)
+    if not raceID then return nil end
+    return PLAYABLE_RACE_BIT[raceID] or raceID - 1
+end
+
+--- Whether a race or class mask sets `bit` (0-based): true for no mask (nil or 0: any) or no bit.
+--- Exact past 2^32 (ForeverDB's race masks reach 2^33): a Lua number is a double, and halving it with
+--- floor stays exact up to 2^53.
+--- @param mask number|nil
+--- @param bit number|nil
+--- @return boolean
+function Compat.MaskHasBit(mask, bit)
+    mask, bit = plainNumber(mask), plainNumber(bit)
+    if not mask or mask <= 0 or not bit or bit < 0 then return true end
+    return math.floor(mask / 2 ^ bit) % 2 == 1
+end
+
 --- The player's side as ForeverDB's `nfac` writes it: "A" (Alliance) or "H" (Horde), from
 --- UnitFactionGroup; nil for any other answer (a neutral Pandaren, a secret, no API).
 --- @return string|nil
@@ -497,13 +527,42 @@ function Compat.ItemInfoByID(itemID)
     }
 end
 
+--- Whether the client has loaded item `itemID`'s data, asked WITHOUT making it load it
+--- (C_Item.IsItemDataCachedByID): true or false, or nil where the client has no such API and so
+--- cannot say short of a GetItemInfo, which on WoW Forever loads an unloaded item and fires
+--- GET_ITEM_INFO_RECEIVED for it (FU-IS-FLOOD: a creature's ~750 drops read that way fired ~750 of
+--- them in one frame, and other addons' handlers of the event made a 300 to 400 ms hitch).
+--- @param itemID number
+--- @return boolean|nil
+function Compat.ItemLoaded(itemID)
+    local item = C_Item
+    if not (plainId(itemID) and type(item) == "table" and type(item.IsItemDataCachedByID) == "function") then
+        return nil
+    end
+    return item.IsItemDataCachedByID(itemID) == true
+end
+
+--- Compat.ItemInfoByID's answer for an item the client has ALREADY loaded, never making it load one
+--- (FU-IS-FLOOD): nil while Compat.ItemLoaded says not loaded, and nil where it cannot say (no
+--- IsItemDataCachedByID): a caller then works from ForeverDB's data. For the per-drop reads of a
+--- creature's facts; a caller that wants the item loaded asks for it (Compat.RequestItem).
+--- @param itemID number
+--- @return table|nil
+function Compat.LoadedItemInfo(itemID)
+    if Compat.ItemLoaded(itemID) ~= true then return nil end
+    return Compat.ItemInfoByID(itemID)
+end
+
 --- Whether the client has item `itemID`'s data now: Compat.ItemInfoByID would answer it. No table is
---- built (NS-FIX-10: the window's badges ask this of every drop before working one out).
+--- built (NS-FIX-10: the window's badges ask this of every drop before working one out). Where the
+--- client says without loading (Compat.ItemLoaded), an unloaded item answers false with no
+--- GetItemInfo, so the ask never loads it (FU-IS-FLOOD); a caller that wants it asks for it.
 --- @param itemID number
 --- @return boolean
 function Compat.ItemCached(itemID)
     local item = C_Item
     if not (plainId(itemID) and type(item) == "table" and type(item.GetItemInfo) == "function") then return false end
+    if Compat.ItemLoaded(itemID) == false then return false end
     return plainString((item.GetItemInfo(itemID))) ~= nil
 end
 

@@ -2,23 +2,21 @@ local _, NS = ...
 -- modules/ItemSearchTipIcons.lua — the creature tooltip's item icons (IR-IS-T3, ruling R4;
 -- Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/03_SPEC.md §2.3): every Top drops and Still
 -- need row starts with the item's own icon, cropped 0.08 (LibKa0s-Core's SetIcon, skinning-§11), with
--- a 1 px edge in the verdict's tone (Keep green, Hold yellow, Vendor amber, Auction blue, Toss red;
--- C.ITEM_SEARCH.BADGE.TONE). Still need's rows take Keep's tone (a collectible you lack), and no check
--- mark. With the badge off (tooltip.badge), or a drop with no verdict yet, the edge is neutral.
+-- no border: the art fills its frame (FU-IS-NOEDGE, the owner 2026-12-23: "All item icons have a white
+-- border, remove this please", after FU-IS-EDGE had made the verdict-toned edge neutral). The item name
+-- carries the quality color.
 --
--- WHY A HUNG FRAME. Inline texture markup cannot draw a border, so each icon is a small frame of the
--- tooltip's own (the edge a WHITE8X8 fill in the tone, the art inset one physical pixel over it) that
--- the shared block hangs on its line (block:Hang, LibKa0s-TooltipBlock-1.0) INDENT units in from the
--- left, and the line's text starts with a transparent spacer as wide as the icon (IST.Blank), so the
--- client lays the line and the tooltip's width out around it. Kept like the
--- crafting columns: made once per tooltip and slot, claimed again by every paint, the slots past this
--- paint's hidden at once, the rest swept by the block on the next frame when nothing claims them.
--- The spec named S.IconBorder for the edge; its edge is the skin's `icon.outline` and takes no tone, so
--- the edge is this frame's own fill and the crop goes through LibKa0s-Core's SetIcon (skinning-§11).
--- The hang is within the tooltip budget (tests/perf_budgets.lua's npcHoverIcons*), so the spec's
--- fallback (a tinted square glyph after the name) is not used.
+-- WHY A HUNG FRAME. Each icon is a small frame of the tooltip's own (the art alone, anchored to its
+-- corners when the slot is made) that the shared block hangs on its line (block:Hang,
+-- LibKa0s-TooltipBlock-1.0) INDENT units in from the left, and the line's text starts with a transparent
+-- spacer as wide as the icon (IST.Blank), so the client lays the line and the tooltip's width out around
+-- it. Kept like the crafting columns: made once per tooltip and slot, claimed again by every paint, the
+-- slots past this paint's hidden at once, the rest swept by the block on the next frame when nothing
+-- claims them. The crop goes through LibKa0s-Core's SetIcon (skinning-§11). The hang is within the
+-- tooltip budget (tests/perf_budgets.lua's npcHoverIcons*), so the spec's fallback (a tinted square
+-- glyph after the name) is not used.
 --
--- A WARM PAINT SETS NOTHING: each frame's size, inset, tone and art are set again only when they moved,
+-- A WARM PAINT SETS NOTHING: each frame's size and art are set again only when they moved,
 -- and the spaced text is kept on the cached line per size and asked width.
 --
 -- THE ROOM IS MEASURED (FU-IS-GAP2). The client draws the spacer escape narrower than its asked width:
@@ -42,11 +40,9 @@ local Compat = NS.Compat
 
 local Core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local K = C.ITEM_SEARCH.TIP_ICON
-local TONE = C.ITEM_SEARCH.BADGE.TONE
-local WHITE = "Interface\\Buttons\\WHITE8X8"
 local AT = { point = "LEFT", x = K.INDENT }
 
-local slots = setmetatable({}, { __mode = "k" })   -- tooltip -> { [k] = { frame, edge, art, ... } }
+local slots = setmetatable({}, { __mode = "k" })   -- tooltip -> { [k] = { frame, art, ... } }
 local iconMemo = {}                                  -- item id -> its icon (the client's answer)
 local probes = setmetatable({}, { __mode = "k" })   -- tooltip -> its hidden probe FontString
 local rooms = setmetatable({}, { __mode = "k" })    -- tooltip -> { last = { [size] = asked }, face -> px -> flags -> size -> room }
@@ -62,15 +58,6 @@ function ISTI.Icon(id)
         if icon ~= nil then iconMemo[id] = icon end
     end
     return icon or NS.Icon(K.FALLBACK)
-end
-
---- The edge's tone for a verdict answer (NS.ItemSearchAuction.Look's look, C.ITEM_SEARCH.BADGE.TONE),
---- or the neutral tone for none.
---- @param v table|nil
---- @return string
-function ISTI.ToneOf(v)
-    if type(v) ~= "table" then return K.NEUTRAL end
-    return TONE[NS.ItemSearchAuction.Look(v)] or K.NEUTRAL
 end
 
 --- The icon's side for body text of `body` points: the line's height (C.ITEM_SEARCH.TIP_ICON.PAD more).
@@ -204,7 +191,8 @@ function ISTI.Fit(tip, line, size, fs)
     if type(fs.SetText) == "function" then fs:SetText(text) end
 end
 
--- The k-th slot on `tip`, made on first use: the frame, its edge fill under the art.
+-- The k-th slot on `tip`, made on first use: the frame and its art, which fills it to its corners (no
+-- border, FU-IS-NOEDGE), anchored once here.
 local function slotOf(tip, k)
     local list = slots[tip]
     if not list then
@@ -216,25 +204,13 @@ local function slotOf(tip, k)
     if type(CreateFrame) ~= "function" then return nil end
     local f = CreateFrame("Frame", nil, tip)
     if type(f) ~= "table" or type(f.CreateTexture) ~= "function" then return nil end
-    local edge = f:CreateTexture(nil, "BACKGROUND")
-    edge:SetTexture(WHITE)
-    edge:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-    edge:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-    s = { frame = f, edge = edge, art = f:CreateTexture(nil, "ARTWORK") }
+    local art = f:CreateTexture(nil, "ARTWORK")
+    art:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+    art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+    s = { frame = f, art = art }
     f:Hide()
     list[k] = s
     return s
-end
-
--- The art one physical pixel in from the frame's edge (LibKa0s-Core's PixelSize), anchored again only
--- when that moved.
-local function inset(s)
-    local e = Core and type(Core.PixelSize) == "function" and Core.PixelSize(s.frame, 1) or 1
-    if s.inset == e then return end
-    s.art:ClearAllPoints()
-    s.art:SetPoint("TOPLEFT", s.frame, "TOPLEFT", e, -e)
-    s.art:SetPoint("BOTTOMRIGHT", s.frame, "BOTTOMRIGHT", -e, e)
-    s.inset = e
 end
 
 local function setArt(art, icon)
@@ -245,27 +221,20 @@ local function setArt(art, icon)
     end
 end
 
---- Claim slot `k` on `tip` for line `n` (the block's line index): `icon` at `size` with its edge in
---- `tone`, hung by `block` (IST.Block) INDENT units in from the line's left. Each part is set again
---- only when it moved. Hidden when the line cannot be hung.
+--- Claim slot `k` on `tip` for line `n` (the block's line index): `icon` at `size`, no border, hung by
+--- `block` (IST.Block) INDENT units in from the line's left. Each part is set again only when it moved.
+--- Hidden when the line cannot be hung.
 --- @param tip table
 --- @param block table
 --- @param k number
 --- @param n number|nil
 --- @param icon number|string|nil
---- @param tone string
 --- @param size number
-function ISTI.Claim(tip, block, k, n, icon, tone, size)
+function ISTI.Claim(tip, block, k, n, icon, size)
     local s = slotOf(tip, k)
     if not s then return end
     if not (n and block:Hang(tip, n, s.frame, AT)) then s.frame:Hide(); return end
     if s.size ~= size then s.frame:SetSize(size, size); s.size = size end
-    inset(s)
-    local looks = NS.ItemSearchTip.LooksGeneration()
-    if s.tone ~= tone or s.looks ~= looks then
-        s.edge:SetVertexColor(NS.ItemSearchTip.Parts.rgb(tone))
-        s.tone, s.looks = tone, looks
-    end
     if s.icon ~= icon then setArt(s.art, icon); s.icon = icon end
 end
 
@@ -278,7 +247,7 @@ function ISTI.Settle(tip, k)
     for i = k + 1, #list do list[i].frame:Hide() end
 end
 
---- `tip`'s slots `{ frame, edge, art, icon, tone, size }` (for the tests and diagnostics), or nil.
+--- `tip`'s slots `{ frame, art, icon, size }` (for the tests and diagnostics), or nil.
 --- @param tip table
 --- @return table|nil
 function ISTI.Of(tip)

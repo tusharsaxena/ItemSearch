@@ -6,9 +6,10 @@ local _, NS = ...
 -- knows what the client's own data cannot, which creature drops an item and how often, and who
 -- sells it. The library is the one reader of it; this addon never touches the `ForeverDB` global or
 -- loads it itself. The library's first lookup is what loads it (some 12 MB), and nothing here makes
--- one: Item Search (modules/ItemSearch.lua) loads it once, on first use (the first item hover or the
--- window's first open, out of combat; never at login, clients-§11), with its tooltip block or its
--- window switched on.
+-- one: LibKa0s-ForeverDB-1.0's scheduler loads it once a session, at the idle moment a few seconds after
+-- login (or sooner, on a feature's first ask: an item hover, the window's open; never in combat,
+-- clients-§11, performance-§14, LibKa0s#150), while Item Search's tooltip block or its window is on
+-- (modules/ItemSearch.lua, IS.Schedule).
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*
 -- section (docs/api/ForeverDB/version-7.1-docs.md), member for member (minor 2's list members answer

@@ -14,13 +14,14 @@ local IDS = FDB.IDS
 local function guid(id, kind) return ("%s-0-1234-0-12-%d-0000ABCDEF"):format(kind or "Creature", id) end
 
 -- The addon enabled with the ForeverDB fake and the tooltip double. `load` false leaves ForeverDB's
--- first ask to the case; `prepare` false leaves the creature indexes unbuilt. The badge is off unless
+-- first ask to the case; `prepare` false leaves the creature indexes unbuilt; `data` is the database
+-- the fake installs (default FDB.fixture()). The badge is off unless
 -- `badge` is true. Answers NS, the mock, the double, the fake.
 local function enabled(opts)
     opts = opts or {}
     local tdp, fake
     local NS, _, m = T.enableAddon{ mock = function(mm)
-        fake = FDB.install(mm, { preset = "present", full = opts.full })
+        fake = FDB.install(mm, { preset = "present", full = opts.full, data = opts.data })
         tdp = TDP.install(mm, { fonts = true })
         mm.GetCoinTextureString = function(copper) return ("%dc"):format(copper) end
         mm.UnitFactionGroup = function() return "Alliance" end
@@ -309,6 +310,23 @@ test("npc tip: each section switches off; every section off is no block at all",
     assertEqual(#hover(tdp, tip, IDS.stalker), 0)
 end)
 
+-- FU-IS-SECTLIST: the block writes its sections in creatures.sectionOrder's order, and a move refills
+-- the same tooltip (the lines cache keys on the order). red under: NT.ORDER read at paint.
+test("npc tip: the sections follow creatures.sectionOrder, and a move refills the block", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Top drops") < find(b, "Worth per kill") and find(b, "Worth per kill") < find(b, "Skinned into"))
+    assertTrue(NS.SetByPath("creatures.sectionOrder", { "skins", "worth", "drops", "quests", "stillNeed", "vendor", "trainer" }))
+    b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Skinned into") < find(b, "Worth per kill") and find(b, "Worth per kill") < find(b, "Top drops"),
+        table.concat(b, "\n"))
+    -- a stored order missing a key still writes it, after the stored ones in the default order
+    assertTrue(NS.SetByPath("creatures.sectionOrder", { "worth" }))
+    b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Worth per kill") < find(b, "Top drops") and find(b, "Top drops") < find(b, "Skinned into"))
+end)
+
 test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     local NS, _, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")
@@ -316,11 +334,13 @@ test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     local b = hover(tdp, tip, IDS.stalker)
     local drops = find(b, "Top drops")
     assertTrue(b[drops + 2]:find("Invented Fang", 1, true) ~= nil)
-    assertEqual(b[drops + 3], "  · and 1 more")
+    -- FU-IS-MOREBULLET: no dot, as Quests' (the owner, 2026-12-23)
+    assertEqual(b[drops + 3], "  and 1 more")
 end)
 
--- The owner, 2026-12-23: no dot before a Quests or Worth per kill row, nor the Quests "and N more";
--- the other sections keep theirs (Top drops above).
+-- The owner, 2026-12-23: no dot before a Quests or Worth per kill row, nor the Quests "and N more"
+-- (every creature section's "and N more" since FU-IS-MOREBULLET, below); P.more keeps the dot for
+-- the item tooltip's bulleted rows.
 test("npc tip: Quests and Worth per kill rows, and the Quests \"and N more\", carry no dot", function()
     local NS = enabled()
     local P = NS.ItemSearchTip.Parts
@@ -354,6 +374,36 @@ local function rawLine(tdp, tip, needle)
     local i = find(b, needle)
     return i and tdp.texts(tip)[i + 1], i, b
 end
+
+-- FU-IS-RACEBIT (the owner, 2026-12-23: a High Order Skyborne character's drop quests missing from a
+-- creature's Quests). The fixture's fangs quest with its race mask set to `mask`, the player Alliance
+-- Skyborne, race 95.
+local function skyborne(mask)
+    local data = FDB.fixture()
+    data.qx[IDS.fangs][1] = mask
+    return { data = data, setup = function(mm) mm.UnitRace = function() return "Skyborne", "Skyborne", 95 end end }
+end
+
+test("npc tip: a Skyborne player's race-limited drop quest is listed under Quests (FU-IS-RACEBIT)", function()
+    local _, _, tdp = enabled(skyborne(2 ^ 32 + 1))   -- race 1 and Alliance Skyborne (bit 32)
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Quests") ~= nil, "a Quests section")
+    -- red under: race 95 tested at bit 94, the quest hidden as another race's
+    assertTrue(find(b, "Fixture Fangs |") ~= nil, table.concat(b, " / "))
+end)
+
+test("npc tip: a quest in your log is listed though its race mask refuses you (FU-IS-RACEBIT)", function()
+    local _, m, tdp = enabled(skyborne(2))   -- race 2 only
+    local tip = tdp.tooltip("GameTooltip")
+    assertNil(find(hover(tdp, tip, IDS.stalker), "Fixture Fangs |"), "not in the log: another race's")
+    questLog(m, { IDS.fangs })
+    local b = hover(tdp, tip, IDS.stalker)
+    local quests = find(b, "Quests")
+    assertTrue(quests ~= nil, "a Quests section")
+    -- red under: the in-log quest hidden by its mask
+    assertEqual(b[quests + 2], "  # Fixture Fangs | loot · in your log")
+end)
 
 test("npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop", function()
     local NS, m, tdp = enabled()
@@ -513,16 +563,19 @@ local function shownIcons(NS, tip)
     return out
 end
 
-local function edgeOf(s)
-    local v = s.edge.__vertex or {}
-    return table.concat({ v[1], v[2], v[3] }, ",")
+-- No border (FU-IS-NOEDGE, the owner 2026-12-23: "All item icons have a white border, remove this
+-- please"): the slot has no edge fill and its art fills the frame to its
+-- corners (no inset). red under: FU-IS-EDGE's neutral edge fill, the art one physical pixel in.
+local function assertNoBorder(s)
+    assertNil(s.edge, "no edge fill")
+    local p1, r1, q1, x1, y1 = s.art:GetPoint(1)
+    local p2, r2, q2, x2, y2 = s.art:GetPoint(2)
+    assertEqual(table.concat({ tostring(p1), tostring(q1), x1, y1 }, ","), "TOPLEFT,TOPLEFT,0,0", "the art to the top left corner")
+    assertEqual(table.concat({ tostring(p2), tostring(q2), x2, y2 }, ","), "BOTTOMRIGHT,BOTTOMRIGHT,0,0", "the art to the bottom right corner")
+    assertTrue(r1 == s.frame and r2 == s.frame, "anchored to its own frame")
 end
 
-local function toneRGB(NS, tone)
-    return table.concat({ NS.ItemSearchTip.Parts.rgb(tone) }, ",")
-end
-
-test("npc tip: each drop row starts with its item icon, cropped 0.08, edged in its verdict's tone (IR-IS-T3, R4)", function()
+test("npc tip: each drop row starts with its item icon, cropped 0.08, with no border whatever the verdict (IR-IS-T3, FU-IS-NOEDGE)", function()
     local NS, m, tdp = enabled({ badge = true })
     m.itemIcons[IDS.tonic] = 135001
     -- each drop's verdict, its look named (the verdict engine's answers are the badge suites')
@@ -541,15 +594,9 @@ test("npc tip: each drop row starts with its item icon, cropped 0.08, edged in i
     assertEqual(icons[1].icon, 134400); assertEqual(icons[2].icon, 135001)
     -- the art cropped by the library's ICON_CROP, never a hand-written inset (skinning-§11)
     assertEqual(table.concat(icons[2].art.__coords, ","), "0.08,0.92,0.08,0.92")
-    -- the edge in the verdict's tone (C.ITEM_SEARCH.BADGE.TONE): Auction blue, Toss red
-    local TONE = NS.Constants.ITEM_SEARCH.BADGE.TONE
-    assertEqual(icons[1].tone, TONE.auction); assertEqual(icons[2].tone, TONE.toss)
-    assertEqual(edgeOf(icons[1]), toneRGB(NS, "auction"))
-    assertEqual(edgeOf(icons[2]), toneRGB(NS, "bad"))
-    -- every look's tone: Keep green, Hold yellow, Vendor amber, Auction blue, Toss red; none neutral
-    local ISTI = NS.ItemSearchTipIcons
-    for key, tone in pairs(TONE) do assertEqual(ISTI.ToneOf({ look = key }), tone, key) end
-    assertEqual(ISTI.ToneOf(nil), NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL)
+    -- no border with the badge on and a verdict known (the owner, 2026-12-23: first the verdict-toned
+    -- edge, then the neutral one, "All item icons have a white border, remove this please")
+    assertNoBorder(icons[1]); assertNoBorder(icons[2])
     NB.Badge, AU.Look = badge, look
     -- hung on its line, INDENT units in from its left font string, the line's height (body + PAD)
     local point, rel, _, x = icons[1].frame:GetPoint(1)
@@ -682,18 +729,14 @@ test("npc tip: the clamps of the icon room's correction and its fallback with no
     assertEqual(count.n, K.PROBE_TRIES, "tried PROBE_TRIES paints, then no more")
 end)
 
-test("npc tip: with the badge off the drop icons stay, their edge neutral (IR-IS-T3)", function()
+test("npc tip: with the badge off the drop icons stay, with no border (IR-IS-T3, FU-IS-NOEDGE)", function()
     local NS, _, tdp = enabled({ badge = false })
     local tip = tdp.tooltip("GameTooltip")
     hover(tdp, tip, IDS.stalker)
     local icons = shownIcons(NS, tip)
+    -- red under: the icon left out, or a border drawn around it
     assertEqual(#icons, 2)
-    local neutral = NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL
-    -- red under: the icon left out, or edged in a verdict's tone the badge setting switched off
-    for _, s in ipairs(icons) do
-        assertEqual(s.tone, neutral)
-        assertEqual(edgeOf(s), toneRGB(NS, neutral))
-    end
+    for _, s in ipairs(icons) do assertNoBorder(s) end
 end)
 
 test("npc tip: an item with no icon draws the media fallback, whole; icons are read once per item (IR-IS-T3)", function()
@@ -727,15 +770,18 @@ test("npc tip: fewer drop rows hide the icons past them at once; a warm refill s
     local s = NS.ItemSearchTipIcons.Of(tip)[1]
     local sets, set = 0, s.art.SetTexture
     s.art.SetTexture = function(...) sets = sets + 1; return set(...) end
+    local anchors, point = 0, s.art.SetPoint
+    s.art.SetPoint = function(...) anchors = anchors + 1; return point(...) end
     hover(tdp, tip, IDS.stalker)
-    -- red under: the art set again on a refill of the same creature
+    -- red under: the art set again, or anchored again, on a refill of the same creature
     assertEqual(sets, 0)
+    assertEqual(anchors, 0, "the art's anchors set once, when the slot was made")
     NS.db.profile.tooltip.rows = 1
     hover(tdp, tip, IDS.stalker)
     assertEqual(#shownIcons(NS, tip), 1, "the second slot hidden in the paint")
 end)
 
-test("npc tip: Still need rows carry the item icon in Keep's tone and no check mark (IR-IS-T3, R4)", function()
+test("npc tip: Still need rows carry the item icon with no border, its name in its quality color, no check mark (IR-IS-T3, FU-IS-NOEDGE)", function()
     local NS, _, tdp = enabled()
     local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
     local co = NT.Options()
@@ -751,19 +797,17 @@ test("npc tip: Still need rows carry the item icon in Keep's tone and no check m
     for _, l in ipairs(rows) do
         -- red under: the green check (it read as a completed quest's) before the name
         assertNil(tostring(l.text):find(IST.QuestMark("done"), 1, true), l.text)
-        assertEqual(l.iconTone, NS.Constants.ITEM_SEARCH.BADGE.TONE.keep)
+        -- red under: a tone asked for the icon's edge (there is no edge)
+        assertNil(l.iconTone)
     end
+    local r, g, b = NS.QualityColor(2)
+    assertTrue(tostring(rows[1].text):find(NS.Colored("Invented Tonic", r, g, b), 1, true) ~= nil, "the name in its quality color")
     local tip = tdp.tooltip("GameTooltip")
     tdp.hide(tip)
     IST.Paint(tip, lines, false, nil)
     local icons = shownIcons(NS, tip)
     assertEqual(#icons, 2)
-    assertEqual(edgeOf(icons[1]), toneRGB(NS, "good"))
-    o.badge = false
-    lines = NT.Lines(facts, o, co, nil, { level = 30 })
-    for _, l in ipairs(lines) do
-        if l.icon then assertEqual(l.iconTone, NS.Constants.ITEM_SEARCH.TIP_ICON.NEUTRAL, "the badge off: neutral") end
-    end
+    assertNoBorder(icons[1]); assertNoBorder(icons[2])
 end)
 
 test("npc tip: the lines are kept per tooltip: a refill builds nothing; a quest log update builds again", function()
@@ -847,6 +891,33 @@ test("npc tip: learning a trainer's spells moves its counts on the next hover (S
     b = hover(tdp, tip, IDS.artisan)
     -- red under: a lines cache keyed on nothing a learned spell moves
     assertTrue(table.concat(b, "\n") ~= before, "the trainer's counts read the spells known now")
+end)
+
+-- FU-IS-MOREBULLET (the owner, 2026-12-23: "remove the bullet point from the 'and 17 more' from top
+-- drops"): every creature section's "and N more" reads like Quests', the indent and no dot.
+-- red under: Top drops, Still need, Sells and Skinned into writing "  · and N more".
+test("npc tip: every section's \"and N more\" carries no dot, as Quests' (FU-IS-MOREBULLET)", function()
+    local NS = enabled()
+    local NT, IST = NS.NPCSearchTip, NS.ItemSearchTip
+    local co = NT.Options()
+    for k in pairs(co.sections) do co.sections[k] = true end
+    local o = IST.Options()
+    o.rows, o.hint = 1, false
+    local function two(name) return { { id = IDS.fang, name = name, quality = 1, chance = 0.5 },
+        { id = IDS.pelt, name = name .. " 2", quality = 1, chance = 0.2 } } end
+    local facts = { npc = { minLevel = 30 },
+        quests = { { id = 1, title = "Q1", level = 30, relation = "kill" }, { id = 2, title = "Q2", level = 30, relation = "kill" } },
+        drops = two("Drop"), stillNeed = two("Need"), skins = two("Skin"),
+        vendorLive = { count = 2, rows = two("Ware") } }
+    local mores = 0
+    for _, l in ipairs(NT.Lines(facts, o, co, nil, { level = 30 })) do
+        local text = plain(tostring(l.text))
+        if text:find("and %d+ more$") then
+            mores = mores + 1
+            assertEqual(text, "  and 1 more")
+        end
+    end
+    assertEqual(mores, 5, "Quests, Top drops, Still need, Sells and Skinned into each capped")
 end)
 
 -- ── the library's line roles and section rules (IR-IS-T5, LibKa0s#142, spec §2.5) ─────────────

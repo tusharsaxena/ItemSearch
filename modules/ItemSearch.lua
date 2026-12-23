@@ -335,6 +335,64 @@ function IS.WarmNames()
     end)
 end
 
+-- ── the recipe index at idle (FU-IS-STUT1) ──────────────────────────────────────────────────
+
+-- LibKa0s-Recipes-1.0's indexes (the shipped table's 2,494 recipes by reagent and by made item, some
+-- 3 MB resident, 6-8 ms offline in one go) used to be built by the session's first item hover (its
+-- crafting rows, IS.CraftingRows' ByReagent, and IS.Learned's prune) or the first creature hover with
+-- the badge on, in the hover's own frame: the owner's micro stutter on the first tooltip after a
+-- /reload (2026-12-23). They are built at the idle moment instead, stepped: one LibKa0s-Stepper-1.0
+-- WhenIdle job (queued at the stand-up, OnEnable's included, so its frame hears PLAYER_ENTERING_WORLD)
+-- starts the library's StartIndexing, one step of at most INDEX_STEP.BUDGET ms a frame, paused in
+-- combat, stopped while the latch is down. The table is not ForeverDB's, so the build waits for no
+-- load (the stepper keeps out of a load's frame itself: the scheduler's SkipFrame and holds). A hover
+-- before it finishes keeps the library's sync fallback: the lookup finishes the build in its frame,
+-- from where the steps were (correct, just not faster). Another addon's copy may be building it
+-- already: StartIndexing answers nil once the index is ready, and while another host's build is under
+-- way both steppers advance the one shared job.
+local RECIPE_IDLE_KEY = "ItemSearch-recipes"
+local recipeIdle = { stepper = nil, owed = false }
+
+--- Start (or, after a stand-down, resume) the stepped recipe index build: the idle job, and the
+--- stand-up's step once the job is spent. Nothing while stood down or not wanted (remembered: the
+--- stand-up or a switch turned on starts it then), nor once the index is ready. Answers whether a
+--- stepper is now armed.
+--- @return boolean
+function IS.StartRecipeIndex()
+    local R = NS.Recipes
+    if not IS.Wanted() then recipeIdle.owed = true; return false end
+    recipeIdle.owed = false
+    if R.IndexReady() then return false end
+    local st = recipeIdle.stepper
+    if st then return st:Start() == true end
+    -- `debug`: the stepper's own [TIMING] lines, with debug logging on (NS.Debug is gated): one when the
+    -- build finishes ("ItemSearch-recipes: N steps, X ms of steps in all, largest step Y ms") and one
+    -- for each step past twice the budget
+    st = R.StartIndexing({ name = RECIPE_IDLE_KEY, budget = NS.Constants.ITEM_SEARCH.INDEX_STEP.BUDGET,
+        combat = "pause", lifecycle = NS.Lifecycle, debug = function(tag, message) NS.Debug(tag, "%s", message) end })
+    recipeIdle.stepper = st
+    return st ~= nil
+end
+
+--- The recipe build's stepper (nil before the idle job started one, or when the index was ready), for
+--- the diagnostics and the tests.
+--- @return table|nil
+function IS.RecipeStepper()
+    return recipeIdle.stepper
+end
+
+-- The stand-up's half: the idle job queued once a session (a spent job, or one a stand-down or the
+-- switches put off, is started again now; its first step lands in a later frame).
+local function queueRecipeIndex()
+    local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+    if not (S and type(S.WhenIdle) == "function") then return end
+    if S.IdleState(RECIPE_IDLE_KEY) == nil then
+        S.WhenIdle(RECIPE_IDLE_KEY, IS.StartRecipeIndex)
+    elseif recipeIdle.owed or recipeIdle.stepper then
+        IS.StartRecipeIndex()
+    end
+end
+
 -- ── ForeverDB_Full (round 3 spec §4.6) ──────────────────────────────────────────────────────
 
 --- The `fullDB` setting: "window" (load ForeverDB_Full on the window's first open) or
@@ -488,6 +546,7 @@ function IS.Refresh()
     IS.State()
     IS.Schedule()
     resumeAfterLoad()
+    if recipeIdle.owed then IS.StartRecipeIndex() end   -- a switch turned on: the recipe build it put off
 end
 
 --- Whether an ask waits for the scheduler's next frame; whether it waits for combat's end. For the
@@ -715,6 +774,7 @@ end
 -- meanwhile; its next ask asks afresh.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     cancel("warm"); cancel("full"); cancel("landed")
+    if recipeIdle.stepper then recipeIdle.stepper:Cancel() end   -- the recipe build goes on at the stand-up
     warmWait = false
     load.waitCombat, load.deferred = false, false
     full.asked, full.waitCombat, full.requested = false, false, false
@@ -727,4 +787,5 @@ NS.STAND_UP[#NS.STAND_UP + 1] = function()
     IS.Schedule()
     IS.NoticeFull()
     resumeAfterLoad()
+    queueRecipeIndex()
 end

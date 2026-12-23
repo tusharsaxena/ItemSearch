@@ -20,7 +20,9 @@ local _, NS = ...
 --              creature member is resolved with a type check, so a reader without them (test mode's,
 --              an older payload) answers an empty creature rather than raising.
 --   clientItem function(itemID) -> the client's cached item (NS.Compat.ItemInfoByID's shape) or nil:
---              its sell price comes first for the worth per kill, ForeverDB's `iprice` after
+--              its sell price comes first for the worth per kill, ForeverDB's `iprice` after. Live it
+--              is NS.Compat.LoadedItemInfo: it never makes the client load a drop (FU-IS-FLOOD), so
+--              an unloaded drop, and every drop where the client cannot say, prices from `iprice`
 --   auctionRule  NS.ItemSearchAuction's rule ({ on, duration, cut, margin }, IAU.Rule's copy) the
 --              drops are judged by, read only with `auctionFacts`
 --   auctionFacts function(itemID, sell, info) -> the facts IAU.Via judges a drop on (sellPrice,
@@ -340,14 +342,17 @@ end
 
 -- ── quests, live ────────────────────────────────────────────────────────────────────────────
 
-local function maskAllows(mask, id)
-    mask, id = num(mask), num(id)
-    if not mask or mask <= 0 or not id or id < 1 then return true end
-    return floor(mask / 2 ^ (id - 1)) % 2 == 1
+-- Whether the quest is in the player's log (in it, or ready to turn in), by `me.questState`.
+local function questInLog(q, me)
+    if type(me.questState) ~= "function" then return false end
+    local state = me.questState(q.id)
+    return state == "log" or state == "ready"
 end
 
 --- Why a quest is left out for the player: "gone" (`qgone`), "unobtainable" (`qflag` u), "other"
---- (another faction's, race's or class's), or nil when it is theirs to take.
+--- (another faction's, race's or class's), or nil when it is theirs to take. The masks are read as the
+--- item model reads them (NS.ItemSearch.RaceAllows: Skyborne's own race bits, FU-IS-RACEBIT), and a
+--- quest in the player's log is never another's: it is theirs to finish, whatever its masks say.
 --- @param q table a QuestsOf / QuestInfo row
 --- @param me table
 --- @return string|nil
@@ -355,8 +360,10 @@ function NPC.QuestExcluded(q, me)
     local flags = type(q.flags) == "table" and q.flags or {}
     if flags.gone then return "gone" end
     if flags.unobtainable then return "unobtainable" end
-    if not (maskAllows(q.races, me.race) and maskAllows(q.classes, me.class)) then return "other" end
-    if (flags.allianceOnly and me.faction == "H") or (flags.hordeOnly and me.faction == "A") then return "other" end
+    local IS = NS.ItemSearch
+    local other = not (IS.RaceAllows(q.races, me.race) and IS.MaskAllows(q.classes, me.class))
+        or (flags.allianceOnly and me.faction == "H") or (flags.hordeOnly and me.faction == "A")
+    if other and not questInLog(q, me) then return "other" end
     return nil
 end
 

@@ -196,3 +196,137 @@ test("debug timing: the first creature block names its parts and the next frame;
     assertEqual(n, 1, "the first block's parts once a session")
     NS.NPCSearchTip.Lines = linesOf
 end)
+
+-- FU-IS-STUT2 (the owner, 2026-12-23: a micro stutter on the first tooltip after /reload; his log showed a
+-- 350 ms frame right after the first creature hover, whose own work was 22 ms). An item hover writes its
+-- own line; the first item and the first creature block have the next frames logged whatever their
+-- length, with the Item Search work done meanwhile; the collector step after a cold creature hover names
+-- its cost; the idle recipe build says when it finished.
+local function itemHover(lines, id)
+    return has(lines, ("item hover %d: "):format(id))
+end
+
+-- red under: no item hover line (item hovers wrote none)
+test("debug timing: an item hover writes its parts, the recipe index and gear snapshot flags and its lines", function()
+    local NS, m, tdp, lines = enabled(true)
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ForeverDB.Available()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    local line = itemHover(lines, IDS.blade)
+    assertTrue(line ~= nil, table.concat(lines, "\n"))
+    for _, part in ipairs({ "facts ", "verdict ", "lines ", "paint ", "heap ", "recipes ready before the hover no",
+        "gear snapshot taken here ", "lines=", "first block on this tooltip yes" }) do
+        assertTrue(line:find(part, 1, true) ~= nil, part .. " in: " .. line)
+    end
+    local n = #lines
+    NS.ItemSearch.Invalidate()
+    tdp.show(tip, IDS.blade)
+    line = lines[#lines] ~= lines[n] and itemHover({ lines[#lines] }, IDS.blade) or nil
+    assertTrue(line ~= nil and line:find("recipes ready before the hover yes", 1, true) ~= nil, tostring(line))
+    assertTrue(line:find("first block on this tooltip no", 1, true) ~= nil, line)
+    assertTrue(line:find("gear snapshot taken here no", 1, true) ~= nil, line)
+end)
+
+-- red under: a gear snapshot taken in the hover that the line does not own up to
+test("debug timing: the item hover line says when the hover took the lazy gear snapshot", function()
+    local tdp
+    local NS, _, m = T.enableAddon{ mock = function(mm)
+        FDB.install(mm, { preset = "present" })
+        tdp = TDP.install(mm, { fonts = true })
+        -- the blade a two-hand weapon, so the badge judges it against your gear (the lazy snapshot)
+        mm.addItem("item:" .. IDS.blade, { name = "Fixture Blade", quality = 3, ilvl = 62, classID = 2,
+            subClassID = 1, equipLoc = "INVTYPE_2HWEAPON", stats = { ITEM_MOD_STRENGTH_SHORT = 14 } })
+        local info = mm.C_Item.GetItemInfo
+        mm.C_Item.GetItemInfo = function(x) if type(x) == "number" then x = "item:" .. x end return info(x) end
+    end }
+    local lines = {}
+    NS.Debug = function(tag, fmt, ...) if tag == "TIMING" then lines[#lines + 1] = fmt:format(...) end end
+    NS.State.debug = true
+    NS.db.profile.tooltip.badge = true
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ForeverDB.Available()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    local line = itemHover(lines, IDS.blade)
+    assertTrue(line ~= nil and line:find("gear snapshot taken here yes", 1, true) ~= nil, tostring(line))
+    NS.ItemSearch.Invalidate()
+    tdp.show(tip, IDS.blade)
+    line = lines[#lines]
+    assertTrue(line:find("gear snapshot taken here no", 1, true) ~= nil, "taken once: " .. line)
+end)
+
+-- red under: the next frames of the first block logged only past HITCH_MS (the owner's 350 ms frame was
+-- caught, a 40 ms one would not be), or without the Item Search work between
+test("debug timing: the first item and creature blocks log the next frames whatever their length", function()
+    local NS, m, tdp, lines = enabled(true)
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ForeverDB.Available()
+    NS.NPCSearch.Prepare()
+    local w = NS.Timing.Watcher()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    w:__fire("OnUpdate", 0.012)
+    assertTrue(has(lines, "first item block: the next frames") == nil, "two frames, not one")
+    w:__fire("OnUpdate", 0.04)
+    local line = has(lines, "first item block: the next frames 12, 40 ms")
+    assertTrue(line ~= nil, table.concat(lines, "\n"))
+    assertTrue(line:find("Item Search work meanwhile: none", 1, true) ~= nil, line)
+    assertTrue(has(lines, "long frame") == nil, "a 40 ms frame is no hitch")
+    tdp.show(tip, IDS.pebble)
+    w:__fire("OnUpdate", 0.02); w:__fire("OnUpdate", 0.02)
+    assertTrue(has(lines, "the next frames 20, 20") == nil, "the first item block only")
+    tdp.showUnit(tip, ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.stalker))
+    w:__fire("OnUpdate", 0.03)
+    m.__fireTimers()   -- the next frame's timers: the collector step after the cold hover
+    w:__fire("OnUpdate", 0.35)
+    line = has(lines, "first creature block: the next frames 30, 350 ms")
+    assertTrue(line ~= nil, table.concat(lines, "\n"))
+    assertTrue(line:find("gc step (", 1, true) ~= nil, "names the collector step: " .. line)
+end)
+
+-- red under: a collector step with no cost line or note (a long frame after it could not name it)
+test("debug timing: the collector step after a cold creature hover says its cost", function()
+    local NS, m, tdp, lines = enabled(true)
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ForeverDB.Available()
+    NS.NPCSearch.Prepare()
+    tdp.showUnit(tdp.tooltip("GameTooltip"), ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.stalker))
+    m.__fireTimers()
+    local line = has(lines, "gc step after a cold creature hover: ")
+    assertTrue(line ~= nil and line:find("ms, heap ", 1, true) ~= nil, table.concat(lines, "\n"))
+    NS.Timing.Watcher():__fire("OnUpdate", 0.3)
+    local long = has(lines, "long frame: 300 ms")
+    assertTrue(long ~= nil and long:find("last Item Search work: gc step (", 1, true) ~= nil, tostring(long))
+end)
+
+-- red under: an idle recipe build that finishes silently
+test("debug timing: the idle recipe build says when it finished, its steps and its largest step", function()
+    local NS, m, _, lines = enabled(true)
+    m.debugprofilestop = function() return os.clock() * 1000 end
+    m.__now = m.__now or 0
+    local S = (m.LibStub or LibStub)("LibKa0s-Stepper-1.0")
+    S.__idleFrame:GetScript("OnEvent")(S.__idleFrame, "PLAYER_ENTERING_WORLD")
+    for _ = 1, 50 do
+        if NS.Recipes.IndexReady() and NS.ItemSearch.RecipeStepper():State() == "done" then break end
+        m.__now = m.__now + 0.016
+        m.__fireTimers()
+    end
+    local line = has(lines, "ItemSearch-recipes: ")
+    assertTrue(line ~= nil and line:find("steps, [%d.]+ ms of steps in all, largest step [%d.]+ ms") ~= nil,
+        table.concat(lines, "\n"))
+end)
+
+-- red under: any new line, timer or watch while debug logging is off
+test("debug timing: with debug logging off an item hover and the first blocks write nothing", function()
+    local NS, m, tdp, lines = enabled(false)
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    NS.ForeverDB.Available()
+    NS.NPCSearch.Prepare()
+    local tip = tdp.tooltip("GameTooltip")
+    tdp.show(tip, IDS.blade)
+    tdp.showUnit(tip, ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(IDS.stalker))
+    m.__fireTimers()
+    assertNil(NS.Timing.Watcher(), "no watch frame while off")
+    assertEqual(#lines, 0, table.concat(lines, "\n"))
+end)

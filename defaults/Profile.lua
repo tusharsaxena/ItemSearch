@@ -32,6 +32,8 @@ NS.defaults = {
         scale   = 1,        -- the Item Search window's scale (0.5 .. 2)
         alpha   = 1,        -- the Item Search window's opacity (0 .. 1)
         locked  = false,    -- the Item Search window cannot be dragged while true
+        -- The load-time indexing notice in chat (LN-AD-ItemSearch, core/AnnounceSetup.lua): on by default.
+        announceLoad = true,
         -- The General > Window tab (FF-2, LibKa0s#98): windows fade in on show and out on hide, the
         -- durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at every
         -- show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.

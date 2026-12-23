@@ -40,6 +40,7 @@ and no Sim mode row (Item Search ships no simulator):
 | Debug console | `state.debugConsole` (session) |
 | Minimap button | `global.minimap.shown` (inverts onto `global.minimap.hide`) |
 | Test mode | `state.testMode` (session) |
+| Announce load-time indexing in chat | `announceLoad` (default on): an `Indexing: ...` line in chat when load-time indexing starts and an `Indexing done: ...` line with each part's time when it ends (LN-AD-ItemSearch, `core/AnnounceSetup.lua`, LibKa0s-Stepper-1.0's Announce). The work shared by Ka0s addons (the ForeverDB load, the recipe index) is announced once, by one addon |
 | Reset position | button: `NS.Window.ResetPosition` |
 | Reset all settings | button: the confirmation, then the profile reset; in combat the press and the accept are refused through the library (`O.RefuseInCombat`, options-ui-§2) |
 

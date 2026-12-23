@@ -174,10 +174,19 @@
 -- 4,800 and 3,840 bytes):
 --   isLoadFrame1, tipHoverLoadFrame  bytes 6,720 and 5,760 (+1,920 each): the load frame's Stepper 2
 --                                    announcer seams (ForeverDBLoad 3, Stepper 2), no Announce host
+-- Moved by the load-time indexing notice (LN-AD-ItemSearch, 2026-12-23; three runs, the same figures
+-- each time): Item Search is now an Announce host (core/AnnounceSetup.lua), so the first shared job a
+-- session begins makes the announcer's one event frame (LibKa0s-Stepper-1.0's, registered while a job
+-- runs), its summary and its start-line timer, in whichever frame that job begins:
+--   isLoadFrame1, tipHoverLoadFrame  the ForeverDB load's Begin and End: frames 1, bytes 17,480 and
+--                                    16,536, API calls 23 and 19 (6,720 / 15 and 5,760 / 11 before)
+--   isLandedFrame                    bytes 9,046 (the creature build's Begin joins the summary)
+--   npcHoverIconsFirst, itemHoverFirst, recipeIndexStep  frames 7, 2, 1: the recipe job's Begin makes
+--                                    the announcer's frame there (itemHoverFirst API calls 37)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
-    isLoadFrame1             = { bytes = 6900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
-    isLandedFrame            = { bytes = 9000, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
+    isLoadFrame1             = { bytes = 17900, api = 24, frames = 1, rows = 0, fdbLoads = 1 },
+    isLandedFrame            = { bytes = 9300, api = 47, frames = 0, rows = 0, fdbLoads = 0 },
     isFullLoadFrame          = { bytes = 5000, api = 20, frames = 0, rows = 0, fdbLoads = 1 },
     isRepaint                = { bytes = 95900, api = 70, frames = 0, rows = 5, fdbLoads = 0 },
     isClose                  = { bytes = 800, api = 0, frames = 0, rows = 0, fdbLoads = 0 },
@@ -240,15 +249,15 @@ local CEIL = {
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
-    tipHoverLoadFrame        = { bytes = 5900, api = 12, frames = 0, rows = 0, fdbLoads = 1 },
+    tipHoverLoadFrame        = { bytes = 16900, api = 20, frames = 1, rows = 0, fdbLoads = 1 },
     npcHoverCold             = { bytes = 862757, api = 480, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverWarm             = { bytes = 5920, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverColdAuction      = { bytes = 875700, api = 485, frames = 3, rows = 0, fdbLoads = 0 },
-    npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 6, rows = 0, fdbLoads = 0 },
+    npcHoverIconsFirst       = { bytes = 4096700, api = 302, frames = 7, rows = 0, fdbLoads = 0 },
     npcHoverIconsCold        = { bytes = 753100, api = 277, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverIconsWarm        = { bytes = 9526, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
-    itemHoverFirst           = { bytes = 3363600, api = 32, frames = 1, rows = 0, fdbLoads = 0 },
-    recipeIndexStep          = { bytes = 3187800, frames = 0 },
+    itemHoverFirst           = { bytes = 3363600, api = 38, frames = 2, rows = 0, fdbLoads = 0 },
+    recipeIndexStep          = { bytes = 3187800, frames = 1 },
     itemHoverFirstIdle       = { bytes = 177600, api = 32, frames = 1, rows = 0, fdbLoads = 0 },
     npcHoverIconsFirstIdle   = { bytes = 930700, api = 301, frames = 6, rows = 0, fdbLoads = 0 },
 }

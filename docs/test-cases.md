@@ -142,6 +142,20 @@ Total.
 - recipe idle: the stand-down stops the build and the stand-up resumes it
 - recipe idle: with the tooltip and the window off nothing builds until one is switched on
 
+### test_announce.lua (11)
+
+- announce: OnEnable registers Item Search with the five shared load-time jobs
+- announce: the host is registered before the stand-up queues the recipe idle job
+- announce: the host prints through the addon's own chat printer
+- announce: the setting is a General > Master controls row, a bool defaulting on
+- announce: enabled() reads off while the setting is off
+- announce: stood down reads off and unhosts; the stand-up hosts again
+- announce: perf-held reads off
+- announce: test mode reads off
+- announce: the idle recipe build prints one start and one end line, no second line
+- announce: with the setting off the idle recipe build prints nothing
+- announce: an older winning Stepper copy with no Announce is left alone
+
 ### test_item_search_rank.lua (14)
 
 - item search rank: the level band is [level - 5, level + 3], a range overlapping it is in
@@ -1132,6 +1146,7 @@ Total.
 | test_item_search.lua | 44 |
 | test_recipes_seam.lua | 6 |
 | test_recipe_idle.lua | 7 |
+| test_announce.lua | 11 |
 | test_item_search_rank.lua | 14 |
 | test_npc_search_model.lua | 37 |
 | test_item_search_sources.lua | 21 |
@@ -1191,4 +1206,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **905** |
+| **Total** | **916** |

@@ -69,6 +69,9 @@ core\DebugLogSetup.lua
 core\DebugTiming.lua
 # LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
 core\ItemSearch.lua
+# LOAD-BEARING: straight after core\ItemSearch.lua, so its stand-up step (the load-time notice's
+# Announce host, LN-AD-ItemSearch) is the first in NS.STAND_UP, before any idle job is queued.
+core\AnnounceSetup.lua
 core\Database.lua
 # Conventional: builds the launcher object at load; Register() runs from OnEnable.
 core\LauncherSetup.lua

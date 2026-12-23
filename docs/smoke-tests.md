@@ -25,7 +25,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1..2 | Combat | Combat ends test mode; the panel refuses in combat; Reset all settings refused in combat |
-| DIAG-1..6 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold, the debug console's fade |
+| DIAG-1..7 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold, the debug console's fade, the load-time indexing lines in chat |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 
@@ -1571,6 +1571,11 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   console fades in; its close mark → it fades out. Untick General → Window → Fade windows and displays →
   `/is debug` opens and closes it at once. Escape closes it at once either way. Tick the fade again.
   Result: pass (owner-marked 2026-12-16)
+- **DIAG-7. Load-time indexing in chat (LN-AD-ItemSearch, LibKa0s v1.140.0 Stepper 2).** With General →
+  Master controls → Announce load-time indexing in chat ticked (the default), `/reload` with the setting
+  on: one 'Indexing: ...' line and one 'Indexing done: ...' line with times in chat, under this addon
+  prefix; setting off: no lines. (Another Ka0s addon that takes part in the same shared work may print
+  the pair under its own prefix instead; never both.) Result:
 
 ## Degraded
 
@@ -1592,6 +1597,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| DIAG-7 | LN-AD-ItemSearch, the load-time indexing notice (Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES; the owner, 2026-12-23: "whatever indexing is going on at load, give a start and end notification in the chat frame ... also time taken") | the start and end lines and the setting are not yet run in the client |
 | IS-71, IS-72, NS-SET-8, NS-SET-9, NS-SET-1, IS-40, IS-68 | FU-IS-SECTLIST, one Sections drag list a Contents tab, a row a section with its drag handle and an enabled checkbox, and a creature section order (`creatures.sectionOrder`) the block writes in (the owner, 2026-12-23, two screenshots: "Make both of these just the drag and drop container with an enabled checkbox for each row") | NS-SET-1's Contents description was reworded, so any earlier result is cleared; IS-40 and IS-68 name the Section order heading, now Sections (read them on the Sections list); none of the lists is yet run in the client |
 | NS-PERF-21 | FU-IS-STEPLOG, an index step logged only past twice the 5 ms budget (the owner's log of 2026-12-23: some 370 "index step N: 5.0 ms (over the 5 ms budget)" lines a load) | the quiet console during the build is not yet run in the client |
 | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18, NS-TIP-19, NS-TIP-25, NS-TIP-26 | FU-IS-NOEDGE, the creature tooltip's item icons with no border at all (the owner, 2026-12-23, with a screenshot: "All item icons have a white border, remove this please") | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 and NS-TIP-19 were reworded from the neutral edge and NS-TIP-25 and NS-TIP-26 from the "colored edge", so any earlier result is cleared; the borderless icons are not yet run in the client |

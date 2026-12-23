@@ -229,6 +229,7 @@ do
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock_search.lua"))
     local HOARDER, FIRST_ITEM, DROPS, SEEN = 990950, 9800001, 620, 400
+    local flood = { reads = 0, unloaded = 0 }
     local D = FDB.fixture()
     D.npc[HOARDER] = { "Fixture Hoarder", nil, 30, 31, 0 }
     for i = 1, DROPS do
@@ -247,7 +248,16 @@ do
         local info = mm.C_Item.GetItemInfo
         mm.C_Item.GetItemInfo = function(x)
             if type(x) == "number" then x = "item:" .. x end
+            flood.reads = flood.reads + 1
+            local d = mm.items[x]
+            if d and (d.loadsNeeded or 0) > 0 then flood.unloaded = flood.unloaded + 1 end
             return info(x)
+        end
+        -- the client says what it has loaded without loading it (FU-IS-FLOOD; Retail and Ketho's
+        -- forever set have it), so the creature facts read the cached drops' info as before
+        mm.C_Item.IsItemDataCachedByID = function(id)
+            local d = mm.items["item:" .. tostring(id)]
+            return d ~= nil and (d.loadsNeeded or 0) == 0
         end
     end }
     NS6.addon:OnInitialize()
@@ -286,6 +296,22 @@ do
     print(("npcWindowShowMany: %d of %d rows painted (in view and buffer %d)"):format(painted, DROPS, inView))
     if painted > inView then
         io.stderr:write(("perf: a many-drops window show painted %d rows, past the %d in view and the buffer\n"):format(painted, inView))
+        os.exit(1)
+    end
+    -- FU-IS-FLOOD (2026-12-23, proven in game: a creature's ~750 drops each read by GetItemInfo fired
+    -- ~750 GET_ITEM_INFO_RECEIVED in one frame on WoW Forever, a 300 to 400 ms hitch in other addons'
+    -- handlers): with every drop unloaded, the cold facts read the client's item info for none of them
+    for _, d in pairs(m6.items) do d.loadsNeeded = 1 end
+    NS6.NPCSearch.Invalidate()
+    flood.reads, flood.unloaded = 0, 0
+    NS6.NPCSearch.Static(HOARDER)
+    print(("npcFactsFlood: %d GetItemInfo over %d unloaded drops (%d on an unloaded item)"):format(flood.reads, DROPS,
+        flood.unloaded))
+    for _, d in pairs(m6.items) do d.loadsNeeded = nil end
+    NS6.NPCSearch.Invalidate()
+    if flood.unloaded > 0 then
+        io.stderr:write(("perf: a creature's cold facts read %d unloaded drops (each a client load on Forever)\n"):format(
+            flood.unloaded))
         os.exit(1)
     end
     m6.debugprofilestop = function() return os.clock() * 1000 end
@@ -358,6 +384,10 @@ do
         mm.C_Item.GetItemInfo = function(x)
             if type(x) == "number" then x = "item:" .. x end
             return info(x)
+        end
+        mm.C_Item.IsItemDataCachedByID = function(id)   -- as the many-drops show's (FU-IS-FLOOD)
+            local d = mm.items["item:" .. tostring(id)]
+            return d ~= nil and (d.loadsNeeded or 0) == 0
         end
     end }
     NS7.addon:OnInitialize()

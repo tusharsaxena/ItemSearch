@@ -308,6 +308,7 @@ Kit.run{
         "test_npc_search_badges",
         "test_npc_search_view",
         "test_npc_search_uncached",
+        "test_npc_search_flood",
         "test_npc_search_world",
         "test_npc_search_lazy",
         "test_item_search_tabs",

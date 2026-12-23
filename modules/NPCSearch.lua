@@ -333,7 +333,8 @@ end
 local function staticContext(into)
     local IS = NS.ItemSearch
     local ctx = into or {}
-    ctx.fdb, ctx.db, ctx.clientItem, ctx.recipes = IS.State(), IS.Reader(), NS.Compat.ItemInfoByID, NS.Recipes
+    -- the client's item info only for an item it has loaded: never a load per drop (FU-IS-FLOOD)
+    ctx.fdb, ctx.db, ctx.clientItem, ctx.recipes = IS.State(), IS.Reader(), NS.Compat.LoadedItemInfo, NS.Recipes
     local live = NS.ItemSearchAuction.Rule()
     local rule = ctx.auctionRule or {}
     rule.on, rule.duration, rule.cut, rule.margin = live.on, live.duration, live.cut, live.margin
@@ -358,7 +359,11 @@ local function collect(itemID)
     if gen ~= collectedGen then collected, collectedGen = {}, gen end
     local kept = collected[itemID]
     if kept ~= nil then return kept end
-    local info = NS.Compat.ItemInfoByID(itemID)
+    -- never a load (FU-IS-FLOOD): where the client says, an item it has not loaded is not read; where
+    -- it cannot say, the read stays (Still need's scan is bounded, C.ITEM_SEARCH.STILL_NEED_SCAN)
+    local Compat = NS.Compat
+    local info
+    if Compat.ItemLoaded(itemID) == nil then info = Compat.ItemInfoByID(itemID) else info = Compat.LoadedItemInfo(itemID) end
     if not (NS.VerdictEngine and type(info) == "table" and info.link) then return false end
     local t0 = NS.Timing.Clock()
     local me = IVD.PeekJudge(info.link)

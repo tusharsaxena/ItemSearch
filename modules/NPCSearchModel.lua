@@ -20,7 +20,9 @@ local _, NS = ...
 --              creature member is resolved with a type check, so a reader without them (test mode's,
 --              an older payload) answers an empty creature rather than raising.
 --   clientItem function(itemID) -> the client's cached item (NS.Compat.ItemInfoByID's shape) or nil:
---              its sell price comes first for the worth per kill, ForeverDB's `iprice` after
+--              its sell price comes first for the worth per kill, ForeverDB's `iprice` after. Live it
+--              is NS.Compat.LoadedItemInfo: it never makes the client load a drop (FU-IS-FLOOD), so
+--              an unloaded drop, and every drop where the client cannot say, prices from `iprice`
 --   auctionRule  NS.ItemSearchAuction's rule ({ on, duration, cut, margin }, IAU.Rule's copy) the
 --              drops are judged by, read only with `auctionFacts`
 --   auctionFacts function(itemID, sell, info) -> the facts IAU.Via judges a drop on (sellPrice,

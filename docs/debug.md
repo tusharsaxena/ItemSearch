@@ -21,7 +21,14 @@ and nothing at all while it is off:
 
 - **A creature hover:** `creature hover <id>: <ms> ms (facts(cold|cached) …, lines …, paint …,
   badge Nx …, collect(Judge) Nx …) heap <+MB> drops=<n>`. The two counters are the per-drop verdict
-  badges and the "do you still need it" checks inside the hover.
+  badges and the "do you still need it" checks inside the hover. A cold hover (the creature's facts
+  built in it) adds `cold facts: item info N reads (M not loaded), K skipped` (FU-IS-FLOOD): N client
+  item info reads the facts made (each a `GetItemInfo`), M of them on an item the client had not loaded
+  (on WoW Forever each such read makes the client load the item and fire `GET_ITEM_INFO_RECEIVED`, which
+  every addon listening handles: M should be 0), and K drops whose info was left unread because the
+  client had not loaded them, or cannot say without loading (no `C_Item.IsItemDataCachedByID`), their
+  worth priced from ForeverDB's `iprice` instead. The session's first block also adds `first block: item
+  info N reads M asks, …`: the block's own lines' reads (its badges and Still need), not the facts'.
 - **An item hover (FU-IS-STUT2):** `item hover <id>: <ms> ms (facts …, verdict …, lines …, paint …)
   heap <+MB> recipes ready before the hover yes|no, gear snapshot taken here yes|no, lines=<n>, first
   block on this tooltip yes|no`. `recipes ready … no` means the hover built (or finished) the recipe

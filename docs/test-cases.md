@@ -719,6 +719,14 @@ Total.
 - npc uncached: for a cached drop the window's badge is the item tooltip's
 - npc uncached: under the Badge sort the fill asks for nothing off screen, and an arrival lands in place
 
+### test_npc_search_flood.lua (5)
+
+- npc flood: with IsItemDataCachedByID the cold facts read no unloaded item, and its worth falls back to iprice
+- npc flood: with IsItemDataCachedByID a first hover's facts, badges and Still need load no item
+- npc flood: without IsItemDataCachedByID the cold facts read the client for no drop and price from iprice
+- npc flood: Compat's non-loading reads answer only a loaded item, and none without the API
+- npc flood: the cold hover's debug line names the facts' client item reads and the unloaded ones
+
 ### test_npc_search_world.lua (19)
 
 - npc world: the split: a known chance at the 0.1% floor or more, or a quest drop at any chance, is the creature's own
@@ -1172,6 +1180,7 @@ Total.
 | test_npc_search_badges.lua | 14 |
 | test_npc_search_view.lua | 14 |
 | test_npc_search_uncached.lua | 6 |
+| test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
@@ -1206,4 +1215,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **916** |
+| **Total** | **921** |

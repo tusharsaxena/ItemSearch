@@ -497,13 +497,42 @@ function Compat.ItemInfoByID(itemID)
     }
 end
 
+--- Whether the client has loaded item `itemID`'s data, asked WITHOUT making it load it
+--- (C_Item.IsItemDataCachedByID): true or false, or nil where the client has no such API and so
+--- cannot say short of a GetItemInfo, which on WoW Forever loads an unloaded item and fires
+--- GET_ITEM_INFO_RECEIVED for it (FU-IS-FLOOD: a creature's ~750 drops read that way fired ~750 of
+--- them in one frame, and other addons' handlers of the event made a 300 to 400 ms hitch).
+--- @param itemID number
+--- @return boolean|nil
+function Compat.ItemLoaded(itemID)
+    local item = C_Item
+    if not (plainId(itemID) and type(item) == "table" and type(item.IsItemDataCachedByID) == "function") then
+        return nil
+    end
+    return item.IsItemDataCachedByID(itemID) == true
+end
+
+--- Compat.ItemInfoByID's answer for an item the client has ALREADY loaded, never making it load one
+--- (FU-IS-FLOOD): nil while Compat.ItemLoaded says not loaded, and nil where it cannot say (no
+--- IsItemDataCachedByID): a caller then works from ForeverDB's data. For the per-drop reads of a
+--- creature's facts; a caller that wants the item loaded asks for it (Compat.RequestItem).
+--- @param itemID number
+--- @return table|nil
+function Compat.LoadedItemInfo(itemID)
+    if Compat.ItemLoaded(itemID) ~= true then return nil end
+    return Compat.ItemInfoByID(itemID)
+end
+
 --- Whether the client has item `itemID`'s data now: Compat.ItemInfoByID would answer it. No table is
---- built (NS-FIX-10: the window's badges ask this of every drop before working one out).
+--- built (NS-FIX-10: the window's badges ask this of every drop before working one out). Where the
+--- client says without loading (Compat.ItemLoaded), an unloaded item answers false with no
+--- GetItemInfo, so the ask never loads it (FU-IS-FLOOD); a caller that wants it asks for it.
 --- @param itemID number
 --- @return boolean
 function Compat.ItemCached(itemID)
     local item = C_Item
     if not (plainId(itemID) and type(item) == "table" and type(item.GetItemInfo) == "function") then return false end
+    if Compat.ItemLoaded(itemID) == false then return false end
     return plainString((item.GetItemInfo(itemID))) ~= nil
 end
 

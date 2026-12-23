@@ -494,14 +494,28 @@ local function cancelHoverTimers()
     if gcTimer then gcTimer:Cancel(); gcTimer = nil end
 end
 
--- The item reads of the first block's lines, counted (Compat's two item reads wrapped for the call).
+-- The item reads `fn` makes, counted (Compat's item reads wrapped for the call): `info` the client
+-- item info reads (each a GetItemInfo), `unloaded` those that found the item not loaded (on WoW
+-- Forever each made the client load it and fire GET_ITEM_INFO_RECEIVED), `ask` the load requests and
+-- `skipped` the non-loading reads (Compat.LoadedItemInfo) that left an unloaded item alone (FU-IS-FLOOD:
+-- the first block's line counted only its own paint's reads, so a cold facts' 750 loads went unseen).
 local function countItemReads(fn)
-    local info, ask = Compat.ItemInfoByID, Compat.RequestItem
-    local n = { info = 0, ask = 0 }
-    Compat.ItemInfoByID = function(...) n.info = n.info + 1; return info(...) end
+    local info, ask, loaded = Compat.ItemInfoByID, Compat.RequestItem, Compat.LoadedItemInfo
+    local n = { info = 0, unloaded = 0, ask = 0, skipped = 0 }
+    Compat.ItemInfoByID = function(...)
+        n.info = n.info + 1
+        local it = info(...)
+        if it == nil then n.unloaded = n.unloaded + 1 end
+        return it
+    end
     Compat.RequestItem = function(...) n.ask = n.ask + 1; return ask(...) end
+    Compat.LoadedItemInfo = function(id)
+        local it = loaded(id)
+        if it == nil and Compat.ItemLoaded(id) ~= true then n.skipped = n.skipped + 1 end
+        return it
+    end
     local ok, out = pcall(fn)
-    Compat.ItemInfoByID, Compat.RequestItem = info, ask
+    Compat.ItemInfoByID, Compat.RequestItem, Compat.LoadedItemInfo = info, ask, loaded
     if not ok then error(out, 0) end
     return out, n
 end
@@ -544,7 +558,12 @@ local function onUnit(tip, data)
         return false
     end
     local cached = NPC.Kept(npcID) ~= nil
-    local static = NPC.Static(npcID)
+    local static, factReads
+    if not cached and t then
+        static, factReads = countItemReads(function() return NPC.Static(npcID) end)
+    else
+        static = NPC.Static(npcID)
+    end
     NS.Timing.Mark(t, cached and "facts(cached)" or "facts(cold)")
     if not static then NS.Timing.Done(t, "(no facts)"); return false end
     local first = firstBlock and t ~= nil
@@ -561,6 +580,10 @@ local function onUnit(tip, data)
     IST.Paint(tip, lines, true, -npcID)
     NS.Timing.Mark(t, "paint")
     local extra = ("drops=%d"):format(#(static.drops or {}))
+    if factReads then
+        extra = extra .. (" cold facts: item info %d reads (%d not loaded), %d skipped"):format(factReads.info,
+            factReads.unloaded, factReads.skipped)
+    end
     if first then
         extra = extra .. (" first block: item info %d reads %d asks, Show and layout %.1f ms"):format(reads.info,
             reads.ask, (NS.Timing.Clock() or p0) - p0)

@@ -329,7 +329,8 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   corrected only after a hover loaded them. A badge is never worked out from an item the client has
   not loaded: without it `IVD.ClientFacts` knows no sell price, auction or bind, and the verdict says a
   plain Hold. `NB.Badge` asks `IVD.ClientCached` first (`Compat.ItemCached`, a `GetItemInfo` read that
-  builds no table; test mode's canned items count as loaded), and an item not loaded answers pending:
+  builds no table, skipped for an item `C_Item.IsItemDataCachedByID` calls unloaded so the ask never
+  loads it, FU-IS-FLOOD; test mode's canned items count as loaded), and an item not loaded answers pending:
   the muted `...`, last under the Badge sort, nothing kept in the memo. The window's badges (the
   show's first ones and the pass's) ask the client for the item (`Compat.RequestItem`) at most once an
   item a window show, a visit counting toward the pass's `MOST`, and the item then waits: `NB.Want`

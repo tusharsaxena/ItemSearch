@@ -1010,6 +1010,38 @@ block: the next frames`), with whether the recipe index was ready and whether th
 snapshot. Every line is behind debug logging (`NS.Timing.Start`/`Clock`/`TraceFrames` answer nil while
 off, and the watch's OnUpdate runs only while on); no perf ceiling moved.
 
+### No item load per drop in a creature's facts (FU-IS-FLOOD, 2026-12-23)
+
+Proven in game on WoW Forever with a per-frame probe (2026-12-23): the first hover of creature 5854
+(some 750 drops) fired `GET_ITEM_INFO_RECEIVED` some 750 times in one frame. EllesmereUIBlizzardSkin
+(558 ms) and ItemTree (138 ms) handle each one, so the hover made a 300-400 ms hitch while Item Search's
+own CPU was 17 ms. The cause: the cold facts read `C_Item.GetItemInfo` for every drop (its sell price for
+the worth per kill, `sellOf` in `modules/NPCSearchModel.lua`), and on Forever a `GetItemInfo` on an item
+the client has not loaded makes the client load it and fire the event. The debug line's `first block:
+item info 12 reads 0 asks` counted only the block's own lines, which is why it was missed.
+
+Now nothing on a creature's path makes the client load an item to judge it. `NS.Compat.LoadedItemInfo`
+answers the client's item info only for an item already loaded, asked through
+`C_Item.IsItemDataCachedByID` (`NS.Compat.ItemLoaded`; guarded, since whether WoW Forever 1.60 has it is
+unconfirmed, though Ketho's forever API set lists it). The cold facts' per-drop worth reads it, so an
+unloaded drop prices from ForeverDB's `iprice` sell, which is the same number in practice and was
+already the fallback (a cold `GetItemInfo` answered nothing until the load arrived). Still need's
+`collect` reads it, so an unloaded drop answers false, unkept, as before. `NS.Compat.ItemCached`, the
+badges' check, answers false for an unloaded item without a `GetItemInfo`, so a hover's badge stays
+pending as before and the window's badge pass still asks with `RequestItem`, as it always has. Without
+the API, the facts read the client for no drop (every drop's worth from `iprice`, with no client bind
+type or stack size for the auction judge), and the client is read only for what the block draws: its
+badges' rows and Still need's scan of at most `STILL_NEED_SCAN` (12) collectibles. The item tooltip and
+the window's own asks are unchanged.
+
+Offline: `tests/perf.lua` gains `npcFactsFlood`, which marks the 620-drop creature's every drop unloaded
+and fails the run if its cold facts make any `GetItemInfo` on one (0 after, 620 before). The many-drops
+window scenarios give the mock `IsItemDataCachedByID` (every drop cached there), so their figures stay
+as they were (`npcWindowShowMany` 492,033 net, `npcWindowShowWorld` 133,300); without it the facts read
+no client info, which allocates less gross (a fresh world show 1,420,740 bytes against 1,870,788) but
+moved the collector's pace past the net ceilings. In `tests/perf_budgets.lua` (no API in its mock)
+`npcHoverCold` fell from 852,837 to 706,021 bytes; no ceiling moved.
+
 ### The gear snapshot stays lazy (FU-IS-STUT3, not built, 2026-12-23)
 
 The verdict's gear snapshot is read on the first gear item judged (`StandUp{ lazy = true }`,

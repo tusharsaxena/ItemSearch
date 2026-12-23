@@ -658,7 +658,7 @@ Total.
 - npc step: before any build a lookup builds nothing and a hover draws nothing; a stepper with nothing to do ends at once
 - npc step: once the indexes are built for the tables read now, a window show arms no step
 - npc step: once a build has finished, a later run's first step writes an "after the build" [TIMING] line
-- npc step: every stepped pass is held to the owner's 5 ms a step, and an index step past 5 ms is logged
+- npc step: every stepped pass is held to the owner's 5 ms a step; an index step is logged only past 2x the budget
 - npc step: the first build queues an idle pre-warm that keeps the target creature's facts
 
 ### test_npc_search_badges.lua (14)

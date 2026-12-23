@@ -76,7 +76,9 @@ and nothing at all while it is off:
   `badges in view:` line follow. A `not loaded` count that never comes back as `badge items in`
   while the rows stay on screen means the client never answered the request. A creature tooltip's `collect(Judge) Nx` is at most 12 (Still need's
   bound) and 0 for a drop already judged since the verdict's last change.
-- **The stepped index build:** any step over 8 ms (`index step <n>: <ms> ms`), and on finishing
+- **The stepped index build:** any step clearly over the 5 ms budget, past twice it (LibKa0s-Stepper-1.0's
+  OVER_FACTOR, FU-IS-STEPLOG): `index step <n>: <ms> ms (over the 5 ms budget)`; a step a hair over 5 ms
+  is the budget met and writes nothing. On finishing
   `index build: <steps> steps, <ms> ms of steps in all, largest step <ms> ms` (`<steps>` counts every
   step this session). Once a build has finished, nothing steps again unless ForeverDB_Full comes in
   (NS-FIX-9), and the first step of any later run is always logged, however cheap: `index step <n>

@@ -119,6 +119,12 @@ local function beforeLoad(IS)
     if waitCombat then step.waitCombat = true end
 end
 
+-- The factor past which a step is logged as over its budget: LibKa0s-Stepper-1.0's OVER_FACTOR (2).
+local function overFactor()
+    local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+    return S and type(S.OVER_FACTOR) == "number" and S.OVER_FACTOR or 2
+end
+
 -- One frame's step (THE INDEXES ARE STEPPED).
 tick = function()
     step.timer = nil
@@ -141,7 +147,9 @@ tick = function()
     local ms = t0 and (NS.Timing.Clock() or t0) - t0 or 0
     if t0 then
         step.ms, step.largest = (step.ms or 0) + ms, math.max(step.largest or 0, ms)
-        if ms > C.ITEM_SEARCH.INDEX_STEP.BUDGET then
+        -- logged only when clearly over: past LibKa0s-Stepper-1.0's OVER_FACTOR x the budget, the
+        -- library stepper's own convention (FU-IS-STEPLOG: a step a hair over 5 ms is the budget met)
+        if ms > C.ITEM_SEARCH.INDEX_STEP.BUDGET * overFactor() then
             NS.Debug("TIMING", "index step %d: %.1f ms (over the %d ms budget)", step.steps, ms,
                 C.ITEM_SEARCH.INDEX_STEP.BUDGET)
         end

@@ -19,7 +19,7 @@ free number in its theme, and a retired number is never reused.
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
-| NS-PERF-1..16 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
+| NS-PERF-1..21 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
 | WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -1294,6 +1294,11 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
   (offline a cold badge's facts fell from some 0.5 ms to some 0.03 ms). Failure: a badge that
   disagrees with its tooltip, a `facts` part as large as before, or a Lua error. Result:
 
+- **NS-PERF-21. Index steps logged only when clearly over (FU-IS-STEPLOG).** `/is debug on`, `/reload`,
+  wait for the `index build:` line → no run of `index step N: 5.0 ms (over the 5 ms budget)` lines
+  before it; a step line shows only for a step past 10 ms (twice the budget), and the `index build:`
+  summary still prints. Failure: hundreds of 5.0-5.1 ms step lines, no summary, or a Lua error.
+  Result:
 ## NPC Search world drops
 
 NS-WD-1..7 came with ItemSearch#13: a creature's world drops (no chance, or under 0.1%, and no quest
@@ -1557,6 +1562,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-PERF-21 | FU-IS-STEPLOG, an index step logged only past twice the 5 ms budget (the owner's log of 2026-12-23: some 370 "index step N: 5.0 ms (over the 5 ms budget)" lines a load) | the quiet console during the build is not yet run in the client |
 | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18, NS-TIP-19, NS-TIP-25, NS-TIP-26 | FU-IS-NOEDGE, the creature tooltip's item icons with no border at all (the owner, 2026-12-23, with a screenshot: "All item icons have a white border, remove this please") | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 and NS-TIP-19 were reworded from the neutral edge and NS-TIP-25 and NS-TIP-26 from the "colored edge", so any earlier result is cleared; the borderless icons are not yet run in the client |
 | NS-TIP-32 | FU-IS-STUT1, the recipe index built at the idle moment a step a frame (the owner, 2026-12-23: "There is still a micro stutter on first tooltip load after a /reload - can something be done about this?") | the idle build and the first hovers after it are not yet run in the client |
 | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 | FU-IS-EDGE, the creature tooltip's item icons with a neutral edge whatever the verdict (the owner, 2026-12-23: "remove the icon border quality coloring - its distracting (and also seems incorrect). Instead the item name should be colored by quality") | NS-TIP-4, NS-TIP-17 and NS-TIP-18 were reworded from the verdict-colored edge, so any earlier result is cleared; the neutral edges are not yet run in the client |

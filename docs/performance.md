@@ -786,6 +786,13 @@ under its budget; the figures below are three runs, the same each time.
   bytes 1,235,444 against 1,447,100 before), and a render of the tab makes no row and binds the six
   sections again. The new `settingsSectionOrderRepaint` (a structural render of the Contents tab)
   holds `built` 0 and `binds` 6 exactly, 1.6 ms and 942,848 bytes.
+- **The Sections lists** (FU-IS-SECTLIST, 2026-12-23). Both Contents tabs draw one pooled list, a row a
+  section with an AceGUI CheckBox made once a pooled row. The Creatures tab's first visit builds its list
+  (`settingsCreaturesTab` 626,267 bytes, 41 API calls, 23 frames, against ceilings 359,600, 2 and 0), and
+  a render of it makes no row and binds the seven sections again (`settingsCreatureSectionsRepaint`,
+  `built` 0, `binds` 7, 260,146 bytes, 0.75 ms). The Item Search tab's figures stand (its list rows now
+  carry their boxes, and the seven section checkboxes the flow drew are gone); `settingsWaypointsTab`,
+  whose setup visits that tab, rose to 694,294 bytes.
 - **Kept bodies** (LibKa0s#160). The Item Search and Creatures pages render with `keep`; a tab you
   return to is re-shown with no widget made. `settingsCreaturesFirst` records the body it draws:
   190,750 bytes (188,854), ceiling 194,600.
@@ -830,7 +837,7 @@ and search figure the other checks hold), and one that 150 of them drop and the 
 | Creature | `npcShowCold`, `npcShowWarm` (200 drops), `npcTab_<tab>` for the seven tabs on their first selection (each over a creature that has the tab), `npcRelatedRead` (the frame after a cold show: its related groups read), `npcSort`, `npcFilter`, `npcWorldFlip` |
 | Quest, history | `questShow`, `questTab_<tab>` for the three tabs; `historyBack`, `historyForward` |
 | Wowhead | `wowheadFirstOpen` |
-| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`) |
+| Settings | the Item Search page (`settingsItemSearchFirst`, then `settingsContentsTab`, which holds the host-built section order list and icon choosers, `settingsSectionOrderRepaint` (a render of that tab: the pooled list's `built` 0 and `binds` 6, IR-IS-ADOPT) and `settingsWaypointsTab`) and the Creatures page (`settingsCreaturesFirst`, `settingsCreaturesTab`, `settingsCreatureSectionsRepaint`: a render of its Contents tab, the pooled Sections list's `built` 0 and `binds` 7, FU-IS-SECTLIST) |
 | Reports, test mode | `reportDiagnostics` (`/is diagnostics`, 50 lines), `reportList` (`/is list`, 118 chat lines); `testModeStart`, `testModeEnd` (there is no simulator) |
 | Stepped | `npcIndexStep`, `npcBadgesInView`, `npcBadgeFill`, on a clock that reads 0.05 ms more at every `debugprofilestop`, so the step count is the same on every run; `recipeIndexStep` (the idle recipe index build, FU-IS-STUT1) on the real clock |
 | Tooltip | `tipHoverLoadFrame` (the frame after the first item hover: the scheduler's base load, `fdbLoads` 1), `npcHoverCold` and `npcHoverWarm` (a creature hover over the 200-drop creature, cold and warm; PL-IS-14), `npcHoverIconsFirst`, `npcHoverIconsCold` and `npcHoverIconsWarm` (3 Top drops and 3 Still need rows with their item icons; IR-IS-T3), `npcHoverColdAuction` (the cold creature hover with Auctionator loaded, every drop priced; IR-IS-REV), `itemHoverFirst` (the first item hover before the idle recipe build: the sync fallback), `itemHoverFirstIdle` and `npcHoverIconsFirstIdle` (the first item hover and badge-on creature hover after it; FU-IS-STUT1) |

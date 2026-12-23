@@ -159,6 +159,16 @@
 -- ceiling), and the first item hover and the first badge-on creature hover after it (174,059 and
 -- 912,421 bytes; npcHoverIconsFirst, the same hover before the build, stays 4,039,797):
 --   itemHoverFirst, recipeIndexStep, itemHoverFirstIdle, npcHoverIconsFirstIdle
+-- Moved by the Sections lists (FU-IS-SECTLIST, 2026-12-23; three runs, the same figures each time;
+-- reason in docs/performance.md): the Creatures page's Contents tab draws the same pooled list as the
+-- Item Search page's, built once with its host on the tab's first visit (its frame, seven rows with
+-- their handles and boxes, an AceGUI CheckBox a row, and the first Refresh), and every later render
+-- makes none; the Waypoints transition's setup visits the Item Search Contents tab, whose list rows
+-- now carry their checkboxes:
+--   settingsCreaturesTab                bytes 626,267, API calls 41, frames 23 (ceilings 359,600, 2, 0)
+--   settingsWaypointsTab                bytes 694,294 (ceiling 667,400)
+--   settingsCreatureSectionsRepaint     added: a render of the Creatures Contents tab, `built` 0 and
+--                                       `binds` 7 exact (260,146 bytes)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 4900, api = 15, frames = 0, rows = 0, fdbLoads = 1 },
@@ -218,9 +228,10 @@ local CEIL = {
     settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
     settingsContentsTab      = { bytes = 1447100, api = 38, frames = 21, widgets = 94 },
     settingsSectionOrderRepaint = { bytes = 953400, api = 1, frames = 0, widgets = 94, built = 0, binds = 6 },
-    settingsWaypointsTab     = { bytes = 667400, api = 29, frames = 0, widgets = 64 },
+    settingsWaypointsTab     = { bytes = 708200, api = 29, frames = 0, widgets = 64 },
     settingsCreaturesFirst   = { bytes = 194600, api = 7, frames = 4, widgets = 12 },
-    settingsCreaturesTab     = { bytes = 359600, api = 2, frames = 0, widgets = 35 },
+    settingsCreaturesTab     = { bytes = 638800, api = 42, frames = 23, widgets = 35 },
+    settingsCreatureSectionsRepaint = { bytes = 265400, api = 1, frames = 0, widgets = 35, built = 0, binds = 7 },
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
@@ -538,6 +549,14 @@ return function()
             spec("settingsCreaturesFirst", { counters = ks }))
         B:transition("settingsCreaturesTab", tabTo(cctx, "Contents"), spec("settingsCreaturesTab", { iters = 3,
             counters = ks, setup = tabTo(cctx, "General") }))
+        -- The creature Sections list (FU-IS-SECTLIST), the same pooled list: a render of its tab makes
+        -- no row and binds the seven sections again.
+        local function cpool(field)
+            return function() local l = cctx.isSectionList; return l and l:Stats()[field] or 0 end
+        end
+        B:repaint("settingsCreatureSectionsRepaint", tabTo(cctx, "Contents"), spec("settingsCreatureSectionsRepaint",
+            { iters = 3, counters = { api = k.api, frames = k.frames, widgets = ks.widgets,
+                built = cpool("built"), binds = cpool("binds") } }))
         cctx.panel:Hide()
     end
 

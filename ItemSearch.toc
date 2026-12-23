@@ -242,7 +242,10 @@ settings\General.lua
 # LOAD-BEARING: appends the Item Search page's rows at FILE SCOPE and publishes
 # NS.Settings.ITEM_SEARCH_SECTIONS and ITEM_SEARCH_WAYPOINTS, read by the two files below.
 settings\ItemSearchRows.lua
-# LOAD-BEARING: publishes NS.Settings.ItemSearchPage (the Contents tab's section order list and its park),
+# LOAD-BEARING: publishes NS.Settings.SectionList (the Contents tabs' Sections drag list), read at FILE SCOPE
+# by settings\ItemSearchPage.lua and settings\CreaturePage.lua below.
+settings\SectionList.lua
+# LOAD-BEARING: publishes NS.Settings.ItemSearchPage (the Contents tab's Sections list and its park),
 # which settings\Pages.lua (below) takes at load.
 settings\ItemSearchPage.lua
 # LOAD-BEARING: calls NS.ItemSearchWaypoint.SettingsRows with NS.Helpers at FILE SCOPE and publishes
@@ -251,6 +254,9 @@ settings\ItemSearchArrowRows.lua
 # LOAD-BEARING: appends the Creatures page's rows (NPC Search) and publishes NS.Settings.CREATURES_PAGE,
 # which settings\Pages.lua (below) takes at load.
 settings\CreatureRows.lua
+# LOAD-BEARING: publishes NS.Settings.CreaturePage (the Contents tab's Sections list), which
+# settings\Pages.lua (below) takes at load; reads NS.Settings.CREATURE_SECTIONS at FILE SCOPE.
+settings\CreaturePage.lua
 # LOAD-BEARING: registers the Item Search, Creatures and Keep or Sell pages after General and before Profiles.
 settings\Pages.lua
 settings\Profiles.lua

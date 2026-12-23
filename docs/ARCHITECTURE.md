@@ -144,7 +144,8 @@ meaning, anything off the shared list reads as auto, and nothing stored writes n
 Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17): the Item Search and Creatures pages render with
 `keep` (`settings/Pages.lua`), so a tab click, a skin change and a profile switch (`reloadProfile`
 refreshes the panels under `O.ViewSwitch(nil, ...)`) re-show a tab's body and run its refreshers.
-Section order's list is LibKa0s-Widgets-1.0's pooled `ReorderPool` (LibKa0s#161), built once with its
+Each page's Sections list (FU-IS-SECTLIST, `settings/SectionList.lua`: a row a section, its drag handle
+and an enabled checkbox) is LibKa0s-Widgets-1.0's pooled `ReorderPool` (LibKa0s#161), built once with its
 host and bound again on each render; the Waypoints tab takes a `KeepProbe` on the choice whose value
 shows or hides the arrow's rows. The Keep or Sell page is not kept: its Weights and Unwanted types
 tabs are LibKa0s-Verdict-1.0's host tabs, which vouch for no faithful re-show (a library follow-up).

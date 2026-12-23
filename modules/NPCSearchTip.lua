@@ -82,8 +82,9 @@ local P = IST.Parts
 local TipBlock = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
 local block = IST.Block
 
---- The sections in the order they are written (spec §4), and which are on by default; `rare` is the
---- label line's rank and spawn count.
+--- The sections in the order they are written by default (spec §4; creatures.sectionOrder's default,
+--- the Contents tab's drag list moves them, FU-IS-SECTLIST), and which are on by default; `rare` is the
+--- label line's rank and spawn count, never ordered.
 NT.ORDER = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" }
 NT.SECTIONS = { quests = true, drops = true, stillNeed = true, worth = true, vendor = true, trainer = true,
     skins = true, rare = true }
@@ -369,7 +370,7 @@ end
 --- @return table
 function NT.Lines(facts, o, co, keyText, me)
     local body = {}
-    for _, key in ipairs(NT.ORDER) do
+    for _, key in ipairs(co.sectionOrder or NT.ORDER) do
         if co.sections[key] then SECTION[key](facts, o, co, body, me) end
     end
     if #body == 0 then return body end
@@ -394,8 +395,40 @@ for _, k in ipairs(NT.MODIFIERS) do VALID_MODIFIER[k] = true end
 -- The one table NT.Options answers, refilled per call (its sections table too).
 local co = { sections = {} }
 
+-- The last stored section order (a copy) and its answer: Options runs on every hover, so an unchanged
+-- order answers the same table again (the lines cache compares it by identity, NPCSearchTipCache).
+local lastOrder = { stored = nil, out = nil }
+
+local function sameOrder(stored)
+    local copy = lastOrder.stored
+    if not copy or #copy ~= #stored then return false end
+    for i = 1, #stored do
+        if copy[i] ~= stored[i] then return false end
+    end
+    return true
+end
+
+-- The order as stored (creatures.sectionOrder), known sections once each, then any missing section in
+-- the default order (NT.ORDER); NT.ORDER itself for no stored list.
+local function sectionOrderOf(stored)
+    if type(stored) ~= "table" then return NT.ORDER end
+    if sameOrder(stored) then return lastOrder.out end
+    local out, seen = {}, {}
+    for _, key in ipairs(stored) do
+        if SECTION[key] and not seen[key] then seen[key] = true; out[#out + 1] = key end
+    end
+    for _, key in ipairs(NT.ORDER) do
+        if not seen[key] then out[#out + 1] = key end
+    end
+    local copy = {}
+    for i, key in ipairs(stored) do copy[i] = key end
+    lastOrder.stored, lastOrder.out = copy, out
+    return out
+end
+
 --- The creature block's settings, read now (every key under creatures): `{ enabled, modifier, order,
---- hideGray, otherFaction, groupRepeat, worldDrops, sections }`. `otherFaction` is creatures.hideOther's
+--- hideGray, otherFaction, groupRepeat, worldDrops, sections, sectionOrder }` (`sectionOrder`: the
+--- order the sections are written in, FU-IS-SECTLIST). `otherFaction` is creatures.hideOther's
 --- opposite (NS.NPCSearch.Me's word). ONE TABLE, REFILLED, as IST.Options: read it within the call.
 --- @return table
 function NT.Options()
@@ -406,6 +439,7 @@ function NT.Options()
     co.hideGray, co.otherFaction = setting("hideGray", false) == true, setting("hideOther", true) ~= true
     co.groupRepeat = setting("groupRepeat", true) ~= false
     co.worldDrops = setting("worldDrops", false) == true
+    co.sectionOrder = sectionOrderOf(setting("sectionOrder"))
     local stored = setting("sections")
     for key, on in pairs(NT.SECTIONS) do
         local v

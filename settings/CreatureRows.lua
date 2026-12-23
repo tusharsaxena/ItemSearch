@@ -7,8 +7,9 @@ local _, NS = ...
 --   * General: Add Item Search to creature tooltips, unheaded (the creature block's switch, under the
 --     item block's own, Item Search > Item tooltip's first row); Display (Show it: always, or only while
 --     Shift, Ctrl or Alt is held; Top drops order: chance, quality, value or quests first).
---   * Contents: Sections shown (one switch per section of the creature block, the Rare and spawn count
---     on the label line's right among them, then Hide gray drops); Drops (Show world drops, ItemSearch#13:
+--   * Contents: Sections (FU-IS-SECTLIST: one drag list, a row a section of the creature block with its
+--     enabled checkbox, over creatures.sections.* and creatures.sectionOrder, settings/CreaturePage.lua);
+--     Details (Rare and spawn count, the label line's facts, and Hide gray drops); Drops (Show world drops, ItemSearch#13:
 --     the block's and the window's Drops tab's default, so it never dims with the block's switch); Quests
 --     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins).
 --   * Item Search window: Search finds (Items, Creatures, Quests: what the Item Search window's search box lists);
@@ -32,8 +33,9 @@ Settings.CREATURES_PAGE = PAGE
 local NEEDS_BLOCK = " " .. L["Needs Add Item Search to creature tooltips (Creatures > General)."]
 local NEEDS_ITEM_BLOCK = " " .. L["Needs Add Item Search to item tooltips (Item Search > Item tooltip)."]
 
--- The creature block's sections, in the order it writes them (NS.NPCSearchTip.ORDER), then the label
--- line's Rare and spawn count, each with its switch's label and tooltip.
+-- The creature block's sections, in the order it writes them by default (NS.NPCSearchTip.ORDER, the
+-- default of creatures.sectionOrder), then the label line's Rare and spawn count, each with its
+-- switch's label and tooltip.
 local SECTIONS = {
     { key = "quests", label = L["Quests"],
       tip = L["The quests the creature belongs to: the ones in your log first, marked in orange, then the rest with their level. You kill it, it drops an objective, it gives the quest or takes it in."] },
@@ -108,19 +110,39 @@ end
 
 -- ── Contents ────────────────────────────────────────────────────────────────────────────────
 
+-- The order's check: the seven orderable sections (not `rare`, a part of the label line), once each.
+local ORDER_KEYS = {}
+for _, s in ipairs(SECTIONS) do
+    if s.key ~= "rare" then ORDER_KEYS[#ORDER_KEYS + 1] = s.key end
+end
+Settings.CREATURE_ORDER_KEYS = ORDER_KEYS
+Settings.CREATURE_SECTIONS_HEADING = L["Sections"]
+
 local function contents()
     local C = D.creatures
-    local shown = { page = PAGE, group = L["Contents"], subgroup = L["Sections shown"], disabledIf = off }
+    -- Sections (FU-IS-SECTLIST): each orderable section's switch and the order, kept in the schema
+    -- (Defaults, `/is set`, `/is list`) and drawn as the one drag list, a row a section with its enabled
+    -- checkbox (skipRender; settings/CreaturePage.lua over settings/SectionList.lua).
+    local listed = { page = PAGE, group = L["Contents"], subgroup = Settings.CREATURE_SECTIONS_HEADING,
+        disabledIf = off, skipRender = true }
+    local rare
     for _, s in ipairs(SECTIONS) do
-        M.bool("creatures.sections." .. s.key, C.sections[s.key], s.label, s.tip .. NEEDS_BLOCK, shown)
+        if s.key == "rare" then rare = s
+        else M.bool("creatures.sections." .. s.key, C.sections[s.key], s.label, s.tip .. NEEDS_BLOCK, listed) end
     end
+    M.map("creatures.sectionOrder", C.sectionOrder, M.orderOf(ORDER_KEYS), L["Creature section order"],
+        L["The order the creature tooltip writes its sections in. Drag a section by its handle to move it."], listed)
+    -- Details: Rare and spawn count (the label line's facts: not a section, so not orderable) and Hide
+    -- gray drops, plain checkboxes under the list.
+    local details = { page = PAGE, group = L["Contents"], subgroup = L["Details"], disabledIf = off }
+    M.bool("creatures.sections.rare", C.sections.rare, rare.label, rare.tip .. NEEDS_BLOCK, details)
     M.bool("creatures.hideGray", C.hideGray, L["Hide gray drops"],
-        L["Leave the gray (poor) drops no quest wants out of the Top drops section."] .. NEEDS_BLOCK, shown)
+        L["Leave the gray (poor) drops no quest wants out of the Top drops section."] .. NEEDS_BLOCK, details)
     local floor = NS.ItemSearch.Percent(NS.Constants.ITEM_SEARCH.DROP_FLOOR)
     M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
         L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Still need lists the world recipes you lack and Worth per kill counts every drop either way."]:format(floor, floor),
         { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
-    local quests = M.with(shown, { subgroup = L["Quests"] })
+    local quests = M.with(details, { subgroup = L["Quests"] })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],
         L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."]
             .. NEEDS_BLOCK, quests)

@@ -13,10 +13,10 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
+| IS-1..72 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
 | NS-TIP-1..31 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons (R4), their edge neutral and the name in its quality color (FU-IS-EDGE); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
-| NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
+| NS-SET-1..9 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc`; the Sections drag list with a checkbox a row and its order (FU-IS-SECTLIST) |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..21 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed |
@@ -624,6 +624,20 @@ free number in its theme, and a retired number is never reused.
   tooltip and the window's tab header. A glyph icon (the shipped ones, the missing-icon ring) draws
   whole. Failure: a bevel or dark border on an item icon, a glyph clipped at its edge, or a Lua error.
   Result:
+- **IS-71. Sections: one drag list with a checkbox a row (FU-IS-SECTLIST).** Settings → Item Search →
+  Contents → the first heading is Sections: one list of six rows (Drops from, Gathered from, Sold by,
+  Quests, Crafting, Skinned from), each its drag handle, then a ticked checkbox with the section's name;
+  no Sections shown grid and no separate Section order list. Hover a row's box → the section's tooltip as
+  before. Untick Sold by → hover an item a vendor sells: no Sold by section; tick it → back. Drag Quests to
+  the top → the rows show the new order and the next item tooltip writes Quests first; drag an unticked
+  row → its box stays unticked in the new place. Under the list, Details holds Hide completed quests,
+  dimmed while Quests is unticked. Untick Add Item Search to item tooltips → every box in the list dims.
+  Press Defaults → all six ticked, in the default order. Failure: a box on the wrong section after a
+  drag, a section that ignores its box, the old grid still drawn, or a Lua error. Result:
+- **IS-72. Sections refuse in combat (FU-IS-SECTLIST).** Open Settings → Item Search → Contents, enter
+  combat (a target dummy) → the page's combat cover is up; if a box or a row can still be reached, a
+  click or a drag writes nothing (one gray "settings are locked during combat" line) and the box goes back. After combat
+  the list works again. Failure: a section switched or moved in combat, or a Lua error. Result:
 
 ## NPC Search tooltip
 
@@ -1051,12 +1065,13 @@ one-line summaries.
 
 ## NPC Search settings and slash
 
-NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is npc` (NS-IS-05).
+NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is npc` (NS-IS-05); NS-SET-8..9 with
+the Sections drag list (FU-IS-SECTLIST).
 
 - **NS-SET-1. The Creatures page.** `/is config` → the sidebar lists Item Search, Creatures, Keep or
   Sell in that order. Open Creatures → three tabs: General (Add Item Search to creature tooltips,
-  unheaded; Display: Show it, Top drops order), Contents (Sections shown: eight switches and Hide gray
-  drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
+  unheaded; Display: Show it, Top drops order), Contents (Sections: a drag list of seven sections, each
+  row a checkbox; Details: Rare and spawn count, Hide gray drops; Drops: Show world drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
   one row), Item Search window (Search finds: Items, Creatures, Quests; Drops table: Drops table starts
   sorted by; no Auction column switch since IR-IS-W4). Hover each row → its tooltip. Failure: a row
   on the wrong tab, a missing tooltip, or a Lua error. Result:
@@ -1086,6 +1101,21 @@ NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is np
   that creature with the search listed on the left; `/is npc 937` → that creature by id; `/is npc` →
   the window opens. With the window switched off → one chat line saying it is switched off. Failure:
   the item search alone, or a Lua error. Result:
+- **NS-SET-8. Creature Sections: a drag list with a checkbox a row (FU-IS-SECTLIST).** Settings →
+  Creatures → Contents → Sections: seven rows (Quests, Top drops, Still need (recipes and collectibles),
+  Worth per kill, Vendor stock, Trainer spells, Skinned into), each its drag handle and a ticked checkbox
+  with the section's name and tooltip; Rare and spawn count and Hide gray drops are plain checkboxes under
+  Details. Hover a rare with drops and skins (a Winterspring yeti) → Top drops, Worth per kill, Skinned
+  into in that order. Drag Skinned into to the top → hover the same creature again: Skinned into leads,
+  with no `/reload`. Untick Worth per kill → it leaves the block; drag it → it stays unticked. Untick Add
+  Item Search to creature tooltips → every box dims. Failure: the old order after a drag, a stale block on
+  the second hover, a box that switches another section, or a Lua error. Result:
+- **NS-SET-9. Creature Sections: Defaults, profiles and an older profile (FU-IS-SECTLIST).** With a moved
+  order and a section unticked, press the Creatures page's Defaults → the default order, every box ticked.
+  Make a second profile with another order, switch to it and back → the list and the next creature
+  tooltip follow each profile. A profile saved before this change loads with the default order (Quests
+  first, Skinned into last) and no error. Failure: a profile showing another's order, a reset that misses
+  the order, or a Lua error. Result:
 
 ## NPC Search test mode
 
@@ -1562,6 +1592,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| IS-71, IS-72, NS-SET-8, NS-SET-9, NS-SET-1, IS-40, IS-68 | FU-IS-SECTLIST, one Sections drag list a Contents tab, a row a section with its drag handle and an enabled checkbox, and a creature section order (`creatures.sectionOrder`) the block writes in (the owner, 2026-12-23, two screenshots: "Make both of these just the drag and drop container with an enabled checkbox for each row") | NS-SET-1's Contents description was reworded, so any earlier result is cleared; IS-40 and IS-68 name the Section order heading, now Sections (read them on the Sections list); none of the lists is yet run in the client |
 | NS-PERF-21 | FU-IS-STEPLOG, an index step logged only past twice the 5 ms budget (the owner's log of 2026-12-23: some 370 "index step N: 5.0 ms (over the 5 ms budget)" lines a load) | the quiet console during the build is not yet run in the client |
 | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18, NS-TIP-19, NS-TIP-25, NS-TIP-26 | FU-IS-NOEDGE, the creature tooltip's item icons with no border at all (the owner, 2026-12-23, with a screenshot: "All item icons have a white border, remove this please") | NS-TIP-31, NS-TIP-4, NS-TIP-17, NS-TIP-18 and NS-TIP-19 were reworded from the neutral edge and NS-TIP-25 and NS-TIP-26 from the "colored edge", so any earlier result is cleared; the borderless icons are not yet run in the client |
 | NS-TIP-32 | FU-IS-STUT1, the recipe index built at the idle moment a step a frame (the owner, 2026-12-23: "There is still a micro stutter on first tooltip load after a /reload - can something be done about this?") | the idle build and the first hovers after it are not yet run in the client |

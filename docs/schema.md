@@ -73,6 +73,10 @@ ItemSearchDB
       hideOther = true,          -- leave out other factions', races' and classes' quests (and gone ones)
       groupRepeat = true,        -- group repeatable turn-ins into one row, sorted last
       sections = { quests, drops, stillNeed, worth, vendor, trainer, skins, rare = true },
+      sectionOrder = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
+                                 -- FU-IS-SECTLIST: the order the block writes its sections in (the
+                                 -- Contents tab's drag list); `rare` is the label line's, never ordered.
+                                 -- New key, no schema step: an older profile reads this default
     }
     recordPrices = true          -- Record vendor prices
     fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"

@@ -309,6 +309,23 @@ test("npc tip: each section switches off; every section off is no block at all",
     assertEqual(#hover(tdp, tip, IDS.stalker), 0)
 end)
 
+-- FU-IS-SECTLIST: the block writes its sections in creatures.sectionOrder's order, and a move refills
+-- the same tooltip (the lines cache keys on the order). red under: NT.ORDER read at paint.
+test("npc tip: the sections follow creatures.sectionOrder, and a move refills the block", function()
+    local NS, _, tdp = enabled()
+    local tip = tdp.tooltip("GameTooltip")
+    local b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Top drops") < find(b, "Worth per kill") and find(b, "Worth per kill") < find(b, "Skinned into"))
+    assertTrue(NS.SetByPath("creatures.sectionOrder", { "skins", "worth", "drops", "quests", "stillNeed", "vendor", "trainer" }))
+    b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Skinned into") < find(b, "Worth per kill") and find(b, "Worth per kill") < find(b, "Top drops"),
+        table.concat(b, "\n"))
+    -- a stored order missing a key still writes it, after the stored ones in the default order
+    assertTrue(NS.SetByPath("creatures.sectionOrder", { "worth" }))
+    b = hover(tdp, tip, IDS.stalker)
+    assertTrue(find(b, "Worth per kill") < find(b, "Top drops") and find(b, "Top drops") < find(b, "Skinned into"))
+end)
+
 test("npc tip: rows stop at tooltip.rows with \"and N more\"", function()
     local NS, _, tdp = enabled()
     local tip = tdp.tooltip("GameTooltip")

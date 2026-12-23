@@ -80,9 +80,11 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/RowMakers.lua` | `NS.Settings`: the row makers and checks | before every page file |
 | `settings/General.lua` | landing spec, Master controls, Window, Skin and Keybindings tabs | first page registered |
 | `settings/ItemSearchRows.lua` | the Item Search page's rows | before the page and the arrow rows |
-| `settings/ItemSearchPage.lua` | the Contents tab's host pieces: the Section order drag list (`ISP.SectionOrder`) and the Section icons rows, one `O.IconChooser` per section (`ISP.SectionIcons`, IS-7) | before Pages |
+| `settings/SectionList.lua` | the Contents tabs' Sections list (FU-IS-SECTLIST): one drag list a page, a row a section with its drag handle and an enabled checkbox, over LibKa0s-Widgets-1.0's ReorderPool; the move and switch writes, refused in combat | before ItemSearchPage and CreaturePage |
+| `settings/ItemSearchPage.lua` | the Contents tab's host pieces: the Sections list's spec (`ISP.Sections`, over `tooltip.order` and `tooltip.sections.*`) and the Section icons rows, one `O.IconChooser` per section (`ISP.SectionIcons`, IS-7) | before Pages |
 | `settings/ItemSearchArrowRows.lua` | the arrow's rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) | after OptionsSetup |
 | `settings/CreatureRows.lua` | the Creatures page's rows (NPC Search: General, Contents, Item Search window) | before Pages, which takes `NS.Settings.CREATURES_PAGE` |
+| `settings/CreaturePage.lua` | the Creatures Contents tab's Sections list spec (`CP.Sections`, over `creatures.sectionOrder` and `creatures.sections.*`) | after CreatureRows, before Pages |
 | `settings/Pages.lua` | registers the Item Search page, the Creatures page and the Keep or Sell page (the Prices tab, then LibKa0s-Verdict-1.0's settings section) | after General, before Profiles |
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 

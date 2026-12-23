@@ -349,7 +349,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (48)
+### test_npc_search_tip.lua (49)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -365,6 +365,7 @@ Total.
 - npc tip: the gates: the tooltip switch, the creature switch, the stand-down and the modifier
 - npc tip: never twice: a second post call for the same creature without a clear writes nothing
 - npc tip: each section switches off; every section off is no block at all
+- npc tip: the sections follow creatures.sectionOrder, and a move refills the block
 - npc tip: rows stop at tooltip.rows with "and N more"
 - npc tip: Quests and Worth per kill rows, and the Quests "and N more", carry no dot
 - npc tip: a quest in your log is orange with the game's `?` (IR-IS-T1, R1), first, and names its drop
@@ -844,7 +845,7 @@ Total.
 - verdict tips: every part and How sure key the scorer emits has a tooltip, its numbers read live (R7-DW-02)
 - verdict tips: every breakdown line the scorer builds carries a key with a tooltip (R7-DW-02)
 
-### test_item_search_settings.lua (26)
+### test_item_search_settings.lua (28)
 
 - item search settings: every spec §4.7 row is on the page, in order, with its default
 - item search settings: the defaults are the spec's (on, off, on, on, off; 3 rows, my professions; the window's)
@@ -853,7 +854,9 @@ Total.
 - item search settings: the block's switch says ForeverDB loads at the idle moment after login, not on the first hover
 - item search settings: Bar color declares the player's class, Use class color right after it, then the skin's (IS-18)
 - item search settings: the switches reach the load, and the window's switch closes an open window
-- item search settings: the section order is a drag list in the stored order; a move writes it whole
+- item search settings: Sections is one drag list, a row a section with its checkbox, in the stored order
+- item search settings: a row's checkbox switches its own section, and follows the row through a move
+- item search settings: in combat a row's checkbox and a move are refused, nothing written (options-ui-§2)
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
 - item search settings: a render parks the list first; its host never rides a released placeholder; the pooled list is kept
 - item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
@@ -873,13 +876,15 @@ Total.
 - item search settings: a tab click and a profile switch re-show the kept Contents body, refreshed (IR-IS-ADOPT, #160)
 - item search settings: a profile whose Waypoints choice hides the arrow's rows builds the tab anew (IR-IS-ADOPT, #160 probe)
 
-### test_npc_search_settings.lua (12)
+### test_npc_search_settings.lua (14)
 
 - npc settings: every spec §6 row is on the Creatures page, in order, on its tab, with its default
 - npc settings: the spec's defaults: on, always, chance, every section, gray kept, others left out, grouped
 - npc settings: the choices check their values; a bad one is refused through the seam
 - npc settings: the block's rows dim with either switch off; the window rows with the window off
 - npc settings: the page's Defaults puts every row back and touches no other page
+- npc settings: Sections is one drag list of the block's seven sections with their checkboxes; Rare and spawn count and Hide gray drops under Details
+- npc settings: a move writes creatures.sectionOrder whole; a row's box switches its section; Defaults restores both
 - npc settings: the in-log highlight is the owner token is.inLog, orange under Ka0s Default
 - npc settings: Search finds Items off lists no item; Creatures and Quests still list theirs
 - npc settings: the Drops tab starts in window.dropsSort's order, and Reset puts that order back
@@ -1136,7 +1141,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 11 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 48 |
+| test_npc_search_tip.lua | 49 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1162,8 +1167,8 @@ Total.
 | test_item_search_head_icons.lua | 6 |
 | test_item_search_panel.lua | 17 |
 | test_item_search_round7.lua | 5 |
-| test_item_search_settings.lua | 26 |
-| test_npc_search_settings.lua | 12 |
+| test_item_search_settings.lua | 28 |
+| test_npc_search_settings.lua | 14 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
 | test_npc_test_mode.lua | 9 |
@@ -1186,4 +1191,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **900** |
+| **Total** | **905** |

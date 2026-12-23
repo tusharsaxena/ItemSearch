@@ -9,9 +9,10 @@ local _, NS = ...
 --     Search's window switch it decides whether ForeverDB loads at all, spec §2); Display
 --     (Comparison tooltips too, Rows per section, Show the key hint, Only while holding Shift,
 --     Separator line, Show recipe skill levels; round 3 spec §4.2, §5); Text size.
---   * Contents: Sections shown (the sections' switches, Hide completed quests); Section order (a
---     drag list, LibKa0s-Widgets-1.0 ReorderList, drawn by the page's afterSubgroup hook over the
---     `tooltip.order` map row, skipRender, written whole); Section icons (IS-7: one icon chooser per
+--   * Contents: Sections (FU-IS-SECTLIST: one drag list, a row a section with its enabled checkbox,
+--     settings/SectionList.lua over LibKa0s-Widgets-1.0's ReorderPool, drawn by the page's
+--     afterSubgroup hook over the `tooltip.sections.*` rows and the `tooltip.order` map row, all
+--     skipRender); Details (Hide completed quests); Section icons (IS-7: one icon chooser per
 --     section over the `tooltip.icons` and `tooltip.iconColors` map rows, skipRender, written whole,
 --     drawn by the same hook); Filters and data (Only
 --     professions you know, one switch for the tooltip and the window, feedback spec §4; Hide the
@@ -68,18 +69,9 @@ local SECTIONS = {
 Settings.ITEM_SEARCH_SECTIONS = SECTIONS
 
 -- The section order's check: every entry a known section, none twice, at least one.
-local KNOWN = {}
-for _, s in ipairs(SECTIONS) do KNOWN[s.key] = true end
-local function validOrder(v)
-    if type(v) ~= "table" or #v == 0 then return false end
-    local seen, n = {}, 0
-    for _, key in pairs(v) do
-        n = n + 1
-        if not KNOWN[key] or seen[key] then return false end
-        seen[key] = true
-    end
-    return n == #v
-end
+local KEYS = {}
+for i, s in ipairs(SECTIONS) do KEYS[i] = s.key end
+local validOrder = M.orderOf(KEYS)
 Settings.ValidSectionOrder = validOrder
 
 -- A switch moved: Item Search reads ForeverDB's state again (modules/ItemSearch.lua's IS.Refresh; a
@@ -261,29 +253,32 @@ local function itemTooltipTab()
     textSizes(sub)
 end
 
--- The Contents tab, what Item Search shows: Sections shown (the switches and Hide completed
--- quests), Section order (the `tooltip.order` map row alone, skipRender; its heading heads the drag
--- list settings/Pages.lua's afterSubgroup hook draws after it, options-ui-§7's editor heading), then
+-- The Contents tab, what Item Search shows: Sections (FU-IS-SECTLIST: each section's switch and the
+-- `tooltip.order` map row, all skipRender; its heading heads the one drag list, a row a section with
+-- its enabled checkbox, that settings/Pages.lua's afterSubgroup hook draws after them,
+-- settings/SectionList.lua), Details (Hide completed quests, a plain checkbox), Section icons, then
 -- Filters and data (the rows that shape the tooltip and the window alike).
-Settings.ITEM_SEARCH_SECTION_ORDER = L["Section order"]
+Settings.ITEM_SEARCH_SECTIONS_HEADING = L["Sections"]
 Settings.ITEM_SEARCH_SECTION_ICONS = L["Section icons"]
 
 local function contentsTab()
     local T = D.tooltip
     local off = M.unless("tooltip.enabled", true)
-    local sections = { page = PAGE, group = L["Contents"], subgroup = L["Sections shown"], disabledIf = off }
+    -- Each section's switch and the order, kept in the schema (Defaults, `/is set`, `/is list`) and
+    -- drawn as the one drag list (skipRender, settings/ItemSearchPage.lua over settings/SectionList.lua).
+    local sections = { page = PAGE, group = L["Contents"], subgroup = Settings.ITEM_SEARCH_SECTIONS_HEADING,
+        disabledIf = off, skipRender = true }
     for _, s in ipairs(SECTIONS) do
         M.bool("tooltip.sections." .. s.key, T.sections[s.key], s.label, s.tip .. NEEDS_BLOCK, sections)
     end
-    M.bool("tooltip.hideCompleted", T.hideCompleted, L["Hide completed quests"],
-        L["Leave the quests you have completed out of the tooltip. The Item Search window still lists them. Needs Quests."],
-        M.with(sections, {
-            disabledIf = function() return off() or NS.GetSetting("tooltip.sections.quests") ~= true end }))
-    -- The order the sections are written in: drawn by the page's drag list (settings/ItemSearchPage.lua),
-    -- written whole through the seam.
     M.map("tooltip.order", T.order, validOrder, L["Section order"],
         L["The order the tooltip writes its sections in. Drag a section by its handle to move it."],
-        M.with(sections, { subgroup = Settings.ITEM_SEARCH_SECTION_ORDER }))
+        sections)
+    -- Details: what the list's sections draw, plain checkboxes under it.
+    M.bool("tooltip.hideCompleted", T.hideCompleted, L["Hide completed quests"],
+        L["Leave the quests you have completed out of the tooltip. The Item Search window still lists them. Needs Quests."],
+        { page = PAGE, group = L["Contents"], subgroup = L["Details"],
+            disabledIf = function() return off() or NS.GetSetting("tooltip.sections.quests") ~= true end })
     -- Each section heading's icon (IS-7, ItemSearch#7): two map rows written whole, skipRender, drawn
     -- as one O.IconChooser per section by the page's afterSubgroup hook under Section icons
     -- (settings/ItemSearchPage.lua). A write repaints the window's section header; the tooltip's lines

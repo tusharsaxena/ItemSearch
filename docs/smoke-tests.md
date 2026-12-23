@@ -1532,6 +1532,61 @@ says otherwise. No toy is judged: the call is recorded in the run's report.
   one's). Failure: repeated refreshes or flicker, a tooltip stuck on the previous creature, or a Lua error.
   Result:
 
+## NPC Search In your log
+
+NS-IL-1..9 came with ItemSearch#17 (the owner's rulings of 2026-12-24): the quests in your log, ready to
+turn in too, leave the creature tooltip's Quests for a section of their own, In your log, first. Each
+quest is a title line, then one line per objective the creature answers. Each needs ForeverDB enabled,
+Settings → Creatures at its defaults and Rows per section at least 3, unless the row says otherwise. The
+examples are Westfall's: Westfall Stew (its Okra from the Harvest Watchers and Golems) and a kill quest
+on the same creatures; any quest you hold works the same way.
+
+- **NS-IL-1. Its own section, first.** With Westfall Stew in your log, hover a creature that drops Okra →
+  an In your log heading with the Quests icon, spaced like the other headings, comes before Quests and
+  Top drops; under it the quest's mark (the gray `?`) and title in orange, with no level and nothing on
+  the right; Westfall Stew is not listed in Quests too. Failure: the quest still in Quests, a level or a
+  right side on the title line, a heading out of step with the others, or a Lua error. Result:
+- **NS-IL-2. The loot line.** Under NS-IL-1's title → one line "X/Y Okra (NN%)": your count from the
+  quest log, then the creature's drop chance for Okra, the same figure as its Top drops row and the
+  window's Chance column. Loot one Okra and hover again → the count moves. A loot objective whose chance
+  ForeverDB does not know reads "(?)". Failure: no count, a chance that differs from Top drops', a count
+  that does not move, or a Lua error. Result:
+- **NS-IL-3. The kill line.** With a kill quest for the creature in your log, hover it → "X/Y <the
+  objective's own text>" (for example "4/20 Harvest Golem slain"), with no chance after it. Failure: the
+  verb ("kill 4/20"), a chance on a kill line, or a Lua error. Result:
+- **NS-IL-4. The line starts under the title's first letter.** Look at NS-IL-2's line → its first
+  character sits right under the title's first letter (after the `?` and its space), the same alignment
+  as Top drops' "for <quest> (in your log)" line under its item's name; not further in, not under the
+  mark. Change Body text size (Item Search → Item tooltip) and hover again, then switch the skin or let
+  EllesmereUI re-font the tooltip → still aligned. Failure: a line starting under the mark or past the
+  title's first letter, or one that drifts after a size or font change. Result:
+- **NS-IL-5. The colors say how far along you are.** An objective at 0/Y is soft red, one under way pale
+  yellow, one done light green (paler than a ready title's green); the count is always written. Top
+  drops' "for <quest> (in your log)" line keeps its words and takes its objective's color. Finish every
+  objective → the title turns the green `?` in green, with one light blue "turn in" line under it in place
+  of the objectives. Failure: an objective line in the title's orange, a color that does not follow the
+  count, Top drops' line still orange, a ready quest listing its objectives, or a Lua error. Result:
+- **NS-IL-6. A quest the creature only gives or takes in.** With a quest in your log that a quest giver
+  takes in (and that has no objective on it), hover that NPC → In your log lists the quest with one muted
+  "ends here" line (a quest it starts, "starts here"). Failure: no line under the title, the line in a
+  progress color, or a Lua error. Result:
+- **NS-IL-7. The cap counts quests; an empty section draws nothing.** Set Rows per section to 1 and hover
+  a creature two of your logged quests need → one quest's whole block (its title and every objective
+  line), then "and 1 more". Hover a creature none of your quests need → no In your log heading at all.
+  Failure: a block cut between its lines, "and N more" counting lines, an empty heading, or a Lua error.
+  Result:
+- **NS-IL-8. The Sections row.** Settings → Creatures → Contents → Sections → In your log is the first
+  row, with its drag handle and a ticked checkbox and a tooltip. Untick it and hover NS-IL-1's creature →
+  no In your log section, and Westfall Stew is not in Quests either; tick it again → back. Drag it under
+  Top drops → the tooltip follows on the next hover; Defaults puts it first again. The window's Quests
+  tab is unchanged: the quests in your log still come first there. Failure: no row, a tooltip not
+  following the box or the drag, an in-log quest back in Quests, a changed Quests tab, or a Lua error.
+  Result:
+- **NS-IL-9. A section order stored before this build.** On a profile whose creature section order you
+  had dragged before this build, open Settings → Creatures → Contents → Sections → In your log sits just
+  above Quests, and every other section keeps the place you gave it. Failure: In your log last, a section
+  moved or listed twice, or a Lua error. Result:
+
 ## Wowhead link
 
 WH-1..8 came with the owner's request of 2026-12-19, WH-9 with the owner's of 2026-12-22 (FU-IS-WHBOX): the Wowhead key (Ctrl-Alt-W), the window's
@@ -1704,6 +1759,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-IL-1..9 | ItemSearch#17, the quests in your log in a section of their own on the creature tooltip (the owner's rulings of 2026-12-24: In your log first, a title line then one have/need line per objective with the drop chance, the progress colors of option A, Top drops' "for <quest>" line recolored, the Sections row and the stored order's migration) | the section, its lines, their alignment and colors, the cap, the Sections row and the migration are not yet run in the client |
 | NS-SN-1..6 | ItemSearch#16, Still need on the creature tooltip (the owner's rulings of 2026-12-24: world-drop recipes off behind Include world-drop recipes in Still need, recipes, pets and mounts only, load only the few uncached candidates and refresh the open tooltip) | the candidates, the switch, the asks for uncached items and the tooltip's refresh are not yet run in the client |
 | NS-CT-1..8 | ItemSearch#15, the common turn-in quests left out of the creature tooltip's Quests (the owner's rulings of 2026-12-24: a live rule, Say nothing, Behind the filter, Settings lists only) | the rule, its switch, the two lists and the window's filter are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |

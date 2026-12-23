@@ -706,6 +706,20 @@ LibKa0s IdLists (each an id input, its Add button and a status line), so `settin
 bytes and 122 lines, ceilings 71,900 and 120). Each is one render's or report's cost, never a frame's
 on a hover.
 
+### In your log (ItemSearch#17, IS17-1 and IS17-2, 2026-12-24)
+
+The In your log section reads what the creature's facts already hold: the in-log rows' progress
+(`NPC.QuestProgress`, read once per quest under the verdict's generation as before) and each loot
+objective's chance from the drops in hand, so a hover makes no new client read. Its sub-lines' start is
+measured once per tooltip, font and title lead (two probe measures, the lead and its spacer), then kept;
+a warm paint measures nothing and builds no string (`line.leadSpaced`). No hover scenario moved.
+
+The section adds one row to the Creatures Contents tab's Sections drag list and one schema row, which
+moves three deterministic ceilings: `settingsCreaturesTab` reads 807,544 bytes, 46 API calls, 26 frames
+and 48 widgets (ceilings 775,400, 42, 23 and 47 before: the row's frame, handle and box),
+`settingsCreatureSectionsRepaint` binds 8 rows (7), and `/is list` prints the new row (`reportList` 124
+lines, 123). Each is one render's or report's cost, never a frame's on a hover.
+
 ### Still need: candidates, world-drop recipes and the few (ItemSearch#16, IS16-1 to IS16-4, 2026-12-24)
 
 Still need judges recipes, companion pets and mounts only (IS16-1), so lockboxes, junk and items of

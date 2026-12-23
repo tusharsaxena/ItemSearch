@@ -50,7 +50,7 @@ creature hover ──► TooltipDataProcessor post call (Unit) ──► gates: 
                 the judged uncached ones asked of the client once, their arrival refilling the tooltip,
                 ItemSearch#16)
            ──► the lines cache (modules/NPCSearchTipCache.lua) or NT.Lines ──► IST.Paint through the
-               item block's block: label facts, Quests, Top drops, Still need, Worth per kill, Sells,
+               item block's block: label facts, In your log (ItemSearch#17), Quests, Top drops, Still need, Worth per kill, Sells,
                Trains, Skinned into, the key hint
 
 QUEST_LOG_UPDATE ──► NPC Search's quest-log set marked stale; read once on its next ask

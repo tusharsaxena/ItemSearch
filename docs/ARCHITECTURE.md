@@ -135,14 +135,18 @@ leave out other factions', races' and classes' quests; group repeatable turn-ins
 quests (`creatures.hideCommon`) and the Always hide and Never hide quest lists (`creatures.questHide`,
 `creatures.questShow`), ItemSearch#15, new keys with no schema step; Include world-drop recipes in Still
 need (`creatures.stillNeedWorld`, ItemSearch#16, a new key with no schema step); one switch per
-section) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests` and `.dropsSort`, on the
+section, In your log among them, `creatures.sections.inLog`, ItemSearch#17) and the window's `window.searchItems`, `.searchNPCs`, `.searchQuests` and `.dropsSort`, on the
 Creatures page. Rows per section stays the item block's `tooltip.rows`. The v2 → v3 step is a no-op
 that stamps the version: the rows arrive with their defaults and no stored value moves. The v3 → v4
 step (IR-IS-W4, ruling R8) removes `window.auctionColumn` from every stored profile: the Drops tab's
 Vendor, Auction and Per kill columns folded into one Value column, so the Auction column's switch went
 with its row. The v4 → v5 step (IR-IS-ADOPT, LibKa0s#141, R14) runs a stored `waypoints` through
 LibKa0s-WaypointArrow-1.0's `MigrateProvider` with the ItemSearch map: auto, tomtom and arrow keep their
-meaning, anything off the shared list reads as auto, and nothing stored writes nothing.
+meaning, anything off the shared list reads as auto, and nothing stored writes nothing. The v5 → v6 step
+(ItemSearch#17, IS17-1) writes the creature block's In your log section (`inLog`) just before `quests` in
+a stored `creatures.sectionOrder`, reading the gaps AceDB leaves in a stored array (an entry equal to the
+default's is stripped at logout) from the v5 default and writing the list back whole; nothing stored
+writes nothing, so the default (In your log first) stands.
 
 Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17): the Item Search and Creatures pages render with
 `keep` (`settings/Pages.lua`), so a tab click, a skin change and a profile switch (`reloadProfile`
@@ -251,6 +255,28 @@ log, Never hide, Always hide, the rule while `creatures.hideCommon` is on) and h
 The tooltip says nothing of them (the owner's option A). The window's facts keep them, marked `common`,
 behind the Quests tab's Common turn-ins filter. The counts are memoized per item for the session
 (`modules/NPCSearch.lua`), emptied when ForeverDB_Full comes in or the reader changes.
+
+**In your log (ItemSearch#17, the owner's rulings of 2026-12-24).** Every quest in your log, ready to turn
+in too, leaves the creature tooltip's Quests for a section of its own, In your log
+(`creatures.sections.inLog`, on), first in `NT.ORDER`. Each quest is a block (`NT.Lines`' `inLogLines`):
+the title line (the quest's mark and title in `is.inLog`, the green `?` and the good tone once ready; no
+level, nothing on the right), then one objective sub-line per objective the creature answers
+(`NPC.QuestProgress`, which carries the objective's own text and a loot objective's item id): a loot one
+reads "3/10 Okra (48%)", the creature's drop chance for that item in `IS.Percent`'s words ("(?)" unknown),
+a kill one "4/20 Harvest Golem slain". A ready quest has one "turn in" sub-line; a quest the creature only
+gives or takes in (or one whose objectives the client did not answer) one muted relation sub-line
+("starts here", "ends here", "loot", "kill"). A sub-line's color says how far along it is (option A):
+four owner tokens, `is.objTodo` (0/Y, #ff8080), `is.objProgress` (X/Y or no count, #ffe680), `is.objDone`
+(Y/Y, #7dff7d) and `is.objTurnIn` ("turn in", #80d8ff), C.TONE's `objTodo`, `objProgress`, `objDone` and
+`objTurnIn`; the count is always written, so no state rests on color alone. Top drops' "for <quest> (in
+your log)" line keeps its words and takes the tone of that quest's objective for the item (`objDone` for
+a ready quest, `objProgress` with none matching). A sub-line starts under the title's first letter: the
+title's lead (indent, mark, space) is measured at paint on the icon room's probe, the spacer asked at
+that width corrected as FU-IS-GAP2's room is (`NS.ItemSearchTipIcons`' THE LEAD, kept per tooltip, font
+and lead; `C.ITEM_SEARCH.TIP_ICON.LEAD` asked when no measure answers). The section's cap
+(`tooltip.rows`) and its "and N more" count quests, not lines; an empty section draws no heading. Quests
+keeps every other row (to pick up, too low, done while Hide completed quests is off). The window's Quests
+tab is unchanged; it already lists the quests in your log first.
 
 The creature block (NPC Search) keeps the same rules on the Unit post call. The creature id comes from
 the unit's GUID (`data.guid`, else the tooltip's `GetUnit` through `UnitGUID`), and the GUID meets

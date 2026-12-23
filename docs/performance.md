@@ -670,6 +670,16 @@ index's two font strings once a tooltip, as the client makes its own once. `npcH
 `npcHoverIconsCold` and `npcHoverIconsFirst` stay under their ceilings; API calls and frames are
 unchanged. Every frame stays far under its 16 ms budget.
 
+### No rule between the creature block's sections (FU-IS-HEADGAP3, 2026-12-23)
+
+The creature block now parts its sections as the item block does, by the headings' gap lines alone: the
+rule spacer above each heading after the first became a plain gap line (the same line count) and no
+section rule is hung. Nothing rose, so no ceiling moved (three runs, the same figures each time but
+`npcTipCold`'s 12,703.6 to 12,728.7, 13,115.2 with the rules): `npcTipWarm` 9,952.8 (10,384.8), `npcHoverWarm` 5,791,
+`npcHoverIconsWarm` 9,199 (9,343), `npcHoverCold` 860,672, `npcHoverColdAuction` 862,895 (872,503) with
+474 API calls (476), `npcHoverIconsFirst` 4,039,797 with 295 (297), `npcHoverIconsCold` 740,163 with
+271 (272); the item block's figures are unchanged.
+
 ### The search tabs (IR-IS-W2, 2026-12-22)
 
 The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the

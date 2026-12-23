@@ -14,7 +14,7 @@ free number in its theme, and a retired number is never reused.
 | SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
 | IS-1..70 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop |
-| NS-TIP-1..29 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2) |
+| NS-TIP-1..30 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons with the verdict edge (R4); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..7 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc` |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
@@ -771,14 +771,14 @@ creature a quest in your log names.
   names in their quality color. Hover an item → its block's headings, "and N more" and hint take the
   same roles. Switch to another skin and back → every role color follows. Failure: a heading still in
   the muted gold, a meaning color lost to a role, or a color that keeps the old skin. Result:
-- **NS-TIP-23. Rules between the sections (IR-IS-T5, LibKa0s#142).** With Separator line on, hover a
-  creature with three sections or more → a thin rule, in the separator's look, lies on a line of its
-  own between every two sections; none between the label line and the first section; the separator
-  above the label as before. Hold the tooltip over the creature for a few seconds → no blink. Hover a
-  creature with fewer sections, then an item, then a player → no rule left over from the last block.
-  Change the UI scale → each rule stays one crisp pixel. Switch Separator line off → no separator, no
-  section rules and no blank lines. Failure: a missing or doubled rule, a stray rule on another
-  tooltip, a rule off its blank line, or a blank line with no rule. Result:
+- **NS-TIP-23. No rule between the sections; the separator above the label (IR-IS-T5, reworded by
+  FU-IS-HEADGAP3).** With Separator line on, hover a creature with three sections or more → the thin
+  separator lies above the "Item Search" label as on an item tooltip, and no rule lies between the
+  sections (the owner, 2026-12-23, retired IR-IS-T5's section rules). Hold the tooltip over the creature
+  for a few seconds → no blink. Hover a creature, then an item, then a player → no rule left over from
+  the last block. Change the UI scale → the separator stays one crisp pixel. Switch Separator line off →
+  no separator; the headings' gaps stay. Failure: a rule between two sections, a stray rule on another
+  tooltip, or a separator left with the setting off. Result:
 - **NS-TIP-24. The role sizes follow the Text size settings (IR-IS-T5).** On the Item tooltip tab, move
   the body text size from 11 to 13 → the rows draw at 13 and "and N more" and the key hint at 12; set
   the heading size to 15 → the headings follow; set the body size to its smallest (8) → the note and
@@ -824,12 +824,21 @@ creature a quest in your log names.
   than the rows shown, so "and N more" closes it), Top drops and Worth per kill, then an item with the
   badge's reasons, Drops from (with "and N more") and Sold by → every heading has the same small gap of
   about 3 px above it as below it, in both tooltips: between "Item Search" (or the last reason) and the
-  first heading, between "and N more" and the next heading, and above Worth per kill. With the Separator
-  line setting on, the creature block's thin rule between two sections lies in that gap above the
-  heading, and there is no full blank line before Top drops (or any heading). Turn the Separator line
-  off → the gaps stay, the rules go. Switch a section off → no gap is left where it was; the block never
+  first heading, between "and N more" and the next heading, and above Worth per kill; there is no full
+  blank line before Top drops (or any heading) and no rule between sections (FU-IS-HEADGAP3). Turn the
+  Separator line off → the gaps stay, the separator above the label goes. Switch a section off → no gap is left where it was; the block never
   ends on a gap. The Top drops icons stay beside their rows. Failure: a full blank line above a heading,
   a heading flush under the line before it, two gaps stacked, or a gap left by a switched-off section.
+  Result:
+
+- **NS-TIP-30. The creature tooltip spaced like the item tooltip: small gap above and below each
+  heading, no line between sections (FU-IS-HEADGAP3).** Hover a creature with Quests, Top drops, Still
+  need and Worth per kill, then an item with Drops from and Sold by, side by side in a screenshot → each
+  creature heading has the same small gap above and below it as each item heading; no thin line lies
+  above Top drops, Still need or any other creature heading (the separator above "Item Search" stays in
+  both); no full blank line anywhere. With debug logging on, nothing new prints. Failure: a hairline
+  between creature sections, a creature heading flush against the line above or below it while the item
+  tooltip's are spaced, or a full blank line.
   Result:
 
 ## NPC Search window
@@ -1535,6 +1544,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 | ID | Origin | Why it is owed |
 |---|---|---|
 | NS-WIN-21 | FU-IS-REV, the review of the IR follow-ups (Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS, 2026-12-22): its click step still read R7's select-then-open after FU-IS-PANE made a Drops row open its item on the first click | NS-WIN-21's click step was reworded, so any earlier result is cleared; the one-click open from a Value cell is not yet run in the client |
+| NS-TIP-30, NS-TIP-29, NS-TIP-23 | FU-IS-HEADGAP3, the creature block spaced like the item block with no rule between its sections (the owner, 2026-12-23, on FU-IS-HEADGAP2's creature tooltip: "no gaps", "horizontal separator between sub sections", "make npc tooltips also like item tooltips") | NS-TIP-23 and NS-TIP-29 were reworded from the section rules, so any earlier result is cleared; the creature spacing against the item tooltip's is not yet run in the client |
 | NS-TIP-29 | FU-IS-HEADGAP2, the same small gap above every section heading as below it in both tooltip blocks (the owner, 2026-12-23: "add the gap above and below the sub header text"; his screenshots showed "Drops from" and "Sold by" flush under the row before and a full blank line before Top drops): a gap line above each heading, a section rule's spacer drawn at the gap's size as that gap | the gaps above, the rule in the gap and the missing full blank line are not yet run in the client |
 | NS-TIP-28 | FU-IS-HEADGAP, a small gap under every section heading in both tooltip blocks (the owner, 2026-12-23: "a minor gap below sub section headers"): a 1-point spacer line under each heading | the gap's size, the hung icons' rows, EllesmereUI's re-font and the text size moves are not yet run in the client |
 | NS-TIP-26, NS-TIP-25 | FU-IS-GAP2, the icon's room measured in the line's font and asked wider when the client draws the spacer narrow (the owner's screenshot, 2026-12-22: the name at x=36 where 39 was asked, after FU-IS-GAP) | FU-IS-GAP's one-unit-tall spacer did not restore the gap; the measured room, the `[TIP]` line and NS-TIP-25 are not yet run in the client |

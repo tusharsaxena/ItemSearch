@@ -64,8 +64,8 @@ holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCa
 per tooltip, ItemSearch#4; the block's kept content is a LibKa0s-TooltipBlock-1.0 block), its text
 sizes (`modules/ItemSearchTipFonts.lua`, the roles and sizes the block's LineFont draws, the gap line under
 every section heading in both blocks at `C.ITEM_SEARCH.TIP_HEAD_GAP` points among them, FU-IS-HEADGAP, and the
-same gap above every heading, a creature section rule's spacer drawn at that size as the gap where a rule
-lies, FU-IS-HEADGAP2; the library
+same gap above every heading, FU-IS-HEADGAP2, the only thing parting sections in either block (no rule
+between the creature block's sections, FU-IS-HEADGAP3); the library
 block puts every font string back on a clear or a hide), the badge's look and frames (`modules/ItemSearchTipBadge.lua`,
 one builder for the tooltip's pill and the verdict panel's), the creature block's hung item icons
 (`modules/ItemSearchTipIcons.lua`, IR-IS-T3; the name's room after each icon measured on a hidden probe in the line's

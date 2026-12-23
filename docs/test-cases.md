@@ -339,7 +339,7 @@ Total.
 - tip block: a size row's repaint reaches a pinned tooltip after a hover on another one cleared
 - tip block: a paint after a clear hangs exactly what it draws (no region of the last item counted)
 
-### test_npc_search_tip.lua (46)
+### test_npc_search_tip.lua (48)
 
 - npc tip compat: a creature's or vehicle's id from its GUID; players, pets, secrets and junk none
 - npc tip compat: the unit tooltip's GUID from the post call's data, else GetUnit and UnitGUID
@@ -380,13 +380,15 @@ Total.
 - npc tip roles: each line names its library role; a role's side has no tone, a meaning tone stays (IR-IS-T5, #142)
 - npc tip roles: the painter draws a role's side in the library's role color, a meaning tone in its own (IR-IS-T5)
 - npc tip roles: a note and the hint draw one point under the body size, at the role's step (IR-IS-T5)
-- npc tip rules: a rule on a spacer between sections, none before the first; the separator switch takes them (IR-IS-T5, #142)
+- npc tip rules: no rule between the sections, only the separator above the label; the switch takes it (FU-IS-HEADGAP3)
 - npc tip gap: every section heading is followed by a gap line in the gap size, then its rows (FU-IS-HEADGAP)
 - npc tip gap: no stray gap: a heading with nothing under it, a section switched off, every section off (FU-IS-HEADGAP)
 - npc tip gap: painted at TIP_HEAD_GAP points, kept by a size repaint; the hung icons stay on their rows (FU-IS-HEADGAP)
-- npc tip gap: every section heading has one small gap above it as well as below; a rule's spacer is that gap (FU-IS-HEADGAP2)
+- npc tip gap: every section heading has one small gap line above it as well as below, separator on or off (FU-IS-HEADGAP2, FU-IS-HEADGAP3)
 - npc tip gap: no stray gap above: a lone heading closes on itself, a switched-off section leaves none (FU-IS-HEADGAP2)
-- npc tip gap: the spacer above Top drops is drawn at TIP_HEAD_GAP with its rule on it, never a full blank line (FU-IS-HEADGAP2)
+- npc tip gap: the gap above Top drops is drawn at TIP_HEAD_GAP, no rule on it, never a full blank line (FU-IS-HEADGAP2, FU-IS-HEADGAP3)
+- npc tip gap: a creature heading's spacing is the item block's: the same gap lines, roles and sizes around it (FU-IS-HEADGAP3)
+- npc tip settings: the Separator line row names the line above the block alone (FU-IS-HEADGAP3)
 
 ### test_item_search_verdict.lua (38)
 
@@ -1116,7 +1118,7 @@ Total.
 | test_item_search_tip.lua | 43 |
 | test_item_search_tip_fonts.lua | 11 |
 | test_item_search_tip_block.lua | 10 |
-| test_npc_search_tip.lua | 46 |
+| test_npc_search_tip.lua | 48 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 14 |
@@ -1166,4 +1168,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **884** |
+| **Total** | **886** |

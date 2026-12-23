@@ -122,8 +122,9 @@ local _, NS = ...
 -- a side with no tone is drawn in the role's color (block:RoleColor, kept until the skin changes),
 -- a tone given wins. Both blocks share the parts that carry one: a section heading (`heading`),
 -- "and N more" (`note`, a step under the body) and the key hint (`hint-action`, the key in
--- `hint-key`). The creature block names one on every line (modules/NPCSearchTip.lua) and asks for a
--- rule between its sections (`sectionRule`, block:Rule in the separator's look).
+-- `hint-key`). The creature block names one on every line (modules/NPCSearchTip.lua). Neither block
+-- lays a rule between its sections: a heading's gap lines part them (FU-IS-HEADGAP3, the owner
+-- 2026-12-23: the creature block like the item block).
 --
 -- THE MARKS are texture escapes, tinted through the escape: the tooltip's face draws no check mark,
 -- arrow or padlock (the glyph guard's safe set), as NS.TipMarks' verdict marks. The recipe glyphs
@@ -593,13 +594,13 @@ local function gap(out)
 end
 
 -- The gap above a heading (FU-IS-HEADGAP2, the owner 2026-12-23: "the gap above and below the sub
--- header text"): the same gap line, unless the line before is already a spacer in the gap's size (a
--- creature section's rule, whose own line is the gap above its heading), so two never stack. A
+-- header text"): the same gap line, unless the line before is already one, so two never stack. A
 -- block's first heading takes it too: the body is written apart from the label, so it lands between
--- the label (or the badge's reasons) and that heading.
+-- the label (or the badge's reasons) and that heading. Both blocks part their sections by it alone
+-- (FU-IS-HEADGAP3: no rule between the creature block's sections).
 local function above(out)
     local last = out[#out]
-    if last and (last.headGap or last.sectionRule) then return end
+    if last and last.headGap then return end
     gap(out)
 end
 
@@ -1222,7 +1223,7 @@ end
 
 -- The line `n` just written on `tip` at its role's size (NS.ItemSearchTipFonts): the label's, a
 -- heading's or the body's; its right font string too when it has a right side (the badge's room on
--- the label line). The separator's spacer keeps its font; a section rule's spacer is a gap line.
+-- the label line). The separator's spacer keeps its font.
 local function sizeLine(tip, line, p, n)
     local role = F.Role(line)
     if not (role and n) then return end
@@ -1275,8 +1276,6 @@ local function paintLine(tip, line, p)
     -- the room measured in the font the line now has, the line written again if it asks otherwise (FU-IS-GAP2)
     if roomSize and n then NS.ItemSearchTipIcons.Fit(tip, line, roomSize, TipBlock.LeftLine(tip, n)) end
     if line.rule then p.rule = block:Separator(tip, n, RULE) or p.rule end
-    -- a rule between two sections (IR-IS-T5, LibKa0s#142): as many as asked, in the separator's look
-    if line.sectionRule and n then block:Rule(tip, n, RULE) end
     if not line.col then return end
     p.ct = p.ct or columnsOf(tip)
     if p.ct then

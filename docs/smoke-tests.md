@@ -20,7 +20,7 @@ free number in its theme, and a retired number is never reused.
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
-| NS-SN-1..6 | NPC Search Still need | Still need on the creature tooltip (ItemSearch#16): world-drop recipes left out by default and back with Include world-drop recipes in Still need, recipes, pets and mounts only, an uncached recipe filled in without a second hover, no item flood, combat and no loop |
+| NS-SN-1..9 | NPC Search Still need | Still need on the creature tooltip (ItemSearch#16): world-drop recipes left out by default and back with Include world-drop recipes in Still need, recipes, pets and mounts only, an uncached recipe filled in without a second hover, no item flood, combat and no loop; toys (IS-TOY-2): a toy you lack listed, one you have not, and whether the verdict engine recognizes a toy on WoW Forever |
 | NS-CT-1..8 | NPC Search common turn-ins | The common turn-in quests left out of the creature tooltip's Quests (ItemSearch#15): the rule over a cloth dropper, its switch, a quest in your log, the Always hide and Never hide lists and their precedence, the window's Common turn-ins filter, a creature's own turn-ins kept, Top drops and Worth per kill unchanged, ForeverDB_Full coming in |
 | WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
@@ -1502,8 +1502,12 @@ loaded is asked of the client once a session, the open tooltip refreshed when it
 ForeverDB enabled, a character with a crafting profession whose world patterns it lacks (Tailoring or
 Leatherworking for War Reaver's), Settings → Creatures → Contents → Drops at its defaults (Show world
 drops off, Include world-drop recipes in Still need off) and Rows per section at least 5, unless the row
-says otherwise. No toy is judged, a narrowing of the ruling's "recipes, companion pets, mounts and toys"
-recorded for the owner to confirm in the Record of docs/superpowers/plans/2026-12-24-is-15-16-17.md.
+says otherwise. Toys were left out of the first build (IS16-1, an owner call recorded in the Record of
+docs/superpowers/plans/2026-12-24-is-15-16-17.md); the owner asked for them on 2026-12-24 and NS-SN-7..9
+came with IS-TOY-2 (Ka0sAddonsCommonTasks docs/2026-12-24-IS_TOYS): a drop ForeverDB's `toy` table names
+is judged like a pet or a mount, by the verdict engine (`C_ToyBox.GetToyInfo`, `PlayerHasToy`), at any
+chance and with no world-drop rule, so Include world-drop recipes in Still need does not change it.
+NS-SN-3's "recipes, pets and mounts only" still holds for lockboxes and junk that are not toys.
 
 - **NS-SN-1. War Reaver's world patterns are gone.** Hover War Reaver → Still need lists neither Big
   Voodoo Pants nor Big Voodoo Cloak (nor any other 0.02% pattern), and no line says anything was left out;
@@ -1532,6 +1536,19 @@ recorded for the owner to confirm in the Record of docs/superpowers/plans/2026-1
   refreshes again on its own, and follows the mouse as usual (the next creature's block, not the last
   one's). Failure: repeated refreshes or flicker, a tooltip stuck on the previous creature, or a Lua error.
   Result: pass (owner-marked 2026-12-24)
+- **NS-SN-7. A toy you lack is listed (IS-TOY-2).** On a character that has neither, hover a creature that
+  drops Pocket Lint or Orb of Deception (the window's Drops from tab on either item names its droppers) → Still need lists the toy, with its icon and its name in its quality color,
+  even though its chance is tiny and Include world-drop recipes in Still need is off. Failure: the toy
+  missing while another candidate past Top drops is listed, or a Lua error. Result:
+- **NS-SN-8. A toy you have is not listed (IS-TOY-2).** On a character that has the toy (it shows in the
+  Toy Box, or its tooltip says you have it), hover the same creature → Still need does not list it.
+  Failure: the owned toy listed, or a Lua error. Result:
+- **NS-SN-9. Does the verdict engine recognize a toy on WoW Forever? (IS-TOY-2)** Hover Pocket Lint or Orb
+  of Deception in your bags or the window → Item Search's badge reads as a collectible (New when you lack
+  it), and NS-SN-7 lists it. If no toy ever shows in Still need on any creature and the item's badge never
+  treats it as a toy, record that as the finding: WoW Forever's `C_ToyBox.GetToyInfo` does not answer, so
+  the verdict engine cannot judge toys (the owner's ruling keeps that decision with the engine). Record
+  which you saw. Failure: a Lua error. Result:
 
 ## NPC Search In your log
 
@@ -1760,6 +1777,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-SN-7 .. NS-SN-9 | IS-TOY-2, toys in Still need (the owner, 2026-12-24: "Add toys"; Ka0sAddonsCommonTasks docs/2026-12-24-IS_TOYS, ItemSearch-only re-vendor of LibKa0s v1.141.0, the verdict engine decides) | a toy you lack listed, one you have left out, and whether `C_ToyBox.GetToyInfo` answers on WoW Forever at all are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |
 | NS-TIP-27 | FU-IS-MOREBULLET, no dot before any creature section's "and N more" (the owner, 2026-12-23, with a screenshot: "remove the bullet point from the 'and 17 more' from top drops") | NS-TIP-27 was reworded from "Top drops' and N more keeps its dot", so any earlier result is cleared; not yet run in the client |

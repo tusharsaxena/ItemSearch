@@ -46,7 +46,7 @@ creature hover ──► TooltipDataProcessor post call (Unit) ──► gates: 
                 library's DropsOf, QuestsOf, VendorItems, Trains, SkinsInto, Rare, Money, ...) + NPC.Live
                 (the quest-log set, level, race, class, faction, ranks, the verdict glyphs; the common
                 turn-ins left out of Quests by ItemSourceCounts' memoized counts, ItemSearch#15; Still
-                need's recipes, pets and mounts, its world-drop recipes left out by the same counts, and
+                need's recipes, pets, mounts and toys (IsToy, IS-TOY-2), its world-drop recipes left out by the same counts, and
                 the judged uncached ones asked of the client once, their arrival refilling the tooltip,
                 ItemSearch#16)
            ──► the lines cache (modules/NPCSearchTipCache.lua) or NT.Lines ──► IST.Paint through the

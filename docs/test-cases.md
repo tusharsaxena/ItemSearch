@@ -774,9 +774,9 @@ Total.
 - npc common: the window keeps every quest and marks the ones the tooltip leaves out, as the settings say (IS15-3)
 - npc common: the Quests tab's filter hides the marked rows until it is ticked, and a row says why (IS15-3)
 
-### test_npc_search_need.lua (13)
+### test_npc_search_need.lua (17)
 
-- npc need: the candidates are recipes, companion pets and mounts only (IS16-1)
+- npc need: by class the candidates are recipes, companion pets and mounts only (IS16-1)
 - npc need: lockboxes and junk no longer spend the scan's asks, so it reaches further (IS16-1)
 - npc need: the world drops set aside keep only the candidates, after the creature's own (IS16-1)
 - npc need: at most the scan's asks, past the rows shown, in the drops' order (characterization)
@@ -784,11 +784,15 @@ Total.
 - npc need: a world-drop recipe is a world drop 20 or more creatures drop (IS16-2)
 - npc need: world-drop recipes are left out by default, after the creature's own with the switch on (IS16-2)
 - npc need: the creature's own finds are judged before any world recipe, whatever the order (IS16-2)
+- npc need: a drop ForeverDB names a toy is marked a toy in the static facts, through the reader (IS-TOY-2)
+- npc need: a toy is a candidate the verdict engine judges; an owned one is not listed (IS-TOY-2)
+- npc need: a toy has no world-drop rule: listed at any chance, kept aside with the world drops (IS-TOY-2)
 - npc need: the creature tooltip leaves the world-drop recipe out until Include world-drop recipes is on (IS16-2)
+- npc need: the creature tooltip lists the toy the player lacks and not the one they have (IS-TOY-2)
 - npc need: a hover asks the client for the uncached candidates it judged alone, each once a session (IS16-3)
 - npc need: their arrival refreshes the open creature tooltip once, which then lists them (IS16-3)
 - npc need: an arrival in combat, for an item not asked or after the tooltip moved on refreshes nothing (IS16-3)
-- npc need: the Still need section's tooltip names what it judges, no toy, world recipes behind their switch (IS-REV)
+- npc need: the Still need section's tooltip names what it judges, toys too, world recipes behind their switch (IS-TOY-2)
 
 ### test_npc_search_inlog.lua (12)
 
@@ -1239,7 +1243,7 @@ Total.
 | test_npc_search_flood.lua | 5 |
 | test_npc_search_world.lua | 19 |
 | test_npc_search_common.lua | 15 |
-| test_npc_search_need.lua | 13 |
+| test_npc_search_need.lua | 17 |
 | test_npc_search_inlog.lua | 12 |
 | test_npc_search_lazy.lua | 7 |
 | test_item_search_tabs.lua | 25 |
@@ -1274,4 +1278,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **968** |
+| **Total** | **972** |

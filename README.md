@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-968%2F968_passing-green)
+![Tests](https://img.shields.io/badge/Tests-972%2F972_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -107,7 +107,7 @@ Creatures get the same treatment. Hover one and its tooltip gains an **Item Sear
 level, rank and spawn count, the quests in your log in a section of their own (each with your progress on
 what this creature gives, such as "3/10 Okra (48%)" with its drop chance), its other quests, its
 top drops with their badges (a drop one of your quests needs comes first, with the quest under it),
-the recipes, pets and mounts you still lack from it, what a kill is worth on average, and what it
+the recipes, pets, mounts and toys you still lack from it, what a kill is worth on average, and what it
 sells, trains or skins into. Press the Item Search key over a creature, or type `/is npc` and a
 name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
 into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows the item's icon and

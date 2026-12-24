@@ -147,3 +147,7 @@ writers (architecture-§5):
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
 raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's
 Item Search schema steps (16 to 18) are not carried: this addon's first build has nothing to reshape.
+
+Each step has its own test in `tests/test_database.lua`, and one end-to-end upgrade test (releasing-§2.B10,
+PRR-B10) seeds a store stamped v2 with 2.1.0-release's keys alone, runs the runner to v6 and checks every
+value where it now lives, the stamp and a second run that moves nothing.

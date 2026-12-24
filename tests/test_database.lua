@@ -133,3 +133,71 @@ test("database: v6 writes the creature block's In your log section just before Q
     A:RunMigrations()
     assertEqual(order("Moved"), "drops,inLog,quests,worth,stillNeed,skins,vendor,trainer", "idempotent")
 end)
+
+test("database: a 2.1.0-release store (schema v2) upgrades end to end to v6, values kept, once (releasing-§2.B10)", function()
+    -- Seeded from 2.1.0-release's defaults/Profile.lua, its keys alone (no creatures table, no
+    -- window.auctionColumn: both arrived after the tag), each stored value off its default so AceDB
+    -- would have kept it. Steps 3 to 6 run over it: 3 and 4 move nothing here, 5 maps waypoints onto
+    -- the library's list, 6 finds no creatures.sectionOrder and writes nothing.
+    local A = T.newAddon()
+    local function tagEra(waypoints)
+        return {
+            scale = 1.2, alpha = 0.8, locked = true, waypoints = waypoints,
+            general = { fade = false, fadeIn = 0.5 },
+            window = { enabled = false, barFromSkin = false, barClassColor = true,
+                barColor = { r = 0.1, g = 0.2, b = 0.3 }, pins = false, minimized = true },
+            tooltip = { shiftOnly = true, rows = 5, labelSize = 16, badgeFlags = "OUTLINE",
+                sections = { vendors = false, skinned = false },
+                order = { "quests", "drops", "crafting", "gathered", "vendors", "skinned" } },
+            auction = { duration = 24, margin = 50 },
+            skin = { pickerSeen = true },
+        }
+    end
+    _G.ItemSearchDB = { global = { schemaVersion = 2, minimap = { hide = true } },
+        profiles = { Default = tagEra("tomtom"), Arrow = tagEra("arrow"), Old = tagEra("client") } }
+    A.addon:OnInitialize()
+    local p = _G.ItemSearchDB.profiles
+    -- red under: a runner that stops short of v6, a step 5 that drops or leaves an off-list value, or a
+    -- step that rewrites a tag-era value
+    assertEqual(A.db.global.schemaVersion, 6, "the stamp reaches v6")
+    assertEqual(A.db.global.schemaVersion, A.SCHEMA_VERSION)
+    assertEqual(rawget(p.Default, "waypoints"), "tomtom", "TomTom keeps its meaning")
+    assertEqual(rawget(p.Arrow, "waypoints"), "arrow", "the arrow keeps its meaning")
+    assertEqual(rawget(p.Old, "waypoints"), "auto", "the off-list 'client' reads as Automatic")
+    local function check(name)
+        local s = p[name]
+        assertEqual(rawget(s, "scale"), 1.2, name); assertEqual(rawget(s, "alpha"), 0.8, name)
+        assertEqual(rawget(s, "locked"), true, name)
+        assertEqual(rawget(s.general, "fade"), false, name); assertEqual(rawget(s.general, "fadeIn"), 0.5, name)
+        assertEqual(rawget(s.window, "enabled"), false, name); assertEqual(rawget(s.window, "barFromSkin"), false, name)
+        assertEqual(rawget(s.window, "barClassColor"), true, name); assertEqual(rawget(s.window, "pins"), false, name)
+        assertEqual(rawget(s.window, "minimized"), true, name)
+        assertEqual(s.window.barColor.b, 0.3, name)
+        T.assertNil(rawget(s.window, "auctionColumn"), name .. ": step 4 writes nothing new")
+        assertEqual(rawget(s.tooltip, "shiftOnly"), true, name); assertEqual(rawget(s.tooltip, "rows"), 5, name)
+        assertEqual(rawget(s.tooltip, "labelSize"), 16, name); assertEqual(rawget(s.tooltip, "badgeFlags"), "OUTLINE", name)
+        assertEqual(rawget(s.tooltip.sections, "vendors"), false, name)
+        assertEqual(rawget(s.tooltip.sections, "skinned"), false, name)
+        assertEqual(table.concat(s.tooltip.order, ","), "quests,drops,crafting,gathered,vendors,skinned", name)
+        assertEqual(rawget(s.auction, "duration"), 24, name); assertEqual(rawget(s.auction, "margin"), 50, name)
+        assertEqual(rawget(s.skin, "pickerSeen"), true, name)
+        -- the active profile carries AceDB's copied defaults, its order checked below as the v6 default
+        if name ~= "Default" then
+            T.assertNil(rawget(s, "creatures"), name .. ": no creatures table stored, so step 6 writes none")
+        end
+    end
+    check("Default"); check("Arrow"); check("Old")
+    assertEqual(rawget(_G.ItemSearchDB.global.minimap, "hide"), true, "the global minimap table stays")
+    -- the active profile reads the tag-era values, and the post-tag rows their defaults
+    assertEqual(A.db:GetCurrentProfile(), "Default")
+    assertEqual(A.db.profile.tooltip.rows, 5); assertEqual(A.db.profile.waypoints, "tomtom")
+    assertEqual(A.db.profile.creatures.enabled, true, "the Creatures page arrives at its default")
+    assertEqual(A.db.profile.window.searchItems, true)
+    assertEqual(table.concat(A.db.profile.creatures.sectionOrder, ","),
+        "inLog,quests,drops,stillNeed,worth,vendor,trainer,skins", "the v6 default order, In your log first")
+    -- idempotent: a second run moves nothing
+    A:RunMigrations()
+    assertEqual(A.db.global.schemaVersion, 6)
+    assertEqual(rawget(p.Old, "waypoints"), "auto"); assertEqual(rawget(p.Default, "waypoints"), "tomtom")
+    check("Default"); check("Arrow"); check("Old")
+end)

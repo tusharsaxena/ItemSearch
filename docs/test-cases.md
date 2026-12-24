@@ -37,7 +37,7 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (9)
+### test_database.lua (10)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -48,6 +48,7 @@ Total.
 - database: v4 retires the Drops table's Auction column switch in every stored profile (IR-IS-W4, R8)
 - database: v5 maps a stored Waypoints choice onto the library's shared list, once (IR-IS-ADOPT, LibKa0s#141)
 - database: v6 writes the creature block's In your log section just before Quests in a stored order (ItemSearch#17, IS17-1)
+- database: a 2.1.0-release store (schema v2) upgrades end to end to v6, values kept, once (releasing-§2.B10)
 
 ### test_bus.lua (3)
 
@@ -1207,7 +1208,7 @@ Total.
 | test_loadorder.lua | 8 |
 | test_schema.lua | 7 |
 | test_locale.lua | 5 |
-| test_database.lua | 9 |
+| test_database.lua | 10 |
 | test_bus.lua | 3 |
 | test_slash.lua | 6 |
 | test_window.lua | 10 |
@@ -1278,4 +1279,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **972** |
+| **Total** | **973** |

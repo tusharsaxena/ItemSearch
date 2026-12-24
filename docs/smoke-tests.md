@@ -400,7 +400,7 @@ free number in its theme, and a retired number is never reused.
   random suffix ("... of the Bear") or an upgraded item level, with Auctionator loaded and a scan of
   that variant → the badge's Auction price is that variant's, not the plain item's, and the gear part
   judges its own stats. Note in the result whether the client produces such links at all (the
-  question docs/ARCHITECTURE.md's Known Limitations leaves open). No Lua error. Result:
+  question docs/known-limitations.md leaves open). No Lua error. Result:
 - **IS-38. A shift-click that opens chat leaves the edit box untainted (audit IS-28,
   events-frames-taint-§10).** On WoW Forever, with chat closed (no edit box open), open the window on
   Linen Cloth and shift-click a row → the chat edit box opens with the link (Item Search opened it

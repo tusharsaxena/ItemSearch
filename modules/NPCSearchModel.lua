@@ -33,6 +33,9 @@ local _, NS = ...
 --              says Auction (IAU.Via, its margin, a bound item and no price all Vendor), else at the
 --              vendor's (FU-IS-WORTH, owner call C4, lead call W1)
 --   recipes    the LibKa0s-Recipes-1.0 reader (NS.Recipes: ByReagent), for the vendor's reagents
+--   (the reader's IsToy, ForeverDB 11, marks each drop ForeverDB's `toy` table lists `toy = true`, read
+--   once per drop that is not a recipe, pet or mount, at this build; a reader without it, test mode's or
+--   an older payload's, marks none)
 --
 -- THE LIVE CONTEXT (`me`), every field optional:
 --   level, race, class, faction ("A" | "H"), ranks ({ [skillLine] = rank })
@@ -52,7 +55,8 @@ local _, NS = ...
 --   groupRepeat       false lists each repeatable on its own row (default: grouped by title)
 --   hideGray          true leaves out the gray (poor) drops that no quest wants
 --   worldDrops        false leaves out the world drops (NPC.IsWorldDrop, ItemSearch#13): no row, no badge;
---                     only counted, and their Still need candidates (recipes, pets, mounts: IS16-1) kept
+--                     only counted, and their Still need candidates (recipes, pets, mounts: IS16-1;
+--                     toys: IS-TOY-2) kept
 --                     aside for Still need, which lists world recipes whatever this says (IS13-7, the
 --                     owner's ruling). Nil or true keeps every drop
 --   dropCount(itemID) -> how many creatures drop the item (ForeverDB.ItemSourceCounts' `creatures`), or nil:
@@ -261,6 +265,14 @@ local function questItems(quests)
     return out
 end
 
+-- The miscellaneous subclasses Still need judges: companion pets (2) and mounts (5).
+local NEED_MISC = { [2] = true, [5] = true }
+
+-- Whether the class alone makes a drop a Still need candidate: a recipe, a companion pet or a mount.
+local function byClass(classID, subclassID)
+    return classID == CLASS.recipe or (classID == CLASS.misc and NEED_MISC[subclassID] == true)
+end
+
 local function dropRows(db, id, ctx, quests)
     local rows, origin = call(db, "DropsOf", id)
     local byItem = questItems(quests)
@@ -271,12 +283,16 @@ local function dropRows(db, id, ctx, quests)
             local sell, sellOrigin, info = sellOf(db, d.id, ctx)
             local chance = num(d.chance)
             local counted = classID ~= CLASS.quest and chance
+            -- a toy by ForeverDB's `toy` table (IS-TOY-2): the class files one with lockboxes, junk, armor
+            -- and consumables. A recipe, pet or mount is a candidate already, so it is not asked.
+            local toy = not byClass(classID, subclassID) and call(db, "IsToy", d.id) == true or nil
             local value, auction = sell, nil
             if counted then value, auction = valueOf(ctx, d.id, sell, info) end
             out[#out + 1] = {
                 id = d.id, chance = chance, name = str(d.name), quality = num(d.quality), classID = classID,
                 subclassID = subclassID, requiredLevel = requiredLevel, sell = sell, sellOrigin = sellOrigin,
                 auction = auction, perKill = counted and value and chance * value or nil, quests = byItem[d.id] or {},
+                toy = toy,
             }
         end
     end
@@ -639,16 +655,15 @@ end
 
 local function chanceKey(c) return num(c) or -1 end
 
--- The miscellaneous subclasses Still need judges: companion pets (2) and mounts (5).
-local NEED_MISC = { [2] = true, [5] = true }
-
 -- A Still need candidate (ItemSearch#16, IS16-1, the owner's ruling of 2026-12-24): a recipe, a
--- companion pet or a mount, the drops the verdict's collection part can call new. Lockboxes, junk and
--- items of unknown class are not judged, so the scan's asks reach further. No toy: ForeverDB's class
--- cannot tell one (a toy is a misc junk or other item, as a lockbox is) and the verdict engine tells
--- one only by a client read per item (C_ToyBox.GetToyInfo), unmeasured on WoW Forever.
+-- companion pet, a mount or a toy, the drops the verdict's collection part can call new. Lockboxes, junk
+-- and items of unknown class are not judged, so the scan's asks reach further. A toy (IS-TOY-2, the
+-- owner's rulings of 2026-12-24) is a drop the static build marked `toy` from ForeverDB's `toy` table
+-- (the reader's IsToy), since its class cannot tell one (a toy is a misc junk or other item, as a lockbox
+-- is); whether the player lacks it stays the verdict engine's call (me.collect: C_ToyBox.GetToyInfo,
+-- PlayerHasToy). Like a pet or a mount it has no world-drop rule (NPC.WorldRecipe is recipes alone).
 local function candidate(d)
-    return d.classID == CLASS.recipe or (d.classID == CLASS.misc and NEED_MISC[d.subclassID] == true)
+    return d.toy == true or byClass(d.classID, d.subclassID)
 end
 
 --- Whether a static drop row is a world drop (ItemSearch#13): not a quest drop (no quest rows) and its
@@ -712,7 +727,7 @@ end
 --- drops (NPC.IsWorldDrop) are left out before anything else, and only counted (ItemSearch#13: no row
 --- copied, sorted or badged for them); a world drop kept is marked `worldDrop`. While they are left out
 --- and Still need is asked for (me.collect, me.stillNeed not false), its candidates among them (recipes,
---- pets and mounts, IS16-1) are kept aside,
+--- pets and mounts, IS16-1; toys, IS-TOY-2) are kept aside,
 --- the static rows themselves, in the drops' order: Still need lists world recipes whatever the cut
 --- (IS13-7, the owner's ruling).
 --- `also` (NPC.LiveQuests' third answer, ItemSearch#15) are the common turn-ins left out of the quests:
@@ -802,8 +817,8 @@ end
 --- me.rows is nil) the verdict's collection part calls new (me.collect), at any chance, most likely
 --- first as `drops` is ordered, then the world drops' candidates LiveDrops kept aside (`world`, when
 --- it left the world drops out), most likely first: world recipes stay in Still need whatever the World
---- drops setting (IS13-7, the owner's ruling). Only recipes, companion pets and mounts are judged
---- (ItemSearch#16, IS16-1). A world-drop recipe (NPC.WorldRecipe) is left out unless me.stillNeedWorld
+--- drops setting (IS13-7, the owner's ruling). Only recipes, companion pets, mounts (ItemSearch#16, IS16-1)
+--- and toys (IS-TOY-2) are judged. A world-drop recipe (NPC.WorldRecipe) is left out unless me.stillNeedWorld
 --- is on, and then judged after every one of the creature's own finds, wherever the order put it (IS16-2).
 --- At most me.stillNeedScan candidates are asked in all (NS-FIX-8: a hover over a creature with hundreds
 --- asked every one); none with me.stillNeed false. A judged candidate the client has not loaded is handed

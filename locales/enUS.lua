@@ -367,7 +367,7 @@ L["Level %d-%d"] = true
 L["Level %s"] = true
 L["Limited"] = true
 L["Limited: %d"] = true
-L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets and mounts you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."] = true
+L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets, mounts and toys you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."] = true
 L["List available commands"] = true
 L["List every setting and its current value"] = true
 L["Load ForeverDB (Full)"] = true
@@ -925,7 +925,7 @@ L["Search a creature by name or id \226\128\148 `/is npc <name or id>`"] = true
 L["Needs Add Item Search to creature tooltips (Creatures > General)."] = true
 L["Its likeliest drops in the Top drops order, each with its badge; a drop a quest in your log needs is orange, with the quest under it."] = true
 L["Still need (recipes and collectibles)"] = true
-L["The drops you would collect: a recipe for one of your professions you do not know, a companion pet or mount you lack; world-drop recipes only while Include world-drop recipes in Still need is on."] = true
+L["The drops you would collect: a recipe for one of your professions you do not know, a companion pet, mount or toy you lack; world-drop recipes only while Include world-drop recipes in Still need is on."] = true
 L["What a kill brings on average: each drop's chance times its vendor price, or its auction price after the cut and deposit when the Keep or Sell comparison says Auction, plus the money it drops."] = true
 L["Vendor stock"] = true
 L["What a vendor sells, the best three for you first (a recipe you lack, a reagent your recipes use, food, drink and ammunition for your level), with the price and limited stock marked."] = true
@@ -957,7 +957,7 @@ L["Draw a repeatable quest offered under one title in many places (a cloth donat
 L["Hide common turn-in quests"] = true
 -- ItemSearch#16 (IS16-2): the world-drop recipes in Still need
 L["Include world-drop recipes in Still need"] = true
-L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets and mounts, and the world drops' pets and mounts."] = true
+L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets, mounts and toys, and the world drops' pets, mounts and toys."] = true
 L["Leave out of Quests the quests that reach a creature only through a trade good %d or more creatures drop, such as a cloth donation's Runecloth. A quest in your log always shows. The Item Search window's Quests tab lists them behind its filter, and Top drops and Worth per kill still count them."] = true
 L["Always hide these quests"] = true
 L["Quests the creature tooltip never lists, whatever the rule, unless they are in your log."] = true

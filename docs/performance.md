@@ -746,6 +746,22 @@ The switch moves three deterministic ceilings: `settingsCreaturesTab` reads 760,
 and 39), and `/is list` prints the new row (`reportList` 72,733 bytes and 123 lines, ceilings 73,700 and
 122). Each is one render's or report's cost, never a frame's on a hover.
 
+### Still need: toys (IS-TOY-2, 2026-12-24)
+
+Still need judges toys too: `NPC.StaticFacts` asks the reader's `IsToy` (LibKa0s-ForeverDB-1.0 11, a
+lookup in ForeverDB's `toy` table) once per drop that is not already a recipe, pet or mount, when it
+builds a creature's kept facts, never on a warm hover. The check adds no measurable cost: with the toy
+check in, `npcHoverCold` (717,717 bytes, 471 API calls), `npcHoverNeedCold` (796,814 bytes, 743) and every
+other figure read what they read before it (three runs). The 200-drop creature's trinkets are pets, so
+they are not asked; the needy creature's 12 trade goods are, and the lookup makes no client call, because
+ForeverDB's base ships the `toy` table (a base without one would make IsToy ask whether ForeverDB_Full is
+loaded, one call a drop; the scenarios carry an empty table, as the base does). `npcHoverToysCold` and
+`npcHoverToysWarm` (added) hover the needy creature with its 150 world drops made toys: each asked of
+`IsToy` and kept aside as a candidate, none reached by the twelve asks the creature's own recipes spend,
+so the client is asked for the same twelve: 796,814 bytes and 743 API calls cold, 5,359 bytes and 2 calls
+warm, the same as `npcHoverNeedCold`/`Warm` (the world-drop counts it no longer reads were memoized after
+the first iteration there).
+
 ### The search tabs (IR-IS-W2, 2026-12-22)
 
 The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the

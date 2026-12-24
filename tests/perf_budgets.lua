@@ -218,6 +218,13 @@
 --                                     42, 23 and 47)
 --   settingsCreatureSectionsRepaint   binds 8 (ceiling 7)
 --   reportList                        lines 124 (ceiling 123)
+-- Added by toys in Still need (IS-TOY-2, 2026-12-24; three runs, the same figures each time; reason in
+-- docs/performance.md): the needy creature with its 150 world drops made toys, each asked of
+-- ForeverDB.IsToy at the static build and kept aside, none reached by the twelve asks; every other figure,
+-- npcHoverNeedCold's and npcHoverCold's among them, is the one before (the toy check asks no recipe, pet or
+-- mount, and ForeverDB's base ships a `toy` table, so IsToy makes no client call):
+--   npcHoverToysCold                  796,814 bytes, 743 API calls, frames 3
+--   npcHoverToysWarm                  5,359 bytes, 2 API calls
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 17900, api = 24, frames = 1, rows = 0, fdbLoads = 1 },
@@ -299,6 +306,8 @@ local CEIL = {
     npcHoverCommonWarm       = { bytes = 4100, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     npcHoverNeedCold         = { bytes = 812100, api = 758, frames = 3, rows = 0, fdbLoads = 0 },
     npcHoverNeedWarm         = { bytes = 5500, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverToysCold         = { bytes = 812100, api = 758, frames = 3, rows = 0, fdbLoads = 0 },
+    npcHoverToysWarm         = { bytes = 5500, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
@@ -363,10 +372,19 @@ return function()
         if need then
             -- the needy creature, its own drops and the world-drop recipes (IS16-4)
             D.npc[NEEDY] = { "Fixture Budget Needer", nil, 50, 51, 0 }
+            -- need "toys" (IS-TOY-2): the world drops are toys instead, filed as misc junk and listed in
+            -- ForeverDB's `toy` table, so every one is asked of IsToy and kept aside as a candidate. The
+            -- base ships a `toy` table (22 rows), so both instances carry one, and IsToy never falls back
+            -- to asking whether ForeverDB_Full is loaded.
+            local toys = need == "toys"
+            D.toy = {}
             for i = 1, NEED_OWN + NEED_PATTERNS + NEED_WORLD do
                 local id = FIRST_NEED + i - 1
                 local own, pattern = i <= NEED_OWN, i > NEED_OWN and i <= NEED_OWN + NEED_PATTERNS
-                D.item[id] = { ("Invented Need Item %d"):format(i), 2, 0, 50, own and 7 or 9, 0, 0, 9990001 }
+                local world = not own and not pattern
+                local class, sub = own and 7 or 9, 0
+                if world and toys then class, sub, D.toy[id] = 15, 0, 1 end
+                D.item[id] = { ("Invented Need Item %d"):format(i), 2, 0, 50, class, sub, 0, 9990001 }
                 local list = { NEEDY, own and 6000 - 100 * i or pattern and 500 - 10 * i or 2 }
                 if not own and not pattern then
                     for j = 1, NEED_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + j - 1, 2 end
@@ -738,7 +756,11 @@ return function()
     -- not loaded them: C_Item.IsItemDataCachedByID). COLD empties the kept facts before each hover (the
     -- counts memo and the asks survive, as they do a recipe learned; the first hover reads every count);
     -- WARM refills.
-    do
+    -- The toys' pair (IS-TOY-2) is the same creature with its 150 world drops made toys (`need` "toys"):
+    -- each one asked of ForeverDB.IsToy once, at the static build, and kept aside as a candidate the
+    -- twelve asks (spent on the creature's own recipes) never reach, so the client is asked for the same
+    -- twelve; and no world-drop count is read, since a toy has no world-drop rule.
+    local function needHover(cold, warm, need)
         local TDP = dofile("tests/mock_tooltip_data.lua")
         local tdp
         local NS12, m12, _, k12 = boot(function(mm)
@@ -747,20 +769,22 @@ return function()
                 local d = mm.items["item:" .. id]
                 return d ~= nil and (d.loadsNeeded or 0) == 0
             end
-        end, false, false, true)
+        end, false, false, need)
         NS12.db.profile.tooltip.badge = false
         NS12.ForeverDB.Available()
         assert(NS12.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
         local tip = tdp.tooltip("GameTooltip")
         local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(NEEDY)
-        B:frame("npcHoverNeedCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverNeedCold", { iters = 5,
+        B:frame(cold, function() tdp.showUnit(tip, guid) end, spec(cold, { iters = 5,
             counters = k12, setup = function() NS12.ItemSearch.Invalidate(); m12.__fireTimers() end }))
         local scan = NS12.Constants.ITEM_SEARCH.STILL_NEED_SCAN
         assert(#m12.loadRequests == scan, "perf budgets: the needy hover asked for " .. #m12.loadRequests
             .. " items, not the " .. scan .. " judged")
-        B:frame("npcHoverNeedWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverNeedWarm", { iters = 10,
+        B:frame(warm, function() tdp.showUnit(tip, guid) end, spec(warm, { iters = 10,
             counters = k12 }))
     end
+    needHover("npcHoverNeedCold", "npcHoverNeedWarm", true)
+    needHover("npcHoverToysCold", "npcHoverToysWarm", "toys")
 
     -- ── the creature tooltip's cold hover with Auctionator loaded (R5, IR-IS-T4; IR-IS-REV) ──────────
     -- the worth per kill prices every counted drop through Auctionator's public API v1 (a double that

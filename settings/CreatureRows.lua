@@ -47,9 +47,9 @@ local SECTIONS = {
       tip = L["The creature's other quests, each with its level: the ones you can pick up, the ones you are too low for, and the ones you completed while Hide completed quests is off. You kill it, it drops an objective, it gives the quest or takes it in."] },
     { key = "drops", label = L["Top drops"],
       tip = L["Its likeliest drops in the Top drops order, each with its badge; a drop a quest in your log needs is orange, with the quest under it."] },
-    -- ItemSearch#16 (IS-REV, TDS-01): recipes, pets and mounts only; world-drop recipes behind their switch
+    -- ItemSearch#16 (IS-REV, TDS-01): recipes, pets and mounts, toys too (IS-TOY-2); world-drop recipes behind their switch
     { key = "stillNeed", label = L["Still need (recipes and collectibles)"],
-      tip = L["The drops you would collect: a recipe for one of your professions you do not know, a companion pet or mount you lack; world-drop recipes only while Include world-drop recipes in Still need is on."] },
+      tip = L["The drops you would collect: a recipe for one of your professions you do not know, a companion pet, mount or toy you lack; world-drop recipes only while Include world-drop recipes in Still need is on."] },
     { key = "worth", label = L["Worth per kill"],
       tip = L["What a kill brings on average: each drop's chance times its vendor price, or its auction price after the cut and deposit when the Keep or Sell comparison says Auction, plus the money it drops."] },
     { key = "vendor", label = L["Vendor stock"],
@@ -162,11 +162,11 @@ local function contents()
     local floor = NS.ItemSearch.Percent(NS.Constants.ITEM_SEARCH.DROP_FLOOR)
     local wide = NS.Constants.ITEM_SEARCH.WORLD_DROPPERS
     M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
-        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets and mounts you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."]:format(floor, floor, wide),
+        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets, mounts and toys you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."]:format(floor, floor, wide),
         { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
     -- ItemSearch#16 (IS16-2): Still need's world-drop recipes (NS.NPCSearch.WorldRecipe), the tooltip's alone
     M.bool("creatures.stillNeedWorld", C.stillNeedWorld, L["Include world-drop recipes in Still need"],
-        L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets and mounts, and the world drops' pets and mounts."]:format(wide, floor) .. NEEDS_BLOCK, M.with(details, { subgroup = L["Drops"] }))
+        L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets, mounts and toys, and the world drops' pets, mounts and toys."]:format(wide, floor) .. NEEDS_BLOCK, M.with(details, { subgroup = L["Drops"] }))
     local quests = M.with(details, { subgroup = Settings.CREATURE_QUESTS_HEADING })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],
         L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."]

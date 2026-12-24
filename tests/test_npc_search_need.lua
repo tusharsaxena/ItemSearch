@@ -1,10 +1,10 @@
 -- tests/test_npc_search_need.lua — the creature tooltip's Still need (ItemSearch#16, the owner's rulings of
 -- 2026-12-24). Still need lists what the player lacks among a creature's drops past the rows Top drops
 -- shows: the verdict engine's collection part judges at most C.ITEM_SEARCH.STILL_NEED_SCAN candidates a
--- hover. The candidates are recipes, companion pets and mounts (IS16-1); a world-drop recipe (a world
--- drop many creatures drop) is left out unless creatures.stillNeedWorld is on (IS16-2); and an uncached
--- candidate it judged is asked of the client, once a session, its arrival refreshing the open tooltip
--- (IS16-3). Every name and id here is invented over the kit fake (tests/_kit/mock_foreverdb.lua); no
+-- hover. The candidates are recipes, companion pets, mounts (IS16-1) and toys (IS-TOY-2); a world-drop
+-- recipe (a world drop many creatures drop) is left out unless creatures.stillNeedWorld is on (IS16-2);
+-- and an uncached candidate it judged is asked of the client, once a session, its arrival refreshing the
+-- open tooltip (IS16-3). Every name and id here is invented over the kit fake (tests/_kit/mock_foreverdb.lua); no
 -- ForeverDB row is copied.
 
 local T = _G.IS_TEST
@@ -38,7 +38,7 @@ end
 
 -- ── the model ───────────────────────────────────────────────────────────────────────────────
 
-test("npc need: the candidates are recipes, companion pets and mounts only (IS16-1)", function()
+test("npc need: by class the candidates are recipes, companion pets and mounts only (IS16-1)", function()
     local NPC = model()
     -- a trade good, a recipe, a lockbox (misc junk), a companion pet, a mount, an item of unknown class, a
     -- weapon and a misc "other"
@@ -155,10 +155,89 @@ test("npc need: the creature's own finds are judged before any world recipe, wha
     assertEqual(table.concat(asked, ","), "2")
 end)
 
+-- ── toys (IS-TOY-2, the owner's rulings of 2026-12-24) ─────────────────────────────────────
+
+-- A hand reader over invented drops: `toys` the ids its IsToy names (nil: a reader with no IsToy, as test
+-- mode's and an older payload's), `asked` the ids IsToy was asked.
+local function toyReader(rows, classes, toys, asked)
+    local db = {
+        DropsOf = function() return rows, "base" end,
+        Item = function(id)
+            local c = classes[id]
+            return c and { classID = c[1], subclassID = c[2] } or nil
+        end,
+    }
+    if toys then
+        db.IsToy = function(id)
+            if asked then asked[#asked + 1] = id end
+            return toys[id] == true
+        end
+    end
+    return db
+end
+
+test("npc need: a drop ForeverDB names a toy is marked a toy in the static facts, through the reader (IS-TOY-2)", function()
+    local NPC = model()
+    local rows = { { id = 61, chance = 0.2 }, { id = 62, chance = 0.1 }, { id = 63, chance = 0.05 },
+        { id = 64, chance = 0.04 }, { id = 65, chance = 0.03 }, { id = 66, chance = 0.02 } }
+    -- misc junk, misc other, a trade good, armor (a toy's class too), a recipe and a companion pet
+    local classes = { [61] = { 15, 0 }, [62] = { 15, 4 }, [63] = { 7, 0 }, [64] = { 4, 0 }, [65] = { 9, 0 },
+        [66] = { 15, 2 } }
+    local asked = {}
+    local toys = { [61] = true, [62] = true, [64] = true }
+    local s = NPC.StaticFacts(9, { fdb = "loaded", db = toyReader(rows, classes, toys, asked) })
+    local toy = {}
+    for _, d in ipairs(s.drops) do toy[d.id] = d.toy end
+    -- red under: no toy mark at all (Still need could not tell a toy from a lockbox)
+    assertTrue(toy[61] == true, "a misc junk toy")
+    assertTrue(toy[62] == true, "a misc other toy")
+    assertTrue(toy[64] == true, "an armor toy")
+    assertFalse(toy[63] == true, "a trade good is no toy")
+    table.sort(asked)
+    -- a recipe, pet or mount is a candidate already, so it costs no ask (perf: the 200 pets' hover)
+    assertEqual(table.concat(asked, ","), "61,62,63,64", "each other drop asked once, at the static build")
+    -- a reader without IsToy (test mode's, an older payload) answers no toy, and nothing raises
+    s = NPC.StaticFacts(9, { fdb = "loaded", db = toyReader(rows, classes, nil) })
+    for _, d in ipairs(s.drops) do assertFalse(d.toy == true, "no IsToy: no toy") end
+end)
+
+test("npc need: a toy is a candidate the verdict engine judges; an owned one is not listed (IS-TOY-2)", function()
+    local NPC = model()
+    -- a lockbox, a toy filed as misc junk, a toy filed as misc other, a trade good
+    local drops = { drop(1, 0.9, 7), drop(2, 0.5, 15, 0), drop(3, 0.4, 15, 0, { toy = true }),
+        drop(4, 0.3, 15, 4, { toy = true }), drop(5, 0.2, 7) }
+    local asked = {}
+    local collect = function(id)
+        asked[#asked + 1] = id
+        return id ~= 4   -- the verdict engine says the player has toy 4
+    end
+    local need = NPC.StillNeed(drops, { rows = 1, collect = collect })
+    -- red under: no toy judged (IS16-1's candidates: recipes, pets and mounts alone)
+    assertEqual(table.concat(asked, ","), "3,4", "both toys judged, the lockbox and the goods not")
+    assertEqual(ids(need), "3", "the toy the player lacks; the owned one left out")
+end)
+
+test("npc need: a toy has no world-drop rule: listed at any chance, kept aside with the world drops (IS-TOY-2)", function()
+    local NPC = model()
+    -- 54 is dropped by 600 creatures with no chance, 53 a pet by 500: neither a world-drop recipe
+    local static = { id = 9, quests = {}, vendor = {}, skins = {}, drops = {
+        drop(1, 0.5, 7), drop(54, nil, 15, 0, { toy = true }), drop(55, 0.0001, 15, 4, { toy = true }) } }
+    local asked = {}
+    local me = { worldDrops = false, rows = 1, collect = judge(asked), dropCount = counter() }
+    -- red under: the world toys never kept aside (not candidates), so never listed
+    assertEqual(ids(NPC.Live(static, me).stillNeed), "55,54", "kept aside and listed, Include world-drop recipes off")
+    me.worldDrops, asked = true, {}
+    me.collect = judge(asked)
+    assertEqual(ids(NPC.Live(static, me).stillNeed), "55,54", "the same with the world drops shown")
+end)
+
 -- The needer: Invented Hide at 50% (a trade good), Invented Own Pattern at 20%, Invented
 -- Rare Pattern at 0.05% (3 creatures drop it: the creature's own find), Invented Wide Pattern at 0.02%
--- (WIDE_DROPPERS creatures drop it: a world-drop recipe) and Invented Pup at 5% (a companion pet).
+-- (WIDE_DROPPERS creatures drop it: a world-drop recipe) and Invented Pup at 5% (a companion pet). And two
+-- toys at 0.03%, each dropped by WIDE_DROPPERS creatures (IS-TOY-2): Invented Toy, filed as misc junk, which
+-- the player lacks, and Invented Owned Toy, filed as misc other, which they have.
 local NEEDER, HIDE, OWN, RARE, WIDE, PUP = 990980, 9860001, 9860002, 9860003, 9860004, 9860005
+local TOY, OWNED_TOY = 9860006, 9860007
 local DROPPERS, WIDE_DROPPERS = 9870000, 25
 -- The hoard (IS16-3): a creature with many drops past the rows shown, every one of them uncached in a case
 -- that says so. Only its PATTERNS are Still need candidates.
@@ -187,6 +266,8 @@ local function needData()
     item(HIDE, "Invented Hide", 7, 0); item(OWN, "Invented Own Pattern", 9, 0)
     item(RARE, "Invented Rare Pattern", 9, 0); item(WIDE, "Invented Wide Pattern", 9, 0)
     item(PUP, "Invented Pup", 15, 2)
+    item(TOY, "Invented Toy", 15, 0); item(OWNED_TOY, "Invented Owned Toy", 15, 4)
+    D.toy = { [TOY] = 1, [OWNED_TOY] = 1 }
     local function droppers(n, chance)
         local row = { NEEDER, chance }
         for i = 1, n - 1 do row[#row + 1], row[#row + 2] = DROPPERS + i, 2 end
@@ -194,6 +275,7 @@ local function needData()
     end
     D.drop[HIDE] = droppers(1, 5000); D.drop[OWN] = droppers(1, 2000); D.drop[RARE] = droppers(3, 5)
     D.drop[WIDE] = droppers(WIDE_DROPPERS, 2); D.drop[PUP] = droppers(1, 500)
+    D.drop[TOY] = droppers(WIDE_DROPPERS, 3); D.drop[OWNED_TOY] = droppers(WIDE_DROPPERS, 3)
     -- the hoard (IS16-3): GOODS trade goods (40% down), BOXES lockboxes (20% down) and PATTERNS own recipes
     -- (9% down), and the wide pattern at 0.02%
     D.npc[HOARD] = { "Fixture Pattern Hoard", nil, 40, 41, 0 }
@@ -210,7 +292,8 @@ local function needData()
 end
 
 local NAMES = { [HIDE] = "Invented Hide", [OWN] = "Invented Own Pattern", [RARE] = "Invented Rare Pattern",
-    [WIDE] = "Invented Wide Pattern", [PUP] = "Invented Pup" }
+    [WIDE] = "Invented Wide Pattern", [PUP] = "Invented Pup", [TOY] = "Invented Toy",
+    [OWNED_TOY] = "Invented Owned Toy" }
 
 -- The addon enabled over the needer, ForeverDB loaded and the creature indexes built, every drop cached in
 -- the client unless `opts.coldHoard` (the hoard's drops and the wide pattern then loaded only after a load
@@ -278,6 +361,25 @@ test("npc need: the creature tooltip leaves the world-drop recipe out until Incl
     assertTrue(has(text, "Invented Wide Pattern"), "the switch on lists it, the lines rebuilt: " .. text)
     NS.SetByPath("creatures.stillNeedWorld", false)
     assertNil(hoverText(tdp):find("Invented Wide Pattern", 1, true), "off again")
+end)
+
+test("npc need: the creature tooltip lists the toy the player lacks and not the one they have (IS-TOY-2)", function()
+    local NS, _, tdp = enabled()
+    local judged = {}
+    NS.ItemSearchVerdict.PeekJudge = function(link)
+        local id = tonumber(tostring(link):match("item:(%d+)"))
+        judged[#judged + 1] = id
+        if id == OWNED_TOY then return { collect = true, verdict = "keep" } end
+        return { collect = true, verdict = "newCollect" }
+    end
+    NS.ItemSearch.Invalidate()
+    local text = hoverText(tdp)
+    -- red under: no toy in Still need (IS16-1's candidates), whatever the verdict engine says
+    assertTrue(has(text, "Invented Toy"), "the lacking toy, a world drop of many creatures: " .. text)
+    assertNil(text:find("Invented Owned Toy", 1, true), text)
+    local seen = {}
+    for _, id in ipairs(judged) do seen[id] = true end
+    assertTrue(seen[OWNED_TOY] == true, "the owned toy was judged by the verdict engine, not skipped")
 end)
 
 -- ── the uncached candidates (IS16-3) ───────────────────────────────────────────────────────
@@ -383,15 +485,15 @@ end)
 
 -- ── the Sections row's tooltip (IS-REV, TDS-01) ──────────────────────────────────────────────
 
-test("npc need: the Still need section's tooltip names what it judges, no toy, world recipes behind their switch (IS-REV)", function()
+test("npc need: the Still need section's tooltip names what it judges, toys too, world recipes behind their switch (IS-TOY-2)", function()
     local NS = T.newAddon()
     local tip
     for _, s in ipairs(NS.Settings.CREATURE_SECTIONS) do
         if s.key == "stillNeed" then tip = s.tip end
     end
     assertTrue(type(tip) == "string", "the stillNeed row has a tooltip")
-    -- red under: the tooltip written before IS16-1/IS16-2 promised toys and every chance
-    assertNil(tip:find("toy", 1, true), tip)
+    -- red under: IS-REV's tooltip, which named no toy (IS16-1's recipes, pets and mounts alone)
+    assertTrue(tip:find("toy", 1, true) ~= nil, tip)
     assertNil(tip:find("whatever their chance", 1, true), tip)
     assertTrue(tip:find("Include world-drop recipes in Still need", 1, true) ~= nil, tip)
 end)

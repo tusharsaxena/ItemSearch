@@ -83,4 +83,7 @@ NS.ForeverDB = FDB or {
     WithdrawLoad     = none,
     IndexReady       = function() return false, "missing" end,
     ItemSourceCounts = none,
+    -- LibKa0s v1.141.0 (ForeverDB 11.4.3.1, version-11.4.3.1-docs.md, Degradation): IsToy answers
+    -- false, never nil, as the live member does when ForeverDB is unavailable.
+    IsToy            = function() return false end,
 }

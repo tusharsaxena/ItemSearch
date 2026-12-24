@@ -80,7 +80,7 @@ the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
 AceDBOptions, AceConsole, AceGUI, AceConfig), LibStub, CallbackHandler-1.0, LibSharedMedia-3.0,
-LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.139.1, whole, its icon catalog
+LibDataBroker-1.1 and LibDBIcon-1.0 (the launcher), and LibKa0s v1.141.0, whole, its icon catalog
 included (`LibKa0s icons: all`, IS-7: the Section icons rows' browser offers every glyph), and its WoW Forever
 data files too (`LibKa0s forever: yes`: `libs\LibKa0s\LibKa0sForever.xml`, listed in the TOC right after
 `LibKa0s.xml`, loads ForeverDB, Recipes and the gathering nodes; library-stack-§7). The addon wires Core, Env, Media, Skin, Bus, Schema, Widgets, Pool, Lifecycle, Perf,
@@ -434,9 +434,12 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   top rows, most likely first; the window draws no Still need and asks none, nor does a hover with the
   section switched off (`creatures.sections.stillNeed`, the live context's `stillNeed`, IS13-R2).
   ItemSearch#16 (the owner's rulings of 2026-12-24): the candidates are recipes, companion pets and mounts
-  (misc subclasses 2 and 5; no toy, since ForeverDB's class cannot tell one from a lockbox and the verdict
-  engine tells one only by a client read per item), so lockboxes, junk and items of unknown class spend no
-  ask (IS16-1). A world-drop recipe (`NPC.WorldRecipe`: a world drop `C.ITEM_SEARCH.WORLD_DROPPERS`, 20,
+  (misc subclasses 2 and 5), so lockboxes, junk and items of unknown class spend no ask (IS16-1), and toys
+  (IS-TOY-2, the owner's rulings of 2026-12-24): ForeverDB's class cannot tell a toy from a lockbox, so
+  `NPC.StaticFacts` marks a drop `toy` when the reader's `IsToy` (LibKa0s-ForeverDB-1.0 11, ForeverDB's
+  `toy` table) names it, once per drop at the static build; a reader without `IsToy` (test mode's) marks
+  none. Whether the player lacks a toy stays the verdict engine's call (`C_ToyBox.GetToyInfo`,
+  `PlayerHasToy`), the same `collect` as a pet's or a mount's, and a toy has no world-drop rule. A world-drop recipe (`NPC.WorldRecipe`: a world drop `C.ITEM_SEARCH.WORLD_DROPPERS`, 20,
   or more creatures drop, through the common turn-in rule's memoized `ItemSourceCounts`) is left out unless
   `creatures.stillNeedWorld` is on, and then judged after every one of the creature's own finds (IS16-2).
   A judged candidate the client has not loaded (`C_Item.IsItemDataCachedByID` says so) is asked of the

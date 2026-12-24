@@ -16,7 +16,8 @@ local _, NS = ...
 -- first are the other orders; filters Quest drops only, Hide gray and World drops, ItemSearch#13: off
 -- by default, creatures.worldDrops its default, and the rows it hides are never built, so the tab is
 -- kept with no row while it hides some), Quests (Quest with its mark, Need, Level, Given by, For you,
--- the pin to the giver's spawn; the other faction's quests behind a filter), Where (Zone, Spawns,
+-- the pin to the giver's spawn; the other faction's quests and the common turn-ins, ItemSearch#15,
+-- behind the filter), Where (Zone, Spawns,
 -- Nearest, pin), Related (Creature, Level, Why, Detail, pin), Sells (Item, Price, Stack, Stock, For
 -- you), Trains (Spell, Level, Skill, Cost, For you) and Skinned into (Item, Skill, Chance, Verdict):
 -- the one column grammar of modules/ItemSearchTabs.lua (IR-IS-W5, ruling R9, spec §3.5, board W3).
@@ -92,6 +93,10 @@ NT.DEF = {
         filters = {
             { key = "other", label = L["Other faction's quests"], default = false, narrows = false,
               keep = function(r) return not r.other end },
+            -- the quests the creature tooltip leaves out (ItemSearch#15, IS15-3: the common turn-ins and
+            -- Always hide's), behind the filter as the other faction's are
+            { key = "common", label = L["Common turn-ins"], default = false, narrows = false,
+              keep = function(r) return not r.common end },
         },
     },
     npcWhere = {

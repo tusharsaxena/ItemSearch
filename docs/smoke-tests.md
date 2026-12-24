@@ -20,6 +20,8 @@ free number in its theme, and a retired number is never reused.
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
+| NS-SN-1..6 | NPC Search Still need | Still need on the creature tooltip (ItemSearch#16): world-drop recipes left out by default and back with Include world-drop recipes in Still need, recipes, pets and mounts only, an uncached recipe filled in without a second hover, no item flood, combat and no loop |
+| NS-CT-1..8 | NPC Search common turn-ins | The common turn-in quests left out of the creature tooltip's Quests (ItemSearch#15): the rule over a cloth dropper, its switch, a quest in your log, the Always hide and Never hide lists and their precedence, the window's Common turn-ins filter, a creature's own turn-ins kept, Top drops and Worth per kill unchanged, ForeverDB_Full coming in |
 | WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
@@ -1442,6 +1444,150 @@ build may move them a little.
   tooltip's Showing line reads `everything`, not "no world drops". Open 7448 and hover the funnel → it
   reads `no world drops`. Failure: "no world drops" beside a plain funnel, or a Lua error. Result:
 
+## NPC Search common turn-ins
+
+NS-CT-1..8 came with ItemSearch#15 (the owner's rulings of 2026-12-24): a quest that reaches a creature
+only through drops 100 or more creatures drop, none of them a quest item, is a common turn-in and is left
+out of the creature tooltip's Quests. Each needs ForeverDB enabled, Settings → Creatures → Contents →
+Quests at its defaults (Hide common turn-in quests on, both lists empty) and Rows per section at least 5,
+unless the row says otherwise. ForeverDB_Full makes the counts larger (Runecloth 279 creatures on the
+base, 785 with Full), so a borderline item can differ with and without it.
+
+- **NS-CT-1. A cloth dropper lists its own quests, not the cloth turn-ins.** Hover Blackrock Bootlegger
+  (`/is npc Blackrock Bootlegger` finds it) → Quests lists none of the cloth donations ("A Donation of
+  Runecloth" and its siblings, "Additional Runecloth") and no line about hidden quests; Top drops still
+  lists Runecloth with its quest mark as before, and Worth per kill reads the same as with the switch off
+  (NS-CT-2). Failure: a cloth donation listed, a "hidden" or count line, Runecloth missing from Top drops
+  or unmarked, Worth per kill changed, or a Lua error. Result:
+- **NS-CT-2. The switch brings them back.** Untick Hide common turn-in quests and hover Blackrock
+  Bootlegger again → the cloth donations are listed under Quests (repeatables grouped as before); tick it
+  → gone on the next hover. Failure: the tooltip not following the switch, or a Lua error. Result:
+- **NS-CT-3. A quest in your log always shows.** Pick up a cloth donation (or any common turn-in, such as
+  a "Craftsman's Writ" or an Argent Dawn cauldron turn-in) and hover a creature that drops its item →
+  it is listed, in the in-log tone with its progress, even with the switch on and even after adding its id
+  to Always hide these quests. Failure: an in-log quest missing, or a Lua error. Result:
+- **NS-CT-4. Always hide these quests.** Under Settings → Creatures → Contents → Quests, type a quest id a
+  creature lists (one it gives, say) into Always hide these quests and press Add → the entry shows the
+  quest's name and id; hover that creature → the quest is gone from Quests. Remove it (the X) → back on
+  the next hover. Failure: the entry unnamed with ForeverDB loaded, the quest still listed, or a Lua error.
+  Result:
+- **NS-CT-5. Never hide these quests, and one list only.** Add a cloth donation's id (or shift-click its
+  quest link) to Never hide these quests → hover Blackrock Bootlegger: that donation is listed, the others
+  not. Now try adding the same id to Always hide these quests → it is refused with a line saying it is on
+  Never hide these quests (the typed text kept). Failure: the donation still hidden, a quest on both lists,
+  or a Lua error. Result:
+- **NS-CT-6. The window's Quests tab keeps them behind its filter.** Open Blackrock Bootlegger in the
+  window (`/is npc Blackrock Bootlegger`) and pick its Quests tab → the cloth donations are not listed and
+  the funnel is filled; its menu has Common turn-ins, unchecked, beside Other faction's quests. Check it →
+  the donations are listed; hover one → its tooltip says `Creature tooltip: Hidden: a common turn-in` (or
+  `on Always hide these quests` for one on that list). Uncheck it → hidden again. Failure: the donations
+  listed by default, no Common turn-ins choice, the hover not saying why, or a Lua error. Result:
+- **NS-CT-7. A creature's own turn-ins stay.** Hover a creature whose quest wants an item only a few
+  creatures drop (the parts Poacher's Den's quests want drop from 11 creatures; or a Heavy Junkbox
+  dropper) → those quests are listed. Hover a creature dropping a quest item many creatures drop (the
+  Green Hills of Stranglethorn pages, an Alterac Valley medal) → that quest is listed too. Failure: either
+  quest missing, or a Lua error. Result:
+- **NS-CT-8. ForeverDB_Full coming in, and no hitch.** With `/is debug` on, `/reload`, hover Blackrock
+  Bootlegger before the window's first open (the base ForeverDB only) → the donations are hidden; open the
+  window (ForeverDB_Full loads) and hover it again → still hidden, and the cold `creature hover` line is
+  no longer than a creature with as many drops and no such quests. Failure: a donation listed after Full
+  came in, a hover hitch, or a Lua error. Result:
+
+## NPC Search Still need
+
+NS-SN-1..6 came with ItemSearch#16 (the owner's rulings of 2026-12-24): Still need judges recipes,
+companion pets and mounts only; a world-drop recipe (a world drop 20 or more creatures drop) is left out
+unless Include world-drop recipes in Still need is on; and a candidate it judged that the client has not
+loaded is asked of the client once a session, the open tooltip refreshed when it arrives. Each needs
+ForeverDB enabled, a character with a crafting profession whose world patterns it lacks (Tailoring or
+Leatherworking for War Reaver's), Settings → Creatures → Contents → Drops at its defaults (Show world
+drops off, Include world-drop recipes in Still need off) and Rows per section at least 5, unless the row
+says otherwise. No toy is judged, a narrowing of the ruling's "recipes, companion pets, mounts and toys"
+recorded for the owner to confirm in the Record of docs/superpowers/plans/2026-12-24-is-15-16-17.md.
+
+- **NS-SN-1. War Reaver's world patterns are gone.** Hover War Reaver → Still need lists neither Big
+  Voodoo Pants nor Big Voodoo Cloak (nor any other 0.02% pattern), and no line says anything was left out;
+  Top drops and Worth per kill read as before. Failure: a world pattern listed, a "hidden" or count line,
+  or a Lua error. Result:
+- **NS-SN-2. The switch brings them back, after the creature's own.** Tick Include world-drop recipes in
+  Still need and hover War Reaver again → the world patterns you lack are listed, after any recipe, pet or
+  mount of its own; untick it → gone on the next hover. Failure: the tooltip not following the switch, a
+  world pattern above one of the creature's own finds, or a Lua error. Result:
+- **NS-SN-3. Recipes, pets and mounts only.** Hover a creature that drops a lockbox or a junk item past
+  the rows Top drops shows (a Heavy Junkbox dropper, say) → Still need never lists the lockbox or the junk;
+  hover a creature that drops a companion pet or a mount you lack → Still need lists it. Failure: a
+  lockbox or junk item in Still need, a pet or mount you lack missing, or a Lua error. Result:
+- **NS-SN-4. An uncached recipe fills in without a second hover.** `/reload`, then hover (and keep the
+  mouse on) a creature with a recipe of its own you lack that you have not seen this session → within a
+  moment the tooltip refreshes by itself and Still need lists the recipe, without moving the mouse. With
+  `/is debug` on and `/is perf` capturing, the hover's frame shows at most a dozen
+  `GET_ITEM_INFO_RECEIVED`, not hundreds, and no frame over 100 ms. Failure: the recipe only after a second
+  hover, a flood of item loads, a hitch, or a Lua error. Result:
+- **NS-SN-5. Combat.** Pull a creature and, in combat, hover another with an unseen recipe of its own →
+  no Lua error and no "Interface action blocked"; the tooltip may not refresh by itself in combat. After
+  combat, hover it again → the recipe is listed. Failure: a Lua error, a blocked-action message, or the
+  recipe still missing after combat. Result:
+- **NS-SN-6. No loop, no stuck tooltip.** After NS-SN-4's refresh, keep the mouse on the creature for ten
+  seconds, then move to another creature and back → the tooltip refreshes once, never flickers or
+  refreshes again on its own, and follows the mouse as usual (the next creature's block, not the last
+  one's). Failure: repeated refreshes or flicker, a tooltip stuck on the previous creature, or a Lua error.
+  Result:
+
+## NPC Search In your log
+
+NS-IL-1..9 came with ItemSearch#17 (the owner's rulings of 2026-12-24): the quests in your log, ready to
+turn in too, leave the creature tooltip's Quests for a section of their own, In your log, first. Each
+quest is a title line, then one line per objective the creature answers. Each needs ForeverDB enabled,
+Settings → Creatures at its defaults and Rows per section at least 3, unless the row says otherwise. The
+examples are Westfall's: Westfall Stew (its Okra from the Harvest Watchers and Golems) and a kill quest
+on the same creatures; any quest you hold works the same way.
+
+- **NS-IL-1. Its own section, first.** With Westfall Stew in your log, hover a creature that drops Okra →
+  an In your log heading with the Quests icon, spaced like the other headings, comes before Quests and
+  Top drops; under it the quest's mark (the gray `?`) and title in orange, with no level and nothing on
+  the right; Westfall Stew is not listed in Quests too. Failure: the quest still in Quests, a level or a
+  right side on the title line, a heading out of step with the others, or a Lua error. Result:
+- **NS-IL-2. The loot line.** Under NS-IL-1's title → one line "X/Y Okra (NN%)": your count from the
+  quest log, then the creature's drop chance for Okra, the same figure as its Top drops row and the
+  window's Chance column. Loot one Okra and hover again → the count moves. A loot objective whose chance
+  ForeverDB does not know reads "(?)". Failure: no count, a chance that differs from Top drops', a count
+  that does not move, or a Lua error. Result:
+- **NS-IL-3. The kill line.** With a kill quest for the creature in your log, hover it → "X/Y <the
+  objective's own text>" (for example "4/20 Harvest Golem slain"), with no chance after it. Failure: the
+  verb ("kill 4/20"), a chance on a kill line, or a Lua error. Result:
+- **NS-IL-4. The line starts under the title's first letter.** Look at NS-IL-2's line → its first
+  character sits right under the title's first letter (after the `?` and its space), the same alignment
+  as Top drops' "for <quest> (in your log)" line under its item's name; not further in, not under the
+  mark. Change Body text size (Item Search → Item tooltip) and hover again, then switch the skin or let
+  EllesmereUI re-font the tooltip → still aligned. Failure: a line starting under the mark or past the
+  title's first letter, or one that drifts after a size or font change. Result:
+- **NS-IL-5. The colors say how far along you are.** An objective at 0/Y is soft red, one under way pale
+  yellow, one done light green (paler than a ready title's green); the count is always written. Top
+  drops' "for <quest> (in your log)" line keeps its words and takes its objective's color. Finish every
+  objective → the title turns the green `?` in green, with one light blue "turn in" line under it in place
+  of the objectives. Failure: an objective line in the title's orange, a color that does not follow the
+  count, Top drops' line still orange, a ready quest listing its objectives, or a Lua error. Result:
+- **NS-IL-6. A quest the creature only gives or takes in.** With a quest in your log that a quest giver
+  takes in (and that has no objective on it), hover that NPC → In your log lists the quest with one muted
+  "ends here" line (a quest it starts, "starts here"). Failure: no line under the title, the line in a
+  progress color, or a Lua error. Result:
+- **NS-IL-7. The cap counts quests; an empty section draws nothing.** Set Rows per section to 1 and hover
+  a creature two of your logged quests need → one quest's whole block (its title and every objective
+  line), then "and 1 more". Hover a creature none of your quests need → no In your log heading at all.
+  Failure: a block cut between its lines, "and N more" counting lines, an empty heading, or a Lua error.
+  Result:
+- **NS-IL-8. The Sections row.** Settings → Creatures → Contents → Sections → In your log is the first
+  row, with its drag handle and a ticked checkbox and a tooltip. Untick it and hover NS-IL-1's creature →
+  no In your log section, and Westfall Stew is not in Quests either; tick it again → back. Drag it under
+  Top drops → the tooltip follows on the next hover; Defaults puts it first again. The window's Quests
+  tab is unchanged: the quests in your log still come first there. Failure: no row, a tooltip not
+  following the box or the drag, an in-log quest back in Quests, a changed Quests tab, or a Lua error.
+  Result:
+- **NS-IL-9. A section order stored before this build.** On a profile whose creature section order you
+  had dragged before this build, open Settings → Creatures → Contents → Sections → In your log sits just
+  above Quests, and every other section keeps the place you gave it. Failure: In your log last, a section
+  moved or listed twice, or a Lua error. Result:
+
 ## Wowhead link
 
 WH-1..8 came with the owner's request of 2026-12-19, WH-9 with the owner's of 2026-12-22 (FU-IS-WHBOX): the Wowhead key (Ctrl-Alt-W), the window's
@@ -1614,6 +1760,9 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-IL-1..9 | ItemSearch#17, the quests in your log in a section of their own on the creature tooltip (the owner's rulings of 2026-12-24: In your log first, a title line then one have/need line per objective with the drop chance, the progress colors of option A, Top drops' "for <quest>" line recolored, the Sections row and the stored order's migration) | the section, its lines, their alignment and colors, the cap, the Sections row and the migration are not yet run in the client |
+| NS-SN-1..6 | ItemSearch#16, Still need on the creature tooltip (the owner's rulings of 2026-12-24: world-drop recipes off behind Include world-drop recipes in Still need, recipes, pets and mounts only, load only the few uncached candidates and refresh the open tooltip) | the candidates, the switch, the asks for uncached items and the tooltip's refresh are not yet run in the client; owner call to confirm: toys are not judged (the ruling named them; ForeverDB cannot tell a toy apart), recorded in the plan's Record |
+| NS-CT-1..8 | ItemSearch#15, the common turn-in quests left out of the creature tooltip's Quests (the owner's rulings of 2026-12-24: a live rule, Say nothing, Behind the filter, Settings lists only) | the rule, its switch, the two lists and the window's filter are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |
 | NS-TIP-27 | FU-IS-MOREBULLET, no dot before any creature section's "and N more" (the owner, 2026-12-23, with a screenshot: "remove the bullet point from the 'and 17 more' from top drops") | NS-TIP-27 was reworded from "Top drops' and N more keeps its dot", so any earlier result is cleared; not yet run in the client |

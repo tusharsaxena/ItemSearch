@@ -1271,12 +1271,16 @@ local function paintLine(tip, line, p)
             p.ik = p.ik + 1
             ISTI.Claim(tip, block, p.ik, n, line.icon, roomSize)
         end
+    elseif line.underMark then
+        -- an In your log objective sub-line: it starts under its quest title's first letter (ItemSearch#17)
+        n = addTo(tip, line, NS.ItemSearchTipIcons.LeadSpaced(line, NS.ItemSearchTipIcons.LeadAsked(tip, line.underMark)))
     else
         n = addTo(tip, line)
     end
     sizeLine(tip, line, p, n)
     -- the room measured in the font the line now has, the line written again if it asks otherwise (FU-IS-GAP2)
     if roomSize and n then NS.ItemSearchTipIcons.Fit(tip, line, roomSize, TipBlock.LeftLine(tip, n)) end
+    if line.underMark and n then NS.ItemSearchTipIcons.FitLead(tip, line, TipBlock.LeftLine(tip, n)) end
     if line.rule then p.rule = block:Separator(tip, n, RULE) or p.rule end
     if not line.col then return end
     p.ct = p.ct or columnsOf(tip)

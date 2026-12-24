@@ -131,7 +131,8 @@ test("npc test mode: a canned creature shown puts up its sample tooltip with the
     assertTrue(has(s, "Item Search"), "the block's label: " .. s)
     assertTrue(has(s, NS.L["Test data: these sources are made up"]), "the test-data marker: " .. s)
     -- in your log (a kill and a drop), not in your log, the drops, the worth, the repeatable grouped
-    assertTrue(has(s, "Gnoll Scouting Report") and has(s, "kill · in your log"), "a kill quest in your log: " .. s)
+    -- (In your log, ItemSearch#17: the canned set reads no quest objectives, so the relation alone under it)
+    assertTrue(has(s, "In your log") and has(s, "Gnoll Scouting Report"), "a kill quest in your log: " .. s)
     assertTrue(has(s, "for Scraps of Linen (in your log)"), "a drop a quest in your log needs: " .. s)
     assertTrue(has(s, "Pelts for the Furrier"), "a quest not in your log: " .. s)
     assertTrue(has(s, "Top drops") and has(s, "Worth per kill"), s)

@@ -10,8 +10,11 @@ local _, NS = ...
 --   * Contents: Sections (FU-IS-SECTLIST: one drag list, a row a section of the creature block with its
 --     enabled checkbox, over creatures.sections.* and creatures.sectionOrder, settings/CreaturePage.lua);
 --     Details (Rare and spawn count, the label line's facts, and Hide gray drops); Drops (Show world drops, ItemSearch#13:
---     the block's and the window's Drops tab's default, so it never dims with the block's switch); Quests
---     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins).
+--     the block's and the window's Drops tab's default, so it never dims with the block's switch; and Include
+--     world-drop recipes in Still need, ItemSearch#16, the block's alone); Quests
+--     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins, Hide common
+--     turn-in quests, and the Always hide and Never hide quest lists, ItemSearch#15: map rows drawn as two
+--     id lists under the subsection, settings/CreaturePage.lua).
 --   * Item Search window: Search finds (Items, Creatures, Quests: what the Item Search window's search box lists);
 --     Drops table (the order a creature's Drops tab starts in).
 -- Rows per section is the item block's (tooltip.rows, Item Search > Item tooltip > Display); the
@@ -37,12 +40,16 @@ local NEEDS_ITEM_BLOCK = " " .. L["Needs Add Item Search to item tooltips (Item 
 -- default of creatures.sectionOrder), then the label line's Rare and spawn count, each with its
 -- switch's label and tooltip.
 local SECTIONS = {
+    -- ItemSearch#17 (IS17-1): the quests in your log in a section of their own, first
+    { key = "inLog", label = L["In your log"],
+      tip = L["The creature's quests in your log, ready to turn in too: each title, then your progress on every objective this creature answers, a drop with its chance here (3/10 Okra (48%)). Red not started, yellow under way, green done; turn in in blue."] },
     { key = "quests", label = L["Quests"],
-      tip = L["The quests the creature belongs to: the ones in your log first, marked in orange, then the rest with their level. You kill it, it drops an objective, it gives the quest or takes it in."] },
+      tip = L["The creature's other quests, each with its level: the ones you can pick up, the ones you are too low for, and the ones you completed while Hide completed quests is off. You kill it, it drops an objective, it gives the quest or takes it in."] },
     { key = "drops", label = L["Top drops"],
       tip = L["Its likeliest drops in the Top drops order, each with its badge; a drop a quest in your log needs is orange, with the quest under it."] },
+    -- ItemSearch#16 (IS-REV, TDS-01): recipes, pets and mounts only; world-drop recipes behind their switch
     { key = "stillNeed", label = L["Still need (recipes and collectibles)"],
-      tip = L["The drops you would collect, whatever their chance: a recipe for one of your professions you do not know, a pet, mount or toy you lack."] },
+      tip = L["The drops you would collect: a recipe for one of your professions you do not know, a companion pet or mount you lack; world-drop recipes only while Include world-drop recipes in Still need is on."] },
     { key = "worth", label = L["Worth per kill"],
       tip = L["What a kill brings on average: each drop's chance times its vendor price, or its auction price after the cut and deposit when the Keep or Sell comparison says Auction, plus the money it drops."] },
     { key = "vendor", label = L["Vendor stock"],
@@ -110,13 +117,27 @@ end
 
 -- ── Contents ────────────────────────────────────────────────────────────────────────────────
 
--- The order's check: the seven orderable sections (not `rare`, a part of the label line), once each.
+-- The order's check: the eight orderable sections (not `rare`, a part of the label line), once each.
 local ORDER_KEYS = {}
 for _, s in ipairs(SECTIONS) do
     if s.key ~= "rare" then ORDER_KEYS[#ORDER_KEYS + 1] = s.key end
 end
 Settings.CREATURE_ORDER_KEYS = ORDER_KEYS
 Settings.CREATURE_SECTIONS_HEADING = L["Sections"]
+Settings.CREATURE_QUESTS_HEADING = L["Quests"]
+
+-- A quest id list's check (creatures.questHide, creatures.questShow): a plain list of whole positive
+-- numbers, none twice, empty allowed.
+local function questIds(v)
+    if type(v) ~= "table" then return false end
+    local seen, n = {}, 0
+    for _, id in pairs(v) do
+        n = n + 1
+        if type(id) ~= "number" or id < 1 or id ~= math.floor(id) or seen[id] then return false end
+        seen[id] = true
+    end
+    return n == #v
+end
 
 local function contents()
     local C = D.creatures
@@ -139,16 +160,30 @@ local function contents()
     M.bool("creatures.hideGray", C.hideGray, L["Hide gray drops"],
         L["Leave the gray (poor) drops no quest wants out of the Top drops section."] .. NEEDS_BLOCK, details)
     local floor = NS.ItemSearch.Percent(NS.Constants.ITEM_SEARCH.DROP_FLOOR)
+    local wide = NS.Constants.ITEM_SEARCH.WORLD_DROPPERS
     M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
-        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look; Still need lists the world recipes you lack and Worth per kill counts every drop either way."]:format(floor, floor),
+        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets and mounts you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."]:format(floor, floor, wide),
         { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
-    local quests = M.with(details, { subgroup = L["Quests"] })
+    -- ItemSearch#16 (IS16-2): Still need's world-drop recipes (NS.NPCSearch.WorldRecipe), the tooltip's alone
+    M.bool("creatures.stillNeedWorld", C.stillNeedWorld, L["Include world-drop recipes in Still need"],
+        L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets and mounts, and the world drops' pets and mounts."]:format(wide, floor) .. NEEDS_BLOCK, M.with(details, { subgroup = L["Drops"] }))
+    local quests = M.with(details, { subgroup = Settings.CREATURE_QUESTS_HEADING })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],
         L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."]
             .. NEEDS_BLOCK, quests)
     M.bool("creatures.groupRepeat", C.groupRepeat, L["Group repeatable turn-ins into one row"],
         L["Draw a repeatable quest offered under one title in many places (a cloth donation in every capital) as one row, after the others."]
             .. NEEDS_BLOCK, quests)
+    -- ItemSearch#15 (IS15-2): the common turn-in rule's switch and the two lists (precedence: in your log,
+    -- Never hide, Always hide, the rule). An open window repaints: its Quests tab's filter reads them.
+    local lists = M.with(quests, { onChange = repaintSearchWindow })
+    M.bool("creatures.hideCommon", C.hideCommon, L["Hide common turn-in quests"],
+        L["Leave out of Quests the quests that reach a creature only through a trade good %d or more creatures drop, such as a cloth donation's Runecloth. A quest in your log always shows. The Item Search window's Quests tab lists them behind its filter, and Top drops and Worth per kill still count them."]:format(NS.Constants.ITEM_SEARCH.COMMON_DROPPERS)
+            .. NEEDS_BLOCK, lists)
+    M.map("creatures.questHide", C.questHide, questIds, L["Always hide these quests"],
+        L["Quests the creature tooltip never lists, whatever the rule, unless they are in your log."] .. NEEDS_BLOCK, lists)
+    M.map("creatures.questShow", C.questShow, questIds, L["Never hide these quests"],
+        L["Quests the creature tooltip always lists, even when they are common turn-ins or on Always hide."] .. NEEDS_BLOCK, lists)
 end
 
 -- ── Item Search window ──────────────────────────────────────────────────────────────────────────────────

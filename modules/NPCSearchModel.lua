@@ -41,7 +41,10 @@ local _, NS = ...
 --   objectives(id)    -> a quest's log objectives (NS.Compat.QuestObjectives' list) or nil: read
 --                        only for a quest in your log, for its progress from this creature
 --   collect(itemID)   -> true when the verdict's collection part says the player lacks it (a recipe
---                        for one of their professions they do not know, a pet, mount or toy)
+--                        for one of their professions they do not know, a pet, mount or toy); a second
+--                        answer true when it cannot judge yet: the client has not loaded the item
+--   want(itemID)      asks the client to load a candidate Still need judged and could not (collect's
+--                     second answer, ItemSearch#16, IS16-3); NS.NPCSearch's asks each id once a session
 --   badge(itemID)     -> the verdict badge's answer (NS.ItemSearchVerdict's IVD.For), or nil
 --   order             "chance" (the default) | "quality" | "value" | "quests": the drops' order
 --   rows              how many drops get a badge and are "shown" (nil: every drop)
@@ -49,8 +52,18 @@ local _, NS = ...
 --   groupRepeat       false lists each repeatable on its own row (default: grouped by title)
 --   hideGray          true leaves out the gray (poor) drops that no quest wants
 --   worldDrops        false leaves out the world drops (NPC.IsWorldDrop, ItemSearch#13): no row, no badge;
---                     only counted, and their collectibles kept aside for Still need, which lists world
---                     recipes whatever this says (IS13-7, the owner's ruling). Nil or true keeps every drop
+--                     only counted, and their Still need candidates (recipes, pets, mounts: IS16-1) kept
+--                     aside for Still need, which lists world recipes whatever this says (IS13-7, the
+--                     owner's ruling). Nil or true keeps every drop
+--   dropCount(itemID) -> how many creatures drop the item (ForeverDB.ItemSourceCounts' `creatures`), or nil:
+--                     the common turn-in rule's count (NPC.CommonTurnIn, ItemSearch#15); none, no rule
+--   hideCommon        false keeps the common turn-ins (default: left out, while dropCount answers)
+--   questHide         `{ [questID] = true }`: quests always left out (creatures.questHide, IS15-2)
+--   questShow         `{ [questID] = true }`: quests never left out (creatures.questShow), over questHide
+--   keepCommon        true keeps the quests these leave out, marked `common` (the window's Quests tab
+--                     hides them behind its filter)
+--   stillNeedWorld    true lets Still need judge the world-drop recipes (NPC.WorldRecipe, ItemSearch#16,
+--                     IS16-2), after the creature's own finds; default: left out
 --
 -- SAME FAMILY, OTHER LEVELS AND QUEST-ITEM DROPPERS (NPC.Related) and THE QUEST VIEW
 -- (NPC.QuestStatic, NPC.QuestStatus) read the reader too and are pure the same way; the window asks
@@ -380,6 +393,62 @@ function NPC.QuestStatus(q, me)
     return "available"
 end
 
+-- The id of a quest row's linking item entry, or nil.
+local function linkedId(it) return type(it) == "table" and num(it.id) or nil end
+
+-- Whether every relation in `rels` (at least one) is `drop`.
+local function dropsOnly(rels)
+    rels = list(rels)
+    for _, rel in ipairs(rels) do
+        if rel ~= "drop" then return false end
+    end
+    return #rels > 0
+end
+
+-- Whether one of `items` is a quest item by the creature's drop rows' classes.
+local function anyQuestItem(items, classes)
+    if not classes then return false end
+    for _, it in ipairs(items) do
+        local id = linkedId(it)
+        if id and classes[id] == CLASS.quest then return true end
+    end
+    return false
+end
+
+-- Whether `items` hold at least one id and every one is dropped by COMMON_DROPPERS or more creatures.
+local function allCommon(items, me)
+    local least, any = C.ITEM_SEARCH.COMMON_DROPPERS, false
+    for _, it in ipairs(items) do
+        local id = linkedId(it)
+        if id then
+            local n = num(me.dropCount(id))
+            if not n or n < least then return false end
+            any = true
+        end
+    end
+    return any
+end
+
+--- Whether merged quest row `q` is a common turn-in for this creature (ItemSearch#15, IS15-1, the owner's
+--- live rule of 2026-12-24): every relation it has with the creature is `drop` (the creature is not its
+--- giver, ender or kill target), and it has linking items, every one a common drop: not a quest item
+--- (its class read from `classes`, the creature's own drop rows; unknown, the count alone decides) and
+--- dropped by C.ITEM_SEARCH.COMMON_DROPPERS or more creatures (`me.dropCount`). An item whose count is
+--- not known keeps the quest. False without `me.dropCount` (test mode's reader has no counts). ForeverDB's
+--- repeatable flag is not read: it marks only the follow-ups ("Additional Runecloth", not "A Donation of
+--- Runecloth"). Counts are asked only for a quest that reaches the creature by its drops alone.
+--- @param q table a merged quest row (`relations`, `items`)
+--- @param me table
+--- @param classes table|nil `{ [itemID] = classID }`
+--- @return boolean
+function NPC.CommonTurnIn(q, me, classes)
+    if type(me.dropCount) ~= "function" or not dropsOnly(q.relations) then return false end
+    local items = list(q.items)
+    -- the classes first, so no count is read for a quest a quest item already keeps
+    if anyQuestItem(items, classes) then return false end
+    return allCommon(items, me)
+end
+
 local STATUS_TIER = { log = 1, ready = 1, available = 2, later = 3, done = 4 }
 local RELATION_ORDER = { kill = 1, drop = 2, gives = 3, ends = 4 }
 
@@ -436,6 +505,8 @@ local function groupRepeatables(rows)
             end
             g.ids[#g.ids + 1] = q.id
             g.count = g.count + 1
+            -- common only when every one of them is (one in your log is not, IS15-1)
+            if g.common and not q.common then g.common, g.commonWhy = false, nil end
             if (STATUS_TIER[q.status] or 5) < (STATUS_TIER[g.status] or 5) then
                 g.status, g.inLog, g.progress = q.status, q.inLog, q.progress
             end
@@ -459,21 +530,24 @@ local function killOf(o, creature)
     return name == want or name == want .. " slain"
 end
 
--- Whether it is one of the quest's items this creature drops, by the item's name.
+-- The quest's item this creature drops that the objective is for, by the item's name: its id, or nil
+-- (the In your log section reads the creature's drop chance for it, ItemSearch#17, IS17-1).
 local function lootOf(o, q, items)
     local name = lowered(o.name)
-    if not name or (o.type ~= nil and o.type ~= "item") then return false end
+    if not name or (o.type ~= nil and o.type ~= "item") then return nil end
     for _, it in ipairs(list(q.items)) do
         local id = type(it) == "table" and num(it.id) or nil
-        if id and lowered(items[id]) == name then return true end
+        if id and lowered(items[id]) == name then return id end
     end
-    return false
+    return nil
 end
 
 --- A quest's progress from this creature (IR-IS-T2, ruling R2): for each of its `kill` and `drop`
---- relations in order, the quest-log objectives it answers, `{ relation, have, need, finished }`. A
---- kill matches a "monster" objective by the creature's name, a drop an "item" objective by the name
---- of one of `q.items`. A new list, empty when nothing matches.
+--- relations in order, the quest-log objectives it answers, `{ relation, have, need, finished, name,
+--- itemID }` (`name` the objective's own text without its counts, `itemID` a drop's item: the In your log
+--- section's sub-lines, ItemSearch#17, IS17-1). A kill matches a "monster" objective by the creature's
+--- name, a drop an "item" objective by the name of one of `q.items`. A new list, empty when nothing
+--- matches.
 --- @param q table a LiveQuests row (`relations`, `items`)
 --- @param objectives table|nil NS.Compat.QuestObjectives' list
 --- @param names table|nil `{ creature = name, items = { [itemID] = name } }`
@@ -484,56 +558,97 @@ function NPC.QuestProgress(q, objectives, names)
     local items, used = list(names.items), {}
     for _, rel in ipairs(list(q.relations)) do
         for i, o in ipairs(objectives) do
-            if not used[i] and type(o) == "table"
-                and ((rel == "kill" and killOf(o, names.creature)) or (rel == "drop" and lootOf(o, q, items))) then
+            local itemID = not used[i] and type(o) == "table" and rel == "drop" and lootOf(o, q, items) or nil
+            if itemID or (not used[i] and type(o) == "table" and rel == "kill" and killOf(o, names.creature)) then
                 used[i] = true
-                out[#out + 1] = { relation = rel, have = num(o.have), need = num(o.need), finished = o.finished == true }
+                out[#out + 1] = { relation = rel, have = num(o.have), need = num(o.need), finished = o.finished == true,
+                    name = str(o.name), itemID = itemID }
             end
         end
     end
     return out
 end
 
+local function listed(set, id) return type(set) == "table" and set[id] == true end
+
+-- Why the player's quest row `q` (its status read) is left out of the creature's quests (ItemSearch#15,
+-- the owner's precedence, highest first): a quest in your log always shows (nil); then Never hide
+-- (me.questShow: nil); then Always hide (me.questHide: "always"); then the rule while me.hideCommon is
+-- not false (NPC.CommonTurnIn: "common").
+local function commonOut(q, me, names)
+    if q.inLog or listed(me.questShow, q.id) then return nil end
+    if listed(me.questHide, q.id) then return "always" end
+    if me.hideCommon == false then return nil end
+    return NPC.CommonTurnIn(q, me, type(names) == "table" and names.classes or nil) and "common" or nil
+end
+
+-- Merged row `q` read for the player (`why` NPC.QuestExcluded's answer): `other`, `status`, `inLog` and
+-- `repeatable` set; answers why ItemSearch#15 leaves it out (commonOut), or nil.
+local function playerRow(q, why, me, names)
+    q.other = why == "other"
+    q.status = NPC.QuestStatus(q, me)
+    q.inLog = inLog(q.status)
+    q.repeatable = type(q.flags) == "table" and q.flags.repeatable == true or false
+    return commonOut(q, me, names)
+end
+
+-- A row kept: its `common` mark (`cut`, commonOut's answer) and, in your log, its progress.
+local function keepRow(q, cut, me, names)
+    q.common, q.commonWhy = cut ~= nil, cut
+    if q.status == "log" and type(me.objectives) == "function" then
+        q.progress = NPC.QuestProgress(q, me.objectives(q.id), names)
+    end
+end
+
 --- The creature's quests for the player: one row per quest, `{ id, title, level, minLevel,
---- relation, relations, items, status, inLog, progress, repeatable, other, grouped, ids, count }`, in
---- your log first, then available, later, done, and the grouped repeatables last; and how many were
---- left out. `progress` (NPC.QuestProgress) only on a quest in your log not yet ready, read through
---- `me.objectives(questID)` with `names` (the creature's and its drops' names). New rows; `quests` is
---- QuestsOf's.
+--- relation, relations, items, status, inLog, progress, repeatable, other, common, commonWhy, grouped,
+--- ids, count }`, in your log first, then available, later, done, and the grouped repeatables last; how
+--- many were left out (gone, unobtainable, another's); and the quests ItemSearch#15 leaves out (the
+--- common turn-ins, NPC.CommonTurnIn, and Always hide's, never one in your log or on Never hide), their
+--- rows aside, so the drops still name them (Top drops, Worth per kill and the in-log line do not
+--- change). With me.keepCommon they are kept instead, marked `common` (`commonWhy` "common" or
+--- "always"), and nothing is aside. `progress` (NPC.QuestProgress) only on a quest in your log not yet
+--- ready, read through `me.objectives(questID)` with `names` (the creature's and its drops' names, and
+--- the drops' classes). New rows; `quests` is QuestsOf's.
 --- @param quests table
 --- @param me table
 --- @param names table|nil
---- @return table rows, number hidden
+--- @return table rows, number hidden, table aside
 function NPC.LiveQuests(quests, me, names)
-    local kept, hidden = {}, 0
+    local kept, hidden, aside = {}, 0, {}
     for _, q in ipairs(mergeQuests(list(quests))) do
         local why = NPC.QuestExcluded(q, me)
         if why and not (why == "other" and me.otherFaction) then
             hidden = hidden + 1
         else
-            q.other = why == "other"
-            q.status = NPC.QuestStatus(q, me)
-            q.inLog = inLog(q.status)
-            if q.status == "log" and type(me.objectives) == "function" then
-                q.progress = NPC.QuestProgress(q, me.objectives(q.id), names)
+            local cut = playerRow(q, why, me, names)
+            if cut and not me.keepCommon then
+                aside[#aside + 1] = q
+            else
+                keepRow(q, cut, me, names)
+                kept[#kept + 1] = q
             end
-            q.repeatable = type(q.flags) == "table" and q.flags.repeatable == true or false
-            kept[#kept + 1] = q
         end
     end
     local rows = me.groupRepeat == false and kept or groupRepeatables(kept)
     table.sort(rows, questBefore)
-    return rows, hidden
+    return rows, hidden, aside
 end
 
 -- ── drops, live ─────────────────────────────────────────────────────────────────────────────
 
 local function chanceKey(c) return num(c) or -1 end
 
--- An item the verdict's collection part can call new: a recipe, a miscellaneous item (pets,
--- mounts, toys) or one whose class is not known.
-local function collectible(d)
-    return d.classID == nil or d.classID == CLASS.recipe or d.classID == CLASS.misc
+-- The miscellaneous subclasses Still need judges: companion pets (2) and mounts (5).
+local NEED_MISC = { [2] = true, [5] = true }
+
+-- A Still need candidate (ItemSearch#16, IS16-1, the owner's ruling of 2026-12-24): a recipe, a
+-- companion pet or a mount, the drops the verdict's collection part can call new. Lockboxes, junk and
+-- items of unknown class are not judged, so the scan's asks reach further. No toy: ForeverDB's class
+-- cannot tell one (a toy is a misc junk or other item, as a lockbox is) and the verdict engine tells
+-- one only by a client read per item (C_ToyBox.GetToyInfo), unmeasured on WoW Forever.
+local function candidate(d)
+    return d.classID == CLASS.recipe or (d.classID == CLASS.misc and NEED_MISC[d.subclassID] == true)
 end
 
 --- Whether a static drop row is a world drop (ItemSearch#13): not a quest drop (no quest rows) and its
@@ -596,18 +711,24 @@ end
 --- `badgePending`, for the window's badge pass to fill (NS-FIX-9). With me.worldDrops false the world
 --- drops (NPC.IsWorldDrop) are left out before anything else, and only counted (ItemSearch#13: no row
 --- copied, sorted or badged for them); a world drop kept is marked `worldDrop`. While they are left out
---- and Still need is asked for (me.collect, me.stillNeed not false), their collectibles are kept aside,
+--- and Still need is asked for (me.collect, me.stillNeed not false), its candidates among them (recipes,
+--- pets and mounts, IS16-1) are kept aside,
 --- the static rows themselves, in the drops' order: Still need lists world recipes whatever the cut
 --- (IS13-7, the owner's ruling).
+--- `also` (NPC.LiveQuests' third answer, ItemSearch#15) are the common turn-ins left out of the quests:
+--- a drop still names them (`questIDs`, `questDrop`, `questStatus`), so Top drops' order and marks do not
+--- change with the Quests section's rule.
 --- @param drops table the static rows
 --- @param quests table NPC.LiveQuests' rows
 --- @param me table
---- @return table rows, number hidden the world drops left out, table|nil their collectibles
-function NPC.LiveDrops(drops, quests, me)
+--- @param also table|nil NPC.LiveQuests' aside rows
+--- @return table rows, number hidden the world drops left out, table|nil their Still need candidates
+function NPC.LiveDrops(drops, quests, me, also)
     local shown = {}
     for _, q in ipairs(quests) do
         for _, id in ipairs(q.ids or { q.id }) do shown[id] = q end
     end
+    for _, q in ipairs(also or {}) do shown[q.id] = shown[q.id] or q end
     local out, hidden, cut = {}, 0, me.worldDrops == false
     local aside = cut and type(me.collect) == "function" and me.stillNeed ~= false and {} or nil
     local before = dropBefore(ORDER_KEY[me.order] or ORDER_KEY.chance)
@@ -615,7 +736,7 @@ function NPC.LiveDrops(drops, quests, me)
         local world = NPC.IsWorldDrop(d)
         if world and cut then
             hidden = hidden + 1
-            if aside and collectible(d) and not (me.hideGray and d.quality == 0) then aside[#aside + 1] = d end
+            if aside and candidate(d) and not (me.hideGray and d.quality == 0) then aside[#aside + 1] = d end
         else
             local ids, logged, status = dropQuests(d, shown)
             if not (me.hideGray and d.quality == 0 and #ids == 0) then
@@ -642,15 +763,36 @@ function NPC.LiveDrops(drops, quests, me)
     return out, hidden, aside
 end
 
--- Ask me.collect over `rows` from `from` on, collectibles only, while `left` asks remain; the new ones
--- go to `out`. Answers the asks left.
-local function scanNeed(rows, from, left, me, out)
+--- Whether a drop row is a world-drop recipe (ItemSearch#16, IS16-2, the owner's ruling of 2026-12-24): a
+--- recipe that is a world drop (NPC.IsWorldDrop: no quest wants it, its chance unknown or under
+--- C.ITEM_SEARCH.DROP_FLOOR) and that C.ITEM_SEARCH.WORLD_DROPPERS or more creatures drop (`me.dropCount`,
+--- the common turn-in rule's memoized counts). A count nobody knows keeps it the creature's own (false), and
+--- so does a reader with no counts (test mode's). The count is read only for a recipe that is a world drop.
+--- @param d table a drop row (`classID`, `chance`, `quests`, `id`)
+--- @param me table
+--- @return boolean
+function NPC.WorldRecipe(d, me)
+    if type(d) ~= "table" or d.classID ~= CLASS.recipe or type(me.dropCount) ~= "function" then return false end
+    if not NPC.IsWorldDrop(d) then return false end
+    local n = num(me.dropCount(d.id))
+    return n ~= nil and n >= C.ITEM_SEARCH.WORLD_DROPPERS
+end
+
+-- Ask me.collect over `rows` from `from` on, candidates only (IS16-1), while `left` asks remain; the
+-- new ones go to `out`. `world` false judges the creature's own finds and skips the world-drop recipes
+-- (IS16-2: they spend no ask), true judges those alone. Answers the asks left.
+local function scanNeed(rows, from, left, me, out, world)
     for i = from, #rows do
+        if left <= 0 then break end
         local d = rows[i]
-        if collectible(d) then
-            if left <= 0 then break end
+        if candidate(d) and NPC.WorldRecipe(d, me) == world then
             left = left - 1
-            if me.collect(d.id) == true then out[#out + 1] = d end
+            local new, pending = me.collect(d.id)
+            if new == true then
+                out[#out + 1] = d
+            elseif pending == true and type(me.want) == "function" then
+                me.want(d.id)   -- an uncached candidate it judged: the client is asked for it (IS16-3)
+            end
         end
     end
     return left
@@ -658,10 +800,14 @@ end
 
 --- What the player still needs from the creature: the drops past the first me.rows (every drop when
 --- me.rows is nil) the verdict's collection part calls new (me.collect), at any chance, most likely
---- first as `drops` is ordered, then the world drops' collectibles LiveDrops kept aside (`world`, when
+--- first as `drops` is ordered, then the world drops' candidates LiveDrops kept aside (`world`, when
 --- it left the world drops out), most likely first: world recipes stay in Still need whatever the World
---- drops setting (IS13-7, the owner's ruling). At most me.stillNeedScan collectible drops are asked in
---- all (NS-FIX-8: a hover over a creature with hundreds asked every one); none with me.stillNeed false.
+--- drops setting (IS13-7, the owner's ruling). Only recipes, companion pets and mounts are judged
+--- (ItemSearch#16, IS16-1). A world-drop recipe (NPC.WorldRecipe) is left out unless me.stillNeedWorld
+--- is on, and then judged after every one of the creature's own finds, wherever the order put it (IS16-2).
+--- At most me.stillNeedScan candidates are asked in all (NS-FIX-8: a hover over a creature with hundreds
+--- asked every one); none with me.stillNeed false. A judged candidate the client has not loaded is handed
+--- to me.want (IS16-3), so nothing past the asks is ever loaded.
 --- The same rows as `drops` and `world`, not copies.
 --- @param drops table NPC.LiveDrops' rows
 --- @param me table
@@ -670,8 +816,13 @@ end
 function NPC.StillNeed(drops, me, world)
     local out = {}
     if type(me.collect) ~= "function" or me.stillNeed == false then return out end
-    local left = scanNeed(drops, (num(me.rows) or 0) + 1, num(me.stillNeedScan) or math.huge, me, out)
-    if world then scanNeed(world, 1, left, me, out) end
+    local from = (num(me.rows) or 0) + 1
+    local left = scanNeed(drops, from, num(me.stillNeedScan) or math.huge, me, out, false)
+    if world then left = scanNeed(world, 1, left, me, out, false) end
+    if me.stillNeedWorld == true then
+        left = scanNeed(drops, from, left, me, out, true)
+        if world then scanNeed(world, 1, left, me, out, true) end
+    end
     return out
 end
 
@@ -777,23 +928,28 @@ end
 local namesMemo = setmetatable({}, { __mode = "k" })
 
 --- The names a quest's progress is matched by (NPC.QuestProgress): `{ creature = the creature's
---- name, items = { [itemID] = name } }` from its static row and drop rows, kept per `static`. Read only.
+--- name, items = { [itemID] = name }, classes = { [itemID] = classID } }` from its static row and drop
+--- rows (the classes the common turn-in rule reads, NPC.CommonTurnIn), kept per `static`. Read only.
 --- @param static table NPC.StaticFacts' answer
 --- @return table
 function NPC.Names(static)
     local kept = namesMemo[static]
     if kept then return kept end
-    local items = {}
+    local items, classes = {}, {}
     for _, d in ipairs(list(static.drops)) do
-        if type(d) == "table" and num(d.id) and str(d.name) then items[d.id] = d.name end
+        if type(d) == "table" and num(d.id) then
+            if str(d.name) then items[d.id] = d.name end
+            if num(d.classID) then classes[d.id] = d.classID end
+        end
     end
-    kept = { creature = type(static.npc) == "table" and static.npc.name or nil, items = items }
+    kept = { creature = type(static.npc) == "table" and static.npc.name or nil, items = items, classes = classes }
     namesMemo[static] = kept
     return kept
 end
 
 --- A new facts table: `static`'s fields with the player's added (see the header for `me`):
---- `quests` (NPC.LiveQuests), `hiddenQuests`, `drops` (NPC.LiveDrops), `worldHidden` (the world drops it
+--- `quests` (NPC.LiveQuests), `hiddenQuests`, `commonHidden` (the common turn-ins left out, ItemSearch#15;
+--- the tooltip says nothing of them), `drops` (NPC.LiveDrops), `worldHidden` (the world drops it
 --- left out, ItemSearch#13) and `worldShown` (whether they were asked for: me.worldDrops not false), `stillNeed`,
 --- `vendorLive` (NPC.LiveVendor, with services' vendor or any stock), `trainer` (NPC.TrainerCounts)
 --- and `skinning`. `static` itself is never changed, so a cached one can be read again.
@@ -803,9 +959,10 @@ end
 function NPC.Live(static, me)
     me = me or {}
     local out = copy(static)
-    out.quests, out.hiddenQuests = NPC.LiveQuests(static.quests, me, NPC.Names(static))
-    local aside
-    out.drops, out.worldHidden, aside = NPC.LiveDrops(static.drops, out.quests, me)
+    local common, aside
+    out.quests, out.hiddenQuests, common = NPC.LiveQuests(static.quests, me, NPC.Names(static))
+    out.commonHidden = #common
+    out.drops, out.worldHidden, aside = NPC.LiveDrops(static.drops, out.quests, me, common)
     out.worldShown = me.worldDrops ~= false
     out.stillNeed = NPC.StillNeed(out.drops, me, aside)
     out.vendorLive = #list(static.vendor) > 0 and NPC.LiveVendor(static.vendor, me) or nil

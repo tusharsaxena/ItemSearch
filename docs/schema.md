@@ -16,7 +16,7 @@ starts fresh here, and Drop Watcher deletes its own copy.
 ```
 ItemSearchDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (5)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (6)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
     prices = { [npcID] = { [itemID] = { p, q, t } } }   -- recorded vendor prices; no default
     learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
@@ -72,11 +72,21 @@ ItemSearchDB
                                  -- that no quest wants; the block's and the window Drops tab's default
       hideOther = true,          -- leave out other factions', races' and classes' quests (and gone ones)
       groupRepeat = true,        -- group repeatable turn-ins into one row, sorted last
-      sections = { quests, drops, stillNeed, worth, vendor, trainer, skins, rare = true },
-      sectionOrder = { "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
+      hideCommon = true,         -- ItemSearch#15: leave the common turn-in quests out of Quests (every
+                                 -- relation a drop, every linking item 100+ creatures drop, no quest item)
+      questHide = {},            -- quest ids always left out (Always hide these quests); never one in your log
+      questShow = {},            -- quest ids never left out (Never hide these quests), over questHide.
+                                 -- New keys, no schema step: an older profile reads these defaults
+      stillNeedWorld = false,    -- ItemSearch#16: Still need judges the world-drop recipes too (a world
+                                 -- drop 20+ creatures drop), after the creature's own finds. A new key,
+                                 -- no schema step
+      sections = { inLog, quests, drops, stillNeed, worth, vendor, trainer, skins, rare = true },
+                                 -- inLog (ItemSearch#17): the quests in your log, a section of their own
+      sectionOrder = { "inLog", "quests", "drops", "stillNeed", "worth", "vendor", "trainer", "skins" },
                                  -- FU-IS-SECTLIST: the order the block writes its sections in (the
                                  -- Contents tab's drag list); `rare` is the label line's, never ordered.
-                                 -- New key, no schema step: an older profile reads this default
+                                 -- New key, no schema step: an older profile reads this default. v6
+                                 -- writes inLog just before quests in an order stored before it
     }
     recordPrices = true          -- Record vendor prices
     fullDB = "window"            -- Load ForeverDB (Full): "window" (the window's first open) | "never"
@@ -132,6 +142,7 @@ writers (architecture-§5):
 | 2 → 3 | a no-op (NPC Search, ItemSearch#10) | the stamp: `creatures.*` (`creatures.worldDrops` too, ItemSearch#13, added before v3 shipped) and `window.searchItems`, `.searchNPCs`, `.searchQuests`, `.dropsSort`, `.auctionColumn` arrive with their defaults; no stored value moves or changes meaning |
 | 3 → 4 | `retireAuctionColumn`, per profile (IR-IS-W4, ruling R8) | `window.auctionColumn` removed: the creature's Drops tab folds Vendor, Auction and Per kill into one Value column (per kill at the best of the vendor and auction prices), so the Auction column's switch has nothing left to show or hide; every other `window.*` value stays (`dropsSort = "value"` is the Value column) |
 | 4 → 5 | `migrateWaypoints`, per profile (IR-IS-ADOPT, LibKa0s#141, ruling R14) | a stored `waypoints` goes through LibKa0s-WaypointArrow-1.0's `MigrateProvider` with the ItemSearch map: auto, tomtom and arrow keep their meaning, anything off the shared list (auto, tomtom, arrow, chat) reads as auto; nothing stored writes nothing (the default stands); without the library the value is left as it is |
+| 5 → 6 | `insertInLog`, per profile (ItemSearch#17, IS17-1) | the creature block's In your log section (`inLog`) written just before `quests` in a stored `creatures.sectionOrder` (after every stored section when Quests is not among them, so the block's read puts Quests after it). AceDB keeps an array index by index, stripping each entry equal to the default's at logout and filling the gaps from the default on load, so the stored list is read with the v5 default in its gaps and written back whole; nothing stored writes nothing (the default, In your log first, stands); an order that has `inLog` is left as it is |
 
 A new step is appended to `STEPS` in `core/Database.lua` with `to = N`, and `NS.SCHEMA_VERSION` is
 raised to `N` in the same change. A profile-scoped step sets `perProfile = true`. Drop Watcher's

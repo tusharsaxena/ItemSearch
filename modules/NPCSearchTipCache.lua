@@ -14,6 +14,8 @@ local _, NS = ...
 --     IS.Invalidate: ForeverDB's state, ForeverDB_Full, test mode, a recipe learned; and after the
 --     auction scan stamp moves, IR-IS-T4: the drops' worth is priced at Auctionator's). Facts that are
 --     not kept are never cached;
+--   * Still need's arrivals' generation (NS.NPCSearch.NeedGeneration, ItemSearch#16, IS16-3: an uncached
+--     candidate the client was asked for came in);
 --   * the verdict memo's generation (NS.ItemSearchVerdict.Generation: every quest log, quest turned
 --     in, skill, trade skill, level, recipe, spell learned and collectible event moves it, and those are what the live
 --     half reads: the quest states, the ranks, the known spells, the collection), the skin's looks
@@ -21,7 +23,8 @@ local _, NS = ...
 --   * every option the lines read: the item block's (header, hint, hideCompleted, badge, rows, icons,
 --     iconColors, test) and the creature block's (order, hideGray, otherFaction, groupRepeat, worldDrops,
 --     the sections' order, FU-IS-SECTLIST: NT.Options answers the same table while it is unchanged, and
---     each section's switch).
+--     each section's switch; hideCommon and the questHide and questShow sets, ItemSearch#15: each the
+--     same set while its stored list is unchanged; stillNeedWorld, ItemSearch#16).
 
 NS.NPCSearchTipCache = NS.NPCSearchTipCache or {}
 local NTC = NS.NPCSearchTipCache
@@ -33,7 +36,8 @@ local Compat = NS.Compat
 local cache = setmetatable({}, { __mode = "k" })   -- tooltip -> { last, by = { [npcID] = entry }, order }
 
 local OPTIONS = { "header", "hint", "hideCompleted", "badge", "rows", "icons", "iconColors", "test" }
-local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops", "sectionOrder" }
+local CREATURE = { "order", "hideGray", "otherFaction", "groupRepeat", "worldDrops", "sectionOrder", "hideCommon",
+    "questHide", "questShow", "stillNeedWorld" }
 
 local function same(seen, t, keys)
     for i = 1, #keys do
@@ -62,6 +66,8 @@ local function build(npcID, static, o, co, keyText)
     meOpts.groupRepeat, meOpts.hideGray, meOpts.badge = co.groupRepeat, co.hideGray, o.badge
     -- the section off asks none of Still need's collect reads (IS13-R2); the key holds the sections
     meOpts.worldDrops, meOpts.stillNeed = co.worldDrops, co.sections.stillNeed ~= false
+    meOpts.hideCommon, meOpts.questHide, meOpts.questShow = co.hideCommon, co.questHide, co.questShow
+    meOpts.stillNeedWorld = co.stillNeedWorld
     local me = NPC.Me(meOpts)
     local facts = NPC.Live(static, me)
     facts.id = npcID
@@ -79,11 +85,11 @@ end
 function NTC.Lines(tip, npcID, static, o, co)
     local keyText = o.hint and Compat.BindingKeyText(C.ITEM_SEARCH.BINDING) or nil
     local gen, looks = NS.ItemSearchVerdict.Generation(), NS.ItemSearchTip.LooksGeneration()
-    local level = Compat.UnitLevel("player")
+    local level, need = Compat.UnitLevel("player"), NPC.NeedGeneration()
     local per = cache[tip]
     if not per then per = { by = {}, order = {} }; cache[tip] = per end
     local e = per.by[npcID]
-    if e and e.static == static and e.gen == gen and e.looks == looks and e.keyText == keyText
+    if e and e.static == static and e.gen == gen and e.need == need and e.looks == looks and e.keyText == keyText
         and e.level == level and same(e.o, o, OPTIONS) and same(e.co, co, CREATURE)
         and sameSections(e.sections, co.sections) then
         per.last = npcID
@@ -98,7 +104,7 @@ function NTC.Lines(tip, npcID, static, o, co)
         -- the oldest creature's lines go past the keep
         while #per.order > C.ITEM_SEARCH.TIP_LINES_KEEP do per.by[table.remove(per.order, 1)] = nil end
     end
-    e.npc, e.static, e.gen, e.looks, e.keyText, e.level = npcID, static, gen, looks, keyText, level
+    e.npc, e.static, e.gen, e.looks, e.keyText, e.level, e.need = npcID, static, gen, looks, keyText, level, need
     copyInto(e.o, o, OPTIONS)
     copyInto(e.co, co, CREATURE)
     for key in pairs(NS.NPCSearchTip.SECTIONS) do e.sections[key] = co.sections[key] end

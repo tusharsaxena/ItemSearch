@@ -23,8 +23,9 @@ local function hoardData()
     D.npc[HOARDER] = { "Fixture Hoarder", nil, 30, 31, 0 }
     for i = 1, DROPS do
         local id = FIRST_ITEM + i - 1
-        -- class 15 (miscellaneous): a drop the collection part may call new (Still need asks it)
-        D.item[id] = { ("Invented Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
+        -- class 15 subclass 2 (a companion pet): a drop the collection part may call new (Still need asks
+        -- it, ItemSearch#16, IS16-1)
+        D.item[id] = { ("Invented Trinket %d"):format(i), 2, 0, 30, 15, 2, 0, 9990001 }
         D.drop[id] = { HOARDER, 9000 - i }
     end
     return D

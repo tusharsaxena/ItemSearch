@@ -52,10 +52,13 @@ local PAGES = {
           return hooks
       end)() },
     -- NPC Search (ItemSearch#10): the creature block and the window's creature rows (settings/CreatureRows.lua).
-    -- The Contents tab's drag list under Sections (FU-IS-SECTLIST, settings/CreaturePage.lua).
+    -- The Contents tab's drag list under Sections (FU-IS-SECTLIST, settings/CreaturePage.lua), and the
+    -- quest lists under Quests (ItemSearch#15).
     { key = NS.Settings.CREATURES_PAGE, title = L["Creatures"], keep = true,
       tip = L["Reset the Creatures page's settings (the creature tooltip's block, its sections, their order and quests, and what the Item Search window's search finds and how a creature's drops start sorted) to their defaults."],
-      afterSubgroup = { [NS.Settings.CREATURE_SECTIONS_HEADING] = function(ctx) CP.Sections(ctx) end } },
+      afterSubgroup = { [NS.Settings.CREATURE_SECTIONS_HEADING] = function(ctx) CP.Sections(ctx) end,
+          -- the Always hide and Never hide quest lists under Quests (ItemSearch#15, IS15-2)
+          [NS.Settings.CREATURE_QUESTS_HEADING] = function(ctx) CP.QuestLists(ctx) end } },
 }
 
 -- ── the Keep or Sell page: Prices, then the verdict's section (owner ruling R10) ─────────────

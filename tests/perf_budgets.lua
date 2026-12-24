@@ -45,7 +45,9 @@
 --               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14);
 --               a hover with 3 Top drops and 3 Still need rows and their hung item icons, its first
 --               block, cold and warm (IR-IS-T3); the first item hover before the idle recipe build,
---               and the first item hover and badge-on creature hover after it (FU-IS-STUT1)
+--               and the first item hover and badge-on creature hover after it (FU-IS-STUT1); a cold
+--               and a warm hover over a creature with many common turn-ins (ItemSearch#15) and over one
+--               with many world-drop recipes and uncached recipes of its own (ItemSearch#16)
 --   Stepped     the creature index build (PrepareIndexesStep), the badges for the rows in view and
 --               the Badge sort's fill (W16), each on a clock that reads 0.05 ms more at every
 --               debugprofilestop call, so the step count is the same on every run; the idle recipe
@@ -183,6 +185,39 @@
 --   isLandedFrame                    bytes 9,046 (the creature build's Begin joins the summary)
 --   npcHoverIconsFirst, itemHoverFirst, recipeIndexStep  frames 7, 2, 1: the recipe job's Begin makes
 --                                    the announcer's frame there (itemHoverFirst API calls 37)
+-- Moved by the common turn-in settings (ItemSearch#15, IS15-2, 2026-12-24; three runs, the same figures
+-- each time): Creatures > Contents > Quests gains the Hide common turn-in quests switch and the Always hide
+-- and Never hide quest lists, two LibKa0s IdLists (each an id input, its Add button and its status line);
+-- `/is list` lists the three new rows:
+--   settingsCreaturesTab              bytes 750,667, widgets 46 (ceilings 638,800 and 35)
+--   settingsCreatureSectionsRepaint   bytes 385,026, widgets 39 (ceilings 265,400 and 35)
+--   reportList                        bytes 72,305, lines 122 (ceilings 71,900 and 120)
+-- Added by the common turn-in rule (ItemSearch#15, IS15-4, 2026-12-24; three runs, the same figures each
+-- time; reason in docs/performance.md): a creature 30 drop-only quests reach through one item 300
+-- creatures drop, every quest judged and none listed (one ItemSourceCounts read, memoized for the
+-- session; the cold hover's first block makes the tooltip's one frame):
+--   npcHoverCommonCold                175,160 bytes, 33 API calls, frames 1, 1.3 to 1.4 ms
+--   npcHoverCommonWarm                3,949 bytes, 2 API calls
+-- Moved by the world-drop recipe switch (ItemSearch#16, IS16-2, 2026-12-24; three runs, the same figures each
+-- time): Creatures > Contents > Drops gains Include world-drop recipes in Still need; `/is list` lists the
+-- new row:
+--   settingsCreaturesTab              bytes 760,168, widgets 47 (ceilings 765,700 and 46)
+--   settingsCreatureSectionsRepaint   bytes 396,442, widgets 40 (ceilings 392,700 and 39)
+--   reportList                        bytes 72,733, lines 123 (ceilings 73,700 and 122)
+-- Added by Still need's world-drop recipes and uncached candidates (ItemSearch#16, IS16-4, 2026-12-24; three
+-- runs, the same figures each time; reason in docs/performance.md): a creature with 150 world-drop recipes
+-- each dropped by 600 creatures, every one's count read on the first hover (memoized for the session) and
+-- none judged, and 20 uncached recipes of its own, the twelve judged asked of the client once (the cold
+-- hover's first block makes the tooltip's three frames):
+--   npcHoverNeedCold                  796,110 bytes, 743 API calls, frames 3, 4.0 to 4.4 ms
+--   npcHoverNeedWarm                  5,359 bytes, 2 API calls
+-- Moved by the In your log section (ItemSearch#17, IS17-1, 2026-12-24; three runs, the same figures each
+-- time): Creatures > Contents > Sections gains In your log, one more row in the drag list (its frame,
+-- handle and box) and one more schema row; `/is list` lists it:
+--   settingsCreaturesTab              bytes 807,544, API calls 46, frames 26, widgets 48 (ceilings 775,400,
+--                                     42, 23 and 47)
+--   settingsCreatureSectionsRepaint   binds 8 (ceiling 7)
+--   reportList                        lines 124 (ceiling 123)
 local CEIL = {
     isFirstOpen              = { bytes = 3948000, api = 671, frames = 112, rows = 0, fdbLoads = 0 },
     isLoadFrame1             = { bytes = 17900, api = 24, frames = 1, rows = 0, fdbLoads = 1 },
@@ -236,7 +271,7 @@ local CEIL = {
     historyForward           = { bytes = 921300, api = 222, frames = 0, rows = 28, fdbLoads = 0 },
     wowheadFirstOpen         = { bytes = 131900, api = 34, frames = 11, rows = 0, fdbLoads = 0 },
     reportDiagnostics        = { bytes = 325000, api = 132, frames = 18, lines = 50 },
-    reportList               = { bytes = 71900, api = 0, frames = 0, lines = 120 },
+    reportList               = { bytes = 74200, api = 0, frames = 0, lines = 124 },
     testModeStart            = { bytes = 3897900, api = 1007, frames = 43, rows = 73, fdbLoads = 0 },
     testModeEnd              = { bytes = 2600, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
     settingsItemSearchFirst  = { bytes = 405500, api = 11, frames = 7, widgets = 30 },
@@ -244,8 +279,8 @@ local CEIL = {
     settingsSectionOrderRepaint = { bytes = 953400, api = 1, frames = 0, widgets = 94, built = 0, binds = 6 },
     settingsWaypointsTab     = { bytes = 708200, api = 29, frames = 0, widgets = 64 },
     settingsCreaturesFirst   = { bytes = 194600, api = 7, frames = 4, widgets = 12 },
-    settingsCreaturesTab     = { bytes = 638800, api = 42, frames = 23, widgets = 35 },
-    settingsCreatureSectionsRepaint = { bytes = 265400, api = 1, frames = 0, widgets = 35, built = 0, binds = 7 },
+    settingsCreaturesTab     = { bytes = 823700, api = 46, frames = 26, widgets = 48 },
+    settingsCreatureSectionsRepaint = { bytes = 404400, api = 1, frames = 0, widgets = 40, built = 0, binds = 8 },
     npcIndexStep             = { bytes = 3635400, api = 5185, frames = 0, rows = 0, fdbLoads = 0, steps = 48 },
     npcBadgesInView          = { bytes = 230600, api = 496, frames = 0, rows = 12, fdbLoads = 0, steps = 2 },
     npcBadgeFill             = { bytes = 2970600, api = 7694, frames = 0, rows = 32, fdbLoads = 0, steps = 234 },
@@ -260,6 +295,10 @@ local CEIL = {
     recipeIndexStep          = { bytes = 3187800, frames = 1 },
     itemHoverFirstIdle       = { bytes = 177600, api = 32, frames = 1, rows = 0, fdbLoads = 0 },
     npcHoverIconsFirstIdle   = { bytes = 930700, api = 301, frames = 6, rows = 0, fdbLoads = 0 },
+    npcHoverCommonCold       = { bytes = 178700, api = 34, frames = 1, rows = 0, fdbLoads = 0 },
+    npcHoverCommonWarm       = { bytes = 4100, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
+    npcHoverNeedCold         = { bytes = 812100, api = 758, frames = 3, rows = 0, fdbLoads = 0 },
+    npcHoverNeedWarm         = { bytes = 5500, api = 2, frames = 0, rows = 0, fdbLoads = 0 },
 }
 
 local NAMES, HOARDER, FIRST_DROP, DROPS, FIRST_NAME, SEEN = 30000, 990970, 9840001, 200, 9600001, 400
@@ -270,6 +309,16 @@ local WIDE, FIRST_DROPPER, WIDE_SOURCES = 9850001, 990500, 300
 -- creatures drop it, the second half sell it, so a cold show builds Drops from's 150 rows alone and Sold
 -- by's 150 on its first pick.
 local MIXED = 9850002
+-- A creature with many common turn-ins (ItemSearch#15, IS15-4): TURNIN drops WIDE (WIDE_SOURCES creatures
+-- drop it, over C.ITEM_SEARCH.COMMON_DROPPERS) and TURNINS invented quests want it alone, a cloth donation's
+-- shape; only in the instance that measures it.
+local TURNIN, FIRST_TURNIN, TURNINS = 990981, 990600, 30
+-- A creature with many world-drop recipes (ItemSearch#16, IS16-4): NEEDY drops NEED_OWN trade goods of its
+-- own (Top drops), NEED_PATTERNS recipes of its own the client has not loaded (Still need asks the client
+-- for the twelve it judges) and NEED_WORLD recipes at 0.02%, each of them dropped by NEED_SOURCES creatures
+-- (ForeverDB_Full's band patterns drop from 540 to 670), so every one is a world-drop recipe Still need
+-- leaves out; only in the instance that measures it.
+local NEEDY, FIRST_NEED, NEED_OWN, NEED_PATTERNS, NEED_WORLD, NEED_SOURCES = 990982, 9880001, 12, 20, 150, 600
 
 return function()
     local PB = dofile("tests/_kit/perf_budget.lua")
@@ -286,15 +335,45 @@ return function()
 
     -- The invented data: the kit's fixture, plus NAMES items whose names all hold "in" (a two-letter
     -- query's worst case: every name is a hit), plus a creature dropping DROPS invented items.
-    local function data(wide)
+    local function data(wide, common, need)
         local D = FDB.fixture()
         for i = 1, NAMES do
             D.item[FIRST_NAME + i - 1] = { ("Invented Name %05d"):format(i), 1 + i % 4, 0, 1 + i % 60, 15, 0, 0, 9990001 }
         end
         D.npc[HOARDER] = { "Fixture Budget Hoarder", nil, 30, 31, 0 }
+        -- the trinkets are misc subclass 2 (companion pets), so Still need judges them (ItemSearch#16, IS16-1)
         for i = 1, DROPS do
-            D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 0, 0, 9990001 }
+            D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 2, 0, 9990001 }
             D.drop[FIRST_DROP + i - 1] = { HOARDER, 9000 - 40 * i }
+        end
+        if common then
+            -- the turn-in creature and the quests that reach it through the wide item alone (IS15-4)
+            D.npc[TURNIN] = { "Fixture Budget Bootlegger", nil, 55, 56, 0 }
+            D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 7, 5, 0, 9990001 }
+            local list = { TURNIN, 3000 }
+            for i = 1, WIDE_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + i - 1, 100 end
+            D.drop[WIDE] = list
+            for i = 1, TURNINS do
+                local q = FIRST_TURNIN + i - 1
+                D.quest[q] = { ("Invented Donation %d"):format(i), 50, 45 }
+                D.qx[q] = { nil, nil, nil, nil, nil, nil, nil, nil, nil, { WIDE } }
+            end
+            return D
+        end
+        if need then
+            -- the needy creature, its own drops and the world-drop recipes (IS16-4)
+            D.npc[NEEDY] = { "Fixture Budget Needer", nil, 50, 51, 0 }
+            for i = 1, NEED_OWN + NEED_PATTERNS + NEED_WORLD do
+                local id = FIRST_NEED + i - 1
+                local own, pattern = i <= NEED_OWN, i > NEED_OWN and i <= NEED_OWN + NEED_PATTERNS
+                D.item[id] = { ("Invented Need Item %d"):format(i), 2, 0, 50, own and 7 or 9, 0, 0, 9990001 }
+                local list = { NEEDY, own and 6000 - 100 * i or pattern and 500 - 10 * i or 2 }
+                if not own and not pattern then
+                    for j = 1, NEED_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + j - 1, 2 end
+                end
+                D.drop[id] = list
+            end
+            return D
         end
         if not wide then return D end
         -- the wide item and its droppers, only in the instance that measures them (more creatures change
@@ -319,10 +398,10 @@ return function()
 
     -- A fresh instance over the fake (Full present), enabled, PLAYER_ENTERING_WORLD fired, ForeverDB
     -- NOT yet loaded. Answers NS, the mock, the fake handle and the counters a check samples.
-    local function boot(extra, wide)
+    local function boot(extra, wide, common, need)
         local fake
         local NS, _, m = loadAddon{ mock = function(mm)
-            fake = FDB.install(mm, { preset = "present", data = data(wide), full = "present" })
+            fake = FDB.install(mm, { preset = "present", data = data(wide, common, need), full = "present" })
             if extra then extra(mm) end
             mm.GetCoinTextureString = function(copper) return tostring(copper) end
             -- every drop in the client's item cache, so a badge is worked out for it (NS-FIX-10)
@@ -630,6 +709,59 @@ return function()
             counters = k3 }))
     end
 
+    -- ── the creature tooltip over a creature with many common turn-ins (ItemSearch#15, IS15-4) ──────
+    -- TURNIN's TURNINS quests reach it through the wide item alone, so the hover judges each one (one
+    -- ItemSourceCounts read for the item, memoized for the session) and lists none of them. COLD empties
+    -- the kept facts before each hover (the counts memo survives, as it does a recipe learned); WARM refills.
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS11, m11, _, k11 = boot(function(mm) tdp = TDP.install(mm, { fonts = true }) end, false, true)
+        NS11.db.profile.tooltip.badge = false
+        NS11.ForeverDB.Available()
+        assert(NS11.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local facts = NS11.NPCSearch.Get(TURNIN, { badge = false })
+        assert(facts and facts.commonHidden == TURNINS, "perf budgets: the turn-in creature hid "
+            .. tostring(facts and facts.commonHidden) .. " common turn-ins, not " .. TURNINS)
+        local tip = tdp.tooltip("GameTooltip")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(TURNIN)
+        B:frame("npcHoverCommonCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverCommonCold", { iters = 5,
+            counters = k11, setup = function() NS11.ItemSearch.Invalidate(); m11.__fireTimers() end }))
+        B:frame("npcHoverCommonWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverCommonWarm", { iters = 10,
+            counters = k11 }))
+    end
+
+    -- ── the creature tooltip over a creature with many world-drop recipes (ItemSearch#16, IS16-4) ────
+    -- NEEDY's NEED_WORLD recipes are world drops NEED_SOURCES creatures drop, so the hover reads each one's
+    -- count (ForeverDB.ItemSourceCounts, memoized for the session) and judges none of them; its own uncached
+    -- recipes are judged, and the twelve the scan reaches asked of the client once (the client says it has
+    -- not loaded them: C_Item.IsItemDataCachedByID). COLD empties the kept facts before each hover (the
+    -- counts memo and the asks survive, as they do a recipe learned; the first hover reads every count);
+    -- WARM refills.
+    do
+        local TDP = dofile("tests/mock_tooltip_data.lua")
+        local tdp
+        local NS12, m12, _, k12 = boot(function(mm)
+            tdp = TDP.install(mm, { fonts = true })
+            mm.C_Item.IsItemDataCachedByID = function(id)
+                local d = mm.items["item:" .. id]
+                return d ~= nil and (d.loadsNeeded or 0) == 0
+            end
+        end, false, false, true)
+        NS12.db.profile.tooltip.badge = false
+        NS12.ForeverDB.Available()
+        assert(NS12.NPCSearch.Prepare(), "perf budgets: the creature indexes did not build")
+        local tip = tdp.tooltip("GameTooltip")
+        local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(NEEDY)
+        B:frame("npcHoverNeedCold", function() tdp.showUnit(tip, guid) end, spec("npcHoverNeedCold", { iters = 5,
+            counters = k12, setup = function() NS12.ItemSearch.Invalidate(); m12.__fireTimers() end }))
+        local scan = NS12.Constants.ITEM_SEARCH.STILL_NEED_SCAN
+        assert(#m12.loadRequests == scan, "perf budgets: the needy hover asked for " .. #m12.loadRequests
+            .. " items, not the " .. scan .. " judged")
+        B:frame("npcHoverNeedWarm", function() tdp.showUnit(tip, guid) end, spec("npcHoverNeedWarm", { iters = 10,
+            counters = k12 }))
+    end
+
     -- ── the creature tooltip's cold hover with Auctionator loaded (R5, IR-IS-T4; IR-IS-REV) ──────────
     -- the worth per kill prices every counted drop through Auctionator's public API v1 (a double that
     -- prices each of the HOARDER's DROPS by link, so each drop makes one read), on an instance of its own
@@ -662,7 +794,8 @@ return function()
     -- ── the creature tooltip's item icons: 3 Top drops and 3 Still need rows (IR-IS-T3, R4) ──────
     -- The badge on (each edge in its verdict's tone) and every drop past the top rows judged a
     -- collectible you lack (the verdict engine's PeekJudge answered newCollect: the fixture's invented
-    -- trinkets are no recipe, pet, mount or toy), so the hover hangs six icon frames. FIRST is a fresh
+    -- trinkets are companion pets in ForeverDB's class, so Still need judges them, IS16-1, but the client
+    -- knows no pet for them), so the hover hangs six icon frames. FIRST is a fresh
     -- tooltip's first block (the six frames made); COLD and WARM as above.
     do
         local TDP = dofile("tests/mock_tooltip_data.lua")

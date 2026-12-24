@@ -358,6 +358,12 @@ local function needCell(q, why)
     return textCell(why, "muted")
 end
 
+-- The hover row saying why the creature tooltip leaves quest `q` out (ItemSearch#15, IS15-3).
+local function hiddenRow(q)
+    return { L["Creature tooltip"], q.commonWhy == "always" and L["Hidden: on Always hide these quests"]
+        or L["Hidden: a common turn-in"] }
+end
+
 local function questRow(q, i, me, ctx, byItem)
     local status = q.grouped and q.count > 1 and L["%d repeatables"]:format(q.count) or NC.StatusWord(q.status)
     local title = q.title or L["Quest %d"]:format(q.id)
@@ -367,11 +373,12 @@ local function questRow(q, i, me, ctx, byItem)
     local rows = { { L["Level"], num(q.level) and tostring(q.level) or DASH }, { L["Why"], why },
         { L["Need"], need.text }, { L["For you"], status } }
     if q.other then rows[#rows + 1] = { L["Faction"], L["Another faction, race or class"] } end
+    if q.common then rows[#rows + 1] = hiddenRow(q) end
     if giver then rows[#rows + 1] = { L["Given by"], ISC.GiverText(giver, where and where.zone) } end
     local hints = {}
     if where and where.spot then hints[1] = L["Click the pin: set a waypoint at the giver"] end
     return {
-        best = i, id = q.id, questID = q.id, other = q.other == true, state = q.status,
+        best = i, id = q.id, questID = q.id, other = q.other == true, common = q.common == true, state = q.status,
         spot = where and where.spot or nil,
         cells = { quest = { text = title, tone = q.inLog and "inLog" or ISC.LevelTone(q.level, me.level),
                 mark = NC.MARK[q.status] or "can" },

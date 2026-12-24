@@ -681,6 +681,71 @@ section rule is hung. Nothing rose, so no ceiling moved (three runs, the same fi
 474 API calls (476), `npcHoverIconsFirst` 4,039,797 with 295 (297), `npcHoverIconsCold` 740,163 with
 271 (272); the item block's figures are unchanged.
 
+### Common turn-in quests (ItemSearch#15, IS15-1 to IS15-4, 2026-12-24)
+
+The creature model judges each quest that reaches a creature through its drops alone against the common
+turn-in rule: every linking item no quest item and dropped by 100 or more creatures. The count is
+LibKa0s-ForeverDB-1.0's `ItemSourceCounts` (it counts the item's `drop` row and builds no row, no index
+and no sort), read once per item and memoized for the session in `modules/NPCSearch.lua`; the memo is
+emptied only when ForeverDB_Full comes in (its rows are longer: Runecloth 279 creatures on the base, 785
+with Full) or the reader changes (test mode). A quest the creature gives, ends or is killed for, or one a
+quest item keeps, reads no count. The hidden quests are handed to the drops aside, so Top drops and Worth
+per kill build exactly as before.
+
+`npcHoverCommonCold` and `npcHoverCommonWarm` (added, three runs, the same figures each time) hover an
+invented creature 30 drop-only quests reach through one item 300 creatures drop: 175,160 bytes and 33 API
+calls cold (some 1.3 ms offline; the first iteration reads the one count, the block makes the tooltip's
+one frame), 3,949 bytes and 2 API calls warm (the lines cache keys on the switch and both lists' sets,
+each the same table while its stored list is unchanged). Both sit far under the 16 ms frame budget and
+under the 200-drop creature's `npcHoverCold` (717,013 bytes) and `npcHoverWarm` (5,359).
+
+The settings move three deterministic ceilings: the Creatures Contents tab gains the switch and two
+LibKa0s IdLists (each an id input, its Add button and a status line), so `settingsCreaturesTab` reads
+750,667 bytes and 46 widgets (ceilings 638,800 and 35 before) and `settingsCreatureSectionsRepaint`
+385,026 bytes and 39 widgets (265,400 and 35); `/is list` prints the three new rows (`reportList` 72,305
+bytes and 122 lines, ceilings 71,900 and 120). Each is one render's or report's cost, never a frame's
+on a hover.
+
+### In your log (ItemSearch#17, IS17-1 and IS17-2, 2026-12-24)
+
+The In your log section reads what the creature's facts already hold: the in-log rows' progress
+(`NPC.QuestProgress`, read once per quest under the verdict's generation as before) and each loot
+objective's chance from the drops in hand, so a hover makes no new client read. Its sub-lines' start is
+measured once per tooltip, font and title lead (two probe measures, the lead and its spacer), then kept;
+a warm paint measures nothing and builds no string (`line.leadSpaced`). No hover scenario moved.
+
+The section adds one row to the Creatures Contents tab's Sections drag list and one schema row, which
+moves three deterministic ceilings: `settingsCreaturesTab` reads 807,544 bytes, 46 API calls, 26 frames
+and 48 widgets (ceilings 775,400, 42, 23 and 47 before: the row's frame, handle and box),
+`settingsCreatureSectionsRepaint` binds 8 rows (7), and `/is list` prints the new row (`reportList` 124
+lines, 123). Each is one render's or report's cost, never a frame's on a hover.
+
+### Still need: candidates, world-drop recipes and the few (ItemSearch#16, IS16-1 to IS16-4, 2026-12-24)
+
+Still need judges recipes, companion pets and mounts only (IS16-1), so lockboxes, junk and items of
+unknown class no longer spend its twelve asks. A world-drop recipe (a recipe that is a world drop 20 or
+more creatures drop) is left out unless Include world-drop recipes in Still need is on (IS16-2): telling
+one reads the recipe's count through the common turn-in rule's memo (`ItemSourceCounts`, once per item for
+the session), only for a recipe that is a world drop, and a skipped one spends no ask. A judged candidate
+the client has not loaded is asked of the client once a session (IS16-3), at most twelve a hover and never
+a drop it did not judge (FU-IS-FLOOD's lesson); the arrivals cost one generation bump and one tooltip
+refill a frame later, out of combat.
+
+`npcHoverNeedCold` and `npcHoverNeedWarm` (added, three runs, the same figures each time) hover an
+invented creature with 12 trade goods of its own, 20 recipes of its own the client has not loaded and 150
+world-drop recipes at 0.02%, each dropped by 600 creatures (ForeverDB_Full's band patterns drop from 540
+to 670): 796,110 bytes and 743 API calls cold (some 4 ms offline; the first iteration reads the 150
+counts, about 90,000 `drop` entries, and asks the client for the twelve judged recipes; the block makes
+the tooltip's three frames), 5,359 bytes and 2 API calls warm. Both sit under the 16 ms frame budget and
+beside the 200-drop creature's `npcHoverCold` (717,013 bytes) and `npcHoverWarm` (5,359). The suites' and
+scenarios' invented trinkets became companion pets in ForeverDB's class (IS16-1), so every existing
+scenario judges what it judged before and no other figure moved.
+
+The switch moves three deterministic ceilings: `settingsCreaturesTab` reads 760,168 bytes and 47 widgets
+(ceilings 765,700 and 46 before), `settingsCreatureSectionsRepaint` 396,442 bytes and 40 widgets (392,700
+and 39), and `/is list` prints the new row (`reportList` 72,733 bytes and 123 lines, ceilings 73,700 and
+122). Each is one render's or report's cost, never a frame's on a hover.
+
 ### The search tabs (IR-IS-W2, 2026-12-22)
 
 The left pane's search tabs (Items, NPCs, Quests; ruling R6, LibKa0s#156, spec §3.2) run only the

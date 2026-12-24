@@ -32,6 +32,14 @@ local _, NS = ...
 -- again on its next paint. A line written before its font was known is written again in place
 -- (ISTI.Fit). No width from the probe (none made, or 0): W is asked, as before, tried again on the
 -- next PROBE_TRIES paints and then kept.
+--
+-- THE LEAD (ItemSearch#17, IS17-1, the owner 2026-12-24: an In your log objective sub-line starts under
+-- its quest title's first letter, "the same alignment as Top drops' for <quest> line"). The title is
+-- "<indent><mark> <title>"; its sub-line (line.underMark, the title's lead) starts with a spacer as wide
+-- as that lead is drawn. Measured on the same probe, in the sub-line's own font (the body's, the
+-- title's): the lead's drawn width W, then the spacer asked at W, corrected as the icon's room is
+-- (ISTI.Correct). Kept per tooltip, face, height, flags and lead; a line written before its font was
+-- known is written again in place (ISTI.FitLead). No width: C.ITEM_SEARCH.TIP_ICON.LEAD is asked.
 
 NS.ItemSearchTipIcons = NS.ItemSearchTipIcons or {}
 local ISTI = NS.ItemSearchTipIcons
@@ -46,6 +54,7 @@ local slots = setmetatable({}, { __mode = "k" })   -- tooltip -> { [k] = { frame
 local iconMemo = {}                                  -- item id -> its icon (the client's answer)
 local probes = setmetatable({}, { __mode = "k" })   -- tooltip -> its hidden probe FontString
 local rooms = setmetatable({}, { __mode = "k" })    -- tooltip -> { last = { [size] = asked }, face -> px -> flags -> size -> room }
+local leads = setmetatable({}, { __mode = "k" })    -- tooltip -> { last = { [lead] = asked }, face -> px -> flags -> lead -> room }
 
 --- Item `id`'s icon: the client's (NS.Compat.ItemIcon, which needs no item cache), kept per id; the
 --- media fallback (C.ITEM_SEARCH.TIP_ICON.FALLBACK) when the client has none. Nil without either.
@@ -110,12 +119,13 @@ function ISTI.Probe(tip)
     return fs
 end
 
--- `tip`'s rooms, made on first use.
-local function roomsOf(tip)
-    local r = rooms[tip]
+-- `tip`'s entry in `store` (its rooms, or its leads), made on first use.
+local function roomsOf(tip, store)
+    store = store or rooms
+    local r = store[tip]
     if not r then
         r = { last = {} }
-        rooms[tip] = r
+        store[tip] = r
     end
     return r
 end
@@ -127,16 +137,21 @@ local function under(t, key)
     return b
 end
 
--- The escape asked at `wanted`, measured on `tip`'s probe in face `face` at `px` with `flags`: the
--- drawn width, or nil when there is none to read.
-local function measure(tip, wanted, face, px, flags)
+-- `text` measured on `tip`'s probe in face `face` at `px` with `flags`: its drawn width, or nil when
+-- there is none to read.
+local function measureText(tip, text, face, px, flags)
     local probe = ISTI.Probe(tip)
     if not (probe and type(probe.SetFont) == "function" and type(probe.GetStringWidth) == "function") then return nil end
     probe:SetFont(face, px, flags)
-    probe:SetText(NS.ItemSearchTip.Blank(wanted, 1))
+    probe:SetText(text)
     local w = probe:GetStringWidth()
     if Compat.IsSecret(w) or type(w) ~= "number" then return nil end
     return w
+end
+
+-- The escape asked at `wanted`, measured: the drawn width, or nil.
+local function measure(tip, wanted, face, px, flags)
+    return measureText(tip, NS.ItemSearchTip.Blank(wanted, 1), face, px, flags)
 end
 
 -- The room for icon `size` on `tip` in the font face/px/flags: `{ asked, done, tries }`, measured
@@ -188,6 +203,72 @@ function ISTI.Fit(tip, line, size, fs)
     rooms[tip].last[size] = asked
     if line.spacedAsk == asked and line.spacedSize == size then return end
     local text = ISTI.Spaced(line, size, asked)
+    if type(fs.SetText) == "function" then fs:SetText(text) end
+end
+
+-- ── THE LEAD (ItemSearch#17, IS17-1) ────────────────────────────────────────────────────────
+
+-- The room for title lead `lead` on `tip` in the font face/px/flags: `{ asked, done, tries }`, measured
+-- while not done: the lead's drawn width, then the spacer asked at it, corrected (ISTI.Correct).
+local function leadFor(tip, face, px, flags, lead)
+    local byLead = under(under(under(roomsOf(tip, leads), face), px), flags)
+    local room = byLead[lead]
+    if room and room.done then return room end
+    if not room then
+        room = { asked = K.LEAD, done = false, tries = 0 }
+        byLead[lead] = room
+    end
+    local w = measureText(tip, lead, face, px, flags)
+    local wanted = w and w > 0 and math.ceil(w) or nil
+    local drawn = wanted and measure(tip, wanted, face, px, flags)
+    if drawn and drawn > 0 then
+        room.asked, room.done = ISTI.Correct(wanted, drawn), true
+        NS.Debug("TIP", "tip lead room: lead drawn %.1f, spacer drawn %.1f, now asking %d (font %s %d)", w, drawn,
+            room.asked, face, math.floor(px + 0.5))
+    else
+        room.tries = room.tries + 1
+        room.asked, room.done = K.LEAD, room.tries >= K.PROBE_TRIES
+    end
+    return room
+end
+
+--- The width a sub-line under title lead `lead` asks before its font is known: the last room fitted on
+--- `tip` for that lead, else C.ITEM_SEARCH.TIP_ICON.LEAD.
+--- @param tip table
+--- @param lead string
+--- @return number
+function ISTI.LeadAsked(tip, lead)
+    local r = leads[tip]
+    return r and r.last[lead] or K.LEAD
+end
+
+--- `line`'s text after a spacer `asked` units wide, kept on the line per asked width (a warm paint builds
+--- no string).
+--- @param line table
+--- @param asked number
+--- @return string
+function ISTI.LeadSpaced(line, asked)
+    if line.leadAsk ~= asked then
+        line.leadSpaced = NS.ItemSearchTip.Blank(asked, 1) .. line.text
+        line.leadAsk = asked
+    end
+    return line.leadSpaced
+end
+
+--- After sub-line `line` (its `underMark` the title's lead) was written on `tip` and its role font put on
+--- its left font string `fs`: the lead measured for that font (once per tooltip, face, height, flags
+--- and lead), and the line written again in place when it asked another width. Nothing without a
+--- plain font.
+--- @param tip table
+--- @param line table
+--- @param fs table|nil
+function ISTI.FitLead(tip, line, fs)
+    local face, px, flags = NS.ItemSearchTipFonts.PlainFont(fs)
+    if not face then return end
+    local asked = leadFor(tip, face, px, flags, line.underMark).asked
+    leads[tip].last[line.underMark] = asked
+    if line.leadAsk == asked then return end
+    local text = ISTI.LeadSpaced(line, asked)
     if type(fs.SetText) == "function" then fs:SetText(text) end
 end
 

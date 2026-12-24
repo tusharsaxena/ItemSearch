@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-927%2F927_passing-green)
+![Tests](https://img.shields.io/badge/Tests-968%2F968_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -104,15 +104,20 @@ each skin on it. **Apply** saves the one you picked; close the picker without it
 your old skin stays.
 
 Creatures get the same treatment. Hover one and its tooltip gains an **Item Search** block with its
-level, rank and spawn count, the quests it belongs to (the ones in your log first, in orange), its
+level, rank and spawn count, the quests in your log in a section of their own (each with your progress on
+what this creature gives, such as "3/10 Okra (48%)" with its drop chance), its other quests, its
 top drops with their badges (a drop one of your quests needs comes first, with the quest under it),
-the recipes and collectibles you still lack from it, what a kill is worth on average, and what it
+the recipes, pets and mounts you still lack from it, what a kill is worth on average, and what it
 sells, trains or skins into. Press the Item Search key over a creature, or type `/is npc` and a
 name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
 into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows the item's icon and
 name, its chance, the quest it is for, its verdict and its Value: what it adds to a kill on average,
 its chance times its vendor price, or its auction price after the cut and the deposit when its
 verdict says Auction. Hover a Value to see both prices.
+Some lines are hidden by default: common turn-in quests (ones that reach a creature only through a
+widely dropped trade good) and world-drop recipes (the patterns 20 or more creatures drop). Settings →
+Creatures → Contents brings them back (Hide common turn-in quests under Quests, Include world-drop
+recipes in Still need under Drops), and its Always hide and Never hide lists hide or keep single quests.
 A creature lists its own drops: the ones
 with a chance of 0.1% or more, and every quest drop. The world drops that ForeverDB gives every creature
 of a level band (no chance, or under 0.1%) stay hidden until you turn on the Drops tab's World drops

@@ -66,13 +66,16 @@ C.WINDOW = {
 -- `good` a Keep and an upgrade; `yellow` a Hold and a sidegrade; `red` a downgrade; `bad` the not
 -- wanted gray; `cyan` information; `redMuted` a Can't use; `mutedGold` a tooltip row's label and
 -- bullet; `plain` the tables' text; `muted` a dim line; `auction` a Sell's Auction answer; `inLog` a
--- quest in your log on the creature block (ItemSearch#10).
+-- quest in your log on the creature block (ItemSearch#10); `objTodo`, `objProgress`, `objDone` and
+-- `objTurnIn` an In your log objective line's progress: not started, under way, done, and "turn in"
+-- under a ready quest (ItemSearch#17, IS17-1, the owner's option A of 2026-12-24).
 -- ---------------------------------------------------------------------------------------------
 C.TONE_TOKEN = {
     good = "is.upgrade", bad = "is.notWanted", warn = "is.urgent", yellow = "is.sidegrade",
     red = "is.downgrade", cyan = "is.offer", redMuted = "is.cantUse", greenMuted = "is.statGain",
     mutedGold = "is.tipLabel", plain = "is.plain", muted = "text.muted", auction = "is.auction",
-    inLog = "is.inLog",
+    inLog = "is.inLog", objTodo = "is.objTodo", objProgress = "is.objProgress", objDone = "is.objDone",
+    objTurnIn = "is.objTurnIn",
 }
 
 C.TONE = {}
@@ -156,7 +159,9 @@ C.ITEM_SEARCH = {
     -- verdict's tone (BADGE.TONE), NEUTRAL with the badge off or no verdict. FALLBACK is the media icon an item with no icon of its own draws.
     -- STRETCH caps the measured spacer's correction (FU-IS-GAP2, ISTI.Correct) at twice the wanted
     -- width; PROBE_TRIES paints try the measure before a font with no width keeps the wanted one.
-    TIP_ICON    = { INDENT = 6, PAD = 2, GAP = 4, FALLBACK = "gi:help", STRETCH = 2, PROBE_TRIES = 3 },
+    -- LEAD is the room an In your log objective sub-line asks before its quest title's lead (indent, mark,
+    -- space) is measured, and when no measure answers (ItemSearch#17, IS17-1: ISTI's THE LEAD).
+    TIP_ICON    = { INDENT = 6, PAD = 2, GAP = 4, FALLBACK = "gi:help", STRETCH = 2, PROBE_TRIES = 3, LEAD = 22 },
     -- The tooltip's Crafting rows as a table: the profession in a column of its own at the right, as
     -- wide as the longest profession name shown at CHAR units a character for tooltip text of BASE
     -- points, scaled by the column font's size now, GAP more between it and the skill levels.
@@ -285,6 +290,18 @@ C.ITEM_SEARCH = {
     -- ForeverDB lists for every creature of a level band; the window and the creature tooltip hide them
     -- unless creatures.worldDrops or the Drops tab's filter shows them (NS.NPCSearch.IsWorldDrop).
     DROP_FLOOR = 0.001,
+    -- A common turn-in (ItemSearch#15, IS15-1, the owner's live rule of 2026-12-24): a quest reaches a
+    -- creature only through drops that COMMON_DROPPERS or more creatures drop (ForeverDB.ItemSourceCounts'
+    -- `creatures`, read from whatever is loaded), none of them a quest item. 100 sits between the trade goods
+    -- (the 2026-12-23 build: Runecloth 279 creatures on the base, 785 with ForeverDB_Full; Silk 495 and 1181;
+    -- Mageweave 275 and 855) and a creature's own turn-ins (Poacher's Den's parts and Heavy Junkbox, 11 each).
+    COMMON_DROPPERS = 100,
+    -- A world-drop recipe (ItemSearch#16, IS16-2, the owner's ruling of 2026-12-24): a world drop (above) that
+    -- WORLD_DROPPERS or more creatures drop (the same counts). Still need leaves these out unless
+    -- creatures.stillNeedWorld is on. 20 sits between the band's patterns (the 2026-12-23 build: War Reaver's
+    -- and Black Drake's drop from about 40 creatures on the base, 540 to 670 with ForeverDB_Full) and a
+    -- creature's own recipes (1 to 5 creatures each, 844 recipes).
+    WORLD_DROPPERS = 20,
     WINDOW = {
         NAME = "ItemSearchWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
         LEFT_W = 260, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,

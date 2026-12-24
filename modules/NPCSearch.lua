@@ -33,6 +33,17 @@ local _, NS = ...
 -- updates costs one read). The set is only a positive shortcut: the 1.12-style log lists only its
 -- visible entries, so a quest under a collapsed header is missing from it, and a quest not in the
 -- set is asked of Compat.QuestInLog (C_QuestLog's per-quest read, as the item block does).
+--
+-- THE FEW (ItemSearch#16, IS16-3, the owner's ruling of 2026-12-24). A Still need candidate the scan judged
+-- and the client has not loaded (collect's second answer) is asked of the client (NS.Compat.RequestItem,
+-- C_Item.RequestLoadItemDataByID), each id at most once a session: a hover asks for at most
+-- C.ITEM_SEARCH.STILL_NEED_SCAN items, only ones it judged, never a drop it did not (FU-IS-FLOOD: some 750
+-- loads in one frame). An asked item's arrival (GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT, shared
+-- rows of core/ItemSearch.lua's dispatcher) moves NPC.NeedGeneration on the next frame, once for all of a
+-- frame's arrivals, which lets the creature tooltip's held lines go (NS.NPCSearchTipCache keys on it), and
+-- refreshes the open creature tooltip (NS.NPCSearchTip.RefreshOpen: out of combat, while it still shows
+-- the creature it was written for). The refresh judges the arrivals and asks for nothing already asked,
+-- so it never loops. A failed load is not asked again.
 
 NS.NPCSearch = NS.NPCSearch or {}
 local NPC = NS.NPCSearch
@@ -45,6 +56,9 @@ local optedIn = false    -- NPC.OptIn ran: the library's lookups never build fro
 -- The stepper (THE INDEXES ARE STEPPED): its armed handle, whether it waits for combat's end, whether
 -- the run in progress had work (so its end empties the caches), and the steps taken (diagnostics).
 local step = { timer = nil, waitCombat = false, fresh = true, dirty = false, steps = 0, runs = 0, down = false }
+-- THE FEW: the items asked for this session, the ones not in yet, the arrivals' next-frame handle and the
+-- generation they move.
+local need = { asked = {}, waiting = {}, timer = nil, gen = 0, down = false }
 
 local function liveReader()
     local db = NS.ItemSearch.Reader()
@@ -230,12 +244,15 @@ end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     cancelStep()
     step.waitCombat, step.fresh, step.down = false, true, true
+    -- THE FEW: a pending refresh is canceled; what was asked stays asked (once a session)
+    if need.timer then need.timer:Cancel(); need.timer = nil end
+    need.down = true
 end
 
 -- The stand-up (OnEnable's included): the stepper may be asked again, and Item Search opts in to the
 -- stepped build now, before any load of its own (NPC.OptIn).
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
-    step.down = false
+    step.down, need.down = false, false
     NPC.OptIn()
 end
 
@@ -352,18 +369,22 @@ local collected, collectedGen = {}, nil
 -- profession they have and do not know, a pet, mount or toy they lack): the verdict engine's judge
 -- of the client's link, read without its side effects (IVD.PeekJudge: no load, no engine cache entry),
 -- kept per item until the verdict's generation moves (IVD.Generation). False, and not kept, while the
--- client has not cached the item; false while the engine is absent.
+-- client has not cached the item, with a second answer true where the client says so (THE FEW); false
+-- while the engine is absent.
 local function collect(itemID)
     local IVD = NS.ItemSearchVerdict
     local gen = IVD.Generation()
     if gen ~= collectedGen then collected, collectedGen = {}, gen end
     local kept = collected[itemID]
     if kept ~= nil then return kept end
-    -- never a load (FU-IS-FLOOD): where the client says, an item it has not loaded is not read; where
-    -- it cannot say, the read stays (Still need's scan is bounded, C.ITEM_SEARCH.STILL_NEED_SCAN)
+    -- never a load (FU-IS-FLOOD): where the client says, an item it has not loaded is not read (false and
+    -- true: pending, THE FEW); where it cannot say, the read stays (Still need's scan is bounded,
+    -- C.ITEM_SEARCH.STILL_NEED_SCAN)
     local Compat = NS.Compat
+    local loaded = Compat.ItemLoaded(itemID)
+    if loaded == false then return false, true end
     local info
-    if Compat.ItemLoaded(itemID) == nil then info = Compat.ItemInfoByID(itemID) else info = Compat.LoadedItemInfo(itemID) end
+    if loaded == nil then info = Compat.ItemInfoByID(itemID) else info = Compat.LoadedItemInfo(itemID) end
     if not (NS.VerdictEngine and type(info) == "table" and info.link) then return false end
     local t0 = NS.Timing.Clock()
     local me = IVD.PeekJudge(info.link)
@@ -372,6 +393,53 @@ local function collect(itemID)
     local new = me.collect == true and me.verdict == "newCollect"
     collected[itemID] = new
     return new
+end
+
+-- Ask the client for a Still need candidate it has not loaded (THE FEW), once a session. Answers whether
+-- it asked now.
+local function want(itemID)
+    if need.asked[itemID] then return false end
+    need.asked[itemID] = true
+    need.waiting[itemID] = true
+    NS.Compat.RequestItem(itemID)
+    return true
+end
+
+--- The generation of Still need's arrivals (THE FEW): it moves a frame after an asked item comes in, so
+--- the creature tooltip's held lines are built again.
+--- @return number
+function NPC.NeedGeneration()
+    return need.gen
+end
+
+--- THE FEW now, for the diagnostics and the tests: `{ asked, waiting, gen }` (`asked` the items asked for
+--- this session, `waiting` those not in yet), a new table.
+--- @return table
+function NPC.NeedState()
+    local a, w = 0, 0
+    for _ in pairs(need.asked) do a = a + 1 end
+    for _ in pairs(need.waiting) do w = w + 1 end
+    return { asked = a, waiting = w, gen = need.gen }
+end
+
+-- How many creatures drop each item (ForeverDB.ItemSourceCounts' `creatures`), the common turn-in rule's
+-- count (ItemSearch#15, IS15-1), kept per item for the session: a count is a static fact of the tables
+-- read now, so the memo is emptied only when those change, ForeverDB_Full coming in (IS.FullIn) or the
+-- reader changing (test mode). `false` keeps an item no count answered for. Never a load: the reader
+-- is read only while ForeverDB is loaded, and ItemSourceCounts builds no row and no index.
+local counts = { by = {}, db = nil, full = nil }
+
+local function dropCount(itemID)
+    local IS = NS.ItemSearch
+    local db, full = IS.Reader(), IS.FullIn()
+    if db ~= counts.db or full ~= counts.full then counts.by, counts.db, counts.full = {}, db, full end
+    local kept = counts.by[itemID]
+    if kept ~= nil then return kept or nil end
+    local fn = type(db) == "table" and db.ItemSourceCounts or nil
+    local c = type(fn) == "function" and IS.State() == "loaded" and fn(itemID) or nil
+    local n = type(c) == "table" and type(c.creatures) == "number" and c.creatures or nil
+    counts.by[itemID] = n or false
+    return n
 end
 
 -- The item's verdict badge, as the item tooltip's, kept per item (NS.NPCSearchBadges' memo). With
@@ -401,11 +469,14 @@ end
 local function badgeKept(itemID) return NS.NPCSearchBadges.Peek(itemID) end
 
 --- The live context for the player now (NPC.Live's `me`): level, race, class, faction, ranks, the
---- known-spell and quest-state reads, the collection and badge reads, and `opts`' order, rows,
---- otherFaction, groupRepeat, hideGray and worldDrops (false leaves the world drops out, ItemSearch#13). `opts.badge` false leaves the badges out; `opts.badgeNow`
+--- known-spell and quest-state reads, the collection and badge reads, the items' drop counts (the
+--- common turn-in rule's, ItemSearch#15), and `opts`' order, rows, otherFaction, groupRepeat, hideGray,
+--- hideCommon, questHide, questShow and keepCommon (IS15-1, IS15-2), stillNeedWorld (ItemSearch#16, IS16-2)
+--- and worldDrops (false leaves the world drops out, ItemSearch#13). `opts.badge` false leaves the badges out; `opts.badgeNow`
 --- (the window's, NS-FIX-8) works out that many badges now, within `opts.badgeBudget` ms (NS-FIX-9),
 --- and only reads the kept ones past them (`badgeKept`). `opts.stillNeed` false leaves Still need out (the window draws none); the tooltip's
---- scans at most C.ITEM_SEARCH.STILL_NEED_SCAN collectible drops (`stillNeedScan`).
+--- scans at most C.ITEM_SEARCH.STILL_NEED_SCAN candidates (`stillNeedScan`) and asks the client for the
+--- uncached ones it judged (`want`, THE FEW).
 --- @param opts table|nil
 --- @return table
 function NPC.Me(opts)
@@ -415,9 +486,12 @@ function NPC.Me(opts)
     local me = {
         level = Compat.UnitLevel("player"), race = race, class = class, faction = Compat.PlayerFactionLetter(),
         ranks = Compat.SkillLineRanks(), knows = Compat.SpellKnown, questState = NPC.QuestState, collect = collect,
-        objectives = NPC.Objectives,
+        objectives = NPC.Objectives, dropCount = dropCount, want = want,
+        hideCommon = opts.hideCommon, keepCommon = opts.keepCommon, questHide = opts.questHide,
+        questShow = opts.questShow,
         order = opts.order, rows = opts.rows, otherFaction = opts.otherFaction, groupRepeat = opts.groupRepeat,
         hideGray = opts.hideGray, worldDrops = opts.worldDrops, stillNeed = opts.stillNeed,
+        stillNeedWorld = opts.stillNeedWorld,
         stillNeedScan = C.ITEM_SEARCH.STILL_NEED_SCAN,
     }
     if opts.badge ~= false then
@@ -571,4 +645,27 @@ function NS.addon.OnNPCSearchRegen()
     if not step.waitCombat then return end
     step.waitCombat = false
     arm()
+end
+
+-- THE FEW: a frame's arrivals let the held creature lines go and refresh the open creature tooltip.
+local function needLanded()
+    need.timer = nil
+    need.gen = need.gen + 1
+    if need.down then return end
+    local NT = NS.NPCSearchTip
+    if NT and NT.RefreshOpen then NT.RefreshOpen() end
+end
+
+-- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/ItemSearch.lua's dispatcher): an item
+-- Still need asked for came in (THE FEW). One lookup for every other item the client loads.
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GET_ITEM_INFO_RECEIVED", "OnNPCSearchNeedItem" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnNPCSearchNeedItem" }
+
+function NS.addon.OnNPCSearchNeedItem(_, _, itemID, success)
+    if not need.waiting[itemID] then return end
+    need.waiting[itemID] = nil
+    if success == false or need.timer then return end
+    local timer = C_Timer
+    if type(timer) ~= "table" or type(timer.NewTimer) ~= "function" then return end
+    need.timer = timer.NewTimer(0, needLanded)
 end

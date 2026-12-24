@@ -600,6 +600,22 @@ ceiling (three runs, the same figure each time; still 50 lines, 131 API calls, 1
 bytes ceiling moves to 325,000 (the figure plus about 2%, rounded up). Every other scenario stays under
 its ceiling.
 
+### The LibKa0s v1.140.0 re-vendor and the load-time indexing notice (LN-RV-ItemSearch, LN-AD-ItemSearch, 2026-12-23)
+
+The re-vendor alone (no host change, three runs, the same figures each time): the load frame gains the
+library's Stepper 2 announcer seams (ForeverDBLoad 3, Stepper 2), with no Announce host yet.
+`isLoadFrame1` moves from 4,800 to 6,720 bytes and `tipHoverLoadFrame` from 3,840 to 5,760; ceilings
+6,900 and 5,900.
+
+Item Search then becomes an Announce host (`core/AnnounceSetup.lua`), so the first shared job a session
+begins makes the announcer's one event frame (LibKa0s-Stepper-1.0's, registered while a job runs), its
+summary and its timer, in whichever frame that job begins. `isLoadFrame1` and `tipHoverLoadFrame` (the
+ForeverDB load's Begin and End) read 1 frame, 17,480 and 16,536 bytes and 23 and 19 API calls; ceilings
+17,900 / 24 and 16,900 / 20. `isLandedFrame` reads 9,046 bytes (the creature build's Begin joins the
+summary; ceiling 9,300). The recipe job's Begin makes the announcer's frame in `npcHoverIconsFirst`,
+`itemHoverFirst` and `recipeIndexStep` (frames 7, 2 and 1; `itemHoverFirst` 37 API calls, ceiling 38).
+The LibKa0s v1.140.1 (Stepper 3) and v1.141.0 (ForeverDB 11) re-vendors moved no figure.
+
 ### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
 
 Top drops and Still need rows start with the item's icon, edged in the verdict's tone (ruling R4; the edge is

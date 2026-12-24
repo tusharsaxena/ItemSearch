@@ -614,7 +614,10 @@ ForeverDB load's Begin and End) read 1 frame, 17,480 and 16,536 bytes and 23 and
 17,900 / 24 and 16,900 / 20. `isLandedFrame` reads 9,046 bytes (the creature build's Begin joins the
 summary; ceiling 9,300). The recipe job's Begin makes the announcer's frame in `npcHoverIconsFirst`,
 `itemHoverFirst` and `recipeIndexStep` (frames 7, 2 and 1; `itemHoverFirst` 37 API calls, ceiling 38).
-The LibKa0s v1.140.1 (Stepper 3) and v1.141.0 (ForeverDB 11) re-vendors moved no figure.
+No ceiling moved at the LibKa0s v1.140.1 (Stepper 3) or v1.141.0 (ForeverDB 11) re-vendor. On the
+v1.141.0 tree (PRR-DOC, 2026-12-25) the two load frames read below the figures above: `isLoadFrame1`
+12,864 bytes and 22 API calls, `tipHoverLoadFrame` 11,888 and 18, still 1 frame each; the commit that
+lowered them is not bisected, and the ceilings stay.
 
 ### The creature tooltip's item icons (IR-IS-T3, 2026-12-22)
 

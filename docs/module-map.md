@@ -21,6 +21,7 @@ position says so beside its TOC line (toc-file-§5).
 | `core/LifecycleSetup.lua` | the stand-down latch, `NS.StoodDownRefusal` (LibKa0s-Lifecycle-1.0) | before PerfSetup, which hands it to Perf |
 | `core/PerfSetup.lua` | `NS.Perf` and its buckets (LibKa0s-Perf-1.0) | before any file taking `NS.Perf` as an upvalue |
 | `core/DebugLogSetup.lua` | `NS.DebugLog`, `NS.Debug` and its gates (LibKa0s-DebugLog-1.0) | after Constants, State and CoreSetup |
+| `core/DebugTiming.lua` | `NS.Timing` (NS-DBG-1): the `[TIMING]` lines and the hitch watch while debug logging is on (`docs/debug.md`) | after DebugLogSetup (`NS.Debug` at call time) |
 | `core/ItemSearch.lua` | AceAddon registration, the event dispatcher (`NS.FEATURE_EVENTS`), `NS.STAND_DOWN` / `NS.STAND_UP`, `OnInitialize` / `OnEnable`, test mode | after CoreSetup: reclaims `NS.Print` from AceConsole; before every file that appends a row |
 | `core/AnnounceSetup.lua` | The load-time indexing notice: Item Search as a LibKa0s-Stepper-1.0 Announce host (the shared ForeverDB, ForeverDB_Full, creature and recipe jobs), `NS.AnnounceEnabled` (LN-AD-ItemSearch) | straight after `core/ItemSearch.lua`: its stand-up step (Host) is the first in `NS.STAND_UP`; its stand-down step Unhosts |
 | `core/Database.lua` | AceDB store and the migration runner | conventional |
@@ -90,4 +91,4 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6).
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.139.1 and never edited.
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.141.0 and never edited.

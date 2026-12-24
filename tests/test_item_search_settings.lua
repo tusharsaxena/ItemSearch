@@ -181,9 +181,15 @@ test("item search settings: the defaults are the spec's (on, off, on, on, off; 3
     -- Item Search feedback spec §6, §9 (ISF-DW-07): Automatic, and the arrow at the library's DEFAULTS
     assertEqual(S("waypoints"), "auto")
     local Arrow = m.LibStub("LibKa0s-WaypointArrow-1.0")
+    local PATHS = NS.ItemSearchWaypoint.PATHS
     for key, v in pairs(Arrow.DEFAULTS) do
+        -- Only the settings Item Search names a path for (a "FromSkin" companion rides its base's
+        -- path): a library key with no path, such as v1.142.0's `alpha`, has no row and no default.
+        local base = key:match("^(.-)FromSkin$")
         local got = S("arrow." .. key)
-        if type(v) == "table" then
+        if not (PATHS[key] or (base and PATHS[base])) then
+            assertNil(S("arrow." .. key), key .. " has no path, so no default")
+        elseif type(v) == "table" then
             assertEqual(table.concat({ got.r, got.g, got.b, got.a }, ","), table.concat(v, ","), key)
         else
             assertEqual(got, v, key)

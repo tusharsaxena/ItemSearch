@@ -1,4 +1,4 @@
-# Profiles — Ka0s Item Search
+# Profiles — Ka0s Search Master
 
 AceDB-3.0 profiles are user-visible: the Profiles page (`settings/Profiles.lua`) draws AceDBOptions.
 

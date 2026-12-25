@@ -1,4 +1,4 @@
-# Module map — Ka0s Item Search
+# Module map — Ka0s Search Master
 
 Every non-vendored file the TOC loads, in load order, with its one responsibility. The TOC's `#`
 section headers fix the folder order `libs → locales → core → defaults → modules → settings`
@@ -8,7 +8,7 @@ position says so beside its TOC line (toc-file-§5).
 | File | Responsibility | Load-order note |
 |---|---|---|
 | `locales/enUS.lua` | `NS.L` with its key-is-the-string fallback | creates `NS.L`, read at load by Namespace and every settings file |
-| `core/Namespace.lua` | folder name, version fallback, `[IS]` chat tag, library-missing sentence | first core file: every file reads it |
+| `core/Namespace.lua` | folder name, version fallback, `[SM]` chat tag, library-missing sentence | first core file: every file reads it |
 | `core/MediaSetup.lua` | `NS.Icon`, `NS.MediaFont`, `RegisterLSM` (LibKa0s-Media-1.0) | before Constants, which resolves `FONT_MONO` from it |
 | `core/Constants.lua` | brand, logo paths, monospace face, minimap path, `LAYERS` | read at load by the setup files below |
 | `core/State.lua` | session-only state: the debug flag, test mode | conventional |
@@ -23,11 +23,11 @@ position says so beside its TOC line (toc-file-§5).
 | `core/DebugLogSetup.lua` | `NS.DebugLog`, `NS.Debug` and its gates (LibKa0s-DebugLog-1.0) | after Constants, State and CoreSetup |
 | `core/DebugTiming.lua` | `NS.Timing` (NS-DBG-1): the `[TIMING]` lines and the hitch watch while debug logging is on (`docs/debug.md`) | after DebugLogSetup (`NS.Debug` at call time) |
 | `core/ItemSearch.lua` | AceAddon registration, the event dispatcher (`NS.FEATURE_EVENTS`), `NS.STAND_DOWN` / `NS.STAND_UP`, `OnInitialize` / `OnEnable`, test mode | after CoreSetup: reclaims `NS.Print` from AceConsole; before every file that appends a row |
-| `core/AnnounceSetup.lua` | The load-time indexing notice: Item Search as a LibKa0s-Stepper-1.0 Announce host (the shared ForeverDB, ForeverDB_Full, creature and recipe jobs), `NS.AnnounceEnabled` (LN-AD-ItemSearch) | straight after `core/ItemSearch.lua`: its stand-up step (Host) is the first in `NS.STAND_UP`; its stand-down step Unhosts |
+| `core/AnnounceSetup.lua` | The load-time indexing notice: Search Master as a LibKa0s-Stepper-1.0 Announce host (the shared ForeverDB, ForeverDB_Full, creature and recipe jobs), `NS.AnnounceEnabled` (LN-AD-ItemSearch) | straight after `core/ItemSearch.lua`: its stand-up step (Host) is the first in `NS.STAND_UP`; its stand-down step Unhosts |
 | `core/Database.lua` | AceDB store and the migration runner | conventional |
 | `core/LauncherSetup.lua` | the launcher object (LibKa0s-Launcher-1.0), registered OnEnable | conventional |
 | `core/Compat.lua` | `NS.Compat`: the client calls made outside the library's majors (secret guard, units, a creature id from a unit GUID and a unit tooltip's GUID, items, a tooltip's hyperlink, chat links, spells, professions) | before CompatSearch, which extends it |
-| `core/CompatSearch.lua` | Item Search's own reads: race and class (and a race's bit in a quest's race mask, Skyborne's own, FU-IS-RACEBIT), quests and the quest log's ids, skill ranks, the held modifier, the cached item, the profession window, the bound key (`ChordText`), coins, maps, TomTom, merchants, Auctionator | read inside functions |
+| `core/CompatSearch.lua` | Search Master's own reads: race and class (and a race's bit in a quest's race mask, Skyborne's own, FU-IS-RACEBIT), quests and the quest log's ids, skill ranks, the held modifier, the cached item, the profession window, the bound key (`ChordText`), coins, maps, TomTom, merchants, Auctionator | read inside functions |
 | `core/ForeverDBSetup.lua` | `NS.ForeverDB` (LibKa0s-ForeverDB-1.0, or its all-absent stand-in) | read inside functions; nothing here loads ForeverDB |
 | `core/VerdictSetup.lua` | `NS.Verdict` (LibKa0s-Verdict-1.0) and `NS.VerdictEngine`, this addon's `client = "forever"` instance; `NS.VerdictConfig` | after `core/ItemSearch.lua`: appends event rows and stand-up / stand-down steps at load |
 | `core/RecipesSetup.lua` | `NS.Recipes` (LibKa0s-Recipes-1.0: the recipe table and the gathering nodes, or the library-absent stand-in answering empty forms) | read inside functions; the library builds on the first lookup |
@@ -60,18 +60,18 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/ItemSearchVerdictTips.lua` | the verdict panel's line tooltips | conventional |
 | `modules/ItemSearchPaneSplit.lua` | the left pane's split (FU-IS-PANE): the column under the search tabs, 40% to the verdict panel and 60% to Matches, and the one rule of when the panel shows (an item shown on the Items search tab) | before the verdict panel, which takes it at call time |
 | `modules/ItemSearchVerdictPanel.lua` | the window's verdict panel, for an item shown on the Items search tab (FU-IS-PANE), in its share of the column; repaints on `GEAR_CHANGED` | takes the verdict, the grid and the split |
-| `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: LibKa0s-WaypointArrow-1.0's shared list (TomTom by its folder name, Item Search's arrow, or chat alone; LibKa0s#141), its one chat line and `PinMethod` | before the settings rows, which take it |
+| `modules/ItemSearchWaypoint.lua` | who draws the way to a pin: LibKa0s-WaypointArrow-1.0's shared list (TomTom by its folder name, Search Master's arrow, or chat alone; LibKa0s#141), its one chat line and `PinMethod` | before the settings rows, which take it |
 | `modules/ItemSearchHistory.lua` | the window's back and forward history of subjects (item, creature, quest; 50, the session only), pure | conventional |
 | `modules/ItemSearchBrowse.lua` | the search over creatures and quests and the group words, pure | before the groups and the subject pane |
 | `modules/NPCSearchTabs.lua` | the creature's tabs (Drops, Quests, Where, Related, Sells, Trains, Skinned into) and the quest's (Start and end, Objectives, Rewards), registered in `TABS.DEF`, pure | takes the tabs at load |
 | `modules/NPCSearchCells.lua` | the creature's and the quest's table rows, one tab at a time (`CreatureTab`, `QuestTab`) or all at once, each tab's row count from the raw lists with no row built (`CreatureCounts`, `QuestCounts`, IS13-8), and the header words (Nearest spawn, Hostile or Friendly, the main zone, Worth per kill), pure | takes the cells and the view at load |
 | `modules/NPCSearchPane.lua` | the creature's and the quest's tabs in the window: Worth per kill and Nearest spawn, the tab strip, section header and table; the shown tab's rows built alone, another tab's on its first selection (IS13-8); row clicks through the history | takes the two files above and the grid at load |
 | `modules/ItemSearchGroups.lua` | the left pane's search tabs (Items, NPCs, Quests, with counts) and the open tab's matches; each tab keeps its Sort (R6) | takes the browse half, the grid and the view at load |
-| `modules/ItemSearchSubject.lua` | the title bar's back and forward marks and the creature and quest pane's header; `/is npc` | takes the browse half and the pane at load |
+| `modules/ItemSearchSubject.lua` | the title bar's back and forward marks and the creature and quest pane's header; `/sm npc` | takes the browse half and the pane at load |
 | `modules/ItemSearchWindowSearch.lua` | the window's search: the box's text, the debounce, the three groups' matches and the items' Sort, test mode's set (`NS.ItemSearchWindowSearch`, moved out of the window for the 1500-line cap, PL-R-ItemSearch) | before the window, which takes it at load |
-| `modules/ItemSearchWindow.lua` | the Item Search window: the frame, the panes, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS, its test-mode marker `spec.marker`, FF-3), its open and close through the fader (THE FADE, FF-2), its corner grip hidden and refused while locked (Core's `MakeResizable` `isLocked`, synced in `applyLook`, R8B-GRIP), the subject (item, creature or quest) and its history (NPC Search) | takes the pure halves, the grid and the four NPC Search window files |
-| `modules/ItemSearchKey.lua` | the Item Search key's press (an item, else a creature under the pointer) and the one-time defaults, Ctrl-Alt-S for it and Ctrl-Alt-W for the Wowhead key | conventional |
-| `modules/Wowhead.lua` | the Wowhead link: the address (`C.ITEM_SEARCH.WOWHEAD.BASE`), its link window (Item Search's own, fixed 400 wide: the title bar, a line, a one-line box holding the address and a centered Close button; no grip, no scroll bar), the Wowhead key's press and what is under the pointer, the subject header's Wowhead button and the item name's button sized to the name as drawn (`WH.SizeName`), `/is wowhead` | appends a `NS.STAND_DOWN` step at load |
+| `modules/ItemSearchWindow.lua` | the Search Master window: the frame, the panes, test mode's set, the fold to its title bar (the minimize mark and LibKa0s-Widgets-1.0's `Fold`, MIN-IS, its test-mode marker `spec.marker`, FF-3), its open and close through the fader (THE FADE, FF-2), its corner grip hidden and refused while locked (Core's `MakeResizable` `isLocked`, synced in `applyLook`, R8B-GRIP), the subject (item, creature or quest) and its history (NPC Search) | takes the pure halves, the grid and the four NPC Search window files |
+| `modules/ItemSearchKey.lua` | the Search Master key's press (an item, else a creature under the pointer) and the one-time defaults, Ctrl-Alt-S for it and Ctrl-Alt-W for the Wowhead key | conventional |
+| `modules/Wowhead.lua` | the Wowhead link: the address (`C.ITEM_SEARCH.WOWHEAD.BASE`), its link window (Search Master's own, fixed 400 wide: the title bar, a line, a one-line box holding the address and a centered Close button; no grip, no scroll bar), the Wowhead key's press and what is under the pointer, the subject header's Wowhead button and the item name's button sized to the name as drawn (`WH.SizeName`), `/sm wowhead` | appends a `NS.STAND_DOWN` step at load |
 | `modules/TestMode.lua` | test mode's canned reader and its edges (the window's set, the sample tooltip) | registers its `TEST_MODE_CHANGED` receiver at load |
 | `modules/TestModeCreatures.lua` | test mode's canned creatures and quests (the library's creature lookups on the canned reader, every value invented) and the creature sample tooltip | extends the canned reader at load |
 | `modules/Window.lua` | `NS.Window`, the one surface every opener calls; the three key bindings' buttons | publishes `NS.BINDINGS` for the settings pages |
@@ -81,13 +81,13 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/OptionsSetup.lua` | the panel descriptor, `NS.Helpers` (LibKa0s-Options-1.0) | before every page file |
 | `settings/RowMakers.lua` | `NS.Settings`: the row makers and checks | before every page file |
 | `settings/General.lua` | landing spec, Master controls, Window, Skin and Keybindings tabs | first page registered |
-| `settings/ItemSearchRows.lua` | the Item Search page's rows | before the page and the arrow rows |
+| `settings/ItemSearchRows.lua` | the Items page's rows | before the page and the arrow rows |
 | `settings/SectionList.lua` | the Contents tabs' Sections list (FU-IS-SECTLIST): one drag list a page, a row a section with its drag handle and an enabled checkbox, over LibKa0s-Widgets-1.0's ReorderPool; the move and switch writes, refused in combat | before ItemSearchPage and CreaturePage |
 | `settings/ItemSearchPage.lua` | the Contents tab's host pieces: the Sections list's spec (`ISP.Sections`, over `tooltip.order` and `tooltip.sections.*`) and the Section icons rows, one `O.IconChooser` per section (`ISP.SectionIcons`, IS-7) | before Pages |
 | `settings/ItemSearchArrowRows.lua` | the arrow's rows (LibKa0s-WaypointArrow-1.0's WaypointArrowSettings) | after OptionsSetup |
-| `settings/CreatureRows.lua` | the Creatures page's rows (NPC Search: General, Contents, Item Search window) | before Pages, which takes `NS.Settings.CREATURES_PAGE` |
+| `settings/CreatureRows.lua` | the Creatures page's rows (NPC Search: General, Contents, Search Master window) | before Pages, which takes `NS.Settings.CREATURES_PAGE` |
 | `settings/CreaturePage.lua` | the Creatures Contents tab's Sections list spec (`CP.Sections`, over `creatures.sectionOrder` and `creatures.sections.*`) | after CreatureRows, before Pages |
-| `settings/Pages.lua` | registers the Item Search page, the Creatures page and the Keep or Sell page (the Prices tab, then LibKa0s-Verdict-1.0's settings section) | after General, before Profiles |
+| `settings/Pages.lua` | registers the Items page, the Creatures page and the Keep or Sell page (the Prices tab, then LibKa0s-Verdict-1.0's settings section) | after General, before Profiles |
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6).

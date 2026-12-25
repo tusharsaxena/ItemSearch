@@ -1,11 +1,11 @@
-# Perf analysis — Ka0s Item Search
+# Perf analysis — Ka0s Search Master
 
 The standing store of **in-game** performance captures (performance-§8). Each capture is a frozen
 bundle `docs/perf-analysis/<YYYYMMDD-HHMMSS>/`, stamped in local time from the record's own
 timestamp, holding three artifacts:
 
-- `report.md` — the report the player copied out of the client after `/is perf finish`;
-- `dump.json` — the verbatim one-line JSON capture from the same run (`ItemSearchPerfDB`; schema:
+- `report.md` — the report the player copied out of the client after `/sm perf finish`;
+- `dump.json` — the verbatim one-line JSON capture from the same run (`SearchMasterPerfDB`; schema:
   LibKa0s-Perf-1.0's capture contract, `docs/api/Perf` in the LibKa0s repo);
 - `ANALYSIS.md` — the write-up.
 
@@ -15,7 +15,7 @@ in [`docs/automated-tests/`](../automated-tests/README.md) (automated-tests-§7)
 
 ## Taking a capture
 
-In game: `/is perf` shows the steps; start, play the scenario, then `/is perf finish` and copy the
+In game: `/sm perf` shows the steps; start, play the scenario, then `/sm perf finish` and copy the
 report and the dump out of the panel.
 
 ## Capture index

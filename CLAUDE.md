@@ -1,4 +1,4 @@
-# CLAUDE.md — Ka0s Item Search
+# CLAUDE.md — Ka0s Search Master
 
 **Ka0s WoW addon.** Adheres to the **Ka0s WoW Addon Standard** —
 https://github.com/tusharsaxena/WowAddonStandards
@@ -33,12 +33,16 @@ Start here, then read the docs:
   registered in `docs/ARCHITECTURE.md` -> `## Documentation map`.
 - **`DEPENDENCIES.md`** — the toolchain contract: what to install to build, run, test or release.
 
-**WoW Forever only** (roster Clients `Forever`, clients-§9): ForeverDB, the data source Item Search
+Folder `SearchMaster`, slash `/sm` and `/searchmaster`, saved data `SearchMasterDB` and
+`SearchMasterPerfDB`. Renamed from Ka0s Item Search on 2026-12-25 (ItemSearch#11); the `ItemSearch*` and
+`NPCSearch*` feature modules keep their names, and nothing migrates (`docs/schema.md`).
+
+**WoW Forever only** (roster Clients `Forever`, clients-§9): ForeverDB, the data source Search Master
 reads, exists only on WoW Forever. The suite runs under the Forever kit profile only, pinned in-repo
 by `tests/client_pin.lua`, so a bare run is Forever too. Green gate before every commit:
 `KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6), the same with `--jobs auto`
 (every suite stands on its own; `docs/testing.md` -> Suite order and `--jobs`),
-and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0). Item Search owns no seed data: the
+and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0). Search Master owns no seed data: the
 recipe table and the gathering nodes are LibKa0s-Recipes-1.0's (ItemSearch#8), gated in LibKa0s. The kit bounds the suite on load;
 `luacheck` loads no kit, so it runs through the bounded runner (testing-§15). Never edit `libs/` or
 `tests/_kit/` (vendored; re-vendor instead). Never auto-stage/commit/push and never bump the version

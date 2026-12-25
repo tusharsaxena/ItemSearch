@@ -1,4 +1,4 @@
-# Smoke tests — Ka0s Item Search
+# Smoke tests — Ka0s Search Master
 
 The in-client checks the headless suite cannot make, run on **WoW Forever** (the only client the
 addon ships on). Run them after a clean `/reload`, with debug logging off unless a check says to turn
@@ -30,11 +30,12 @@ free number in its theme, and a retired number is never reused.
 | DIAG-1..7 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold, the debug console's fade, the load-time indexing lines in chat |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
+| SMR-1..9 | Rename to Search Master | The rename from Ka0s Item Search (ItemSearch#11): the AddOns list and icon, `/sm` and `/searchmaster` with `/is` and `/itemsearch` gone, the launcher logo, the settings pages and landing logo, the key bindings and their defaults, fresh saved data, the names in the window, tooltip, chat, debug console and perf window |
 
 ## Before you start
 
-- A WoW Forever client (1.60.x) with only Ka0s Item Search enabled, on a character whose
-  `ItemSearchDB` is deleted (a fresh install), unless a check says otherwise. The IS checks also
+- A WoW Forever client (1.60.x) with only Ka0s Search Master enabled, on a character whose
+  `SearchMasterDB` is deleted (a fresh install), unless a check says otherwise. The IS checks also
   need the ForeverDB addon installed and enabled; IS-9, IS-10 and IS-13 name the extra addons they
   need (ForeverDB_Full, TomTom, Auctionator, Pawn).
 - For INSTALL-2, a Retail client with the same addon folder installed.
@@ -1860,3 +1861,47 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   Forever. No Lua error and no taint warning at login or after the reload, on either client. **Fail:**
   any Lua error naming this addon or LibKa0s, at login or after the reload.
   Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)
+
+## Rename to Search Master (ItemSearch#11, 2026-12-25)
+
+Ka0s Item Search is now Ka0s Search Master: folder `SearchMaster`, saved data `SearchMasterDB` and
+`SearchMasterPerfDB`, slash `/sm` and `/searchmaster`. Run these on a fresh install: the
+`AddOns/SearchMaster` folder in place, no `AddOns/ItemSearch` folder, and neither `ItemSearch.lua` nor
+`SearchMaster.lua` under `WTF/Account/<account>/SavedVariables/`.
+
+- **SMR-1. AddOns list.** At the character screen open the AddOns list → Ka0s Search Master is listed
+  with the new shield icon, and there is no Ka0s Item Search entry. Log in: no Lua error.
+  Result:
+- **SMR-2. New slash commands.** `/sm help` and `/searchmaster help` → the same command list, headed by
+  the version. `/sm toggle` and `/searchmaster toggle` each open the window, and again close it.
+  Result:
+- **SMR-3. Old slash commands gone.** `/is help` and `/itemsearch help` → the game's own unknown-command
+  line; the addon prints nothing and opens nothing. **Fail:** either one reaches the addon.
+  Result:
+- **SMR-4. Launcher logo.** The minimap button shows the new Search Master logo, and so does the
+  addon's icon on a data broker display, if one is installed. The button's tooltip names Ka0s Search
+  Master.
+  Result:
+- **SMR-5. Settings.** `/sm` → the settings open on the Ka0s Search Master category, its landing page
+  showing the new logo. Under it the pages read General, Items, Creatures, Keep or Sell and Profiles,
+  in that order; no page is named Item Search.
+  Result:
+- **SMR-6. Key bindings.** Options → Keybindings lists a Ka0s Search Master category with three keys:
+  Toggle Search Master window (unbound), Search Master (Ctrl-Alt-S) and Show Wowhead link
+  (Ctrl-Alt-W). Log in on a second character: Ctrl-Alt-S and Ctrl-Alt-W are set there too, on that
+  character's first login, when those keys run nothing else.
+  Result:
+- **SMR-7. Fresh saved data.** Change one setting, then log out. `WTF/Account/<account>/SavedVariables/`
+  now holds `SearchMaster.lua`, whose table is `SearchMasterDB` with the setting in it. Then copy an old
+  `ItemSearch.lua` in beside it and log in: the addon still runs on its own settings, and nothing from
+  `ItemSearchDB` shows up. **Fail:** any setting read from `ItemSearchDB`.
+  Result:
+- **SMR-8. The window, the tooltip and chat.** Open the window → its title reads Search Master (and
+  the same in test mode, `/sm test`). Hover an item → the block's label line reads Search Master, and
+  its last line reads `Ctrl-Alt-S: open in Search Master`. The addon's chat lines start with the cyan
+  `[SM]` tag.
+  Result:
+- **SMR-9. Debug console and perf window.** `/sm debug` → the console's title reads Search Master, and
+  `/sm diagnostics` writes its markers with Ka0s Search Master. `/sm perf` → the perf window's title
+  reads Search Master.
+  Result:

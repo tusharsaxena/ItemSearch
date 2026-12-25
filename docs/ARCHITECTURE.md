@@ -1,12 +1,12 @@
-# Architecture — Ka0s Item Search
+# Architecture — Ka0s Search Master
 
 The engineer brief and the hub of the doc set (documentation-§3). Topic detail lives in the pages the
 Documentation map lists; this file keeps a summary and one link per topic.
 
 ## Overview
 
-Ka0s Item Search answers "what is this item and should I keep it?" for any item on WoW Forever: an
-item-tooltip block with a Keep / Hold / Auction / Vendor / Toss badge, and the Item Search window
+Ka0s Search Master answers "what is this item and should I keep it?" for any item on WoW Forever: an
+item-tooltip block with a Keep / Hold / Auction / Vendor / Toss badge, and the Search Master window
 (where the item drops, how it is crafted or gathered, who sells it, recorded vendor and Auctionator
 prices, map waypoints, and your upgrade verdict). It began inside Ka0s Drop Watcher (DropWatcher#17)
 and was split out as its own addon (DropWatcher#19, design
@@ -20,24 +20,24 @@ Retail. The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelo
 DropWatcher#18).
 
 **Brand: the bare addon name inside the addon's own windows, by owner decision (2026-12-04).** The
-Item Search window (its test-mode title too), the debug console and the perf window are titled
-`C.BRAND_SHORT` ("Item Search"). "Ka0s Item Search" (`C.BRAND`) stays where the addon is named
+Search Master window (its test-mode title too), the debug console and the perf window are titled
+`C.BRAND_SHORT` ("Search Master"). "Ka0s Search Master" (`C.BRAND`) stays where the addon is named
 among others or as a whole: the TOC `## Title` (the AddOns list), the top-level settings page and
 the settings strings, chat lines, the launcher/LDB label, the skin picker's owner label, the
 TomTom waypoint source, the key binding header and the diagnostics markers.
 
 v2.0.0, the first release, is the born-compliant scaffold (the Ace3 substrate, the LibKa0s setup files, one descriptor
 and one degradation stub each) with Drop Watcher's Item Search ported onto it whole (plan task C3):
-the tooltip block and its badge, the Item Search window, ForeverDB's load and ForeverDB_Full,
-recorded vendor prices, Auctionator prices, waypoints, the profession window's learner, the Item
-Search key, test mode's canned set, and the verdict's settings from `LibKa0s-Verdict-1.0`'s drop-in
+the tooltip block and its badge, the Search Master window, ForeverDB's load and ForeverDB_Full,
+recorded vendor prices, Auctionator prices, waypoints, the profession window's learner, the Search
+Master key, test mode's canned set, and the verdict's settings from `LibKa0s-Verdict-1.0`'s drop-in
 section (R10), on the page the 2026-11-29 settings reorg renamed from Comparison to Keep or Sell. The verdict's gear and collection parts come from this addon's own
 `client = "forever"` instance of the major (`core/VerdictSetup.lua`).
 
 No data is migrated from Drop Watcher: `library-stack-§6` forbids reading another addon's
 SavedVariables, so players start fresh (design ruling R5).
 
-**NPC Search (ItemSearch#10, 2026-12-18).** Item Search answers the same question for a creature:
+**NPC Search (ItemSearch#10, 2026-12-18).** Search Master answers the same question for a creature:
 a second tooltip block, on unit tooltips, lists the quests the creature belongs to (the ones in your
 log first, in the owner token `is.inLog`), its top drops with their verdict glyphs and the quest drops
 marked, the drops you would still collect, its worth per kill, what it sells or trains, what it skins
@@ -47,10 +47,10 @@ its seven tabs, or a quest view), and back and forward walk a session history of
 creature read goes through LibKa0s-ForeverDB-1.0's creature lookups (its `ForeverDBCreatures`
 secondary, v1.136.0: `DropsOf`, `QuestsOf`, `SearchNPCs`, `SearchQuests`, `VendorItems`, `Services`,
 `Rare`, `Money`, `ItemPrice`, `Trains`, `SkinsInto`, `QuestInfo`, with `PrepareIndexes` and
-`IndexStatus`), so Item Search reads no ForeverDB row position of its own. The settings are the
+`IndexStatus`), so Search Master reads no ForeverDB row position of its own. The settings are the
 Creatures page (`settings/CreatureRows.lua`). The design and its calls are the run's
-(Ka0sAddonsCommonTasks `docs/2026-12-18-NPC_SEARCH/03_SPEC.md`); the window keeps the title "Item
-Search" (the rename is ItemSearch#11).
+(Ka0sAddonsCommonTasks `docs/2026-12-18-NPC_SEARCH/03_SPEC.md`); the window kept the title "Item
+Search" until ItemSearch#11 renamed the addon Search Master (2026-12-25).
 
 ## Module Map
 
@@ -75,7 +75,7 @@ its cache `modules/NPCSearch.lua`, the creature block `modules/NPCSearchTip.lua`
 the window's history, groups and subject pane, the creature's tabs, rows and pane, test mode's canned
 creatures) and the Wowhead link (`modules/Wowhead.lua`: an item's, creature's or quest's address on
 WoW Forever's Wowhead pages in a small fixed window of its own (a line, a one-line box, Close), from the Wowhead key, the subject
-header's Wowhead button or `/is wowhead`); `settings/` holds the schema, the slash table, the row makers and
+header's Wowhead button or `/sm wowhead`); `settings/` holds the schema, the slash table, the row makers and
 the settings pages.
 
 Libraries (`library-stack-§3`, vendored under `libs/`): Ace3 (AceAddon, AceEvent, AceTimer, AceDB,
@@ -91,7 +91,7 @@ tooltip's block: `HookType`, the readers and one `NewBlock`, `modules/ItemSearch
 block is a second `HookType`, for the Unit data type, drawn through the same block,
 `modules/NPCSearchTip.lua`),
 IconBrowser (the section headings' icons, `core/IconBrowserSetup.lua`; the browser is Options'
-`O.IconChooser` lease, IS-7) and WaypointArrow (Item Search's arrow, and since IR-IS-ADOPT the shared
+`O.IconChooser` lease, IS-7) and WaypointArrow (Search Master's arrow, and since IR-IS-ADOPT the shared
 waypoint list of LibKa0s#141: `Resolve` over auto, tomtom, arrow and chat, TomTom told by its folder
 name, `AddTomTomWaypoint`, the one chat line `SetLine`, `ProviderValues` for the Waypoints row and
 `MigrateProvider` for schema step 5; `modules/ItemSearchWaypoint.lua`). Game icon art is cropped by
@@ -111,8 +111,8 @@ Every feature serves WoW Forever; the addon is Forever-only by owner decision an
 ## Settings Schema
 
 One schema (`settings/Schema.lua`, on LibKa0s-Schema-1.0) drives the panel, the CLI and resets; the
-single write seam is `NS.SetByPath`. Profile rows live under `ItemSearchDB.profiles.<name>`, the
-installation's rows under `ItemSearchDB.global`. Every row, default and migration:
+single write seam is `NS.SetByPath`. Profile rows live under `SearchMasterDB.profiles.<name>`, the
+installation's rows under `SearchMasterDB.global`. Every row, default and migration:
 [schema.md](schema.md).
 
 The tooltip's look rows (2026-11-28): the block's text sizes (`tooltip.labelSize` 14,
@@ -148,7 +148,7 @@ a stored `creatures.sectionOrder`, reading the gaps AceDB leaves in a stored arr
 default's is stripped at logout) from the v5 default and writing the list back whole; nothing stored
 writes nothing, so the default (In your log first) stands.
 
-Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17): the Item Search and Creatures pages render with
+Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17): the Items and Creatures pages render with
 `keep` (`settings/Pages.lua`), so a tab click, a skin change and a profile switch (`reloadProfile`
 refreshes the panels under `O.ViewSwitch(nil, ...)`) re-show a tab's body and run its refreshers.
 Each page's Sections list (FU-IS-SECTLIST, `settings/SectionList.lua`: a row a section, its drag handle
@@ -178,12 +178,12 @@ catalog, so a misspelled constant raises.
 
 | Constant | Wire name | Sender | Payload | Consumers |
 |---|---|---|---|---|
-| `TEST_MODE_CHANGED` | `Ka0s_ItemSearch_TestModeChanged` | `core/ItemSearch.lua` (`NS.ToggleTestMode`, `OnEnterCombat`) | on (boolean) | `modules/TestMode.lua` (the canned set and the sample tooltip, or their end) |
-| `GEAR_CHANGED` | `Ka0s_ItemSearch_GearChanged` | `core/VerdictSetup.lua` (the verdict engine's `onChange("gear")`) | none | `modules/ItemSearchVerdictPanel.lua` (works the breakdown out again) |
+| `TEST_MODE_CHANGED` | `Ka0s_SearchMaster_TestModeChanged` | `core/ItemSearch.lua` (`NS.ToggleTestMode`, `OnEnterCombat`) | on (boolean) | `modules/TestMode.lua` (the canned set and the sample tooltip, or their end) |
+| `GEAR_CHANGED` | `Ka0s_SearchMaster_GearChanged` | `core/VerdictSetup.lua` (the verdict engine's `onChange("gear")`) | none | `modules/ItemSearchVerdictPanel.lua` (works the breakdown out again) |
 
 ## Slash Commands
 
-`/is` and `/itemsearch`, one LibKa0s-Slash-1.0 dispatcher over `NS.COMMANDS` (`settings/Slash.lua`):
+`/sm` and `/searchmaster`, one LibKa0s-Slash-1.0 dispatcher over `NS.COMMANDS` (`settings/Slash.lua`):
 `help`, `config`, `skin`, `show`, `hide`, `toggle`, `search`, `npc`, `wowhead`, `lock`, `unlock`, `test`, `enable`,
 `disable`, `list`, `get`, `set`, `reset`, `resetall`, `debug`, `diagnostics`, `perf`, `version`. The bare
 command opens the settings panel. While disabled, every verb but the library's live set refuses on
@@ -198,14 +198,14 @@ event once, its one handler directly or, for an event two rows share, the dispat
 | Event | Declared in | Handler | Why |
 |---|---|---|---|
 | `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
-| `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Item Search key's one-time default (it loads nothing: LibKa0s-ForeverDB-1.0's scheduler loads ForeverDB at its idle moment, performance-§14) |
+| `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Search Master key's one-time default (it loads nothing: LibKa0s-ForeverDB-1.0's scheduler loads ForeverDB at its idle moment, performance-§14) |
 | `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `modules/NPCSearch.lua`, `modules/NPCSearchBadges.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnNPCSearchRegen`, `OnNPCSearchBadgesRegen`, `OnVerdictEvent` | the item-name warm, the key and the reads that waited out combat (the scheduler waits out combat for the loads itself, on its own frame); the creature indexes' stepper and the window's badge pass, which waited out combat, step again the next frame; the engine's held bag read |
 | `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |
 | `TRADE_SKILL_SHOW`, `TRADE_SKILL_LIST_UPDATE` | `modules/ItemSearchLearn.lua` | `OnItemSearchTradeSkill` | the profession window's recipes, learned |
 | `MERCHANT_SHOW`, `MERCHANT_UPDATE`, `MERCHANT_CLOSED` | `modules/ItemSearchPrices.lua` | `OnItemSearchMerchant*` | the vendor's prices, recorded (debounced) |
 | `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `AUCTION_HOUSE_CLOSED`, `SPELLS_CHANGED` | `modules/ItemSearchVerdict.lua` | `OnItemSearchVerdictEvent` | `AUCTION_HOUSE_CLOSED` also moves the auction scan stamp (`NS.ItemSearchAuction.Stamp`, IR-IS-T4), so a creature's kept static facts are priced again for its worth per kill; the badge's memo goes stale (and with its generation the creature block's kept lines, `modules/NPCSearchTipCache.lua`); `QUEST_LOG_UPDATE` and `QUEST_TURNED_IN` are quest-only bumps, so a creature's drop badge that reads no quest state is kept (NS-FIX-12) |
 | `QUEST_LOG_UPDATE` | `modules/NPCSearch.lua` | `OnNPCSearchQuestLog` | NPC Search's set of quest ids in your log goes stale; it is read again once, on its next ask (`NS.Compat.QuestLogIDs`), so a burst of updates costs one read; the verdict's generation moves, so each in-log quest's objectives (`NS.NPCSearch.Objectives`, the creature tooltip's progress, IR-IS-T2) are read again once on the next hover |
-| `GET_ITEM_INFO_RECEIVED`, `ITEM_DATA_LOAD_RESULT` | `modules/NPCSearchBadges.lua`, `modules/NPCSearch.lua` | `OnNPCSearchBadgesItem`, `OnNPCSearchNeedItem` | an item Item Search asked the client for came in: the window's pending badge (NS-FIX-10), or a Still need candidate the creature tooltip judged uncached (ItemSearch#16, IS16-3: the held creature lines let go and the open creature tooltip refreshed, a frame later, out of combat) |
+| `GET_ITEM_INFO_RECEIVED`, `ITEM_DATA_LOAD_RESULT` | `modules/NPCSearchBadges.lua`, `modules/NPCSearch.lua` | `OnNPCSearchBadgesItem`, `OnNPCSearchNeedItem` | an item Search Master asked the client for came in: the window's pending badge (NS-FIX-10), or a Still need candidate the creature tooltip judged uncached (ItemSearch#16, IS16-3: the held creature lines let go and the open creature tooltip refreshed, a frame later, out of combat) |
 | `BAG_UPDATE_DELAYED`, `PLAYERBANKSLOTS_CHANGED`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN`, `SKILL_LINES_CHANGED`, `TRADE_SKILL_SHOW`, `PLAYER_LEVEL_UP`, `NEW_RECIPE_LEARNED`, `AUCTION_HOUSE_CLOSED` | `modules/ItemSearchVerdictPanel.lua` | `OnItemSearchPanelEvent` | the verdict panel repaints (throttled) |
 | `PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `SPELL_TEXT_UPDATE`, `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED`, `NEW_RECIPE_LEARNED`, `SKILL_LINES_CHANGED`, `TRAIT_CONFIG_UPDATED`, `CHARACTER_POINTS_CHANGED`, `PLAYER_LEVEL_UP` | `core/VerdictSetup.lua` | `OnVerdictEvent` | the verdict engine's own: one row per name `lib.EventsFor("forever")` lists (LibKa0s-Verdict-1.0's instance events on WoW Forever), none when the library is absent |
 
@@ -231,25 +231,25 @@ from a TooltipDataProcessor post call (LibKa0s-TooltipBlock-1.0's `HookType` tra
 hooksecurefunc on a secure method) and skips a forbidden or non-writable tooltip (`TB.Writable`); its
 own work is never re-entered (the block's `Guard`). The one-time
 default key calls SetBinding only out of combat (it is #nocombat; in combat the try waits for
-`PLAYER_REGEN_ENABLED`). Item Search never loads ForeverDB or ForeverDB_Full itself: LibKa0s-ForeverDB-1.0's
+`PLAYER_REGEN_ENABLED`). Search Master never loads ForeverDB or ForeverDB_Full itself: LibKa0s-ForeverDB-1.0's
 shared load scheduler does, out of combat, on a frame of its own, never inside a tooltip post call or a
-window open (performance-§14). `IS.Schedule` gives it Item Search's wish at the stand-up (the base at the
+window open (performance-§14). `IS.Schedule` gives it Search Master's wish at the stand-up (the base at the
 idle moment some 5 s after login, Full on use) and `IS.Ask` turns a hover, a key or an open into a
 `RequestLoad` that lands on a later frame. Only an open window asks for ForeverDB_Full: its close and the stand-down withdraw the ask (`IS.UnwantFull`), so a
 hover never loads Full, even after a window opened and closed in test mode (IS-27). The stand-down also
 calls the library's `WithdrawLoad(host)` (LibKa0s#155) after recording the "never" wish, so a base or
-Full load still armed for Item Search alone is canceled rather than landing for a stood-down addon. A
-`FullStatus()` of "failed" (a `LoadFull` this session failed, Item Search's or another addon's) settles
+Full load still armed for Search Master alone is canceled rather than landing for a stood-down addon. A
+`FullStatus()` of "failed" (a `LoadFull` this session failed, Search Master's or another addon's) settles
 the window's ask: Full is not asked again until a `/reload`, the Load ForeverDB (Full) row dims, the
 footer reads "Full did not load" and the diagnostics line carries `fullReason`. The settings
 panel never opens in combat (the library refuses, options-ui-§2).
 
-The paragraphs that used to follow this one describe what Item Search builds and draws, not taint;
+The paragraphs that used to follow this one describe what Search Master builds and draws, not taint;
 they are in [data-flow.md](data-flow.md#design-notes).
 
 ## Known Limitations
 
-Item Search is WoW Forever only, starts with no settings carried over from Drop Watcher, and leans on
+Search Master is WoW Forever only, starts with no settings carried over from Drop Watcher, and leans on
 ForeverDB, whose loads and indexes set most of the limits. Some client behavior is assumed, not measured
 (auction deposits, what the quest log gives). The full list is in [known-limitations.md](known-limitations.md).
 
@@ -260,7 +260,7 @@ ForeverDB, whose loads and indexes set most of the limits. Some client behavior 
 | Doc | Covers |
 |---|---|
 | `ARCHITECTURE.md` | This file — the hub: overview, module map summary, schema, bus, slash, events, taint, limitations, this map, deviations |
-| `scope.md` | What Item Search answers, and what it deliberately leaves to the game and to other addons |
+| `scope.md` | What Search Master answers, and what it deliberately leaves to the game and to other addons |
 | `module-map.md` | Every non-vendored file, its responsibility and the TOC's load order |
 | `schema.md` | The SavedVariables shape, every default and the migration path |
 | `settings-panel.md` | The `Page \| Covers` table and the page → tab → row tree |
@@ -273,7 +273,7 @@ ForeverDB, whose loads and indexes set most of the limits. Some client behavior 
 |---|---|---|
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (23 as measured on 2026-12-25) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
-| `forever-probes.md` | Present | Clients is `Forever` and Item Search carries unanswered Forever probes (the auction deposit, the gathering nodes on a localized client) |
+| `forever-probes.md` | Present | Clients is `Forever` and Search Master carries unanswered Forever probes (the auction deposit, the gathering nodes on a localized client) |
 | `debug.md` | Present | The diagnostics dump is a debug surface beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
@@ -300,7 +300,7 @@ ForeverDB, whose loads and indexes set most of the limits. Some client behavior 
 |---|---|
 | `curseforge.json` | The CurseForge-only project settings (categories, flags, relations, logo hash) that `/dev-copilot:wow-update-curseforge-project` manages; absent keys are unmanaged |
 
-`validate-seeds.md` was retired with Item Search's own recipe table and gathering nodes
+`validate-seeds.md` was retired with Search Master's own recipe table and gathering nodes
 (ItemSearch#8): both are LibKa0s-Recipes-1.0's, and their seed contract is LibKa0s's.
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
@@ -316,8 +316,8 @@ Frozen and generated material is out of the map and named once per directory (do
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
-| launcher-§6, *No default key* and *Labels* | The Item Search key's binding (`CLICK ItemSearchKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Item Search", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
-| launcher-§6, *No default key* | The Wowhead key's binding (`CLICK ItemSearchWowheadKey:LeftButton`, Bindings.xml's third row, labeled "Show Wowhead link") gets a default key at run time: Ctrl-Alt-W (stored `ALT-CTRL-W`), set once per character by `NS.ItemSearchKey.TryWowheadKey` (`modules/ItemSearchKey.lua`, the `char.wowheadKeyDefaulted` flag) by the Item Search key's rules: only while the key runs nothing and the binding has no key, out of combat, saved to the binding set in force; Bindings.xml carries no `default` attribute | The owner's request of 2026-12-19 (the Wowhead link, Ka0sAddonsCommonTasks session of the NPC Search run): the key is the link's main way in, and the never-steal check answers the rule's reason as for the row above (`tests/test_wowhead.lua`; smoke WH-1, WH-8) | 2026-12-19 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
+| launcher-§6, *No default key* and *Labels* | The Search Master key's binding (`CLICK SearchMasterKey:LeftButton`, Bindings.xml's second row) gets a default key at run time: Ctrl-Alt-S (stored `ALT-CTRL-S`, the client's modifier order), set once per character by `NS.ItemSearchKey.TryDefaultKey` (`modules/ItemSearchKey.lua`, the `char.keyDefaulted` flag) only while the key runs nothing and the binding has no key, saved to the binding set in force; Bindings.xml itself carries no `default` attribute. Its label (`modules/Window.lua`) is the owner's "Search Master", a noun, not a verb phrase | Owner ruling R11 of the split (Drop Watcher `docs/superpowers/specs/2026-11-27-itemsearch-split-design.md` §2), carrying over Drop Watcher's own row for the same key (decided 2026-11-25, Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH/03_SPEC.md` §4.6): the key is the feature's headline way in, and the never-steal check answers the rule's reason, a key that collides with an existing binding (`tests/test_item_search_key.lua`, Review Focus 3; smoke IS-2) | 2026-11-27 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
+| launcher-§6, *No default key* | The Wowhead key's binding (`CLICK SearchMasterWowheadKey:LeftButton`, Bindings.xml's third row, labeled "Show Wowhead link") gets a default key at run time: Ctrl-Alt-W (stored `ALT-CTRL-W`), set once per character by `NS.ItemSearchKey.TryWowheadKey` (`modules/ItemSearchKey.lua`, the `char.wowheadKeyDefaulted` flag) by the Search Master key's rules: only while the key runs nothing and the binding has no key, out of combat, saved to the binding set in force; Bindings.xml carries no `default` attribute | The owner's request of 2026-12-19 (the Wowhead link, Ka0sAddonsCommonTasks session of the NPC Search run): the key is the link's main way in, and the never-steal check answers the rule's reason as for the row above (`tests/test_wowhead.lua`; smoke WH-1, WH-8) | 2026-12-19 | A smoke report of the key taking a bound key, or the standard ruling on runtime default keys |
 | options-ui-§16 (*A size-only font row*) | The verdict badge's size-only font rows (`tooltip.badgeSize`, `tooltip.badgeFlags`) sit beside a per-verdict text color, `tooltip.badgeColors.<look>.text`, one swatch per verdict under one `tooltip.badgeColorsFromSkin` companion for all ten swatches (`settings/ItemSearchRows.lua`, `modules/ItemSearchTipBadge.lua`), while the size-only shape carries no color (the moment one is offered, the whole block binds) | Owner ruling (2026-11-28, tooltip polish, `docs/superpowers/plans/2026-11-28-tooltip-polish.md`): the owner asked for per-verdict colors, which a single composed Font block's one color cannot express. Narrowed 2026-12-08 (audit IS-32): the size-only rows themselves are compliant since v2.124.0, and the colors stay registered only until the owner rules whether they are the badge font's color or a per-verdict meaning palette (options-ui-§17), which would need no row | 2026-11-28 | The owner reading the per-verdict colors as a meaning palette (delete this row), or a request for the badge's face or shadow to be configurable |
 
 Settled by the standard (audit 2026-12-08, IS-32): v2.124.0 added options-ui-§16's size-only font row and
@@ -332,7 +332,7 @@ audit's Option A: ForeverDB loads on a feature's first ask (the first item hover
 or the window's first open), never at login, so the register carries no `clients-§11` row.
 Since LibKa0s#150 (the owner's ruling of 2026-12-19, performance-§14) the library's shared scheduler
 loads it at the idle moment a few seconds after login instead (`IS.Schedule`, `moment = "idle"`), a
-feature's first ask only bringing that load forward; still never in combat and never while Item Search is off.
+feature's first ask only bringing that load forward; still never in combat and never while Search Master is off.
 `docs/audits/2026-11-28/06_FIX_PASS.md` still reads "open for the owner": it is frozen as written.
 
 Settled upstream by standard v2.122.0 (WowAddonStandards 2026-11-28, so the register carries no row

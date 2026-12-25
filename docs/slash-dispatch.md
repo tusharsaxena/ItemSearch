@@ -1,6 +1,6 @@
-# Slash dispatch — Ka0s Item Search
+# Slash dispatch — Ka0s Search Master
 
-`/is` and `/itemsearch` reach one LibKa0s-Slash-1.0 dispatcher over `NS.COMMANDS`
+`/sm` and `/searchmaster` reach one LibKa0s-Slash-1.0 dispatcher over `NS.COMMANDS`
 (`settings/Slash.lua`). The bare command opens the settings panel; `options` is an alias of
 `config`. The dispatcher's own refusals are `[Cmd]` lines in the debug console.
 
@@ -25,6 +25,6 @@
 
 Under the `perf` hold alone, a feature verb answers "Not available during a performance capture."
 (slash-commands-§7): the dispatcher refuses it before its handler runs, through the descriptor's
-`isPerfHeld` (LibKa0s-Slash-1.0 minor 24), so `/is lock` and `/is unlock` write nothing during a
-capture and `/is hide` says why it did nothing. The disabled line wins when both holds are taken. On a library-absent load the host's minimal router answers, and `enable` /
+`isPerfHeld` (LibKa0s-Slash-1.0 minor 24), so `/sm lock` and `/sm unlock` write nothing during a
+capture and `/sm hide` says why it did nothing. The disabled line wins when both holds are taken. On a library-absent load the host's minimal router answers, and `enable` /
 `disable` still write through the schema's `writeThrough` list.

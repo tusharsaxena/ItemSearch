@@ -155,7 +155,7 @@ without it and your old skin stays. Each section heading in the tooltip and the 
 icon. Pick your own on Settings → Items → Contents → Section icons (a game icon, a raid marker or a
 glyph in any color), or press Reset icon to put the original back.
 
-Everything else is on the addon's page under Settings → AddOns, which `/sm` on its own opens, and `/sm
+Everything else is on the addon's page under Settings → AddOns, which `/sm` on its own (or `/sm config`) opens, and `/sm
 help` (or `/searchmaster help`) lists every command.
 
 ## How the search and the badge work
@@ -220,4 +220,4 @@ Please file reports there rather than in comments, so nothing gets lost.
 
 ## Credits
 
-The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the badge icons, the (?) help mark in the window, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). The Section icons browser offers the whole of all three sets as glyphs, so every icon ships, each set with its license text and credits beside it. The Game-icons.net marks are by many authors; `AUTHORS.txt` names each mark's author, and the icon browser's tooltip does too.
+The window's icons and sorted-column triangles are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT), and the waiting hourglass, the recipe glyphs, the quest check, the badge icons, the (?) help mark in the window, the waypoint pin and the filter and sort icons from [Phosphor](https://phosphoricons.com) by Phosphor Icons (MIT). The ring drawn in place of an item icon that isn't known yet is `help` by Sbed from [Game-icons.net](https://game-icons.net) (CC BY 3.0, changed from the original: rasterized, its background removed and recolored white). The Section icons browser offers the whole of all three sets as glyphs, so every icon ships, each set with its license text and credits beside it. The Game-icons.net marks (CC BY 3.0) are by Andy Meneely, Aussiesim, Carl Olsen, Caro Asercion, Cathelineau, Catsu, DarkZaitzev, Delapouite, Faithtoken, Felbrigg, GeneralAce135, Guard13007, HeavenlyDog, Irongamer, John Colburn, John Redman, Kier Heyl, Lorc, Lord Berandas, Lucas, Pepijn Poolman, Pierre Leducq, PriorBlue, Quoting, Rihlsul, Sbed, SeregaCthtuf, Skoll, Sparker, SpencerDub, Starseeker, Viscious Speed, Willdabeast, Zajkonur and Zeromancer, and every one was changed the way `help` was. `AUTHORS.txt` names each mark's author, and the icon browser's tooltip does too.

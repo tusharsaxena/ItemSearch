@@ -81,24 +81,6 @@ function NS.SkinColor(name)
     return r, g, b, a
 end
 
---- True while Ignore settings panel is applied for this owner (Skin:GetIgnore).
-function NS.SkinPanelIgnored()
-    if not Skin or type(Skin.GetIgnore) ~= "function" then return false end
-    return (Skin:GetIgnore(addonName)) == true
-end
-
--- The Ka0s Default values of the library tokens a settings-panel surface reads while the panel
--- keeps the client's look.
-local PANEL_FALLBACK = { ["text.body"] = { 0.9, 0.9, 0.9, 1 } }
-
---- NS.SkinColor for a surface ON THE SETTINGS PANEL: the skin's while the panel is skinned, the Ka0s
---- Default value while it is ignored.
-function NS.SkinPanelColor(name)
-    local c = NS.SkinPanelIgnored() and PANEL_FALLBACK[name]
-    if not c then return NS.SkinColor(name) end
-    return c[1], c[2], c[3]
-end
-
 -- The six qualities the skin schema names; every other quality is the client's color.
 local QUALITY_TOKEN = { [0] = "q.poor", "q.common", "q.uncommon", "q.rare", "q.epic", "q.legendary" }
 
@@ -141,18 +123,6 @@ end
 --- Re-run every recorded host paint (the skin-switch listener, and a suite's handle).
 function NS.SkinRepaint()
     for target, paint in pairs(painted) do paint(target) end
-end
-
---- The skin's monospace face as a font path: its `font.mono` key through LibSharedMedia, else
---- core/Constants.lua's FONT_MONO. Every Ka0s skin's `font.mono` carries the verdict glyphs.
-function NS.SkinMonoFont()
-    local key = NS.Skin.Token("font.mono")
-    local path
-    if type(key) == "string" and key ~= "" then
-        local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
-        path = (LSM and LSM:Fetch("font", key, true)) or (NS.MediaFont and NS.MediaFont(key))
-    end
-    return path or NS.Constants.FONT_MONO
 end
 
 --- The skin's body face as a font path: its `font.body` key through LibSharedMedia (or the shipped

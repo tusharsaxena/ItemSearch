@@ -412,16 +412,6 @@ function NPC.NeedGeneration()
     return need.gen
 end
 
---- THE FEW now, for the diagnostics and the tests: `{ asked, waiting, gen }` (`asked` the items asked for
---- this session, `waiting` those not in yet), a new table.
---- @return table
-function NPC.NeedState()
-    local a, w = 0, 0
-    for _ in pairs(need.asked) do a = a + 1 end
-    for _ in pairs(need.waiting) do w = w + 1 end
-    return { asked = a, waiting = w, gen = need.gen }
-end
-
 -- How many creatures drop each item (ForeverDB.ItemSourceCounts' `creatures`), the common turn-in rule's
 -- count (ItemSearch#15, IS15-1), kept per item for the session: a count is a static fact of the tables
 -- read now, so the memo is emptied only when those change, ForeverDB_Full coming in (IS.FullIn) or the

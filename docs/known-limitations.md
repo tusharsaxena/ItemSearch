@@ -89,13 +89,14 @@ What Search Master does not do, or does only in part. Moved out of ARCHITECTURE.
   on the figure shows the smallest-to-largest range and the kill count.
 - The Related tab's "Same family" is a heuristic: creatures that share the first word of the name and
   a spawn zone. It can pair unrelated creatures that share a first word.
-- The first creature hover of a session shows nothing for about half a second: ForeverDB loads the
-  next frame, then the creature indexes step over some 25 frames (5 ms each), and the block shows from
+- A creature hover before the idle load (above) shows nothing for about half a second: ForeverDB loads
+  on a later frame, then the creature indexes step over some 25 frames (5 ms each), and the block shows from
   the next hover after that. In combat the steps pause until combat ends. Spawn counts and the Where
   tab are fuller with ForeverDB_Full loaded (the library's Spots).
 - Two load hitches remain, and both are the client's own `LoadAddOn` of a data addon: ForeverDB's
-  (some 0.5 s and 110-130 MB of Lua heap, measured offline over the real data at v2026.12.14.248) on
-  the first item or creature hover or the window's first open, and ForeverDB_Full's (some 0.8 s and
+  (some 0.5 s and 110-130 MB of Lua heap, measured offline over the real data at v2026.12.14.248) at
+  the scheduler's idle moment some 5 s after login, or sooner on the first item or creature hover or
+  the window's first open, and ForeverDB_Full's (some 0.8 s and
   210 MB) on the window's first open of a session. Search Master cannot spread a `LoadAddOn` across
   frames. Everything Search Master adds after them is stepped: the creature indexes build over Full in
   some 165 frames of about 5 ms each (some 0.9 s in all, +85 MB of heap during the build, garbage

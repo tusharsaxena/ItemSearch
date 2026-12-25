@@ -35,6 +35,7 @@ SearchMasterDB
     scale   = 1                  -- Master scale (0.5 .. 2)
     alpha   = 1                  -- Master opacity (0 .. 1)
     locked  = false              -- Lock frame (the window's lock mark); /sm lock, /sm unlock
+    announceLoad = true          -- Announce load-time indexing in chat (General > Master controls)
     general = {                  -- General > Window (FF-2, LibKa0s#98); read by the library's fader
       fade = true,               -- Fade windows and displays
       fadeIn = 0.2,              -- Fade-in duration (s), 0 .. 1, 0 = no fade

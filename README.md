@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-973%2F973_passing-green)
+![Tests](https://img.shields.io/badge/Tests-977%2F977_passing-green)
 
 ![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
 
@@ -55,8 +55,8 @@ WoW Forever only. It reads its item, drop and quest data from the ForeverDB addo
 ## Usage
 
 Install the ForeverDB addon alongside Search Master (the CurseForge app adds it for you) and hover any
-item: in your bags, in a chat link, in the loot window or in another addon's tooltip. The first hover after you log in loads ForeverDB
-and shows nothing. From the next hover on, a thin line and a **Search Master** label appear under the
+item: in your bags, in a chat link, in the loot window or in another addon's tooltip. ForeverDB loads a few seconds after you log in;
+a hover before then asks for it and shows nothing. From the next hover on, a thin line and a **Search Master** label appear under the
 game's own lines, with the badge on the right. The badge carries a score out of 100 for how sure it
 is of its word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown),
 and a line or two under it say why. Then come the item's sources, three rows each with the most useful
@@ -161,7 +161,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/sm` on
 | How does it decide gear is an upgrade? | Through Pawn when Pawn is installed, otherwise through your own stat weights on Settings → Keep or Sell → Weights, where you can also import a Pawn scale. Unwanted types, on the same page, marks the item types that should never count as an upgrade for you. |
 | Why don't I see the other faction's vendors? | Hide the other faction's vendors is on by default (Settings → Items → Contents). The tooltip counts them on one line, and the window's Sold by tab shows them when you turn off its Only my faction filter. |
 | Can I make the tooltip block shorter? | Yes. Settings → Items → Item tooltip sets Rows per section, and Only while holding Shift shows the block only when you want it. The Contents tab turns single sections off and changes their order. |
-| Why does a creature show no block on the first hover? | The first hover of a session loads ForeverDB, and the next one builds the creature lists it reads, never in combat. Hover it again a moment later. Players and pets never get a block. |
+| Why does a creature show no block on the first hover? | ForeverDB loads a few seconds after you log in, and then Search Master builds the creature lists it reads, never in combat. A hover before that only starts the work, so hover it again a moment later. Players and pets never get a block. |
 | Can it show which quest rewards an item? | Yes. The Quests section lists every quest the item ties to, and each line says how: Starts quest, Drop for quest, Used in quest or Reward from. A quest item ForeverDB links to no quest reads Quest item (quest unknown). |
 | Can I change how the badge looks? | Settings → Items → Badge sets its font size and outline. Untick Use the skin's colors there to give each word its own text and background color. |
 | Why won't the settings open in combat? | The game protects its settings window during combat, so `/sm config` prints a gray line instead of opening it. Try again once combat ends. |
@@ -170,7 +170,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/sm` on
 
 | Symptom | Fix |
 |---------|-----|
-| No block on item tooltips | Check that ForeverDB is installed and enabled, and that Add Search Master to item tooltips is ticked on Settings → Items → Item tooltip. The first hover of a session loads ForeverDB and shows nothing, so hover the item again. |
+| No block on item tooltips | Check that ForeverDB is installed and enabled, and that Add Search Master to item tooltips is ticked on Settings → Items → Item tooltip. A hover before ForeverDB has loaded, in the first few seconds after login, shows nothing, so hover the item again. |
 | Ctrl-Alt-S does nothing | It was already bound to something else, so Search Master left it alone. Pick a key for Search Master on General → Keybindings. |
 | The window won't move or resize | It's locked, and a locked window has no corner grip. Click the lock mark at its top right, or type `/sm unlock`. |
 | Chat says Search Master's window is switched off | Tick Enable the Search Master window on Settings → Items → Search Master window. Test mode needs the window too. |

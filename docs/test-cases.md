@@ -472,7 +472,7 @@ Total.
 - badge look: a size or flags change resizes the pill and the room the tooltip keeps for it
 - badge look: a profile switch builds the badge from the new profile's look
 
-### test_item_search_key.lua (14)
+### test_item_search_key.lua (18)
 
 - item search key: the press's decision follows the owner's table
 - item search key: a pinned chat link's tooltip is not a hover; only GameTooltip and its comparisons are read
@@ -486,6 +486,10 @@ Total.
 - item search key: a binding that already has a key keeps it
 - item search key: once per character: a key the player clears is not put back
 - item search key: in combat the default waits for the combat's end
+- item search key: every key an old ItemSearch command holds moves to its Search Master command at login, saved once
+- item search key: with no old ItemSearch binding the move writes and saves nothing
+- item search key: the move runs before the defaults, so a moved key is kept and Ctrl-Alt-S is not read as busy
+- item search key: in combat the move waits for the combat's end
 - item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
 - item search key: every key constant the addon binds is in the client's canonical modifier order
 
@@ -1228,7 +1232,7 @@ Total.
 | test_npc_search_tip.lua | 52 |
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
-| test_item_search_key.lua | 14 |
+| test_item_search_key.lua | 18 |
 | test_wowhead.lua | 29 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
@@ -1279,4 +1283,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **973** |
+| **Total** | **977** |

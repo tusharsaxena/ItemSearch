@@ -6,7 +6,7 @@ login; each page body builds on its first show.
 | Page | Covers |
 |---|---|
 | Ka0s Search Master (landing) | The logo, the tagline and the slash command list |
-| General | Master controls, the window fade, the skin, both key bindings |
+| General | Master controls, the window fade, the skin, the three key bindings |
 | Items | The item tooltip's block, its sections, filters and their order, the badge, the Search Master window, the waypoints and the arrow |
 | Creatures | NPC Search (ItemSearch#10): the creature tooltip's block, when it shows, its sections and quests, what the window's search finds and how a creature's drops start sorted |
 | Keep or Sell | Every input that decides the badge's word: auction prices, then the verdict's six settings (scoring, every spec's stat weights, unwanted item types) |
@@ -69,12 +69,16 @@ The library's Appearance tab over `skin.source`, `skin.skin`, `skin.ignorePanel`
 ### Keybindings
 
 The library's Keybindings tab over `NS.BINDINGS`: *Toggle Search Master window*
-(`CLICK SearchMasterToggleWindow:LeftButton`) and *Search Master* (`CLICK SearchMasterKey:LeftButton`).
+(`CLICK SearchMasterToggleWindow:LeftButton`), *Search Master* (`CLICK SearchMasterKey:LeftButton`) and
+*Show Wowhead link* (`CLICK SearchMasterWowheadKey:LeftButton`).
 Keys stay the client's and are never stored in a profile (options-ui-§20). The one host line under
 the library's intro (`spec.intro`) says what the Search Master key does and that Ctrl-Alt-S is set
 once (R11). This is the only place the keys are set. Bindings.xml carries no
 default key (launcher-§6); the Search Master key is given Ctrl-Alt-S (stored `ALT-CTRL-S`) once per
-character, only while that key runs nothing and the binding has none (owner ruling R11).
+character, only while that key runs nothing and the binding has none (owner ruling R11), and the Wowhead
+key Ctrl-Alt-W (stored `ALT-CTRL-W`) by the same rules. Before either default, each login moves any key
+still bound to a pre-rename `CLICK ItemSearch*` command to its Search Master command
+(`IK.MoveOldBindings`, the 2026-12-25 rename).
 
 The launcher's right-click menu lists Enabled, Locked, Test mode and Show window; Show window shares
 its handler with `/sm toggle` and the key binding (launcher-§2, launcher-§6).
@@ -133,7 +137,7 @@ it needs: Waypoint pins ends "Needs Enable the Search Master window (Items > Sea
 Waypoints "Needs Waypoint pins." (options-ui-§21, *Dependent rows*). Then the arrow's own blocks,
 LibKa0s-WaypointArrow-1.0's WaypointArrowSettings at `arrow.*` (Arrow look, Arrow text, Arrow
 position with its Reset position button); the look block's heading is this addon's `subgroup`
-argument, so Skill Master may name the same block differently. The arrow's blocks show while
+argument, so Character Ledger may name the same block differently. The arrow's blocks show while
 Waypoints is Automatic or Search Master's arrow, the choices that can pick the arrow, and are hidden
 while it is TomTom or Chat only, Reset position with them (`shownWhen`, options-ui-§22). Under Automatic they
 are dimmed while TomTom is loaded, since TomTom then draws the way. Waypoints' tooltip is a function

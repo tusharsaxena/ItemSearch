@@ -55,90 +55,90 @@ WoW Forever only. It reads its item, drop and quest data from the ForeverDB addo
 ## Usage
 
 Install the ForeverDB addon alongside Search Master (the CurseForge app adds it for you) and hover any
-item: in your bags, in a chat link, in the loot window or in another addon's tooltip. ForeverDB loads a few seconds after you log in;
-a hover before then asks for it and shows nothing. From the next hover on, a thin line and a **Search Master** label appear under the
-game's own lines, with the badge on the right. The badge carries a score out of 100 for how sure it
-is of its word (`Auction 100` is a clear call, `Hold 15` a guess while something is still unknown),
-and a line or two under it say why. Then come the item's sources, three rows each with the most useful
-first: drops with their chances, gathering nodes with the skill each needs, your faction's vendors,
-quests (with the game's `!` and `?` marks, and each line saying how the item ties to that quest:
-Starts quest, Drop for quest, Used in quest or Reward from), the recipes it goes into with their skill levels, and
-what it's skinned from. The last line names the key that opens it in the window,
-`Ctrl-Alt-S: open in Search Master`.
+item: in your bags, a chat link, the loot window or another addon's tooltip. ForeverDB loads a few
+seconds after you log in, and a hover before then starts the load and shows nothing. After that, a
+thin line and a **Search Master** label appear under the game's own lines, with the badge on the
+right. The badge carries a score out of 100 for how sure it is (`Auction 100` is a clear call, `Hold
+15` a guess while something is still unknown), and a line or two under it say why. Then come the
+item's sources, three rows each with the most useful first: drops with their chances, gathering nodes
+with the skill each needs, your faction's vendors, quests (with the game's `!` and `?` marks, and how
+the item ties to each: Starts quest, Drop for quest, Used in quest or Reward from), the recipes it
+goes into with their skill levels, and what it's skinned from.
 
 When the badge says to sell, it picks between **Vendor** and **Auction**. With Auctionator installed,
 an item says Auction when the price Auctionator last saw, less the auction house's cut and your
-deposit, beats the vendor price by more than 10%. Both prices then sit on their own lines under the
+deposit, beats the vendor price by more than 10%, and both prices sit on their own lines under the
 badge (`Vendor: 80s`, then `Auction: ~1g 20s`). A bound item, or one Auctionator has no price for,
-says Vendor. For gear, the upgrade check uses Pawn when you have it and your own stat weights when
-you don't.
+says Vendor. For gear, the upgrade check uses Pawn when you have it and your own stat weights when you
+don't.
 
 Hover an item and press **Ctrl-Alt-S** to open the Search Master window on it; with nothing under the
 pointer the key opens or closes the window. Search Master sets Ctrl-Alt-S once, and only if that key
-isn't already bound to something else. If it's taken, pick your own on General → Keybindings, where
-a second binding, Toggle Search Master window, starts unbound. `/sm toggle` and the minimap button's
-right-click menu open the window too, and `/sm search linen` (or an item id, as in
-`/sm search 2589`) searches straight from chat.
+isn't already bound. If it's taken, pick your own on Settings → General → Keybindings, where a second
+binding, Toggle Search Master window, starts unbound. `/sm toggle` and the minimap button's
+right-click menu open the window too, and `/sm search linen` (or an item id, as in `/sm search 2589`)
+searches from chat.
 
-In the window, search by name or item id, then move between the Drops from, Gathered from, Sold by, Quests, Crafting and Skinned from tabs. Each one is a
-table you can sort by any column, filter and reset. The map pin on a row sets a waypoint: TomTom's
-arrow when TomTom is installed, Search Master's own when it isn't, or only a chat line naming the place
-if you pick Chat only. Settings → Items → Waypoints lets you choose and sets how Search Master's
-arrow looks. While an item is shown on the Items tab, the bottom 40% of the left column shows the
-item's badge again with its reasons spelled out and how many you have, held or not; on any other tab or
-subject the search results take the whole column. Drag the window by its
-title and resize it from the corner; the lock mark at its top right (or `/sm lock` and `/sm unlock`)
-holds it in place and hides the corner grip until you unlock it, and the minimize mark beside it folds the window to its title bar and back. It
-remembers its size, its spot, the tab you were on and whether it was folded. The window fades in when
-it opens and out when it closes. General → Window turns the fade off or sets how long it takes, from
-0 to 1 second (0.2 by default).
+In the window, search by name or item id, then move between the Drops from, Gathered from, Sold by,
+Quests, Crafting and Skinned from tabs. Each is a table you can sort by any column, filter and reset.
+The map pin on a row sets a waypoint: TomTom's arrow when TomTom is installed, Search Master's own
+arrow when it isn't, or only a chat line naming the place if you pick Chat only. Settings → Items →
+Waypoints holds that choice and the look of Search Master's arrow. While an item is shown, the bottom
+40% of the left column repeats its badge with the reasons spelled out and how many you have, even
+none; for a creature or a quest the search results take the whole column. Drag the window by its title
+and resize it from the corner. The lock mark at its top right (or `/sm lock` and `/sm unlock`) holds
+it in place and hides the corner grip, and the minimize mark beside it folds it to its title bar and
+back. It remembers its size, spot, tab and whether it was folded. The window fades in and out;
+Settings → General → Window turns the fade off or sets its length, from 0 to 1 second (0.2 by
+default).
 
-Test mode lets you see all of this without ForeverDB. Turn it on with `/sm test`, the Test mode box
-on General → Master controls, or the minimap menu. The window opens on twelve sample items with
-made-up sources, enough to show every tab and all five badge words on any character, and a sample
-tooltip opens beside it with the block under it. An amber band under the window's title and a
-*Test data* line in the block mark it all as samples. Type `/sm test` again, or enter combat, to
-turn it off. `/sm skin` opens the skin picker, which also appears
-the first time you log in. While it's up the Search Master window shows in test mode, so you can see
-each skin on it. **Apply** saves the one you picked; close the picker without it and
-your old skin stays.
+Test mode shows all of this without ForeverDB. Turn it on with `/sm test`, the Test mode box on
+Settings → General → Master controls, or the minimap menu. The window opens on twelve sample items
+with made-up sources, enough to show every tab and all five badge words on any character, with a
+sample tooltip beside it. An amber band under the window's title and a *Test data* line in the block
+mark the samples. Type `/sm test` again, or enter combat, to turn it off. `/sm skin` opens the skin
+picker, which also appears the first time you log in and shows the window in test mode while it's up,
+so you can see each skin on it. **Apply** saves your pick; close the picker without it and your old
+skin stays.
 
 Creatures get the same treatment. Hover one and its tooltip gains a **Search Master** block with its
-level, rank and spawn count, the quests in your log in a section of their own (each with your progress on
-what this creature gives, such as "3/10 Okra (48%)" with its drop chance), its other quests, its
-top drops with their badges (a drop one of your quests needs comes first, with the quest under it),
-the recipes, pets, mounts and toys you still lack from it, what a kill is worth on average, and what it
-sells, trains or skins into. Press the Search Master key over a creature, or type `/sm npc` and a
-name or id, and the window opens on it: Drops, Quests, Where, Related, Sells, Trains and Skinned
-into tabs, and a Nearest spawn button that sets a waypoint. Each drop row shows the item's icon and
-name, its chance, the quest it is for, its verdict and its Value: what it adds to a kill on average,
-its chance times its vendor price, or its auction price after the cut and the deposit when its
-verdict says Auction. Hover a Value to see both prices.
-Some lines are hidden by default: common turn-in quests (ones that reach a creature only through a
-widely dropped trade good) and world-drop recipes (the patterns 20 or more creatures drop). Settings →
-Creatures → Contents brings them back (Hide common turn-in quests under Quests, Include world-drop
-recipes in Still need under Drops), and its Always hide and Never hide lists hide or keep single quests.
-A creature lists its own drops: the ones
-with a chance of 0.1% or more, and every quest drop. The world drops that ForeverDB gives every creature
-of a level band (no chance, or under 0.1%) stay hidden until you turn on the Drops tab's World drops
-filter, or Show world drops on Settings → Creatures. The window's search lists items,
-creatures and quests in separate groups, and clicking a creature, item or quest anywhere in the
-window opens it. The back and forward arrows beside the title take you through what you opened.
-Settings → Creatures turns the block or any of its sections off, or shows it only while you hold
-Shift, Ctrl or Alt. Pickpocket loot isn't listed, because ForeverDB doesn't record it.
+level, rank and spawn count, the quests in your log first (each with your progress on what this
+creature gives, such as "3/10 Okra (48%)" with its drop chance), its other quests, its top drops with
+their badges (a drop one of your quests needs comes first), the recipes, pets, mounts and toys you
+still lack from it, what a kill is worth on average, and what it sells, trains or skins into. Press
+the Search Master key over a creature, or type `/sm npc` and a name or id, and the window opens on it
+with Drops, Quests, Where, Related, Sells, Trains and Skinned into tabs and a Nearest spawn button
+that sets a waypoint. Each drop row shows the item, its chance, the quest it is for, its verdict and
+its Value: what it adds to a kill on average, at its vendor price or, when the verdict says Auction,
+at its auction price after the cut and deposit. Hover a Value to see both prices. A quest opens on its
+Start and end, Objectives and Rewards tabs.
 
-Press **Ctrl-Alt-W** over an item, a creature or a quest, in your bags, in the world or in the
-window, and a small window shows its Wowhead link already selected: Ctrl+C copies it for your
-browser. The Wowhead button in the window's header does the same for what the window shows, and
-`/sm wowhead npc 7448` (or `item`, `quest`, or a bare item id) works from chat. Ctrl-Alt-W is set the
-way Ctrl-Alt-S is: once, and only if the key is free.
+A creature lists its own drops: those with a chance of 0.1% or more, and every quest drop. The world
+drops ForeverDB gives every creature of a level band stay hidden until you turn on the Drops tab's
+World drops filter, or Show world drops on Settings → Creatures → Contents. Also hidden by default are
+common turn-in quests (ones that reach a creature only through a widely dropped trade good) and
+world-drop recipes (patterns 20 or more creatures drop). The same Contents tab brings them back (Hide
+common turn-in quests under Quests, Include world-drop recipes in Still need under Drops), and its
+Always hide and Never hide lists hide or keep single quests. Settings → Creatures also turns the block
+or any of its sections off, or shows it only while you hold Shift, Ctrl or Alt. Pickpocket loot isn't
+listed, because ForeverDB doesn't record it.
+
+The window's search lists items, creatures and quests in separate groups. Click any of them anywhere
+in the window to open it, and the back and forward arrows beside the title step through what you
+opened.
+
+Press **Ctrl-Alt-W** over an item, a creature or a quest, in your bags, the world or the window, and a
+small window shows its Wowhead link already selected: Ctrl+C copies it. The Wowhead button in the
+window's header does the same for what the window shows, and `/sm wowhead npc 7448` (or `item`,
+`quest`, or a bare item id) works from chat. Ctrl-Alt-W is set the way Ctrl-Alt-S is: once, and only
+if the key is free.
 
 Each section heading in the tooltip and the window carries a small icon. Pick your own on Settings →
-Items → Contents → Section icons: a game icon, a raid marker or a glyph in any color, or
-Reset icon to put the original back.
+Items → Contents → Section icons (a game icon, a raid marker or a glyph in any color), or press Reset
+icon to put the original back.
 
-Everything else is on the addon's page under Settings → AddOns, which `/sm` on its own opens, and
-`/sm help` (or `/searchmaster help`) lists every command.
+Everything else is on the addon's page under Settings → AddOns, which `/sm` on its own opens, and `/sm
+help` (or `/searchmaster help`) lists every command.
 
 ## How the search and the badge work
 
@@ -146,7 +146,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/sm` on
 - For each item it collects the sources from ForeverDB and from its own recipe and gathering lists, then puts the best ones for you first: spots in your zone, quests already in your log, recipes you know and can still skill up on. Vendors your side can't use go last.
 - It adds what it sees for itself. Opening a vendor writes down the price of everything that vendor sells, so a later search names it, and opening a profession window teaches it any recipe its own list is missing.
 - The badge's word comes from how useful the item still is to this character. When nothing gives it a reason to stay, the price decides between Auction and Vendor. While something is still unknown (ForeverDB loading, the item's details, Pawn's score) the badge says Hold with a low score and works the word out again once that arrives.
-- ForeverDB (Full), if you have it, knows where far more creatures and vendors stand, so more rows get a zone and a map pin. It is large (some 80 MB), so Search Master loads it only on the window's first open of a session and never in combat, and you can tell it never to load at all.
+- ForeverDB (Full), if you have it, knows where far more creatures and vendors stand, so more rows get a zone and a map pin. It is large (some 80 MB), so Search Master loads it only on the window's first open of a session and never in combat. Set Load ForeverDB (Full) on Settings → Items → Search Master window to Never to keep it from loading at all.
 
 ## FAQ
 
@@ -171,12 +171,12 @@ Everything else is on the addon's page under Settings → AddOns, which `/sm` on
 | Symptom | Fix |
 |---------|-----|
 | No block on item tooltips | Check that ForeverDB is installed and enabled, and that Add Search Master to item tooltips is ticked on Settings → Items → Item tooltip. A hover before ForeverDB has loaded, in the first few seconds after login, shows nothing, so hover the item again. |
-| Ctrl-Alt-S does nothing | It was already bound to something else, so Search Master left it alone. Pick a key for Search Master on General → Keybindings. |
+| Ctrl-Alt-S does nothing | It was already bound to something else, so Search Master left it alone. Pick a key for Search Master on Settings → General → Keybindings. |
 | The window won't move or resize | It's locked, and a locked window has no corner grip. Click the lock mark at its top right, or type `/sm unlock`. |
 | Chat says Search Master's window is switched off | Tick Enable the Search Master window on Settings → Items → Search Master window. Test mode needs the window too. |
-| I only see sample items | Test mode is on. Type `/sm test`, or untick Test mode on General → Master controls. |
+| I only see sample items | Test mode is on. Type `/sm test`, or untick Test mode on Settings → General → Master controls. |
 | Every command says the addon is disabled | Type `/sm enable`. |
-| The minimap button is gone | Tick Minimap button on General → Master controls. |
+| The minimap button is gone | Tick Minimap button on Settings → General → Master controls. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
 
 ## Reporting a bug

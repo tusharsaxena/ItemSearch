@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchVerdictPanel.lua — the Item Search window's verdict panel (round 4 addendum A1,
+-- modules/ItemSearchVerdictPanel.lua — the Search Master window's verdict panel (round 4 addendum A1,
 -- R4-DW-11): the score and verdict of the item the window shows, explained, at the bottom of the
 -- left column under Matches.
 --
@@ -115,7 +115,7 @@ end
 
 --- Build the panel on the window `f` (hidden): `f.verdict`, with its `head` (ISG.Header's), `badge`
 --- (NS.ItemSearchTip.MakeBadge's regions), `scroll`, `content` and `lines`.
---- @param f table the Item Search window
+--- @param f table the Search Master window
 --- @return table
 function IVP.Build(f)
     local p = CreateFrame("Frame", nil, f)
@@ -320,7 +320,7 @@ end
 --- .VerdictItem's, or nil) at the row metrics `m` (NS.Rows.Metrics'): shown for an item, held or not
 --- (R7), the Matches list above it; hidden for nil, the Matches list to the footer. Answers whether
 --- it shows.
---- @param f table the Item Search window (IVP.Build's `f.verdict` on it)
+--- @param f table the Search Master window (IVP.Build's `f.verdict` on it)
 --- @param itemID number|nil
 --- @param m table
 --- @return boolean
@@ -407,7 +407,7 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     pending = false
 end
 
--- Each event is shared with its other rows through core/ItemSearch.lua's
+-- Each event is shared with its other rows through core/SearchMaster.lua's
 -- dispatcher (the verdict's own events: modules/ItemSearchVerdict.lua, which bumps the memo first).
 -- AUCTION_HOUSE_CLOSED (R6-REV): the verdict reads Auctionator's prices again once the house shuts,
 -- and the panel's score and prices with it.

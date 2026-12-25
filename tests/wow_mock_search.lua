@@ -1,7 +1,7 @@
 -- tests/wow_mock_search.lua
 --
 -- The FRESH-INSTANCE mock the Item Search suites build on (tests/loader.lua): the kit's mock_base
--- (testing-§1) with the client surface Item Search reads, moved with the suites from Ka0s Drop
+-- (testing-§1) with the client surface Search Master reads, moved with the suites from Ka0s Drop
 -- Watcher's tests/wow_mock.lua (DropWatcher#19) and cut to what they use. tests/wow_mock.lua stays
 -- the shared environment's thin builder (tests/run.lua); this one is the per-case one.
 --
@@ -43,12 +43,12 @@
 
 local base = dofile("tests/_kit/mock_base.lua")
 
-local WINDOW_NAME = "ItemSearchWindow"
+local WINDOW_NAME = "SearchMasterWindow"
 
 -- The main window and every frame built inside it, recorded (modules/Window.lua and the tabs it
 -- hosts): the kit's frame answers every unmodeled getter with the frame itself, so "the window went
 -- back to where it started" or "the badge reads `Encounter · 2 queued`" could not fail without this.
--- A frame is decorated when it is the Item Search window (`ItemSearchWindow`, WINDOW_NAME), or when
+-- A frame is decorated when it is the Search Master window (`SearchMasterWindow`, WINDOW_NAME), or when
 -- its parent is decorated (`__isTree`), so the whole tree is, and nothing outside it changes.
 
 -- Text, color, font, texture, vertex color and check state, recorded on any widget or region of
@@ -450,7 +450,7 @@ local function installUnits(M)
     end
 end
 
--- The inspect surface: every call recorded, every answer settable. No Item Search reader inspects today.
+-- The inspect surface: every call recorded, every answer settable. No Search Master reader inspects today.
 local function installInspect(M)
     M.inspect = { notified = {}, cleared = 0, cannot = {}, far = {}, specs = {} }
     M.inventoryIDs = {}

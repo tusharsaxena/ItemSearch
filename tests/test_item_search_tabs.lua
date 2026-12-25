@@ -1,4 +1,4 @@
--- tests/test_item_search_tabs.lua — the Item Search window's pure tabs and rows (Item Search feedback
+-- tests/test_item_search_tabs.lua — the Search Master window's pure tabs and rows (Search Master feedback
 -- spec §5.3 to §5.6, ISF-DW-06): modules/ItemSearchTabs.lua (the tab set and order, each tab's
 -- columns, the layout, the sorts, the filters, Reset) and modules/ItemSearchCells.lua (each tab's
 -- rows: their cells, sort values, flags and tooltips). Every fact below is invented; the leather's
@@ -327,7 +327,7 @@ test("item search cells: SOLD BY's rows: the faction (Horde only for the other s
     assertTrue(by["Bro'kin"].other); assertEqual(rows[#rows].cells.vendor.text, "Bro'kin", "the other side last")
     assertEqual(by.Glyx.cells.price.text, "1200c"); assertEqual(by.Darahir.cells.price.text, "–")
     assertTrue(hint(by.Glyx, "Recorded by ForeverDB"))
-    assertTrue(hint(by.Darahir, "No price recorded yet: open this vendor and Item Search remembers it"))
+    assertTrue(hint(by.Darahir, "No price recorded yet: open this vendor and Search Master remembers it"))
     assertEqual(tipRow(by.Darahir, "Title"), "Potions", "the subname on hover")
     assertEqual(tipRow(by.Darahir, "Zone"), "No known spawn", "no spot anywhere (round 3 spec §4.4)")
     local A = C.Vendors(facts, { faction = "H" }, {})

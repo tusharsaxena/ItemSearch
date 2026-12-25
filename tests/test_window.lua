@@ -1,4 +1,4 @@
--- tests/test_window.lua — the Item Search window: chrome, lock, position, test mode and its strip.
+-- tests/test_window.lua — the Search Master window: chrome, lock, position, test mode and its strip.
 local T = _G.IS_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse

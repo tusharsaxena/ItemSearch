@@ -1,4 +1,4 @@
--- tests/test_item_search_tip.lua — Item Search's block on every item tooltip (DropWatcher#17, Item
+-- tests/test_item_search_tip.lua — Search Master's block on every item tooltip (DropWatcher#17, Item
 -- Search spec §4.4, mockup board 1; modules/ItemSearchTip.lua). The client's TooltipDataProcessor is
 -- this addon's own test double (tests/mock_tooltip_data.lua): the kit models none. Every ForeverDB
 -- value is the kit fake's invented data (tests/_kit/mock_foreverdb.lua); the Crafting rows read the
@@ -135,9 +135,9 @@ test("item search tip: separator, label line, Drops from, Sold by and Quests, in
     local b = block(tdp, tip)
     -- red under: the old 160-wide rule escape (round 3 spec §4.2, item 14b: it set the tooltip's width)
     assertEqual(b[1], " ", "the separator's spacer line, no escape")
-    -- owner ruling R11: the label line reads Item Search, and no other line names the addon
-    assertEqual(b[2], "Item Search", "the label line, nothing at its right yet")
-    assertEqual(find(b, "Item Search"), 2, "no title line")
+    -- owner ruling R11: the label line reads Search Master, and no other line names the addon
+    assertEqual(b[2], "Search Master", "the label line, nothing at its right yet")
+    assertEqual(find(b, "Search Master"), 2, "no title line")
     assertEqual(b[4], "Drops from")
     -- a gap line above and under every heading (FU-IS-HEADGAP, FU-IS-HEADGAP2): Drops from's (the
     -- one above it under the label), Sold by's and Quests'
@@ -161,7 +161,7 @@ test("item search tip: separator, label line, Drops from, Sold by and Quests, in
     assertTrue(b[19]:find("Reward from:|r Fixture Errand (12)", 1, true) ~= nil, b[19])
     -- red under: a hint with nothing bound
     assertEqual(#b, 19)
-    assertTrue(find(b, "open in Item Search") == nil)
+    assertTrue(find(b, "open in Search Master") == nil)
 end)
 
 test("item search tip: an unknown drop rate reads a ? on the right, never \"rate unknown\" (R6-DW-04)", function()
@@ -208,11 +208,11 @@ test("item search tip: the hint names the bound key as the client writes it, and
     tdp.show(tip, IDS.blade)
     -- the key in the library's hint-key role, inside a hint-action line (IR-IS-T5, LibKa0s#142)
     local IST = NS.ItemSearchTip
-    assertEqual(tip.__lines[#tip.__lines].text, IST.Block:RoleText("hint-key", "Ctrl-Alt-S") .. ": open in Item Search")
+    assertEqual(tip.__lines[#tip.__lines].text, IST.Block:RoleText("hint-key", "Ctrl-Alt-S") .. ": open in Search Master")
     tipSettings(NS).hint = false
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
-    assertTrue(find(b, "open in Item Search") == nil, "the hint's switch")
+    assertTrue(find(b, "open in Search Master") == nil, "the hint's switch")
 end)
 
 -- The separator texture's first two points, as { point, relative, relPoint, x, y } each.
@@ -396,7 +396,7 @@ test("item search tip: Separator line off: no spacer and no hairline; the label 
     tdp.show(tip, IDS.blade)
     local b = block(tdp, tip)
     -- red under: the label line tied to the separator's switch (14a: always drawn with the block)
-    assertEqual(b[1], "Item Search"); assertEqual(b[2], " ", "the gap above the first heading"); assertEqual(b[3], "Drops from")
+    assertEqual(b[1], "Search Master"); assertEqual(b[2], " ", "the gap above the first heading"); assertEqual(b[3], "Drops from")
     assertFalse(tex:IsShown(), "no hairline")
     local label = tip.__lines[2]
     local t = NS.Constants.TONE.mutedGold
@@ -417,7 +417,7 @@ test("item search tip: sections follow their switches and the stored order; Ques
     local b = block(tdp, tip)
     -- red under: a switched-off section drawn, an unknown key (or the retired "also") failing, or the
     -- stored order ignored
-    assertEqual(b[1], "Item Search")
+    assertEqual(b[1], "Search Master")
     assertEqual(b[3], "Quests")
     -- red under: the old Also section's "Reward from | <Title>", the relation as a heading to infer
     assertTrue(b[5]:find("|t |c%x+Reward from:|r Fixture Errand %(12%)") ~= nil, b[5])
@@ -772,7 +772,7 @@ test("item search tip: recipe rows show their skill breakpoints in their hues, m
     IST.SkillText(row)
     assertEqual(calls, 0, "memoized per recipe")
     -- red under: a memo kept across a skin switch (the hues are the skin's palette)
-    m.LibStub("LibKa0s-Skin-1.0"):SetChoice("ItemSearch", "ka0s", "obsidian")
+    m.LibStub("LibKa0s-Skin-1.0"):SetChoice("SearchMaster", "ka0s", "obsidian")
     IST.SkillText(row)
     IS.SkillParts = real
     assertEqual(calls, 1, "a skin switch empties the memo")

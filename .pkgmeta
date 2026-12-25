@@ -1,4 +1,4 @@
-package-as: ItemSearch
+package-as: SearchMaster
 
 # Libraries are vendored in libs/ and committed -- NO externals: block (packaging, library-stack-§3).
 

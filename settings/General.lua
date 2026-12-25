@@ -24,7 +24,7 @@ NS.LANDING = {
 local function refusedInCombat()
     return type(H.RefuseInCombat) == "function" and H.RefuseInCombat("reset", "all") == true
 end
-StaticPopupDialogs.ITEMSEARCH_RESET_ALL = {
+StaticPopupDialogs.SEARCHMASTER_RESET_ALL = {
     text         = L["Reset this profile to the addon's defaults? Everything you have configured in it is discarded \226\128\148 your other profiles are not affected."],
     button1      = YES,
     button2      = NO,
@@ -39,14 +39,14 @@ StaticPopupDialogs.ITEMSEARCH_RESET_ALL = {
 }
 local function confirmResetAll()
     if refusedInCombat() then return end
-    StaticPopup_Show("ITEMSEARCH_RESET_ALL")
+    StaticPopup_Show("SEARCHMASTER_RESET_ALL")
 end
 NS.ConfirmResetAll = confirmResetAll   -- the Reset all settings button's press (tests/test_schema.lua)
 
 -- ---------------------------------------------------------------------------------------------
 -- Master controls: one declaration, composed by the library (options-ui-§15). No General
 -- visibility row: the window is opened by the player, never shown by a combat state. No Sim mode
--- row: Item Search ships no simulator.
+-- row: Search Master ships no simulator.
 -- ---------------------------------------------------------------------------------------------
 local DEBUG_CONSOLE_PATH = "state.debugConsole"
 local TEST_MODE_PATH     = "state.testMode"
@@ -61,9 +61,9 @@ local masterRows, masterTail = H.MasterControls({
     omit             = { visibility = true },
     defaults         = { enabled = P.enabled, scale = P.scale, alpha = P.alpha, locked = P.locked },
     notes            = {
-        scale  = L["Scales the Item Search window."],
-        alpha  = L["Opacity of the Item Search window."],
-        locked = L["Locks the Item Search window in place."],
+        scale  = L["Scales the Search Master window."],
+        alpha  = L["Opacity of the Search Master window."],
+        locked = L["Locks the Search Master window in place."],
     },
     onResetPosition  = function() NS.Window.ResetPosition() end,
     onResetAll       = confirmResetAll,
@@ -167,14 +167,14 @@ NS.RegisterSchemaRows({
 
 local TABS = { tabs = {
     H.AppearanceTab({ owner = addonName, get = NS.SkinChoice, set = NS.WriteSkinChoice }),
-    -- The one line options-ui-§20 lets a host add under the library's intro: the Item Search key's
+    -- The one line options-ui-§20 lets a host add under the library's intro: the Search Master key's
     -- run-time default (owner ruling R11, docs/ARCHITECTURE.md register row).
     H.KeybindingsTab({ bindings = NS.BINDINGS,
-        intro = L["The Item Search key opens Item Search on the item under the pointer, or closes it. Ctrl-Alt-S is set for you once, only when that key runs nothing else."] }),
+        intro = L["The Search Master key opens Search Master on the item under the pointer, or closes it. Ctrl-Alt-S is set for you once, only when that key runs nothing else."] }),
 } }
 
 local function build(mainCategory)
-    local ctx = H.CreatePanel("ItemSearchGeneralPanel", "General", {
+    local ctx = H.CreatePanel("SearchMasterGeneralPanel", "General", {
         pageKey         = "general",
         defaultsButton  = true,
         defaultsTooltip = H.ResetAllTooltip(H.KEYBINDS_UNCHANGED),

@@ -1,4 +1,4 @@
--- tests/test_item_search_rank.lua — what Item Search shows first (Item Search feedback spec §3), the
+-- tests/test_item_search_rank.lua — what Search Master shows first (Item Search feedback spec §3), the
 -- professions you know (§4) and the per-section cap (§7): modules/ItemSearchModel.lua's IS.Rank, the
 -- level band, IS.FilterProfessions and IS.Cap. Every context and
 -- row here is invented: no ForeverDB value, no client data.

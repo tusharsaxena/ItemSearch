@@ -189,7 +189,7 @@ test("item search prices: a row's price: seen, else vendx, else vp, else the das
     end
     assertTrue(hasHint(by.Seen, "Seen here day100, for 5"))
     assertTrue(hasHint(by.Vendx, "Recorded by ForeverDB"))
-    assertTrue(hasHint(by.None, "No price recorded yet: open this vendor and Item Search remembers it"))
+    assertTrue(hasHint(by.None, "No price recorded yet: open this vendor and Search Master remembers it"))
     assertEqual(by.None.cells.price.text, "–")
     assertEqual(NS.ItemSearch.UnitPrice({ price = 500, seen = { p = 500, q = 5 } }), 100)
     assertNil(NS.ItemSearch.UnitPrice({}))
@@ -232,7 +232,7 @@ test("item search prices: hiding the other faction's vendors: counted on one dim
     -- red under: the other side's vendors listed in red (the owner: "filter out other faction vendors
     -- by default"), or the vendor ForeverDB names no side for dropped with them
     local out = lines(mixed, { faction = "H" }, true)
-    assertEqual(texts(out), "Item Search| |Sold by| |  · Invented Grocer|  · Invented Peddler|  · +2 other-faction vendors")
+    assertEqual(texts(out), "Search Master| |Sold by| |  · Invented Grocer|  · Invented Peddler|  · +2 other-faction vendors")
     assertEqual(out[#out].tone, "muted", "the count is dim")
     assertNil(out[#out].right)
     -- one of them: the singular
@@ -240,7 +240,7 @@ test("item search prices: hiding the other faction's vendors: counted on one dim
     assertEqual(plain(out[#out].text), "  · +1 other-faction vendor")
     -- every vendor the other side's: the heading and the count alone (the lead's call)
     out = lines({ mixed[1], mixed[4] }, { faction = "H" }, true)
-    assertEqual(texts(out), "Item Search| |Sold by| |  · +2 other-faction vendors")
+    assertEqual(texts(out), "Search Master| |Sold by| |  · +2 other-faction vendors")
     -- the setting off: every vendor, the other side's in red, no count
     out = lines(mixed, { faction = "H" }, false)
     assertTrue(texts(out):find("other-faction", 1, true) == nil, texts(out))
@@ -250,7 +250,7 @@ test("item search prices: hiding the other faction's vendors: counted on one dim
     assertTrue(texts(out):find("other-faction", 1, true) == nil, "no player side: nothing hidden")
     -- a cap of 1: "and 1 more" counts only the side shown, then the other side's count
     out = lines(mixed, { faction = "H" }, true, 1)
-    assertEqual(texts(out), "Item Search| |Sold by| |  · Invented Grocer|  and 1 more|  · +2 other-faction vendors")
+    assertEqual(texts(out), "Search Master| |Sold by| |  · Invented Grocer|  and 1 more|  · +2 other-faction vendors")
 end)
 
 test("item search prices: a source with no spot anywhere says No known spawn on its row tooltip", function()
@@ -362,7 +362,7 @@ test("item search prices: the diagnostics name ForeverDB_Full's state and its co
 end)
 
 -- LibKa0s#155 (ForeverDB 9.2.2): after a failed LoadFull, FullStatus() answers "failed" for the session.
--- Item Search reads it as "Full will not load": no ask, the row disabled, the footer and diagnostics say so.
+-- Search Master reads it as "Full will not load": no ask, the row disabled, the footer and diagnostics say so.
 test("item search prices: Full failed to load (FullStatus failed): no ask, the row and the footer say so (IR-IS-ADOPT, #155)", function()
     local NS, m, fake = enabled({ full = "loadfails" })
     local IS = NS.ItemSearch
@@ -388,7 +388,7 @@ test("item search prices: Full failed to load (FullStatus failed): no ask, the r
     local line
     for _, l in ipairs(lines) do if l:find("foreverDB: full=", 1, true) then line = l end end
     assertTrue(line:find("full=failed", 1, true) ~= nil, line)
-    assertTrue(line:find("fullReason=failed", 1, true) ~= nil, "the reason Item Search stopped asking: " .. line)
+    assertTrue(line:find("fullReason=failed", 1, true) ~= nil, "the reason Search Master stopped asking: " .. line)
 end)
 
 test("item search prices: a stand-down withdraws the window's pending Full ask; the stand-up asks again (IR-IS-ADOPT, #155)", function()
@@ -397,7 +397,7 @@ test("item search prices: a stand-down withdraws the window's pending Full ask; 
     assertEqual(fake.fullLoads, 0, "armed for the next frame")
     NS.SchemaRuntime.Set("enabled", false)
     m.advance(0)
-    -- red under: no WithdrawLoad (the armed 80 MB load lands for a stood-down Item Search)
+    -- red under: no WithdrawLoad (the armed 80 MB load lands for a stood-down Search Master)
     assertEqual(fake.fullLoads, 0, "withdrawn: Full did not load")
     NS.SchemaRuntime.Set("enabled", true)
     NS.ItemSearchWindow.Open()
@@ -471,12 +471,12 @@ test("item search prices: ForeverDB_Full loaded by another addon is noticed at o
     assertNil(IS.Kept(IDS.blade), "the per-item cache emptied")
     assertTrue(IS.SpotsGeneration() ~= gen, "the spot memo emptied")
     assertTrue(IS.FullState().ok, "Full counts as in")
-    assertEqual(fake.fullLoads, 1, "the other addon's load alone: Item Search loads nothing")
+    assertEqual(fake.fullLoads, 1, "the other addon's load alone: Search Master loads nothing")
     m.fireEvent("ADDON_LOADED", "ForeverDB_Full")
     assertEqual(fake.fullLoads, 1)
 end)
 
-test("item search prices: Item Search's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)", function()
+test("item search prices: Search Master's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)", function()
     local NS, m, fake = enabled({ full = "present" })
     local loadAddOn = m.C_AddOns.LoadAddOn
     -- the client fires ADDON_LOADED inside LoadAddOn, before the scheduler's own tell timer

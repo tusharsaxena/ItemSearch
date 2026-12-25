@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchView.lua — the Item Search window's pure half (DropWatcher#17, Item Search spec
+-- modules/ItemSearchView.lua — the Search Master window's pure half (DropWatcher#17, Item Search spec
 -- §4.5; Item Search feedback spec §5.2, §5.3): what the search box's text asks for, the matches it
 -- lists and their sorts, where a source stands, the item header's line, the footer's line and the
 -- ForeverDB notice, each a plain value the frame edge (modules/ItemSearchWindow.lua) draws. The

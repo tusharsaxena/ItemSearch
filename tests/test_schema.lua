@@ -21,7 +21,7 @@ end)
 test("schema: the Master controls come first, General visibility omitted, Test mode present", function()
     local paths = {}
     for i, row in ipairs(NS.Schema) do paths[row.path] = i end
-    assertEqual(paths.enabled, 1, "Enable Item Search opens the General page")
+    assertEqual(paths.enabled, 1, "Enable Search Master opens the General page")
     assertTrue(paths.visibility == nil, "no General visibility row: the window is opened by the player")
     assertTrue(paths["state.testMode"] ~= nil, "Test mode row")
     assertTrue(paths[NS.Constants.MINIMAP_PATH] ~= nil, "Minimap button row")
@@ -61,7 +61,7 @@ end)
 -- O.RefuseInCombat; a refused act writes nothing, and the library prints its gray notice once.
 test("schema: Reset all settings refuses in combat on the press and on the accept, through the library", function()
     local iNS, _, m = T.enableAddon()
-    local popup = m.StaticPopupDialogs.ITEMSEARCH_RESET_ALL
+    local popup = m.StaticPopupDialogs.SEARCHMASTER_RESET_ALL
     iNS.SetByPath("scale", 1.5)
     m.inCombat = true
     local before = #m.prints
@@ -80,7 +80,7 @@ test("schema: Reset all settings refuses in combat on the press and on the accep
     -- out of combat the same press and accept run
     m.inCombat = false
     iNS.ConfirmResetAll()
-    assertEqual(m.popupsShown[1] and m.popupsShown[1][1], "ITEMSEARCH_RESET_ALL", "the confirmation shows")
+    assertEqual(m.popupsShown[1] and m.popupsShown[1][1], "SEARCHMASTER_RESET_ALL", "the confirmation shows")
     popup.OnAccept()
     assertEqual(iNS.GetSetting("scale"), iNS.defaults.profile.scale, "the accept reset the profile")
 end)

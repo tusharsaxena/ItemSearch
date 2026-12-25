@@ -1,7 +1,7 @@
 -- core/DebugTiming.lua — timing lines in the debug console, while debug logging is on (NS-DBG-1).
 --
 -- The owner's in-game report (2026-12-18): a freeze on a creature hover and on Ctrl-Alt-S that
--- offline measurement does not reproduce. `/is perf` times only the tooltip and window buckets, so
+-- offline measurement does not reproduce. `/sm perf` times only the tooltip and window buckets, so
 -- these lines time the rest: a hover's parts, the key's parts, the ForeverDB loads, the stepped
 -- index build, and every frame that runs long.
 --
@@ -14,10 +14,10 @@
 --     <ms>)", `rest` the time no sub-part covers. T.Done ends a split its timer left open.
 --   * NS.Timing.Count(key, t0) adds one call (started at T.Clock's t0) to a named counter the next Done prints and
 --     empties ("judge 12x 340.2 ms"): the per-item costs inside a hover.
---   * NS.Timing.Note(what) remembers the last thing Item Search did, for the hitch watch.
+--   * NS.Timing.Note(what) remembers the last thing Search Master did, for the hitch watch.
 --   * THE HITCH WATCH. While debug logging is on, one OnUpdate logs every frame longer than
---     HITCH_MS with the last thing Item Search did and how long before. A long frame whose Item
---     Search work is small is someone else's (another addon's, or the client's). The line also says how
+--     HITCH_MS with the last thing Search Master did and how long before. A long frame whose Search
+--     Master work is small is someone else's (another addon's, or the client's). The line also says how
 --     the Lua heap moved across the frame (read at each OnUpdate, so from the frame before to this one):
 --     a drop of GC_DROP_MB or more says the collector ran in it, so a GC pause reads apart from the
 --     client's own layout or render (NS-FIX-9). The OnUpdate is set only while logging is on
@@ -25,9 +25,9 @@
 --   * THE FIRST BLOCK'S FRAMES (FU-IS-STUT2). NS.Timing.TraceFrames(label), called as the session's
 --     first item block and first creature block return, has the watch log the next TRACE_FRAMES frames
 --     whatever their length (the hitch watch logs only those past HITCH_MS), with every NS.Timing.Note
---     made meanwhile: "[TIMING] <label>: the next frames <ms>, <ms> ms (Item Search work meanwhile: ...;
+--     made meanwhile: "[TIMING] <label>: the next frames <ms>, <ms> ms (Search Master work meanwhile: ...;
 --     heap <+MB>)". Two frames, since the watch's OnUpdate may run in the hover's own frame first. A
---     long frame whose list holds only small Item Search work is the client's or another addon's.
+--     long frame whose list holds only small Search Master work is the client's or another addon's.
 
 local _, NS = ...
 
@@ -141,7 +141,7 @@ function T.Done(t, extra)
     T.Note(("%s (%.0f ms)"):format(t.label, ms))
 end
 
---- Remember `what` as the last thing Item Search did (the hitch watch names it).
+--- Remember `what` as the last thing Search Master did (the hitch watch names it).
 --- @param what string
 function T.Note(what)
     if not on() then return end
@@ -164,7 +164,7 @@ local function traceFrame(ms, kb)
     tr.frames[#tr.frames + 1] = ("%.0f"):format(ms)
     if #tr.frames < TRACE_FRAMES then return end
     trace = nil
-    NS.Debug("TIMING", "%s: the next frames %s ms (Item Search work meanwhile: %s; heap %+.1f MB)", tr.label,
+    NS.Debug("TIMING", "%s: the next frames %s ms (Search Master work meanwhile: %s; heap %+.1f MB)", tr.label,
         table.concat(tr.frames, ", "), #tr.work > 0 and table.concat(tr.work, ", ") or "none", (kb - tr.kb) / 1024)
 end
 
@@ -181,8 +181,8 @@ local function onUpdate(_, elapsed)
     local ms = (elapsed or 0) * 1000
     if trace then traceFrame(ms, kb) end
     if ms < HITCH_MS then return end
-    local since = last and ("last Item Search work: %s, %.0f ms before the frame ended"):format(last.what, clock() - last.at)
-        or "no Item Search work this session"
+    local since = last and ("last Search Master work: %s, %.0f ms before the frame ended"):format(last.what, clock() - last.at)
+        or "no Search Master work this session"
     NS.Debug("TIMING", "long frame: %.0f ms (%s%s)", ms, since, heapMove(kb, before))
 end
 

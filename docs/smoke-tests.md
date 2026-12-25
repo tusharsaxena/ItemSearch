@@ -1,4 +1,4 @@
-# Smoke tests — Ka0s Item Search
+# Smoke tests — Ka0s Search Master
 
 The in-client checks the headless suite cannot make, run on **WoW Forever** (the only client the
 addon ships on). Run them after a clean `/reload`, with debug logging off unless a check says to turn
@@ -11,18 +11,18 @@ free number in its theme, and a retired number is never reused.
 | ID range | Theme | What it covers |
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
-| SLASH-1..2 | Slash | `/is` and `/itemsearch`, help, the bare command |
+| SLASH-1..2 | Slash | `/sm` and `/searchmaster`, help, the bare command |
 | WINDOW-1..25 | Window | Toggle, drag and lock, test mode, the key binding, the title-bar marks' tooltips, the lock mark's face, test mode's badge words, test mode's tabs and kinds, test mode never naming the player, the fold to the title bar, the folded window's test-mode word, test mode's unknown-quest item, completed quest and six-section item, the window's fade in and out, its reversal, 0 s and the fade off, the folded marker on the library fold, the locked window's hidden grip, test mode through the fade, test mode expanding a folded locked window |
-| IS-1..73 | Item Search | The tooltip block and badge, the Item Search key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop; a Skyborne character's race-limited quests (FU-IS-RACEBIT) |
+| IS-1..73 | Item Search | The tooltip block and badge, the Search Master key, the window's search, tabs, pins, bars and verdict panel, ForeverDB and ForeverDB_Full, recorded prices, Auctionator, the profession window, the gathering nodes, the Keep or Sell page; the shared waypoint list and Chat only, the withdrawn load and a failed Full, the pooled section order list, kept settings bodies, the 0.08 icon crop; a Skyborne character's race-limited quests (FU-IS-RACEBIT) |
 | NS-TIP-1..33 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons (R4), their edge neutral and the name in its quality color (FU-IS-EDGE); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT) nor any "and N more" (FU-IS-MOREBULLET); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3); no stutter on the first tooltips (FU-IS-STUT1); a Skyborne character's race-limited quests (FU-IS-RACEBIT) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Item Search key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..9 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/is npc`; the Sections drag list with a checkbox a row and its order (FU-IS-SECTLIST) |
 | NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
-| NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Item Search key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
+| NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Search Master key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
 | NS-SN-1..9 | NPC Search Still need | Still need on the creature tooltip (ItemSearch#16): world-drop recipes left out by default and back with Include world-drop recipes in Still need, recipes, pets and mounts only, an uncached recipe filled in without a second hover, no item flood, combat and no loop; toys (IS-TOY-2): a toy you lack listed, one you have not, and whether the verdict engine recognizes a toy on WoW Forever |
 | NS-CT-1..8 | NPC Search common turn-ins | The common turn-in quests left out of the creature tooltip's Quests (ItemSearch#15): the rule over a cloth dropper, its switch, a quest in your log, the Always hide and Never hide lists and their precedence, the window's Common turn-ins filter, a creature's own turn-ins kept, Top drops and Worth per kill unchanged, ForeverDB_Full coming in |
-| WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/is wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
+| WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/sm wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -30,41 +30,42 @@ free number in its theme, and a retired number is never reused.
 | DIAG-1..7 | Diagnostics | The report, the perf workflow, feature verbs during a capture, the capture's client line, the debug console's fold, the debug console's fade, the load-time indexing lines in chat |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
+| SMR-1..10 | Rename to Search Master | The rename from Ka0s Item Search (ItemSearch#11): the AddOns list and icon, `/sm` and `/searchmaster` with `/is` and `/itemsearch` gone, the launcher logo, the settings pages and landing logo, the key bindings and their defaults, fresh saved data, the names in the window, tooltip, chat, debug console and perf window, the old keys carried over |
 
 ## Before you start
 
-- A WoW Forever client (1.60.x) with only Ka0s Item Search enabled, on a character whose
-  `ItemSearchDB` is deleted (a fresh install), unless a check says otherwise. The IS checks also
+- A WoW Forever client (1.60.x) with only Ka0s Search Master enabled, on a character whose
+  `SearchMasterDB` is deleted (a fresh install), unless a check says otherwise. The IS checks also
   need the ForeverDB addon installed and enabled; IS-9, IS-10 and IS-13 name the extra addons they
   need (ForeverDB_Full, TomTom, Auctionator, Pawn).
 - For INSTALL-2, a Retail client with the same addon folder installed.
 
 ## Install
 
-- **INSTALL-1. Loads on Forever.** Log in on Forever and open the AddOns list → Ka0s Item Search is
+- **INSTALL-1. Loads on Forever.** Log in on Forever and open the AddOns list → Ka0s Search Master is
   listed with its logo; no Lua error at login. Result:
-- **INSTALL-2. Absent on Retail.** On a Retail client open the AddOns list → Ka0s Item Search is
+- **INSTALL-2. Absent on Retail.** On a Retail client open the AddOns list → Ka0s Search Master is
   **not listed** (the `ExcludeLoadGameType: standard` gate, clients-§9). Failure: it is listed, or
   listed as out of date. Result:
-- **INSTALL-3. First-run skin picker.** On a fresh profile the skin picker opens once, the Item
-  Search window behind it in test mode; it defaults to WoW Forever. Apply or close it → it does not
+- **INSTALL-3. First-run skin picker.** On a fresh profile the skin picker opens once, the Search
+  Master window behind it in test mode; it defaults to WoW Forever. Apply or close it → it does not
   open again on that profile. Result:
 
 ## Slash
 
-- **SLASH-1. Help.** `/is help` and `/itemsearch help` → the same command list, headed by the version;
-  `/is version` prints it. Result:
-- **SLASH-2. Bare command.** `/is` with nothing after it → the settings panel opens on the landing
+- **SLASH-1. Help.** `/sm help` and `/searchmaster help` → the same command list, headed by the version;
+  `/sm version` prints it. Result:
+- **SLASH-2. Bare command.** `/sm` with nothing after it → the settings panel opens on the landing
   page. Result:
 
 ## Window
 
-- **WINDOW-1. Toggle.** `/is toggle` → the window titled Item Search opens empty with "Type an
+- **WINDOW-1. Toggle.** `/sm toggle` → the window titled Search Master opens empty with "Type an
   item's name or id on the left." and the search box focused; Escape hides it, and so does its close
   mark. Result:
-- **WINDOW-2. Drag and lock.** Drag the window, `/reload`, `/is show` → it reopens where it was
+- **WINDOW-2. Drag and lock.** Drag the window, `/reload`, `/sm show` → it reopens where it was
   dropped. Click its lock mark → the mark turns to the lock, the window no longer drags, and
-  `/is get locked` says true. Result:
+  `/sm get locked` says true. Result:
 - **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
   with an amber band under the title bar, twelve sample items in Matches (the list scrolls; gray,
   white, green and blue names, Greater Shadow Protection Potion the longest; Linen Cloth first, shown with
@@ -74,13 +75,13 @@ free number in its theme, and a retired number is never reused.
   from row's pin → a waypoint is set in Elwynn Forest; hover an item
   in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
   reopens empty. Result: pass (owner-marked 2026-12-16)
-- **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Item Search lists *Toggle Item Search
-  window*, with no key, and *Item Search* (IS-2); bind one to the first → it toggles the window. The
+- **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Search Master lists *Toggle Search Master
+  window*, with no key, and *Search Master* (IS-2); bind one to the first → it toggles the window. The
   same rows are on General → Keybindings. Result:
 - **WINDOW-5. Title-bar tooltips.** Move the window to each screen edge in turn and hover the lock,
   settings and close marks → each tooltip opens attached and centered above its mark (below it only
   where the top edge leaves no room), never on the cursor. Result:
-- **WINDOW-6. The lock mark's face (RV124A-IS).** `/is unlock` → the lock mark at the top right shows
+- **WINDOW-6. The lock mark's face (RV124A-IS).** `/sm unlock` → the lock mark at the top right shows
   the open padlock. Click it → the closed padlock, at the same size and color as the settings and close
   marks beside it; click again → the open padlock. Switch the skin (General → Skin) with the window
   open → the mark keeps the padlock of the lock's state. Result:
@@ -314,11 +315,11 @@ free number in its theme, and a retired number is never reused.
   the client's tooltip text: Interface (or System) options' UI scale, or an addon or `/console` setting
   that changes the game's tooltip font size, then hover a spell, a unit and a long armor tooltip →
   every line follows the new size, none is stuck at the old one (the lines the block wrote before
-  included). With a block shown, set Settings → Item Search → Item tooltip → Text size → Rows and
+  included). With a block shown, set Settings → Items → Item tooltip → Text size → Rows and
   reasons to 16 → the shown rows grow at once, with no new hover. Put it back to 11. Throughout, the
   block's lines keep the drop shadow the client's lines above them have (T10, F1), and any
   right-hand text on a resized line (a price or a count) still sits flush right. Result:
-- **IS-26. The bars' class color (IS-18).** On a hunter, Settings → Item Search → Item Search window →
+- **IS-26. The bars' class color (IS-18).** On a hunter, Settings → Items → Search Master window →
   Bars: Use class color sits beside Bar color, Use the skin's color on the next line, none dimmed. Show
   an item with drops (Linen Cloth) → the DROPS FROM bars are the skin's accent (the defaults). Tick Use
   class color → the bars turn hunter green at once or on the next paint; untick Use the skin's color →
@@ -330,15 +331,15 @@ free number in its theme, and a retired number is never reused.
   Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
   disappear at once, Map pins (Waypoint pins, then Waypoints) stays. Pick Item Search's arrow → they come back,
   live. With TomTom loaded and Waypoints Automatic → the blocks show, dimmed. Result: pass (owner-marked 2026-12-10)
-- **IS-28. Item tooltips grow in place and a leave hides only Item Search's own tooltip (RV124A-IS).**
-  Open Item Search on an item whose recipe makes something you have never seen, select Crafting and
+- **IS-28. Item tooltips grow in place and a leave hides only Search Master's own tooltip (RV124A-IS).**
+  Open Search Master on an item whose recipe makes something you have never seen, select Crafting and
   hover its Makes cell → the item's tooltip opens beside the window, level with the row, and stays
   there as the client fills it ("Retrieving item information" first): it never ends up over the window
   or at the screen's top right. Hover a match row, a table row, the header's icon and name, the Clear
   button and a section mark in turn → each tooltip opens where it did before (beside the window, or
   attached above a control) and goes when the pointer leaves. Set a waypoint with a pin and hover
-  Item Search's arrow → its tooltip opens beside it and goes on leave. Close the window with an item
-  tooltip open → it goes too. With `/is test` on, move the pointer over a bag item before `/is test`
+  Search Master's arrow → its tooltip opens beside it and goes on leave. Close the window with an item
+  tooltip open → it goes too. With `/sm test` on, move the pointer over a bag item before `/sm test`
   again → turning test mode off leaves the bag item's tooltip up. No Lua error throughout. Result:
 - **IS-29. The section headers' marks are the library's strip (HB-IS).** Show Linen Cloth and select
   Drops → the DROPS FROM header's marks read Filter · Sort at its right edge, spaced as the title
@@ -347,7 +348,7 @@ free number in its theme, and a retired number is never reused.
   square in the skin's accent, drawn in the window's background color and a little smaller than the
   plain marks; Reset appears at the right and Filter, Sort and the note move left with no gap. Hover
   each mark → it lights in the skin's link color (the badged square lights instead), and its
-  tooltip opens attached above it with its rows and hints, as before. Switch the skin (`/is skin`,
+  tooltip opens attached above it with its rows and hints, as before. Switch the skin (`/sm skin`,
   then another skin) with the filter still narrowing → the square follows the new skin's accent and
   stays. Click Reset → the square goes, Reset hides and the marks close up to the edge again. The
   Matches header's Sort mark sits at the same 6 px inset. No Lua error throughout. Result:
@@ -365,35 +366,35 @@ free number in its theme, and a retired number is never reused.
 - **IS-31. Links in chat (TB-IS).** Shift-click Linen Cloth into chat and click the link → the pinned
   chat tooltip carries the whole block (line, label, badge, Crafting columns). Click a link to an item
   with no block → the pinned tooltip shows no line, badge or column from the last one. With a cloth link
-  pinned, `/is skin` and pick another skin → the thin line takes the new skin's tooltip rule color at
-  once. Settings → Item Search → Item tooltip → Text size → Rows and reasons to 16 with the link pinned
+  pinned, `/sm skin` and pick another skin → the thin line takes the new skin's tooltip rule color at
+  once. Settings → Items → Item tooltip → Text size → Rows and reasons to 16 with the link pinned
   → its rows grow at once; put it back to 11. Result:
 - **IS-32. Comparison tooltips (TB-IS).** Hover an equippable item you could wear, so the comparison
   tooltips open beside it → by default only the hovered item carries the block, the comparison
-  tooltips none. Settings → Item Search → Item tooltip: tick Comparison tooltips → hover again → each
+  tooltips none. Settings → Items → Item tooltip: tick Comparison tooltips → hover again → each
   comparison tooltip has its own block (line, label, rows), each line in place, no line or badge
   borrowed from the hovered tooltip; move off and on a few times → nothing doubles. Untick it again.
   Result:
 - **IS-33. A refill on an item the client has not cached (TB-IS).** After `/reload`, hover or link an
-  item you have not seen this session (a chat link from another player, or `/is search` a rare drop and
+  item you have not seen this session (a chat link from another player, or `/sm search` a rare drop and
   hover its row) → the tooltip first reads "Retrieving item information", then fills; the block shows
   once on that fill (one line, one label, one badge, which may move from Hold to its verdict as the
   item's info arrives), never twice, and the line sits under the item's own lines with no gap and no
   second line. Result:
 - **IS-34. A stand-down takes the block down at once (TB-IS).** Pin a cloth link from chat so its block
-  shows, then `/is disable` → its thin line, badge and profession column go at once and its text drops
+  shows, then `/sm disable` → its thin line, badge and profession column go at once and its text drops
   back to the client's size (the words themselves stay until the tooltip is shown again); hover any bag
-  item → no block. `/is enable` → hover the cloth → the block is back. No Lua error. Result:
+  item → no block. `/sm enable` → hover the cloth → the block is back. No Lua error. Result:
 - **IS-35. Text sizes across two tooltips (TB-IS review).** Click a Linen Cloth link in chat so its
-  tooltip stays pinned, then hover the same cloth in your bags and move off it. Settings → Item Search
-  → Item tooltip → Text size → Item Search label to 16 → the pinned tooltip's label grows at once.
+  tooltip stays pinned, then hover the same cloth in your bags and move off it. Settings → Items
+  → Item tooltip → Text size → Search Master label to 16 → the pinned tooltip's label grows at once.
   Now hover a weapon in your bags and move off, then set Section headings to 13 → the pinned
   tooltip's headings grow; hover a few unrelated items with no block (a gray vendor item, a quest
   item) → their lines read at the client's own size, none at 13. Put both sizes back (14 and 12).
   No Lua error. Result:
 - **IS-36. ForeverDB_Full loaded by another addon (IS-38).** With ForeverDB_Full and Ka0s TradeCraft
-  installed, set Load ForeverDB (Full) to Never, `/reload` and `/is debug on`. Hover an item so
-  ForeverDB loads, then open TradeCraft's Recipe tree (it loads Full) → the console (`/is debug`)
+  installed, set Load ForeverDB (Full) to Never, `/reload` and `/sm debug on`. Hover an item so
+  ForeverDB loads, then open TradeCraft's Recipe tree (it loads Full) → the console (`/sm debug`)
   shows one `[SEARCH]` line "ForeverDB_Full already loaded by another addon", and a vendor's Sold by
   row that read "No known spawn" before now shows its map spot. No Lua error. Result:
 - **IS-37. A suffixed item's badge (IS-39).** On WoW Forever, hover an item whose name carries a
@@ -403,10 +404,10 @@ free number in its theme, and a retired number is never reused.
   question docs/known-limitations.md leaves open). No Lua error. Result:
 - **IS-38. A shift-click that opens chat leaves the edit box untainted (audit IS-28,
   events-frames-taint-§10).** On WoW Forever, with chat closed (no edit box open), open the window on
-  Linen Cloth and shift-click a row → the chat edit box opens with the link (Item Search opened it
+  Linen Cloth and shift-click a row → the chat edit box opens with the link (Search Master opened it
   through `ChatFrameUtil.OpenChat` or `ChatFrame_OpenChat`, `core/Compat.lua`'s `LinkInChat`). Clear
   the box, type `/target player` in it and press Enter → you target yourself, with no
-  `ADDON_ACTION_BLOCKED` or `ADDON_ACTION_FORBIDDEN` naming Ka0s Item Search (`/console
+  `ADDON_ACTION_BLOCKED` or `ADDON_ACTION_FORBIDDEN` naming Ka0s Search Master (`/console
   taintLog 1` beforehand shows any in `Logs/taint.log`). Repeat in combat (a training dummy):
   shift-click a row with chat closed, then `/target player` in that box. Note in the result whether
   either run was blocked. No Lua error. Result:
@@ -420,7 +421,7 @@ free number in its theme, and a retired number is never reused.
   Section order: the line "The order the tooltip writes its sections in. Drag a section by its handle to
   move it." sits a row gap (8 px) above the first drag row, the same gap a setting row keeps under its
   line, not touching it. Drag a section and use Defaults → the gap holds after each repaint. Result: pass (owner-marked 2026-12-10)
-- **IS-41. The recipe table is LibKa0s's (ItemSearch#8).** `/is diagnostics` → the report's recipes line
+- **IS-41. The recipe table is LibKa0s's (ItemSearch#8).** `/sm diagnostics` → the report's recipes line
   reads `recipes: build=1.60.1.71139 count=2494`. Show Heavy Leather and select Crafting → its recipe
   rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
   lacks (IS-14); hover Copper Ore and Peacebloom → Gathered from names Mining 1 and Herbalism 1 (IS-16).
@@ -1860,3 +1861,57 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   Forever. No Lua error and no taint warning at login or after the reload, on either client. **Fail:**
   any Lua error naming this addon or LibKa0s, at login or after the reload.
   Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)
+
+## Rename to Search Master (ItemSearch#11, 2026-12-25)
+
+Ka0s Item Search is now Ka0s Search Master: folder `SearchMaster`, saved data `SearchMasterDB` and
+`SearchMasterPerfDB`, slash `/sm` and `/searchmaster`. Run these on a fresh install: the
+`AddOns/SearchMaster` folder in place, no `AddOns/ItemSearch` folder, and neither `ItemSearch.lua` nor
+`SearchMaster.lua` under `WTF/Account/<account>/SavedVariables/`.
+
+- **SMR-1. AddOns list.** At the character screen open the AddOns list → Ka0s Search Master is listed
+  with the new shield icon, and there is no Ka0s Item Search entry. Log in: no Lua error.
+  Result:
+- **SMR-2. New slash commands.** `/sm help` and `/searchmaster help` → the same command list, headed by
+  the version. `/sm toggle` and `/searchmaster toggle` each open the window, and again close it.
+  Result:
+- **SMR-3. Old slash commands gone.** `/is help` and `/itemsearch help` → the game's own unknown-command
+  line; the addon prints nothing and opens nothing. **Fail:** either one reaches the addon.
+  Result:
+- **SMR-4. Launcher logo.** The minimap button shows the new Search Master logo, and so does the
+  addon's icon on a data broker display, if one is installed. The button's tooltip names Ka0s Search
+  Master.
+  Result:
+- **SMR-5. Settings.** `/sm` → the settings open on the Ka0s Search Master category, its landing page
+  showing the new logo. Under it the pages read General, Items, Creatures, Keep or Sell and Profiles,
+  in that order; no page is named Item Search.
+  Result:
+- **SMR-6. Key bindings.** Options → Keybindings lists a Ka0s Search Master category with three keys:
+  Toggle Search Master window (unbound), Search Master (Ctrl-Alt-S) and Show Wowhead link
+  (Ctrl-Alt-W). Log in on a second character: Ctrl-Alt-S and Ctrl-Alt-W are set there too, on that
+  character's first login, when those keys run nothing else.
+  Result:
+- **SMR-7. Fresh saved data.** Change one setting, then log out. `WTF/Account/<account>/SavedVariables/`
+  now holds `SearchMaster.lua`, whose table is `SearchMasterDB` with the setting in it. Then copy an old
+  `ItemSearch.lua` in beside it and log in: the addon still runs on its own settings, and nothing from
+  `ItemSearchDB` shows up. **Fail:** any setting read from `ItemSearchDB`.
+  Result:
+- **SMR-8. The window, the tooltip and chat.** Open the window → its title reads Search Master (and
+  the same in test mode, `/sm test`). Hover an item → the block's label line reads Search Master, and
+  its last line reads `Ctrl-Alt-S: open in Search Master`. The addon's chat lines start with the cyan
+  `[SM]` tag.
+  Result:
+- **SMR-9. Debug console and perf window.** `/sm debug` → the console's title reads Search Master, and
+  `/sm diagnostics` writes its markers with Ka0s Search Master. `/sm perf` → the perf window's title
+  reads Search Master.
+  Result:
+- **SMR-10. Keys carried over from Ka0s Item Search.** Before the first login under Search Master, with
+  an old `bindings-cache.wtf` (account or character) that maps keys to `CLICK
+  ItemSearchToggleWindow:LeftButton`, `CLICK ItemSearchKey:LeftButton` and `CLICK
+  ItemSearchWowheadKey:LeftButton` (bind a key to each under Ka0s Item Search before the rename, or
+  keep a pre-rename copy), log in → Options → Keybindings → Ka0s Search Master shows those same keys on
+  Toggle Search Master window, Search Master and Show Wowhead link, and each works: the toggle key
+  opens and closes the window, the Search Master key opens the item under the pointer, the Wowhead key
+  opens the copy window. A Ctrl-Alt-S the old Item Search key held is on Search Master, not left
+  "taken". `/reload` → the keys stay. **Fail:** a key that does nothing, or a key lost.
+  Result:

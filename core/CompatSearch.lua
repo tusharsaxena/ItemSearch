@@ -1,5 +1,5 @@
 local _, NS = ...
--- core/CompatSearch.lua — the client reads Item Search makes (DropWatcher#17, Item Search spec §4.2,
+-- core/CompatSearch.lua — the client reads Search Master makes (DropWatcher#17, Item Search spec §4.2,
 -- §4.3): who the player is (race and class ids, for a quest's masks), where a quest stands (in the
 -- log, completed), the player's rank in each profession, an item the
 -- client has cached, the client's build and the open profession window's recipes and reagents;
@@ -472,7 +472,7 @@ local function keepRank(ranks, line, rank)
 end
 
 -- One C_SkillInfo line into `ranks`: its skill line and its parent's, the higher rank kept (no
--- table per line: Item Search reads the ranks on every tooltip hover).
+-- table per line: Search Master reads the ranks on every tooltip hover).
 local function addSkillLine(ranks, info)
     if not plainTable(info) or info.isHeader == true then return end
     local rank = plainNumber(info.rank or info.skillRank)
@@ -755,7 +755,7 @@ function Compat.DateText(t)
     return ok and plainString(text) or nil
 end
 
--- ── the Item Search window and its key (spec §4.5, §4.6) ────────────────────────────────────
+-- ── the Search Master window and its key (spec §4.5, §4.6) ────────────────────────────────────
 
 --- A map's name (C_Map.GetMapInfo(mapID).name); nil for no API, no such map or a secret answer.
 --- @param mapID number
@@ -842,7 +842,38 @@ function Compat.BindKey(key, command)
     return true
 end
 
--- ── the merchant window (round 3 spec §4.4: the prices Item Search records) ───────────────
+--- Every key bound to `command` (GetBindingKey answers up to two), {} for none; nil without the API.
+--- @param command string
+--- @return string[]|nil
+function Compat.BindingKeys(command)
+    if type(GetBindingKey) ~= "function" then return nil end
+    local out = {}
+    for _, answer in ipairs({ GetBindingKey(command) }) do
+        local key = plainString(answer)
+        if key and key ~= "" then out[#out + 1] = key end
+    end
+    return out
+end
+
+--- Bind `key` to `command` without saving (SetBinding); the caller saves once with SaveBindingSet.
+--- True when it ran; out of combat only (the caller asks).
+--- @param key string
+--- @param command string
+--- @return boolean
+function Compat.SetKey(key, command)
+    if type(SetBinding) ~= "function" then return false end
+    return SetBinding(key, command) and true or false
+end
+
+--- Save the binding set in force (SaveBindings(GetCurrentBindingSet())). True when it ran.
+--- @return boolean
+function Compat.SaveBindingSet()
+    if not (type(SaveBindings) == "function" and type(GetCurrentBindingSet) == "function") then return false end
+    SaveBindings(GetCurrentBindingSet())
+    return true
+end
+
+-- ── the merchant window (round 3 spec §4.4: the prices Search Master records) ───────────────
 
 -- One call in pcall: its answers, or nothing on an error or without the function.
 local function tryCall(fn, ...)
@@ -906,7 +937,7 @@ local function auctionatorAPI()
     return type(api) == "table" and api or nil
 end
 
---- Whether Auctionator is loaded with the price reads Item Search asks (its public API v1's
+--- Whether Auctionator is loaded with the price reads Search Master asks (its public API v1's
 --- GetAuctionPriceByItemLink or GetAuctionPriceByItemID).
 --- @return boolean
 function Compat.AuctionatorLoaded()

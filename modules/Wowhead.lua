@@ -8,35 +8,35 @@ local addonName, NS = ...
 -- positive whole number no larger than 2^31 - 1 (WH.MAX_ID: "%d" garbles a larger one on Lua 5.1);
 -- any other kind or id answers nil and shows nothing.
 --
--- THE WINDOW. Item Search's own small window (FU-IS-WHBOX, the owner's request of 2026-12-22: no grip,
+-- THE WINDOW. Search Master's own small window (FU-IS-WHBOX, the owner's request of 2026-12-22: no grip,
 -- no scroll bar, a box holding the link), one frame for the session, built on the first show: WH.WIDTH
 -- by WH.HEIGHT and never resized. Top to bottom, every part on the window's horizontal center: the
 -- title bar, "Wowhead Link" (window titles: the bare name) with its close mark alone (a companion,
 -- HeaderButtons); the line "Press Ctrl+C to copy, then paste the link into your browser." in
 -- text.muted; a one-line edit box (the skin's input look through S.EditBox: its fill, a 1 px edge, the
 -- focus edge while it has the keys) WH.BOX_W by WH.BOX_H, the address padded evenly inside; and a Close
--- button. Skinned by Item Search's skin owner, fading in and out through the addon's fader, Escape
+-- button. Skinned by Search Master's skin owner, fading in and out through the addon's fader, Escape
 -- through UISpecialFrames and the box. Opening it again replaces the address in the same frame; every
 -- show sets the text, then shows, then focuses the box and selects the whole address; a typed key puts
--- the address back. It opens over the Item Search window when that is shown. It is a plain frame with
--- no secure child, so it opens in combat, as the Item Search window does. Without LibKa0s-Widgets-1.0
+-- the address back. It opens over the Search Master window when that is shown. It is a plain frame with
+-- no secure child, so it opens in combat, as the Search Master window does. Without LibKa0s-Widgets-1.0
 -- the address is printed in chat instead.
 --
 -- THREE WAYS IN:
---   * the Wowhead key (Bindings.xml's third row, `CLICK ItemSearchWowheadKey:LeftButton`, its button
+--   * the Wowhead key (Bindings.xml's third row, `CLICK SearchMasterWowheadKey:LeftButton`, its button
 --     made in modules/Window.lua; Ctrl-Alt-W set once per character by modules/ItemSearchKey.lua while
 --     free): WH.Press reads what is under the pointer (WH.Hovered) and shows its address. Over nothing
---     it does nothing and prints nothing (the Item Search key prints nothing either); stood down it
---     refuses on the one refusal line, as the Item Search key does;
+--     it does nothing and prints nothing (the Search Master key prints nothing either); stood down it
+--     refuses on the one refusal line, as the Search Master key does;
 --   * the Wowhead button in the window's subject header (WH.BuildButton, WH.PaintButton, called by
 --     modules/ItemSearchSubject.lua): at the header's top right for an item or a quest, beside
 --     Nearest spawn on a creature while that shows. The item header's "Shift-click" hint moves to its
 --     left. It hides with the fold (the window's FOLD_BODY lists `wowheadButton`);
---   * `/is wowhead [item|npc|quest] <id>` (settings/Slash.lua, WH.Slash): a bare number is an item;
+--   * `/sm wowhead [item|npc|quest] <id>` (settings/Slash.lua, WH.Slash): a bare number is an item;
 --     no argument links what the open window shows; nothing shown, or anything else, prints the usage.
 --
 -- WHAT IS UNDER THE POINTER (WH.Hovered), first that answers:
---   1. a row of the Item Search window under the mouse (Compat.MouseFocus, walked up to the row
+--   1. a row of the Search Master window under the mouse (Compat.MouseFocus, walked up to the row
 --      marked `tipRow`, which must sit inside the window): a table row's item, creature or quest
 --      (`_item`, `_npc`, `_quest`), an item overlay's item, a match row's item, a group row's creature
 --      or quest;
@@ -56,13 +56,13 @@ local K = C.ITEM_SEARCH.WOWHEAD
 
 local Compat = NS.Compat
 
-WH.FRAME_NAME = "ItemSearchWowheadWindow"   -- the UISpecialFrames entry
+WH.FRAME_NAME = "SearchMasterWowheadWindow"   -- the UISpecialFrames entry
 WH.WIDTH, WH.HEIGHT = 400, 150               -- the link window, fixed
 WH.BOX_W, WH.BOX_H = 340, 26                 -- the address's box
 WH.CLOSE_W = 90                              -- the Close button's width
 WH.BUTTON_W = 90                             -- the header button's width
 WH.KINDS = { item = true, npc = true, quest = true }
-WH.USAGE = "/is wowhead [item|npc|quest] <id>"
+WH.USAGE = "/sm wowhead [item|npc|quest] <id>"
 WH.MAX_ID = 2 ^ 31 - 1                       -- the largest id an address carries
 WH.NAME_GAP = 8                              -- the item name's gap before the Shift-click hint
 
@@ -72,7 +72,7 @@ local BOX_Y = HINT_Y + 24     -- the box's top
 local CLOSE_Y = 18            -- the Close button's bottom, up from the window's bottom
 local BOX_PAD = 8             -- the address's inset at each end of the box
 local ROW_DEPTH = 4     -- how far up from the mouse's frame a row is looked for
-local WINDOW_DEPTH = 12 -- how far up from that row the Item Search window is looked for
+local WINDOW_DEPTH = 12 -- how far up from that row the Search Master window is looked for
 
 local win        -- the link window, made on first use
 local shownURL   -- the address in the box
@@ -162,7 +162,7 @@ local function build()
     local f = CreateFrame("Frame", WH.FRAME_NAME, UIParent, "BackdropTemplate")
     f:SetSize(WH.WIDTH, WH.HEIGHT)
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    -- over the Item Search window (and the settings panel's dialogs), as the copy window was
+    -- over the Search Master window (and the settings panel's dialogs), as the copy window was
     f:SetFrameStrata("FULLSCREEN")
     f:SetToplevel(true)
     f:EnableMouse(true)
@@ -211,7 +211,7 @@ function WH.Show(kind, id)
         return true
     end
     shownURL = url
-    -- placed on every show: over the Item Search window wherever it was dragged, else the screen's center
+    -- placed on every show: over the Search Master window wherever it was dragged, else the screen's center
     local anchor = ISW().Frame()
     f:ClearAllPoints()
     if anchor and anchor:IsShown() then
@@ -280,7 +280,7 @@ local function subjectOfRow(row, focus)
     return nil
 end
 
---- The subject of the Item Search window's row under the mouse (`focus`, the mouse's frame), or nil.
+--- The subject of the Search Master window's row under the mouse (`focus`, the mouse's frame), or nil.
 --- @param focus table|nil
 --- @return string|nil kind, number|nil id
 function WH.RowSubject(focus)
@@ -415,7 +415,7 @@ local function parse(rest)
     return nil
 end
 
---- `/is wowhead [item|npc|quest] <id>` (settings/Slash.lua). Answers whether a link shows.
+--- `/sm wowhead [item|npc|quest] <id>` (settings/Slash.lua). Answers whether a link shows.
 --- @param rest string|nil
 --- @return boolean
 function WH.Slash(rest)

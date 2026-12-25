@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchWindowSearch.lua — the Item Search window's search (the left pane's matches),
+-- modules/ItemSearchWindowSearch.lua — the Search Master window's search (the left pane's matches),
 -- moved out of modules/ItemSearchWindow.lua so the window stays under the 1500-line cap (PL-R-ItemSearch,
 -- the perf and loads run). The window's header names what the search does (THE LEFT PANE); this file
 -- holds its state: the box's text, the debounce, the matches and the items' Sort.
@@ -14,7 +14,7 @@ local _, NS = ...
 -- ONE TAB A KEYSTROKE. A typed search (the debounce, the fold's kept search, the index's search again)
 -- runs the open tab's search alone in its frame; the other tabs' searches follow, one a frame (a
 -- cancelable next-frame handle), so a keystroke's frame stays inside the 16 ms budget, and each fills
--- its tab's count. A deliberate search (Enter, `/is search`, a Search finds switch) runs all three at
+-- its tab's count. A deliberate search (Enter, `/sm search`, a Search finds switch) runs all three at
 -- once. A click on a tab whose search has not run yet runs it then.
 --
 -- WHICH TAB (NS.ItemSearchBrowse.PickTab). On a new query the open tab stays while it has rows (or
@@ -22,7 +22,7 @@ local _, NS = ...
 -- before it ran. A tab the player clicks holds for that query. The open tab is kept for the session
 -- (NS.ItemSearchGroups.OpenTab).
 --
--- INDEXING. Once Item Search steps ForeverDB's indexes, a search typed before its tab's index is built
+-- INDEXING. Once Search Master steps ForeverDB's indexes, a search typed before its tab's index is built
 -- finds nothing yet: the list says "Indexing..." (the library's IndexReady answers `false, "pending"`)
 -- and the creature stepper (modules/NPCSearch.lua) runs the search again once the index is ready
 -- (WS.IndexStep), while the window is shown; an index ready while it was closed is searched on the
@@ -78,7 +78,7 @@ end
 
 -- ── the window's reads (WS) ─────────────────────────────────────────────────────────────────
 
---- Set the box's text without searching (`/is search <text>` sets it, then runs the search now).
+--- Set the box's text without searching (`/sm search <text>` sets it, then runs the search now).
 --- @param t string|nil
 function WS.SetText(t) query = type(t) == "string" and t or "" end
 

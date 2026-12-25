@@ -1,29 +1,29 @@
 local _, NS = ...
--- modules/ItemSearch.lua — Item Search's gate, ForeverDB's first-use load and the cached model
+-- modules/ItemSearch.lua — Search Master's gate, ForeverDB's first-use load and the cached model
 -- (moved from Ka0s Drop Watcher, DropWatcher#17 and #19; Item Search spec §1, §2, §4.3).
 --
--- THE LOAD (clients-§11, performance-§14; LibKa0s#150, the owner's ruling of 2026-12-19). Item Search
+-- THE LOAD (clients-§11, performance-§14; LibKa0s#150, the owner's ruling of 2026-12-19). Search Master
 -- never loads ForeverDB itself. LibKa0s-ForeverDB-1.0's scheduler does, once a session for every
--- addon: IS.Schedule records Item Search's wish at the stand-up (OnEnable's), "idle" while Item Search
+-- addon: IS.Schedule records Search Master's wish at the stand-up (OnEnable's), "idle" while Search Master
 -- is wanted (its tooltip block or its window switched on), so the base loads a few seconds after
 -- PLAYER_ENTERING_WORLD, out of combat, in a frame no input caused. A feature used before that moment
 -- (the window's open or show, the key, a tooltip's first hover) calls IS.Ask, which asks the
 -- scheduler (RequestLoad): the load runs on the next safe frame, never inside the caller (in combat
 -- after the combat's end, never in the regen frame), and the window shows its partial state
 -- ("ForeverDB: loading…") until it lands. A frame after the load (RequestLoad's onDone, or for a
--- load no ask of ours made, the frame after its ADDON_LOADED) Item Search notices it and does its
+-- load no ask of ours made, the frame after its ADDON_LOADED) Search Master notices it and does its
 -- after-load work once: the item-name index warmed in a frame of its own (IS.WarmNames), the
 -- creature indexes' stepper armed (they and the item -> quests index build stepped,
 -- modules/NPCSearch.lua), ForeverDB_Full asked if the open window wants it, and an open window
--- repainted. Nothing is asked while Item Search is off, stood down, or test mode is on (its canned
+-- repainted. Nothing is asked while Search Master is off, stood down, or test mode is on (its canned
 -- reader stands in); a switch moving records the wish again (IS.Refresh) and loads nothing. The
--- after-load work is Item Search's own: a load another addon made while Item Search is off or stood
+-- after-load work is Search Master's own: a load another addon made while Search Master is off or stood
 -- down builds nothing, and the switch turned on (IS.Refresh) or the stand-up runs it the frame after.
 --
 -- THE READS NEVER LOAD. IS.State answers where ForeverDB stands without loading anything (the
 -- adapter's Status() is a diagnostics read): "loaded" once this file's load answered true,
 -- "failed" when it answered false (disabled, or a reshaped database), "missing" when the client
--- does not know the addon, "off" while Item Search is off, and "loading" before the load; "loaded"
+-- does not know the addon, "off" while Search Master is off, and "loading" before the load; "loaded"
 -- too while test mode is on (its canned reader, modules/TestMode.lua, IS.Reader). IS.Get reads
 -- ForeverDB only in "loaded". A canned quest's state is the canned set's while test mode is on
 -- (NS.TestMode.QuestState): the live quest log never holds an invented id.
@@ -35,7 +35,7 @@ local _, NS = ...
 --
 -- FOREVERDB_FULL (round 3 spec §4.6). The uncapped companion addon holds the map spots the base
 -- slice leaves out. The scheduler loads it (RequestLoad{ full = true }, a frame of its own); WHEN is this file's policy, the
--- `fullDB` setting: "window" (the default) loads it on the Item Search window's first
+-- `fullDB` setting: "window" (the default) loads it on the Search Master window's first
 -- open of a session (IS.WantFull, from modules/ItemSearchWindow.lua), "never" never does. It loads
 -- only once ForeverDB itself is loaded, and never in combat (the scheduler waits for the combat's
 -- end and loads on a later frame). The ask lasts as long
@@ -69,7 +69,7 @@ local pruned = false
 -- (slash-commands-§7, IS-26): the item-name warm, Full's repaint, the after-load work.
 local timers = { warm = nil, full = nil, landed = nil }
 
-local HOST = NS.Constants.BRAND   -- Item Search's name to the load scheduler
+local HOST = NS.Constants.BRAND   -- Search Master's name to the load scheduler
 local stateNow, repaintWindow     -- defined under "the load"
 
 local function cancel(key)
@@ -88,14 +88,14 @@ end
 
 -- ── the gate ────────────────────────────────────────────────────────────────────────────────
 
---- Whether Item Search runs on this client: always (the addon loads on WoW Forever alone,
+--- Whether Search Master runs on this client: always (the addon loads on WoW Forever alone,
 --- clients-§9); kept so a caller reads one gate.
 --- @return boolean
 function IS.Enabled()
     return true
 end
 
---- Whether the player wants Item Search now: the addon stands up, and its tooltip block or its
+--- Whether the player wants Search Master now: the addon stands up, and its tooltip block or its
 --- window is switched on.
 --- @return boolean
 function IS.Wanted()
@@ -132,7 +132,7 @@ function IS.PeekState()
     return stateNow()
 end
 
---- Where ForeverDB stands for Item Search, never loading it: "loaded", "failed", "missing", "off" or
+--- Where ForeverDB stands for Search Master, never loading it: "loaded", "failed", "missing", "off" or
 --- "loading" (see the header). While test mode is on, "loaded": the canned reader is. A state that
 --- moved since the last call empties the per-item cache and the remembered spots.
 --- @return string
@@ -153,7 +153,7 @@ function IS.FailReason()
     return load.done and not load.ok and load.reason or nil
 end
 
--- Whether the Item Search window is on screen: the one place ForeverDB_Full may be asked from.
+-- Whether the Search Master window is on screen: the one place ForeverDB_Full may be asked from.
 local function windowShown()
     local W = NS.ItemSearchWindow
     return W ~= nil and W.IsShown ~= nil and W.IsShown() == true
@@ -207,9 +207,9 @@ function IS.FullPending()
     return (scheduled("full", true))
 end
 
---- The scheduler's wish for Item Search (performance-§14, LibKa0s#150): the base loads at the idle
+--- The scheduler's wish for Search Master (performance-§14, LibKa0s#150): the base loads at the idle
 --- moment a few seconds after login (out of combat, once a session, shared with every other host)
---- while Item Search is wanted, never while it is off or stood down; ForeverDB_Full only on the
+--- while Search Master is wanted, never while it is off or stood down; ForeverDB_Full only on the
 --- window's ask ("use"), or never, by the `fullDB` setting. Called at the stand-up (OnEnable's),
 --- when a switch moves (IS.Refresh) and at the stand-down. Records a wish only: nothing loads here.
 function IS.Schedule()
@@ -223,7 +223,7 @@ function IS.Schedule()
         full = (on and IS.FullPolicy() == "window") and "use" or "never" })
 end
 
--- The base load is in (the scheduler's, another addon's, or a lookup's): kept as Item Search's
+-- The base load is in (the scheduler's, another addon's, or a lookup's): kept as Search Master's
 -- answer. Available() only answers here, since ForeverDB is loaded (it never loads a loaded addon).
 local function notice()
     if load.done then return true end
@@ -257,7 +257,7 @@ function IS.TimeLoad(which, label)
     NS.Timing.Note(label)
 end
 
--- ForeverDB's state for Item Search, outside test mode, computed and nothing more (a load another
+-- ForeverDB's state for Search Master, outside test mode, computed and nothing more (a load another
 -- host made, the idle one included, is noticed here: a plain IsLoaded read until then).
 stateNow = function()
     if load.done or notice() then return load.ok and "loaded" or "failed" end
@@ -289,7 +289,7 @@ local function afterLoad(painted)
     if not painted then repaintWindow() end
 end
 
--- The scheduler's answer to Item Search's ask, a frame after the load (RequestLoad's onDone), or the
+-- The scheduler's answer to Search Master's ask, a frame after the load (RequestLoad's onDone), or the
 -- frame after another host's load (ADDON_LOADED, noticed).
 local function landed(ok, reason)
     load.deferred, load.waitCombat = false, false
@@ -301,8 +301,8 @@ local function landed(ok, reason)
     afterLoad()
 end
 
--- Item Search wanted again (a switch turned on, the stand-up): the after-load work a load made while
--- it was off or stood down still owes (that load's ADDON_LOADED may never have reached Item Search, so
+-- Search Master wanted again (a switch turned on, the stand-up): the after-load work a load made while
+-- it was off or stood down still owes (that load's ADDON_LOADED may never have reached Search Master, so
 -- it is noticed here), the frame after; done already, the creature stepper asked again for what
 -- changed meanwhile (ForeverDB_Full; NPC.PrepareSoon arms nothing when the indexes are up to date).
 local function resumeAfterLoad()
@@ -452,7 +452,7 @@ function IS.TryFull()
     local FDB = NS.ForeverDB
     local status = FDB.FullStatus()
     if status == "loaded" then onFull(false); return true end
-    -- "failed" (ForeverDB 9.2.2, LibKa0s#155): a LoadFull this session, Item Search's or another
+    -- "failed" (ForeverDB 9.2.2, LibKa0s#155): a LoadFull this session, Search Master's or another
     -- addon's, failed and the library keeps it. Full will not load this session: the ask is settled,
     -- the fullDB row dims and the footer and the diagnostics say why.
     if status == "failed" then
@@ -473,21 +473,21 @@ function IS.TryFull()
     return false
 end
 
---- The Item Search window opened: the session's ForeverDB_Full load may be asked now (IS.TryFull).
+--- The Search Master window opened: the session's ForeverDB_Full load may be asked now (IS.TryFull).
 --- @return boolean
 function IS.WantFull()
     full.asked = true
     return IS.TryFull()
 end
 
---- The Item Search window closed: its ask for ForeverDB_Full ends with it (IS-27), so a later load of
+--- The Search Master window closed: its ask for ForeverDB_Full ends with it (IS-27), so a later load of
 --- the base (a tooltip hover's) asks no Full load; the next open asks again. A Full load the scheduler
 --- already armed still lands (the library's; its repaint finds no window).
 function IS.UnwantFull()
     full.asked = false
 end
 
---- Where ForeverDB_Full stands for Item Search: `{ asked, waitingForCombat, done, ok, reason }`, a
+--- Where ForeverDB_Full stands for Search Master: `{ asked, waitingForCombat, done, ok, reason }`, a
 --- new table (the diagnostics and the tests).
 --- @return table
 function IS.FullState()
@@ -495,7 +495,7 @@ function IS.FullState()
         reason = full.reason }
 end
 
---- Whether ForeverDB_Full is in for Item Search (its load, or another addon's, noticed): a plain
+--- Whether ForeverDB_Full is in for Search Master (its load, or another addon's, noticed): a plain
 --- boolean, no table (the creature indexes' stepper asks it on every window show, NS-FIX-9).
 --- @return boolean
 function IS.FullIn()
@@ -511,9 +511,9 @@ end
 --- A feature's ask for ForeverDB (clients-§11, performance-§14): the window's open or show, the key, a
 --- tooltip's first hover. It never loads in the caller's frame: it asks the scheduler
 --- (LibKa0s-ForeverDB-1.0's RequestLoad), which loads on the next safe frame (out of combat; in combat
---- after the combat's end) and tells Item Search a frame after the load, so the window paints its
+--- after the combat's end) and tells Search Master a frame after the load, so the window paints its
 --- partial state ("ForeverDB: loading…") until then. Once the load answered, an ask does nothing more.
---- Nothing is asked while Item Search is not wanted or test mode is on. Answers whether ForeverDB is
+--- Nothing is asked while Search Master is not wanted or test mode is on. Answers whether ForeverDB is
 --- loaded now. (`defer`, the tooltip's old next-frame flag, is the only way now and is ignored.)
 --- @return boolean
 function IS.Ask()
@@ -676,7 +676,7 @@ local function logStatic(itemID, static)
     end
 end
 
---- Everything Item Search knows about `itemID` (IS.Facts' shape), or nil for no item id. Reads
+--- Everything Search Master knows about `itemID` (IS.Facts' shape), or nil for no item id. Reads
 --- ForeverDB only once it is loaded; never loads it.
 --- @param itemID number
 --- @return table|nil
@@ -730,7 +730,7 @@ end
 
 -- ── events and the lifecycle ────────────────────────────────────────────────────────────────
 
--- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher).
+-- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/SearchMaster.lua's dispatcher).
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_ENTERING_WORLD", "OnItemSearchWorld" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnItemSearchRegen" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ADDON_LOADED", "OnItemSearchAddonLoaded" }
@@ -741,7 +741,7 @@ function NS.addon.OnItemSearchWorld()
 end
 
 -- ForeverDB or ForeverDB_Full loaded (the scheduler's idle load, another addon's, or ours): the load's
--- frame is marked (no stepped work in it) and Item Search notices it the frame after, never in it.
+-- frame is marked (no stepped work in it) and Search Master notices it the frame after, never in it.
 -- Another addon's Full (TradeCraft's Recipe tree loads it on its first open) resets once, never a load
 -- of ours (IS-38).
 function NS.addon.OnItemSearchAddonLoaded(_, _, name)
@@ -766,10 +766,10 @@ function NS.addon.OnItemSearchRegen()
 end
 
 -- A stand-down cancels every one-shot this file armed (slash-commands-§7), drops the window's ask for
--- Full, tells the scheduler Item Search wants no load, then withdraws Item Search's pending asks
+-- Full, tells the scheduler Search Master wants no load, then withdraws Search Master's pending asks
 -- (ForeverDB 9.2.2's WithdrawLoad, LibKa0s#155): with no other waiter and no idle wish left, the armed
--- load is canceled, so nothing loads for a stood-down Item Search. A load another host still waits on
--- lands (the library's), and Item Search's after-load work waits for the stand-up. The stand-up
+-- load is canceled, so nothing loads for a stood-down Search Master. A load another host still waits on
+-- lands (the library's), and Search Master's after-load work waits for the stand-up. The stand-up
 -- records the wish again (the idle moment, once a session) and notices a Full another addon loaded
 -- meanwhile; its next ask asks afresh.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()

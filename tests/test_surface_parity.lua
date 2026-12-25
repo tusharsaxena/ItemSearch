@@ -33,7 +33,7 @@ test("parity: the Options stub carries every helper the degraded build can reach
         -- Options 39 (LibKa0s v1.124.0): the icon chooser row and its shared lease; no page file reaches them.
         "IconChooser", "IconChooserLease", "IconChooserStandDown", "IconChooserStandUp",
         "IconChooserIsStoodDown",
-        -- Options 40 (LibKa0s v1.129.0): the skin notice's combat retry; Item Search has no NOTICE_RETRY to retire.
+        -- Options 40 (LibKa0s v1.129.0): the skin notice's combat retry; Search Master has no NOTICE_RETRY to retire.
         "SkinNoticeArm",
     })
 end)

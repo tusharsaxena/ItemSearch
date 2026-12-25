@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/ItemSearchWindow.lua — the Item Search window (DropWatcher#17, Item Search spec §4.5; Item
+-- modules/ItemSearchWindow.lua — the Search Master window (DropWatcher#17, Item Search spec §4.5; Item
 -- Search feedback spec §5; mockups V2Window and V2Tabs): the frame edge over the pure halves,
 -- modules/ItemSearchView.lua (the search and the header), modules/ItemSearchCells.lua (each tab's
 -- rows) and modules/ItemSearchTabs.lua (the tabs, columns, filters and sorts), drawn through
@@ -359,7 +359,7 @@ end
 -- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
 local TITLE_PLACE = { left = SP.NavWidth(), right = 8 }
 
---- The header's lock mark: the same seam `/is lock`, `/is unlock` and the launcher's Locked write.
+--- The header's lock mark: the same seam `/sm lock`, `/sm unlock` and the launcher's Locked write.
 local function toggleLock()
     NS.SetByPath("locked", not NS.GetSetting("locked"))
 end
@@ -397,7 +397,7 @@ local function buildTitle(f)
     bar:SetHeight(K.TITLE_H)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    -- A locked window does not move (the `locked` setting, the lock mark, `/is lock`).
+    -- A locked window does not move (the `locked` setting, the lock mark, `/sm lock`).
     bar:SetScript("OnDragStart", function()
         if NS.GetSetting("locked") == true then return end
         f:StartMoving()
@@ -708,7 +708,7 @@ local function applyLook()
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
     -- The corner grip follows the lock (R8B-GRIP): every lock route reaches here (the mark, the Lock
-    -- frame row, /is lock and unlock, the launcher's Locked, a profile switch, Reset all).
+    -- frame row, /sm lock and unlock, the launcher's Locked, a profile switch, Reset all).
     local grip = frame.resizeGrip
     if grip and grip.Sync then grip:Sync() end
     local lock = frame.lockButton
@@ -788,7 +788,7 @@ local function buildFold(f)
         get = function() return isFolded() end,
         set = function(_, down) geometry().minimized = down end,
         onFold = onFold,
-        -- THE FOLD's mode marker (FF-3): Item Search's own word, in the skin's strip.test color.
+        -- THE FOLD's mode marker (FF-3): Search Master's own word, in the skin's strip.test color.
         marker = {
             mode  = function() return NS.IsTestMode() and "test" or nil end,
             word  = function() return L["Test mode"] end,
@@ -1302,7 +1302,7 @@ function ISW.SetPin(spot, title)
     if line then
         NS.Print(line)
     elseif WP().Method() == nil then
-        NS.Print(L["No waypoint: TomTom is not loaded and Item Search's arrow is not available."])
+        NS.Print(L["No waypoint: TomTom is not loaded and Search Master's arrow is not available."])
     else
         NS.Print(L["No waypoint: this map takes none here."])
     end
@@ -1357,7 +1357,7 @@ function ISW.Close()
     if frame then NS.FadeHide(frame) end
 end
 
---- The Show window toggle (`/is toggle`, the launcher's Show window, the key bindings): open (search
+--- The Show window toggle (`/sm toggle`, the launcher's Show window, the key bindings): open (search
 --- focused) or close.
 --- @return boolean shown
 function ISW.Toggle()
@@ -1366,19 +1366,19 @@ function ISW.Toggle()
         return false
     end
     if not ISW.Available() then
-        NS.Print(L["Item Search's window is switched off."])
+        NS.Print(L["Search Master's window is switched off."])
         return false
     end
     return ISW.Open()
 end
 
---- `/is search [name|id]`: open the window, and with text search for it now (an id is shown at
+--- `/sm search [name|id]`: open the window, and with text search for it now (an id is shown at
 --- once). Answers whether the window opened.
 --- @param rest string|nil
 --- @return boolean
 function ISW.SlashSearch(rest)
     if not ISW.Available() then
-        NS.Print(L["Item Search's window is switched off."])
+        NS.Print(L["Search Master's window is switched off."])
         return false
     end
     local t = (tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", ""))

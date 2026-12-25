@@ -3,7 +3,7 @@
 -- (modules/ItemSearchBrowse.lua), the left pane's search tabs (modules/ItemSearchGroups.lua and
 -- modules/ItemSearchWindowSearch.lua; R6, LibKa0s#156, IR-IS-W2), the creature and
 -- quest pane and the back and forward marks (modules/ItemSearchSubject.lua), the cross-links from an
--- item's creature sources, and the Item Search key over a creature tooltip. Every ForeverDB value is the
+-- item's creature sources, and the Search Master key over a creature tooltip. Every ForeverDB value is the
 -- kit fake's invented data (tests/_kit/mock_foreverdb.lua).
 
 local T = _G.IS_TEST
@@ -484,14 +484,14 @@ test("browse key: over a creature tooltip the key opens the window on that creat
     assertEqual(NS.ItemSearchKey.Decide(false, nil, nil, 5), "creature")
     assertEqual(NS.ItemSearchKey.Decide(true, nil, 7, 5), "show", "an item first")
     -- red under: a key that toggles the window over a creature
-    m.ItemSearchKey:__fire("OnClick", "LeftButton", true)
+    m.SearchMasterKey:__fire("OnClick", "LeftButton", true)
     assertTrue(W.IsShown()); assertEqual(W.Subject().kind, "npc"); assertEqual(W.Subject().id, IDS.kobold)
-    m.ItemSearchKey:__fire("OnClick", "LeftButton", true)
+    m.SearchMasterKey:__fire("OnClick", "LeftButton", true)
     assertTrue(W.IsShown(), "over the creature it shows, it stays open")
     assertEqual(W.History().count, 1, "and pushes nothing")
     m.UnitGUID = function() return "Player-1234-0ABCDEF0" end
     tdp.hide(tip)
     tdp.showUnit(tip, "Player-1234-0ABCDEF0")
-    m.ItemSearchKey:__fire("OnClick", "LeftButton", true)
+    m.SearchMasterKey:__fire("OnClick", "LeftButton", true)
     assertFalse(W.IsShown(), "over a player: no creature, the key toggles")
 end)

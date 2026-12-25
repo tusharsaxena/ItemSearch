@@ -12,15 +12,15 @@ local function flat(report)
 end
 
 test("diagnostics: the console's title is the short brand, the report's markers the full one", function()
-    -- red under: a console titled "Ka0s Item Search", or markers that lost the Ka0s brand
+    -- red under: a console titled "Ka0s Search Master", or markers that lost the Ka0s brand
     NS.DebugLog:Show()
     local f = NS.DebugLog._frameForTest
     NS.DebugLog:Hide()
     assertTrue(f ~= nil, "the console frame was built")
-    assertEqual(f.titleText:sub(1, #"Item Search"), "Item Search")
+    assertEqual(f.titleText:sub(1, #"Search Master"), "Search Master")
     assertTrue(not f.titleText:find("Ka0s", 1, true), "the console title has no Ka0s: " .. f.titleText)
     local first = NS.DebugLog:BuildDiagnostics().lines[1]
-    assertTrue(tostring(first[2]):find("Ka0s Item Search", 1, true) ~= nil,
+    assertTrue(tostring(first[2]):find("Ka0s Search Master", 1, true) ~= nil,
         "the opening marker carries the full brand: " .. tostring(first[2]))
 end)
 
@@ -121,12 +121,12 @@ test("diagnostics: the report names the large load's time and memory and the mom
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     local NS2, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
     local before = flat(NS2.DebugLog:BuildDiagnostics())
-    -- red under: no ScheduleLoad wish (Item Search outside the scheduler)
+    -- red under: no ScheduleLoad wish (Search Master outside the scheduler)
     assertTrue(before:find("ForeverDB load: moment=idle (1 host); base not loaded", 1, true) ~= nil, before)
     NS2.ItemSearch.Ask()
     m.advance(0)
     local after = flat(NS2.DebugLog:BuildDiagnostics())
-    -- red under: a load of Item Search's own (no cost recorded by the scheduler, via "use")
+    -- red under: a load of Search Master's own (no cost recorded by the scheduler, via "use")
     assertTrue(after:find("ForeverDB load: moment=idle %(1 host%); base [%d]+ ms %+[%d.]+ MB %(use%)") ~= nil, after)
 end)
 

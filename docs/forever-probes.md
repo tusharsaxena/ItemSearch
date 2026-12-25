@@ -1,6 +1,6 @@
-# Forever probes — Ka0s Item Search
+# Forever probes — Ka0s Search Master
 
-The WoW Forever client behaviors Item Search's code assumes but no one has measured in game
+The WoW Forever client behaviors Search Master's code assumes but no one has measured in game
 (documentation-§3, forever-quirks-§1). Each probe says what to run, what to read, and the safe
 default the code ships until the answer lands. Run them on the WoW Forever client and record the
 answer on the probe's `Result:` line with the date and the client build. These are the owner's to
@@ -10,7 +10,7 @@ run; an agent never fills a result. A result that contradicts the default become
 ## Auction house
 
 **P-AH1. The auction deposit by length.** At an auction house, put a stackable item whose vendor
-price you know (Item Search's tooltip shows it on the Vendor line) in the sell slot as a stack
+price you know (Search Master's tooltip shows it on the Vendor line) in the sell slot as a stack
 of 20. Pick each length in turn, 2, 8 and 24 hours, and read the deposit the
 house shows. Compare each with the vendor price of the stack times 5%, 20% and 60%, with at least
 1 silver a listing. Repeat with one item worth at least 1 gold to the vendor, so the floor does not
@@ -29,7 +29,7 @@ Result:
 **P-Q1. Which rung reads a quest's objectives (IR-IS-T2; closes IS-7's quest probe).** With a kill or
 loot quest in your log, run `/dump C_QuestLog.GetQuestObjectives, GetQuestObjectiveInfo,
 GetNumQuestLeaderBoards, GetQuestLogLeaderBoard` and `/dump C_QuestLog.GetQuestObjectives(<questID>)`,
-then `/is debug on` and hover the quest's creature: the console's "quest <id> objectives: N (<rung>)"
+then `/sm debug on` and hover the quest's creature: the console's "quest <id> objectives: N (<rung>)"
 line names the rung that answered. Also `/dump C_QuestLog.ReadyForTurnIn, C_QuestLog.IsComplete,
 GetQuestLogTitle` and which answers true for a finished quest (`Compat.QuestReady`). Smoke NS-TIP-15
 walks it.

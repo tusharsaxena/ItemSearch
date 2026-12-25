@@ -2,7 +2,7 @@
 -- run's spec §6, mockup board NPCSettings): the Creatures page's rows (settings/CreatureRows.lua), their
 -- defaults (defaults/Profile.lua) and dimming, the page's registration and its Defaults, the window rows'
 -- reactions (what the search finds, the Drops tab's start order, the Auction column), the in-log owner
--- token, and `/is npc`. Every ForeverDB value is the kit fake's invented data.
+-- token, and `/sm npc`. Every ForeverDB value is the kit fake's invented data.
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertFalse, assertNil =
@@ -50,10 +50,10 @@ local ROWS = {
     { "creatures.hideCommon",         "Contents", "Quests" },
     { "creatures.questHide",          "Contents", "Quests" },
     { "creatures.questShow",          "Contents", "Quests" },
-    { "window.searchItems",           "Item Search window", "Search finds" },
-    { "window.searchNPCs",            "Item Search window", "Search finds" },
-    { "window.searchQuests",          "Item Search window", "Search finds" },
-    { "window.dropsSort",             "Item Search window", "Drops table" },
+    { "window.searchItems",           "Search Master window", "Search finds" },
+    { "window.searchNPCs",            "Search Master window", "Search finds" },
+    { "window.searchQuests",          "Search Master window", "Search finds" },
+    { "window.dropsSort",             "Search Master window", "Drops table" },
 }
 
 local function rowOf(NS, path) return NS.FindSchemaRow(path) end
@@ -130,7 +130,7 @@ test("npc settings: the block's rows dim with either switch off; the window rows
     assertTrue(R("window.searchItems").disabledIf()); assertTrue(R("window.dropsSort").disabledIf())
     -- a dependent row names its parent and where it is (options-ui-§21)
     assertTrue(R("creatures.sections.quests").tooltip:find("(Creatures > General)", 1, true) ~= nil)
-    assertTrue(R("window.dropsSort").tooltip:find("(Item Search > Item Search window)", 1, true) ~= nil)
+    assertTrue(R("window.dropsSort").tooltip:find("(Items > Search Master window)", 1, true) ~= nil)
 end)
 
 test("npc settings: the page's Defaults puts every row back and touches no other page", function()
@@ -141,11 +141,11 @@ test("npc settings: the page's Defaults puts every row back and touches no other
     NS.SetByPath("tooltip.rows", 7)
     local ctx = NS.Helpers.__panelFor("creatures")
     NS.Helpers.RestoreDefaults("creatures", ctx)
-    -- red under: a page Defaults that misses a row, or resets the Item Search page's
+    -- red under: a page Defaults that misses a row, or resets the Items page's
     assertEqual(NS.GetSetting("creatures.order"), "chance")
     assertTrue(NS.GetSetting("creatures.sections.vendor"))
     assertTrue(NS.GetSetting("window.searchQuests"))
-    assertEqual(NS.GetSetting("tooltip.rows"), 7, "Rows per section is the Item Search page's")
+    assertEqual(NS.GetSetting("tooltip.rows"), 7, "Rows per section is the Items page's")
 end)
 
 -- ── the Sections list (FU-IS-SECTLIST, the owner 2026-12-23) ──────────────────────────────────
@@ -279,9 +279,9 @@ test("npc settings: the Drops table's start order offers Value, the per kill col
     assertTrue(rowOf(NS, "window.auctionColumn") == nil, "no Show the Auction column row")
 end)
 
--- ── /is npc ─────────────────────────────────────────────────────────────────────────────────
+-- ── /sm npc ─────────────────────────────────────────────────────────────────────────────────
 
-test("npc settings: /is npc is in the slash table, after search", function()
+test("npc settings: /sm npc is in the slash table, after search", function()
     local NS = enabled({ load = false })
     local at = {}
     for i, e in ipairs(NS.COMMANDS) do at[e[1]] = i end
@@ -289,7 +289,7 @@ test("npc settings: /is npc is in the slash table, after search", function()
     assertEqual(at.npc, at.search + 1)
 end)
 
-test("npc settings: /is npc <id> shows that creature, /is npc <name> its first match, with the search listed", function()
+test("npc settings: /sm npc <id> shows that creature, /sm npc <name> its first match, with the search listed", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     NS.Slash:OnSlash("npc " .. IDS.gnoll)
@@ -303,7 +303,7 @@ test("npc settings: /is npc <id> shows that creature, /is npc <name> its first m
     W.Close()
 end)
 
-test("npc settings: /is npc with the window switched off says so and opens nothing", function()
+test("npc settings: /sm npc with the window switched off says so and opens nothing", function()
     local NS, m = enabled()
     NS.SetByPath("window.enabled", false)
     m.__resetPrinted()

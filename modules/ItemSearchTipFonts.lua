@@ -4,7 +4,7 @@ local _, NS = ...
 --
 -- THE ROLES. Every line the block writes (modules/ItemSearchTip.lua, IST.Paint) is drawn at its
 -- role's size, a setting on the Item tooltip tab (settings/ItemSearchRows.lua, Text size):
---   * the "Item Search" label line           tooltip.labelSize   (14: the client's 12, 2 larger)
+--   * the "Search Master" label line           tooltip.labelSize   (14: the client's 12, 2 larger)
 --   * a section's heading (Drops from, ...)   tooltip.headingSize (12)
 --   * every other line: the rows, the badge's reasons and the test-data line
 --                                             tooltip.bodySize    (11: the client's 12, 1 smaller)

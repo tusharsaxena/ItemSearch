@@ -300,7 +300,7 @@ test("verdict: the scoring help reads in sections: gold headers, bulleted entrie
     local lines = NS.ItemSearchVerdict.ScoringHelp()
     -- red under (R6-DW-08): "How the score works" and the score as what the item is still good for
     assertEqual(lines[1], "How the verdict and score work")
-    assertEqual(lines[2], "The word comes from the use value: what the item is still good for to this character. The score, 0 to 100, is how sure Item Search is of that word.")
+    assertEqual(lines[2], "The word comes from the use value: what the item is still good for to this character. The score, 0 to 100, is how sure Search Master is of that word.")
     -- red under: the headers in the body's color, the entries indented by two spaces alone, no spacer
     local heads, bullets = {}, 0
     for i = 3, #lines do
@@ -617,7 +617,7 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     -- red under (R5-DW-01): the label's own text padded with the badge's room, the pill hung from that
     -- padded end and sized from a width read in the post call, so the label ran under it at a scale
     local label = tip.__lines[3]
-    assertEqual(label.text, "Item Search", "the label alone on the left")
+    assertEqual(label.text, "Search Master", "the label alone on the left")
     local room = tonumber(label.right:match("^|T[^:]+:" .. B.HEIGHT .. ":(%d+):0:0:%d+:%d+:0:1:0:1|t$"))
     assertTrue(room ~= nil, "the badge's room is the line's right side: " .. tostring(label.right))
     assertEqual(b[3], "Item info is still loading", "the hint under the badge, no tier")
@@ -688,7 +688,7 @@ test("verdict: on the tooltip the pill hangs on the tooltip's right side, smooth
     tdp.hide(tip); tdp.show(tip, IDS.blade)
     b = block(tdp, tip)
     -- red under: the reasons drawn with the badge off
-    assertEqual(b[2], "Item Search"); assertEqual(b[3], " "); assertEqual(b[4], "Drops from")
+    assertEqual(b[2], "Search Master"); assertEqual(b[3], " "); assertEqual(b[4], "Drops from")
     assertFalse(badge.frame:IsShown(), "no badge")
     assertFalse(NS.ItemSearchTip.Options().badge)
 end)
@@ -737,7 +737,7 @@ test("verdict: the memo keeps one answer per item until a quest, skill, level or
     flip()
     local want = fresh()
     IS.Invalidate()
-    assertEqual(score(), want, "Item Search's cache emptied")
+    assertEqual(score(), want, "Search Master's cache emptied")
     -- a verdict worked out again to the same answer is the same table: no garbage, the same badge
     local kept = IVD.For(IDS.blade, f, me)
     m.__fire("QUEST_LOG_UPDATE")
@@ -750,7 +750,7 @@ test("verdict: the memo keeps one answer per item until a quest, skill, level or
     assertEqual(score(), fresh(), "past the retry")
 end)
 
--- ── the breakdown (round 4 addendum A1, R4-DW-11: the Item Search window's verdict panel) ─────
+-- ── the breakdown (round 4 addendum A1, R4-DW-11: the Search Master window's verdict panel) ─────
 
 -- The breakdown's lines' points, summed; and the line of `kind` whose text holds `find`, or nil.
 local function sum(b)
@@ -918,7 +918,7 @@ test("verdict host: with the library absent the stand-in lists no event, so no r
     assertEqual(n, 0, "no OnVerdictEvent row without the library")
 end)
 
-test("verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)", function()
+test("verdict host: Search Master answers none of the instance's reads, so each is the library's (LibKa0s#111)", function()
     local NS, env = T.newAddon()
     -- red under: a host.reads that hands the instance NS.Compat's members (it has no simulator to wrap)
     assertNil(NS.VerdictEngine.host.reads, "no host.reads")

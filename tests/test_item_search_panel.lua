@@ -1,4 +1,4 @@
--- tests/test_item_search_panel.lua — the Item Search window's verdict panel (round 4 addendum A1,
+-- tests/test_item_search_panel.lua — the Search Master window's verdict panel (round 4 addendum A1,
 -- R4-DW-11; modules/ItemSearchVerdictPanel.lua): shown under Matches for an item shown on the Items search
 -- tab, held or not ("You have N" from the bags and the bank through the client's cached count, 0
 -- included; R7, IR-IS-W3), hidden on a creature, a quest, another search tab or with nothing shown, the

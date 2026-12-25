@@ -4,8 +4,8 @@ local NS = T.NS
 local test, assertTrue, assertEqual = T.test, T.assertTrue, T.assertEqual
 
 test("perf: the perf window's title is the short brand", function()
-    -- red under: a perf window titled "Ka0s Item Search"
-    assertEqual(NS.Perf.title, "Item Search")
+    -- red under: a perf window titled "Ka0s Search Master"
+    assertEqual(NS.Perf.title, "Search Master")
 end)
 
 test("perf: windowRender is noted while a capture is on, and nothing is noted while off", function()

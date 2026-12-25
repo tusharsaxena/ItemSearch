@@ -1,5 +1,5 @@
 local _, NS = ...
--- settings/ItemSearchPage.lua — the Item Search page's host pieces (Item Search spec §4.7,
+-- settings/ItemSearchPage.lua — the Items page's host pieces (Item Search spec §4.7,
 -- mockup board 3; moved from Ka0s Drop Watcher, DropWatcher#19): settings/Pages.lua registers the
 -- page and takes these.
 --
@@ -19,7 +19,7 @@ local _, NS = ...
 --   Settings.ItemSearchPage.WaypointsProbe  Map pins' afterSubgroup: the kept Waypoints body's probe
 --                                         on the choice that shows or hides the arrow's rows.
 --
--- The page has no Keybindings tab: the Item Search key is set on General > Keybindings (the
+-- The page has no Keybindings tab: the Search Master key is set on General > Keybindings (the
 -- settings reorg of 2026-11-29). The list's host, its rows and their lifetime are
 -- settings/SectionList.lua's.
 
@@ -109,7 +109,7 @@ end
 function ISP.SectionIcons(ctx)
     local h = H()
     if type(h.IconChooser) ~= "function" then return end
-    h.TextRow(ctx, L["The icon in front of each section's heading, in the tooltip and the Item Search window."],
+    h.TextRow(ctx, L["The icon in front of each section's heading, in the tooltip and the Search Master window."],
         { fontObject = "GameFontHighlightSmall", gapBelow = true })
     for _, s in ipairs(Settings.ITEM_SEARCH_SECTIONS) do h.IconChooser(ctx, ISP.IconSpec(s)) end
 end

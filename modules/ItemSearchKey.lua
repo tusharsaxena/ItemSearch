@@ -1,9 +1,9 @@
 local _, NS = ...
--- modules/ItemSearchKey.lua — the Item Search key (moved from Ka0s Drop Watcher, DropWatcher#17 and
+-- modules/ItemSearchKey.lua — the Search Master key (moved from Ka0s Drop Watcher, DropWatcher#17 and
 -- #19; owner ruling R11): what a press does, and the one-time default key.
 --
--- THE BINDING. Bindings.xml's second row, `CLICK ItemSearchKey:LeftButton` (C.ITEM_SEARCH.BINDING),
--- in this addon's category beside the Show window binding, labeled "Item Search". Its button,
+-- THE BINDING. Bindings.xml's second row, `CLICK SearchMasterKey:LeftButton` (C.ITEM_SEARCH.BINDING),
+-- in this addon's category beside the Show window binding, labeled "Search Master". Its button,
 -- labels and NS.BINDINGS entry are made in modules/Window.lua with the Show window one
 -- (launcher-§6: one module owns the binding globals); the button's click is IK.Press.
 --
@@ -99,7 +99,7 @@ function IK.Press()
     end
     local W = NS.ItemSearchWindow
     if not W.Available() then
-        NS.Print(NS.L["Item Search's window is switched off."])
+        NS.Print(NS.L["Search Master's window is switched off."])
         return "off"
     end
     local t = NS.Timing.Start("key press")
@@ -157,16 +157,16 @@ local function tryDefault(d)
     return "bound"
 end
 
--- The two default keys: the Item Search key's, and the Wowhead key's (modules/Wowhead.lua, the
+-- The two default keys: the Search Master key's, and the Wowhead key's (modules/Wowhead.lua, the
 -- owner's request of 2026-12-19), each with its own once-per-character flag.
 IK.DEFAULTS = {
     search  = { flag = "keyDefaulted", command = C.ITEM_SEARCH.BINDING, key = C.ITEM_SEARCH.DEFAULT_KEY,
-                name = "Item Search" },
+                name = "Search Master" },
     wowhead = { flag = "wowheadKeyDefaulted", command = C.ITEM_SEARCH.WOWHEAD.BINDING,
                 key = C.ITEM_SEARCH.WOWHEAD.DEFAULT_KEY, name = "the Wowhead link" },
 }
 
---- Set the Item Search key's default once per character (see the header). Answers what happened:
+--- Set the Search Master key's default once per character (see the header). Answers what happened:
 --- "bound", "taken" (the key runs something else), "has" (the binding already has a key), "done"
 --- (tried before), "combat" (waits for the combat's end) or "unavailable".
 --- @return string
@@ -176,13 +176,50 @@ function IK.TryDefaultKey() return tryDefault(IK.DEFAULTS.search) end
 --- @return string
 function IK.TryWowheadKey() return tryDefault(IK.DEFAULTS.wowhead) end
 
+-- ── keys carried across the rename ──────────────────────────────────────────────────────────
+
+-- The 2026-12-25 rename to Search Master (ItemSearch#11) renamed the three binding buttons, but the
+-- client's bindings still map the player's keys to the old CLICK commands: they click nothing, and
+-- they would make Ctrl-Alt-S / Ctrl-Alt-W look busy to the defaults below. So at every login, out of
+-- combat and BEFORE the defaults, each key an old command holds (up to two) moves to its new command,
+-- saved once. No flag: once moved the old command holds nothing, and a character's own binding set
+-- is moved at that character's login.
+IK.RENAMED_BINDINGS = {
+    { old = "CLICK ItemSearchToggleWindow:LeftButton", new = "CLICK SearchMasterToggleWindow:LeftButton" },
+    { old = "CLICK ItemSearchKey:LeftButton",          new = C.ITEM_SEARCH.BINDING },
+    { old = "CLICK ItemSearchWowheadKey:LeftButton",   new = C.ITEM_SEARCH.WOWHEAD.BINDING },
+}
+
+--- Move the old commands' keys (see above). Answers "moved", "none", "combat" (waits for the
+--- combat's end) or "unavailable".
+--- @return string
+function IK.MoveOldBindings()
+    if Compat.InCombatLockdown() then
+        waitCombat = true
+        return "combat"
+    end
+    local moved = 0
+    for _, r in ipairs(IK.RENAMED_BINDINGS) do
+        local keys = Compat.BindingKeys(r.old)
+        if keys == nil then return "unavailable" end
+        for _, key in ipairs(keys) do
+            if Compat.SetKey(key, r.new) then moved = moved + 1 end
+        end
+    end
+    if moved == 0 then return "none" end
+    Compat.SaveBindingSet()
+    NS.Debug("SEARCH", "moved %d key(s) from the old ItemSearch bindings", moved)
+    return "moved"
+end
+
 local function tryBoth()
     waitCombat = false
+    if IK.MoveOldBindings() == "combat" then return end
     IK.TryDefaultKey()
     IK.TryWowheadKey()
 end
 
--- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher);
+-- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/SearchMaster.lua's dispatcher);
 -- modules/ItemSearch.lua's handlers call these.
 function IK.OnWorld()
     tryBoth()

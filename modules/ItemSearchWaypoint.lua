@@ -1,6 +1,6 @@
 local addonName, NS = ...
--- modules/ItemSearchWaypoint.lua — who draws the way to an Item Search pin (Item Search feedback spec
--- §6, W11 and W12; ISF-DW-07; LibKa0s#141, the owner's R14). The Item Search window's pins are its one
+-- modules/ItemSearchWaypoint.lua — who draws the way to a Search Master pin (Item Search feedback spec
+-- §6, W11 and W12; ISF-DW-07; LibKa0s#141, the owner's R14). The Search Master window's pins are its one
 -- caller (modules/ItemSearchWindow.lua, and modules/NPCSearchPane.lua's Nearest spawn through it).
 --
 --   NS.ItemSearchWaypoint.Choice() / .Method() / .Set(spot, title, zone) / .Clear() / .ArrowAvailable()
@@ -10,7 +10,7 @@ local addonName, NS = ...
 --   NS.ItemSearchWaypoint.Yards(map, x, y)   how far a map point is (NPC Search's Nearest spawn)
 --
 -- THE SETTING, `waypoints`: LibKa0s-WaypointArrow-1.0's shared list (WaypointArrowProvider.lua,
--- LibKa0s#141): "auto" (the default: TomTom when it is loaded, else Item Search's arrow, else chat;
+-- LibKa0s#141): "auto" (the default: TomTom when it is loaded, else Search Master's arrow, else chat;
 -- the spec's W12 call, a player who installed TomTom chose it), "tomtom" (TomTom, else the arrow, else
 -- chat), "arrow" (the arrow, else TomTom, else chat) or "chat" (one chat line, no arrow). A pin never
 -- does nothing. The library's Resolve decides; TomTom is told by its folder name (the library's
@@ -39,7 +39,7 @@ local L  = NS.L
 
 local Arrow = LibStub and LibStub("LibKa0s-WaypointArrow-1.0", true)
 
-WP.FRAME_NAME = "ItemSearchWaypointArrow"
+WP.FRAME_NAME = "SearchMasterWaypointArrow"
 WP.SETTING    = "waypoints"
 WP.DEFAULT    = "auto"
 WP.CHOICES    = Arrow and Arrow.PROVIDERS or { "auto", "tomtom", "arrow", "chat" }
@@ -64,12 +64,12 @@ local target            -- { title, zone } of the arrow's waypoint, for the arri
 local VALID = {}
 for _, v in ipairs(WP.CHOICES) do VALID[v] = true end
 
--- The library's provider words, keyed as its PROVIDER_STRINGS, in Item Search's own words.
+-- The library's provider words, keyed as its PROVIDER_STRINGS, in Search Master's own words.
 local WORDS = {
     PROVIDER_AUTO = L["Automatic"], PROVIDER_TOMTOM = L["TomTom"],
-    PROVIDER_ARROW = L["Item Search's arrow"], PROVIDER_CHAT = L["Chat only"],
+    PROVIDER_ARROW = L["Search Master's arrow"], PROVIDER_CHAT = L["Chat only"],
 }
-local LABEL_OPTS = { L = WORDS, arrowLabel = L["Item Search's arrow"] }
+local LABEL_OPTS = { L = WORDS, arrowLabel = L["Search Master's arrow"] }
 
 --- The stored choice ("auto" | "tomtom" | "arrow" | "chat").
 --- @return string
@@ -78,7 +78,7 @@ function WP.Choice()
     return VALID[v] and v or WP.DEFAULT
 end
 
---- Whether Item Search's arrow can draw (the library major is vendored and loaded).
+--- Whether Search Master's arrow can draw (the library major is vendored and loaded).
 --- @return boolean
 function WP.ArrowAvailable() return Arrow ~= nil and type(Arrow.New) == "function" end
 
@@ -112,7 +112,7 @@ function WP.PinMethod(pins)
 end
 
 --- The method's name as the pin's tooltip, the settings and the chat line write it (the library's
---- ProviderLabel in Item Search's words); "No arrow" for none.
+--- ProviderLabel in Search Master's words); "No arrow" for none.
 --- @param how string|nil
 --- @return string
 function WP.MethodLabel(how)
@@ -121,7 +121,7 @@ function WP.MethodLabel(how)
 end
 
 --- The Waypoints row's choices, `{ value, text }` in the shared order (the library's ProviderValues in
---- Item Search's words).
+--- Search Master's words).
 --- @return table
 function WP.Values()
     if not (Arrow and type(Arrow.ProviderValues) == "function") then
@@ -149,7 +149,7 @@ end
 
 -- The arrow is a HUD display of one icon, a body element whose window group is itself: its
 -- tooltip opens beside it (NS.RowTooltip.PlaceOrFallback, LibKa0s-Tooltip-1.0's PlaceBeside), owned
--- at ANCHOR_NONE, in the skin's tooltip colors (skinning-§7), as every Item Search tooltip is.
+-- at ANCHOR_NONE, in the skin's tooltip colors (skinning-§7), as every Search Master tooltip is.
 local function tipLine(text, token)
     local r, g, b = NS.Skin.Color(token)
     GameTooltip:AddLine(text, r, g, b, true)
@@ -187,7 +187,7 @@ local function menuItems(items)
     local combat = NS.Compat.InCombatLockdown()
     items[#items + 1] = { id = "settings", label = L["Arrow settings..."], disabled = combat,
         tooltip = combat and L["Not available in combat."]
-            or L["Open Item Search > Waypoints, where the arrow's look, text and position are set."],
+            or L["Open Items > Waypoints, where the arrow's look, text and position are set."],
         onClick = function() WP.OpenSettings() end }
     return items
 end
@@ -215,14 +215,14 @@ function WP.Clear()
 end
 
 --- A settings row moved, a profile switch or a skin change: the arrow takes its settings again; a
---- choice that no longer draws Item Search's arrow takes it down.
+--- choice that no longer draws Search Master's arrow takes it down.
 function WP.ApplySettings()
     if not inst then return end
     inst:ConfigureFrom(get, WP.PATHS)
     if WP.Method() ~= "arrow" then WP.Clear() end
 end
 
---- The arrow's menu: the settings panel on Item Search's page.
+--- The arrow's menu: the settings panel on Search Master's page.
 function WP.OpenSettings()
     if NS.OpenOptionsPanel then NS.OpenOptionsPanel(WP.PAGE) end
 end
@@ -261,7 +261,7 @@ function WP.Set(spot, title, zone)
     return how
 end
 
---- The one chat line a waypoint set writes (the library's SetLine, in Item Search's localized format):
+--- The one chat line a waypoint set writes (the library's SetLine, in Search Master's localized format):
 --- "Waypoint set: <title> (<zone>, x, y), shown by <who>.", or nil without the library or a plain point.
 --- @param spot table { map, x, y }
 --- @param title string|nil

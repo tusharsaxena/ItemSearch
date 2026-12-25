@@ -1,10 +1,10 @@
-# Common tasks — Ka0s Item Search
+# Common tasks — Ka0s Search Master
 
 ## Add a setting
 
 - Add its default to `defaults/Profile.lua`.
 - Add one row to the page file that owns it (`settings/General.lua` for General,
-  `settings/ItemSearchRows.lua` for the Item Search page, through `NS.Settings.RowMakers`) with
+  `settings/ItemSearchRows.lua` for the Items page, through `NS.Settings.RowMakers`) with
   `path`, `page`, `group`, `type`, `label`, a desc or tooltip, `default` (read from `NS.defaults`) and
   `onChange`. Its `group` is its tab and its `subgroup` the heading inside that tab; keep a subgroup's
   rows together (`docs/settings-panel.md` lists every tab). The Keep or Sell page's Prices rows are
@@ -27,7 +27,7 @@
 ## Add a game event
 
 - Append a `{ "EVENT_NAME", "OnMyHandler" }` row to `NS.FEATURE_EVENTS` at your module's file scope
-  and define `function NS.addon.OnMyHandler(_, event, ...)`. The dispatcher (`core/ItemSearch.lua`)
+  and define `function NS.addon.OnMyHandler(_, event, ...)`. The dispatcher (`core/SearchMaster.lua`)
   registers it on enable and every stand-up, shares an event two rows declare, and the stand-down
   takes it down. A teardown or rebuild step goes on `NS.STAND_DOWN` / `NS.STAND_UP`.
 
@@ -35,7 +35,7 @@
 
 - Re-vendor LibKa0s (`/dev-copilot:wow-revendor-libka0s`). The recipe table and the gathering nodes
   are LibKa0s-Recipes-1.0's (ItemSearch#8); a newer table is refreshed in LibKa0s, by its own
-  seed contract, and arrives here with the tag. `/is diagnostics` names the build and count it carries.
+  seed contract, and arrives here with the tag. `/sm diagnostics` names the build and count it carries.
 
 ## Add a locale string
 

@@ -28,10 +28,10 @@ end
 
 NS.defaults = {
     profile = {
-        enabled = true,     -- the Enable Ka0s Item Search row (slash `enable` / `disable`)
-        scale   = 1,        -- the Item Search window's scale (0.5 .. 2)
-        alpha   = 1,        -- the Item Search window's opacity (0 .. 1)
-        locked  = false,    -- the Item Search window cannot be dragged while true
+        enabled = true,     -- the Enable Ka0s Search Master row (slash `enable` / `disable`)
+        scale   = 1,        -- the Search Master window's scale (0.5 .. 2)
+        alpha   = 1,        -- the Search Master window's opacity (0 .. 1)
+        locked  = false,    -- the Search Master window cannot be dragged while true
         -- The load-time indexing notice in chat (LN-AD-ItemSearch, core/AnnounceSetup.lua): on by default.
         announceLoad = true,
         -- The General > Window tab (FF-2, LibKa0s#98): windows fade in on show and out on hide, the
@@ -68,7 +68,7 @@ NS.defaults = {
         tooltip = {
             enabled = true, shiftOnly = false, header = true, hint = true, comparison = false,
             rows = 3, hideCompleted = true, craftSkill = true, badge = true, reasons = true,
-            -- The block's text sizes in points (the owner, 2026-11-28): the Item Search label 2
+            -- The block's text sizes in points (the owner, 2026-11-28): the Search Master label 2
             -- larger than the client's 12, the section headings at 12, everything else 1 smaller.
             labelSize = 14, headingSize = 12, bodySize = 11,
             -- The verdict badge's look (the owner, 2026-11-28: "make this text configurable"; no outline by
@@ -120,9 +120,9 @@ NS.defaults = {
         -- auction must bring after the cut and the deposit.
         auction = { enabled = true, duration = AU.DURATION, cut = AU.CUT, margin = AU.MARGIN },
         -- Who draws the way to a pin (modules/ItemSearchWaypoint.lua): "auto" (TomTom when it is
-        -- loaded, else Item Search's arrow), "tomtom" or "arrow".
+        -- loaded, else Search Master's arrow), "tomtom" or "arrow".
         waypoints = "auto",
-        -- Item Search's arrow (LibKa0s-WaypointArrow-1.0): its settings at the library's own key
+        -- Search Master's arrow (LibKa0s-WaypointArrow-1.0): its settings at the library's own key
         -- names, seeded from its DEFAULTS: the look, the Text block and the Position block (offsets
         -- from the screen's center, written by a drag, and the arrow's own lock).
         arrow = {
@@ -152,7 +152,7 @@ NS.defaults = {
     -- backfills it onto legacy accounts (savedvariables-§1). minimap is LibDBIcon's own table,
     -- shared with the Minimap button row (launcher-§3).
     global = { schemaVersion = 0, minimap = { hide = false } },
-    -- Per character: whether the Item Search key's one-time default was tried here
+    -- Per character: whether the Search Master key's one-time default was tried here
     -- (modules/ItemSearchKey.lua). No default value is stored; the key is written on the try.
     char = {},
 }

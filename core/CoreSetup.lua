@@ -87,7 +87,7 @@ NS.FollowColor = lib.FollowColor
 NS.SKIN      = lib.SKIN
 NS.ApplySkin = lib.ApplySkin
 
--- The corner grip (standalone-windows' resizable windows): the Item Search window's footer corner.
+-- The corner grip (standalone-windows' resizable windows): the Search Master window's footer corner.
 NS.MakeResizable = lib.MakeResizable
 
 -- WRAPPED, and that is a MUST (standalone-windows, anti-patterns #64/#65): the third argument is the
@@ -103,6 +103,6 @@ end
 local printer = lib:New({ prefix = function() return NS.PREFIX end })
 
 -- NS.Print and NS.Util.print are ONE function object: AceAddon's AceConsole embed stamps its own
--- :Print over NS.Print, and core/ItemSearch.lua reclaims it from NS.Util.print (architecture-§2).
+-- :Print over NS.Print, and core/SearchMaster.lua reclaims it from NS.Util.print (architecture-§2).
 NS.Print = printer.Print
 NS.Util.print = NS.Print

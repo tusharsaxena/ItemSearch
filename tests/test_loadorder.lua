@@ -12,13 +12,13 @@ local function read(path)
 end
 
 test("loadorder: the runner loads exactly the TOC's files and the library XML's files", function()
-    assertEqual(table.concat(T.loadedAddonFiles, ","), table.concat(Loader.tocFiles("ItemSearch.toc"), ","))
+    assertEqual(table.concat(T.loadedAddonFiles, ","), table.concat(Loader.tocFiles("SearchMaster.toc"), ","))
     assertEqual(table.concat(T.loadedLibFiles, ","), table.concat(Loader.libKa0sFiles(), ","))
 end)
 
 test("loadorder: the badge's look and frames load before the tooltip block that takes them at load", function()
     local at = {}
-    for i, path in ipairs(Loader.tocFiles("ItemSearch.toc")) do at[path] = i end
+    for i, path in ipairs(Loader.tocFiles("SearchMaster.toc")) do at[path] = i end
     local badge, tip = at["modules/ItemSearchTipBadge.lua"], at["modules/ItemSearchTip.lua"]
     assertTrue(badge ~= nil and tip ~= nil, "both in the TOC")
     -- red under: the tooltip block first, its `local TB = NS.ItemSearchTipBadge` nil
@@ -36,15 +36,15 @@ test("loadorder: NS.Print is reclaimed from AceConsole and is the same object as
 end)
 
 test("toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order", function()
-    local toc = read("ItemSearch.toc")
+    local toc = read("SearchMaster.toc")
     local lines = {}
     for line in toc:gmatch("[^\n]+") do lines[#lines + 1] = line end
     assertEqual(lines[1], "## Interface: 16001")
     assertEqual(lines[2], "## AllowLoadGameType: camelot")
     assertEqual(lines[3], "## ExcludeLoadGameType: standard")
-    assertEqual(lines[4], "## Title: Ka0s Item Search")
-    assertTrue(toc:find("## SavedVariables: ItemSearchDB, ItemSearchPerfDB\n", 1, true) ~= nil, "SavedVariables")
-    assertTrue(toc:find("## IconTexture: Interface\\AddOns\\ItemSearch\\media\\logos\\itemsearch.logo.128.tga\n",
+    assertEqual(lines[4], "## Title: Ka0s Search Master")
+    assertTrue(toc:find("## SavedVariables: SearchMasterDB, SearchMasterPerfDB\n", 1, true) ~= nil, "SavedVariables")
+    assertTrue(toc:find("## IconTexture: Interface\\AddOns\\SearchMaster\\media\\logos\\searchmaster.logo.128.tga\n",
         1, true) ~= nil, "IconTexture is the addon's own 128 px logo")
     assertTrue(toc:find("\n## X-Curse-Project-ID: 1864875\n", 1, true) ~= nil, "the CurseForge project's id (toc-file-§1)")
 end)
@@ -52,7 +52,7 @@ end)
 test("clients-§9: no Retail branch, no client read and no retail declaration in the addon's source", function()
     -- red under: any `IsRetail(` call, a WOW_PROJECT_* read or a clients = { "retail" } row.
     local hits = {}
-    for _, path in ipairs(Loader.tocFiles("ItemSearch.toc")) do
+    for _, path in ipairs(Loader.tocFiles("SearchMaster.toc")) do
         local src = read(path):gsub("%-%-[^\n]*", "")
         for _, needle in ipairs({ "IsRetail", "WOW_PROJECT_", "ClientKey", '"retail"' }) do
             if src:find(needle, 1, true) then hits[#hits + 1] = path .. ": " .. needle end
@@ -62,7 +62,7 @@ test("clients-§9: no Retail branch, no client read and no retail declaration in
 end)
 
 test("loadorder: the one MakeCloseButton wrapper is the only caller of the library factory", function()
-    for _, path in ipairs(Loader.tocFiles("ItemSearch.toc")) do
+    for _, path in ipairs(Loader.tocFiles("SearchMaster.toc")) do
         local src = read(path):gsub("%-%-[^\n]*", "")
         for call in src:gmatch("[%w_%.:]*MakeCloseButton%(") do
             assertTrue(call == "NS.MakeCloseButton(" or call == "lib.MakeCloseButton(",
@@ -73,7 +73,7 @@ end)
 
 test("hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (ItemSearch#3)", function()
     -- red under: a `.dwHot` / `"dw.x"` left behind; private fields take LibKa0s's `_` prefix (`._hot`)
-    for _, path in ipairs(Loader.tocFiles("ItemSearch.toc")) do
+    for _, path in ipairs(Loader.tocFiles("SearchMaster.toc")) do
         if path:find("%.lua$") then
             local s = read(path)
             local at = s:find("%.dw%u") or s:find("\"dw%.%a")

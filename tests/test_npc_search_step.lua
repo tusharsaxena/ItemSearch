@@ -148,7 +148,7 @@ test("npc step: Full loaded mid-session: the pane shows the base's rows, no look
     local kept = NPC.Kept(IDS.kobold)
     assertTrue(kept ~= nil, "the base's facts are kept while the rebuild steps")
     local runs = NPC.StepState().runs
-    frame(m, fake, spy)   -- the frame Item Search hears Full in (the scheduler's onDone): the stepper arms
+    frame(m, fake, spy)   -- the frame Search Master hears Full in (the scheduler's onDone): the stepper arms
     runOut(NS, m, fake, spy)
     assertEqual(spy.oneGo, 0, "never built in one go")
     assertEqual(NPC.StepState().runs, runs + 1)
@@ -237,7 +237,7 @@ test("npc step: before any build a lookup builds nothing and a hover draws nothi
     local NS, m, tdp, fake, spy = enabled()
     local NPC = NS.NPCSearch
     NS.ForeverDB.Available()   -- ForeverDB loaded (the scheduler loads it; a lookup loads in the harness)
-    -- red under: a lookup that still builds on first use (Item Search never opted in)
+    -- red under: a lookup that still builds on first use (Search Master never opted in)
     local f = NPC.Get(IDS.stalker, { badge = false })
     assertEqual(#f.drops, 0, "no index to answer from yet")
     assertEqual(NS.ForeverDB.IndexStatus().drops.built, false, "the lookup built nothing")
@@ -258,7 +258,7 @@ test("npc step: before any build a lookup builds nothing and a hover draws nothi
 end)
 
 -- NS-FIX-9: the owner's second [TIMING] log (2026-12-19) showed "index step 335 (0.0 ms)" as the last
--- Item Search work before a long frame, some 45 s after the build had ended at step 331: each window
+-- Search Master work before a long frame, some 45 s after the build had ended at step 331: each window
 -- show asked the stepper (NPC.PrepareSoon), which took one empty step to learn there was nothing to do.
 test("npc step: once the indexes are built for the tables read now, a window show arms no step", function()
     local NS, m, _, fake, spy = enabled()
@@ -316,7 +316,7 @@ test("npc step: once a build has finished, a later run's first step writes an \"
     local before = spy.steps
     local steps, loaded = frame(m, fake, spy)
     assertTrue(loaded and fake.fullLoads == 1, "Full on the next frame"); assertEqual(steps, 0, "no step in it")
-    frame(m, fake, spy)   -- Item Search hears it: the caches empty and the stepper arms
+    frame(m, fake, spy)   -- Search Master hears it: the caches empty and the stepper arms
     runOut(NS, m, fake, spy)
     assertTrue(spy.steps - before > 1, "the rebuild took several steps")
     n, line = after()

@@ -5,27 +5,27 @@ local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 
 test("keybinds: Bindings.xml is three CLICK lines in this addon's category, no header, no default", function()
     local list = T.assertBindingsXml("Bindings.xml", {
-        category = "BINDING_HEADER_ITEMSEARCH",
+        category = "BINDING_HEADER_SEARCHMASTER",
         commands = NS.BINDINGS,
         brand    = NS.Constants.BRAND,
         env      = M,
     })
     assertEqual(#list, 3)
-    assertEqual(NS.BINDINGS[1].command, "CLICK ItemSearchToggleWindow:LeftButton", "Show window is first")
-    assertEqual(_G["BINDING_NAME_CLICK ItemSearchToggleWindow:LeftButton"], "Toggle Item Search window")
-    -- owner ruling R11: the Item Search key's row, labeled "Item Search"
-    assertEqual(NS.BINDINGS[2].command, "CLICK ItemSearchKey:LeftButton", "the Item Search key is second")
-    assertEqual(_G["BINDING_NAME_CLICK ItemSearchKey:LeftButton"], "Item Search")
+    assertEqual(NS.BINDINGS[1].command, "CLICK SearchMasterToggleWindow:LeftButton", "Show window is first")
+    assertEqual(_G["BINDING_NAME_CLICK SearchMasterToggleWindow:LeftButton"], "Toggle Search Master window")
+    -- owner ruling R11: the Search Master key's row, labeled "Search Master"
+    assertEqual(NS.BINDINGS[2].command, "CLICK SearchMasterKey:LeftButton", "the Search Master key is second")
+    assertEqual(_G["BINDING_NAME_CLICK SearchMasterKey:LeftButton"], "Search Master")
     -- the owner's request of 2026-12-19: the Wowhead key's row, third
-    assertEqual(NS.BINDINGS[3].command, "CLICK ItemSearchWowheadKey:LeftButton", "the Wowhead key is third")
-    assertEqual(_G["BINDING_NAME_CLICK ItemSearchWowheadKey:LeftButton"], "Show Wowhead link")
+    assertEqual(NS.BINDINGS[3].command, "CLICK SearchMasterWowheadKey:LeftButton", "the Wowhead key is third")
+    assertEqual(_G["BINDING_NAME_CLICK SearchMasterWowheadKey:LeftButton"], "Show Wowhead link")
 end)
 
 test("keybinds: the bound button is plain and runs the window's one toggle handler", function()
     NS.Window.Hide()
     local button = NS.Window.__toggleButton
     assertTrue(button ~= nil, "the binding button exists by its permanent name")
-    assertEqual(button.__name, "ItemSearchToggleWindow", "the permanent name")
+    assertEqual(button.__name, "SearchMasterToggleWindow", "the permanent name")
     assertEqual(button.__template, nil, "a plain button, no secure template")
     button:GetScript("OnClick")(button, "LeftButton")
     assertTrue(NS.Window.IsShown(), "one press shows the window")

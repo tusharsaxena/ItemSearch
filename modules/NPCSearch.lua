@@ -9,7 +9,7 @@ local _, NS = ...
 -- THE INDEXES ARE STEPPED (NS-FIX-3, the owner's smoke of 2026-12-18). The creature lookups' reverse
 -- indexes are built a few milliseconds a frame through the library's PrepareIndexesStep, never in one
 -- go: built in one go over ForeverDB_Full they froze the client for most of a second (1.67 million
--- drop pairs). Item Search opts in to the stepped build before its first load (NPC.OptIn, from
+-- drop pairs). Search Master opts in to the stepped build before its first load (NPC.OptIn, from
 -- IS.Schedule), so from then on no lookup ever builds an index: a lookup answers from the index last
 -- built (the base's while Full's rebuild steps), or "cannot say now" before any build. NPC.PrepareSoon
 -- arms the stepper, a chain of cancelable next-frame handles (the stand-down cancels the pending one,
@@ -39,7 +39,7 @@ local _, NS = ...
 -- C_Item.RequestLoadItemDataByID), each id at most once a session: a hover asks for at most
 -- C.ITEM_SEARCH.STILL_NEED_SCAN items, only ones it judged, never a drop it did not (FU-IS-FLOOD: some 750
 -- loads in one frame). An asked item's arrival (GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT, shared
--- rows of core/ItemSearch.lua's dispatcher) moves NPC.NeedGeneration on the next frame, once for all of a
+-- rows of core/SearchMaster.lua's dispatcher) moves NPC.NeedGeneration on the next frame, once for all of a
 -- frame's arrivals, which lets the creature tooltip's held lines go (NS.NPCSearchTipCache keys on it), and
 -- refreshes the open creature tooltip (NS.NPCSearchTip.RefreshOpen: out of combat, while it still shows
 -- the creature it was written for). The refresh judges the arrivals and asks for nothing already asked,
@@ -66,7 +66,7 @@ local function liveReader()
 end
 
 --- Opt in to the library's stepped build (its PrepareIndexesStep's first call), once a session, at
---- the stand-up (OnEnable's), so before Item Search's first ForeverDB load (IS.Schedule asks again,
+--- the stand-up (OnEnable's), so before Search Master's first ForeverDB load (IS.Schedule asks again,
 --- for a stand-up that came in test mode): from then on no lookup builds an index. ForeverDB not
 --- loaded yet, the call reads no table; another addon having loaded it, the call is one step of no
 --- budget (a few dozen entries). Nothing in test mode.
@@ -195,7 +195,7 @@ local function upToDate()
 end
 
 --- Whether the stepper has a step armed, waits for combat's end (a run under way) or stepped in this
---- frame: a plain boolean (Item Search's name warm keeps out of a step's frame; modules/ItemSearch.lua's
+--- frame: a plain boolean (Search Master's name warm keeps out of a step's frame; modules/ItemSearch.lua's
 --- IS.WarmNames).
 --- @return boolean
 function NPC.Stepping()
@@ -228,8 +228,8 @@ end
 --- C_Timer.NewTimer, or the reader has nothing to step (test mode's canned one), and nothing once a
 --- build finished and the indexes are built for the tables read now (NS-FIX-9: every window show and
 --- every IS.Invalidate asked, and the stepper took one empty step to learn it; the owner's log named
---- that step as the last Item Search work before a long frame). ForeverDB_Full's load changes the
---- tables, so its ask still arms. Nothing while Item Search is switched off (its switch turned on asks
+--- that step as the last Search Master work before a long frame). ForeverDB_Full's load changes the
+--- tables, so its ask still arms. Nothing while Search Master is switched off (its switch turned on asks
 -- again, modules/ItemSearch.lua's IS.Refresh).
 function NPC.PrepareSoon()
     if step.timer or step.waitCombat or step.down then return end
@@ -249,7 +249,7 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     need.down = true
 end
 
--- The stand-up (OnEnable's included): the stepper may be asked again, and Item Search opts in to the
+-- The stand-up (OnEnable's included): the stepper may be asked again, and Search Master opts in to the
 -- stepped build now, before any load of its own (NPC.OptIn).
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     step.down, need.down = false, false
@@ -567,7 +567,7 @@ function NPC.Static(npcID)
     return static
 end
 
---- Everything Item Search knows about creature `npcID` for the player now (NPC.Live over the kept
+--- Everything Search Master knows about creature `npcID` for the player now (NPC.Live over the kept
 --- static facts), or nil for no creature id. `opts` is NPC.Me's.
 --- @param npcID number
 --- @param opts table|nil
@@ -631,7 +631,7 @@ end
 
 -- ── events ──────────────────────────────────────────────────────────────────────────────────
 
--- QUEST_LOG_UPDATE is shared (core/ItemSearch.lua's dispatcher): the set is read again on its next ask.
+-- QUEST_LOG_UPDATE is shared (core/SearchMaster.lua's dispatcher): the set is read again on its next ask.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "QUEST_LOG_UPDATE", "OnNPCSearchQuestLog" }
 
 function NS.addon.OnNPCSearchQuestLog()
@@ -656,7 +656,7 @@ local function needLanded()
     if NT and NT.RefreshOpen then NT.RefreshOpen() end
 end
 
--- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/ItemSearch.lua's dispatcher): an item
+-- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/SearchMaster.lua's dispatcher): an item
 -- Still need asked for came in (THE FEW). One lookup for every other item the client loads.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GET_ITEM_INFO_RECEIVED", "OnNPCSearchNeedItem" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnNPCSearchNeedItem" }

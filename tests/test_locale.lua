@@ -1,6 +1,6 @@
 -- tests/test_locale.lua — locales/enUS.lua carries every string the code routes through NS.L, and
 -- nothing else (localization-§1, §3; ported from Ka0s Drop Watcher's suite of the same name, cut to
--- Item Search's one enUS file). The key-on-miss fallback answers an absent key with itself, so a
+-- Search Master's one enUS file). The key-on-miss fallback answers an absent key with itself, so a
 -- missing entry renders fine on enUS and hides from the translator's base; this suite reads the
 -- table RAW so the fallback cannot answer for it.
 --
@@ -20,7 +20,7 @@ local T = _G.IS_TEST
 local test, assertTrue = T.test, T.assertTrue
 
 local Loader = dofile("tests/_kit/loader.lua")
-local TOC = "ItemSearch.toc"
+local TOC = "SearchMaster.toc"
 
 -- The addon's own files in TOC order, less the locale itself (libs/ never reach tocFiles).
 local function addonFiles()
@@ -50,7 +50,7 @@ end
 -- The enUS table, loaded against a stub namespace, metatable stripped.
 local function enUS()
     local NS = {}
-    assert(loadfile(ENUS))("ItemSearch", NS)
+    assert(loadfile(ENUS))("SearchMaster", NS)
     local L = NS.L
     assertTrue(type(L) == "table", "locales/enUS.lua publishes NS.L")
     return L

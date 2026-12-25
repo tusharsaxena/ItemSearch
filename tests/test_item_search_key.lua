@@ -1,4 +1,4 @@
--- tests/test_item_search_key.lua — the Item Search key (DropWatcher#17, Item Search spec §4.6, the
+-- tests/test_item_search_key.lua — the Search Master key (DropWatcher#17, Item Search spec §4.6, the
 -- owner's rules; modules/ItemSearchKey.lua): a press over a hovered item shows that item (over the
 -- item already shown it stays open and repaints nothing), with no hover it toggles the window, and a
 -- chat link's pinned ItemRefTooltip is not a hover (Item Search round 3 spec §4.7);
@@ -16,7 +16,7 @@ local TDP = dofile("tests/mock_tooltip_data.lua")
 local IDS = FDB.IDS
 
 
-local COMMAND = "CLICK ItemSearchKey:LeftButton"
+local COMMAND = "CLICK SearchMasterKey:LeftButton"
 local KEY = "ALT-CTRL-S"
 
 -- The addon enabled with the ForeverDB fake and the tooltip stand-ins, before the first
@@ -38,7 +38,7 @@ local function enabled(opts)
     return NS, m, tdp
 end
 
-local function press(m) m.ItemSearchKey:__fire("OnClick", "LeftButton", true) end
+local function press(m) m.SearchMasterKey:__fire("OnClick", "LeftButton", true) end
 
 -- ── what a press does (pure) ────────────────────────────────────────────────────────────────
 
@@ -177,7 +177,7 @@ test("item search key: a bound ALT-CTRL-S that is not ours is left alone, and th
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
     for _, line in ipairs(tdp.texts(tip)) do
-        assertTrue(line:find("open in Item Search", 1, true) == nil, "a hint with no key bound: " .. line)
+        assertTrue(line:find("open in Search Master", 1, true) == nil, "a hint with no key bound: " .. line)
     end
     -- the player binds one of their own: the hint names it, Ctrl, Alt, Shift order
     m.bindKey("SHIFT-ALT-CTRL-F", COMMAND)
@@ -185,7 +185,7 @@ test("item search key: a bound ALT-CTRL-S that is not ours is left alone, and th
     tdp.show(tip, IDS.blade)
     local texts = tdp.texts(tip)
     -- the key in the library's hint-key color (IR-IS-T5)
-    assertEqual((texts[#texts]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "Ctrl-Alt-Shift-F: open in Item Search")
+    assertEqual((texts[#texts]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "Ctrl-Alt-Shift-F: open in Search Master")
 end)
 
 test("item search key: a binding that already has a key keeps it", function()
@@ -218,6 +218,69 @@ test("item search key: in combat the default waits for the combat's end", functi
     assertEqual(m.GetBindingKey(COMMAND), KEY)
 end)
 
+-- ── keys carried across the rename (2026-12-25, ItemSearch#11) ──────────────────────────────
+
+local OLD_TOGGLE, NEW_TOGGLE = "CLICK ItemSearchToggleWindow:LeftButton", "CLICK SearchMasterToggleWindow:LeftButton"
+local OLD_KEY = "CLICK ItemSearchKey:LeftButton"
+local OLD_WH, NEW_WH = "CLICK ItemSearchWowheadKey:LeftButton", "CLICK SearchMasterWowheadKey:LeftButton"
+
+local function keysOf(m, command)
+    local out = {}
+    for i = 1, select("#", m.GetBindingKey(command)) do out[i] = (select(i, m.GetBindingKey(command))) end
+    return table.concat(out, ",")
+end
+
+test("item search key: every key an old ItemSearch command holds moves to its Search Master command at login, saved once", function()
+    local _, m = enabled({ setup = function(mm)
+        mm.bindKey("F5", OLD_TOGGLE); mm.bindKey("SHIFT-F5", OLD_TOGGLE)
+        mm.bindKey("F6", OLD_KEY);    mm.bindKey("SHIFT-F6", OLD_KEY)
+        mm.bindKey("F7", OLD_WH);     mm.bindKey("SHIFT-F7", OLD_WH)
+    end })
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    -- red under: no move (the old CLICK commands click nothing since the rename)
+    assertEqual(keysOf(m, NEW_TOGGLE), "F5,SHIFT-F5")
+    assertEqual(keysOf(m, COMMAND), "F6,SHIFT-F6")
+    assertEqual(keysOf(m, NEW_WH), "F7,SHIFT-F7")
+    assertEqual(keysOf(m, OLD_TOGGLE) .. keysOf(m, OLD_KEY) .. keysOf(m, OLD_WH), "", "the old commands hold nothing")
+    -- one save for the whole move, to the set in force; the defaults then find keys and save nothing
+    assertEqual(#m.__savedBindingSets, 1)
+    assertEqual(m.__savedBindingSets[1], m.GetCurrentBindingSet())
+end)
+
+test("item search key: with no old ItemSearch binding the move writes and saves nothing", function()
+    local NS, m = enabled()
+    -- red under: a SetBinding or SaveBindings with nothing to move
+    assertEqual(NS.ItemSearchKey.MoveOldBindings(), "none")
+    assertEqual(#m.__bindingWrites, 0)
+    assertEqual(#m.__savedBindingSets, 0)
+end)
+
+test("item search key: the move runs before the defaults, so a moved key is kept and Ctrl-Alt-S is not read as busy", function()
+    local NS, m = enabled({ setup = function(mm)
+        mm.bindKey(KEY, OLD_KEY)          -- the old default, still on the old command
+        mm.bindKey("F9", OLD_WH)          -- a key the player picked for the old Wowhead command
+    end })
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    -- red under: the defaults first (ALT-CTRL-S "taken" by the old command, the new key left keyless)
+    assertEqual(m.GetBindingAction(KEY), COMMAND)
+    assertEqual(keysOf(m, COMMAND), KEY)
+    -- red under: the defaults first (Ctrl-Alt-W added beside the player's moved F9)
+    assertEqual(keysOf(m, NEW_WH), "F9")
+    assertTrue(NS.db.char.keyDefaulted == true and NS.db.char.wowheadKeyDefaulted == true)
+end)
+
+test("item search key: in combat the move waits for the combat's end", function()
+    local _, m = enabled({ setup = function(mm) mm.bindKey("F6", OLD_KEY) end })
+    m.inCombat = true
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    -- red under: a SetBinding in combat (#nocombat)
+    assertEqual(#m.__bindingRefusals, 0, "no binding call in combat")
+    assertEqual(keysOf(m, OLD_KEY), "F6")
+    m.inCombat = false
+    m.fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(keysOf(m, COMMAND), "F6")
+end)
+
 test("item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)", function()
     local NS, m = enabled({ world = true })
     -- owner ruling R11: ALT-CTRL-S, stored in the client's order, reads Ctrl-Alt-S
@@ -228,7 +291,7 @@ test("item search key: the bound key's text reads Ctrl, Alt, Shift order, and th
     assertEqual(NS.Compat.ChordText("F8"), "F8")
     assertNil(NS.Compat.ChordText(""))
     NS.ItemSearchWindow.Open()
-    -- red under: the "ALT-CTRL-S: open in Item Search" hint the owner asked to remove (feedback spec §5.1)
+    -- red under: the "ALT-CTRL-S: open in Search Master" hint the owner asked to remove (feedback spec §5.1)
     assertEqual(NS.ItemSearchWindow.Frame().foot.right:GetText(), "", "bound: still no hint in the footer")
     m.SetBinding(KEY, nil)
     NS.ItemSearchWindow.Refresh()

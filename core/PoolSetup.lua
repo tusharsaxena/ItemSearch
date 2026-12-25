@@ -1,5 +1,5 @@
 local _, NS = ...
--- core/PoolSetup.lua — NS.Pool from LibKa0s-Pool-1.0: the frame pools the Item Search window's
+-- core/PoolSetup.lua — NS.Pool from LibKa0s-Pool-1.0: the frame pools the Search Master window's
 -- match list and tables draw their rows from (modules/ItemSearchGrid.lua, modules/ItemSearchWindow.lua).
 
 local Pool = LibStub and LibStub("LibKa0s-Pool-1.0", true)

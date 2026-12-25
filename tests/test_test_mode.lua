@@ -1,7 +1,7 @@
 -- tests/test_test_mode.lua — test mode (preview-mode; owner ruling R7, modules/TestMode.lua): with no
--- ForeverDB at all, turning it on opens the Item Search window on the canned item set, the strip
--- under the title bar, and shows the first canned item's tooltip beside the window with Item
--- Search's block read from the canned facts; turning it off clears the window and the tooltip and
+-- ForeverDB at all, turning it on opens the Search Master window on the canned item set, the strip
+-- under the title bar, and shows the first canned item's tooltip beside the window with Search
+-- Master's block read from the canned facts; turning it off clears the window and the tooltip and
 -- hands ForeverDB's own state back. The canned reader answers the ForeverDB reader's shapes, and its
 -- sources are invented (never a ForeverDB row). Session-only: nothing is stored.
 
@@ -36,7 +36,7 @@ test("test mode: without ForeverDB the window shows the canned set and the strip
     assertTrue(W.IsShown(), "the window opened")
     assertTrue(W.Frame().strip:IsShown(), "the strip under the title bar")
     -- the strip says Test mode, so the title stays the bare addon name
-    assertEqual(W.Frame().title:GetText(), "Item Search")
+    assertEqual(W.Frame().title:GetText(), "Search Master")
     assertEqual(IS.State(), "loaded", "the canned reader stands in")
     assertEqual(W.ShownItem(), TM.FIRST)
     assertEqual(#W.Matches().rows, #TM.ITEMS, "every canned item listed")
@@ -53,7 +53,7 @@ test("test mode: the sample tooltip is the first canned item's, beside the windo
     assertTrue(tip:IsShown(), "a sample tooltip shows")
     local texts = table.concat(tdp.texts(tip), " / ")
     -- red under: no sample block, or one read from ForeverDB rather than the canned set
-    assertTrue(texts:find("Item Search", 1, true) ~= nil, "the block's label: " .. texts)
+    assertTrue(texts:find("Search Master", 1, true) ~= nil, "the block's label: " .. texts)
     assertTrue(texts:find("Sample Gnoll Scout", 1, true) ~= nil, "a canned source: " .. texts)
     -- red under: a block of made-up sources with no text saying so (preview-mode, v2.86.0 marker)
     assertTrue(texts:find(NS.L["Test data: these sources are made up"], 1, true) ~= nil,
@@ -182,7 +182,7 @@ end)
 test("test mode: with the window switched off every surface refuses, once, and stays off (review F-008)", function()
     local NS, m = enabled()
     NS.SetByPath("window.enabled", false)
-    local refusal = NS.L["Item Search's window is switched off."]
+    local refusal = NS.L["Search Master's window is switched off."]
     -- The launcher's Test mode entry, through its menu as a click reaches it.
     local function launcherEntry()
         local found
@@ -430,7 +430,7 @@ test("test mode: with no Widgets library the title carries the mode word", funct
     local f = NS.ItemSearchWindow.Frame()
     assertTrue(f.strip == nil, "precondition: no strip")
     -- red under: the fallback at modules/ItemSearchWindow.lua's paint dropped
-    assertEqual(f.title:GetText(), NS.L["%s - %s"]:format("Item Search", NS.L["Test mode"]))
+    assertEqual(f.title:GetText(), NS.L["%s - %s"]:format("Search Master", NS.L["Test mode"]))
 end)
 
 -- TS-13: what Reset all settings leaves test mode in. The reset re-arms the first-run skin picker,
@@ -479,7 +479,7 @@ test("test mode: Reset all settings ends test mode (the composed row's default, 
 end)
 
 -- RV-IS (LibKa0s#138, kit revision 75): test mode stages screenshots, so nothing it draws names the
--- player. Item Search's canned set has no player row, so there is nothing to swap for Sim.SampleYouAs;
+-- player. Search Master's canned set has no player row, so there is nothing to swap for Sim.SampleYouAs;
 -- this case keeps it that way. The guard answers a sentinel for the player's name and realm and
 -- records every string the window, the sample tooltip and chat are told while test mode turns on.
 test("test mode: never draws the player's real name or realm", function()

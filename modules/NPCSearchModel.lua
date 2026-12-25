@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/NPCSearchModel.lua — NPC Search's pure creature model (ItemSearch#10; the run's spec,
--- Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH/03_SPEC.md §4 and §5): everything Item Search
+-- Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH/03_SPEC.md §4 and §5): everything Search Master
 -- knows about one creature, for the creature tooltip block and the window's creature and quest views.
 -- No client call and no setting read here: every input arrives in `ctx`, so a case drives it with
 -- invented values. modules/NPCSearch.lua builds the contexts, caches the static half and gates it.

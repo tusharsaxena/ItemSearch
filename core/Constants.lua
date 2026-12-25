@@ -7,11 +7,11 @@ local C = NS.Constants
 -- lines' subject, the Options parent title and the settings strings, the key binding's section and
 -- the diagnostics markers, the surfaces that list this addon among others. Never the TOC ## Title,
 -- never the folder name.
-C.BRAND = "Ka0s Item Search"
--- The bare addon name, the brand inside this addon's own windows and HUD strips: the Item Search
+C.BRAND = "Ka0s Search Master"
+-- The bare addon name, the brand inside this addon's own windows and HUD strips: the Search Master
 -- window's title (its test-mode variant too), the debug console's and the perf window's. Ka0s
 -- stays in the TOC Title and on the top-level settings page (owner ruling, 2026-12-04).
-C.BRAND_SHORT = "Item Search"
+C.BRAND_SHORT = "Search Master"
 
 -- A real client font as the last rung, never nil (debug-logging-§2).
 C.FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
@@ -30,7 +30,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
---   T4 window  the Item Search window (modules/Window.lua), MEDIUM, toplevel, clamped; its title-bar
+--   T4 window  the Search Master window (modules/Window.lua), MEDIUM, toplevel, clamped; its title-bar
 --              marks + CHROME and its test strip + OVERLAY over the window's own level
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the icon browser DIALOG (the Section icons rows' lease, its
@@ -41,7 +41,7 @@ C.LAYERS = {
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10 },
 }
 
--- The window's metrics (the Item Search window, modules/ItemSearchWindow.lua, and its rows,
+-- The window's metrics (the Search Master window, modules/ItemSearchWindow.lua, and its rows,
 -- modules/Chrome.lua): the title band, the tab strip, the body's margin, a control's height, the
 -- column labels, the scroll gutter, an item tooltip's gap beside the window and a row's height
 -- and item button.
@@ -141,8 +141,8 @@ C.ITEM_SEARCH = {
     -- in seconds.
     DEBOUNCE    = 0.25,
     LEARN_DELAY = 1,
-    -- The Item Search key's binding (Bindings.xml's second row, modules/Window.lua's button).
-    BINDING     = "CLICK ItemSearchKey:LeftButton",
+    -- The Search Master key's binding (Bindings.xml's second row, modules/Window.lua's button).
+    BINDING     = "CLICK SearchMasterKey:LeftButton",
     -- The separator's inset from the tooltip's left and right edges, in UI units.
     RULE_INSET  = 8,
     -- The recipe glyphs' size in pixels, the tooltip's and the window's alike: an explicit escape
@@ -217,7 +217,7 @@ C.ITEM_SEARCH = {
         HIGH = 80, MEDIUM = 50,
         WEIGHT = { fdb = 3, quests = 3, ranks = 3, item = 2, gear = 2, source = 1 },
         REASONS = 2, RETRY = 1, LINE_CAP = 500,
-        -- The score on the badge: how sure Item Search is of the word, round(100 x E x D), D the
+        -- The score on the badge: how sure Search Master is of the word, round(100 x E x D), D the
         -- confidence as a fraction and E the evidence for the word, EDGE + (1 - EDGE) x p.
         SURE = { EDGE = 0.5, FALLBACK = 0.25, KEEP_FULL = 50, HOLD_FULL = 15, USE_FULL = 20,
             MONEY_FULL = 100, BOUND = 1, NO_PRICE = 0.8, ABSENT = 0.6 },
@@ -229,7 +229,7 @@ C.ITEM_SEARCH = {
     -- cut and the margin are settings (`auction.*`), each within its MAX. BOUND: the bind types an
     -- auction never takes.
     AUCTION = {
-        CALLER = "ItemSearch",
+        CALLER = "SearchMaster",
         DURATIONS = { 2, 8, 24 },
         DEPOSIT = { [2] = 0.05, [8] = 0.20, [24] = 0.60 },
         DURATION = 8,
@@ -238,12 +238,12 @@ C.ITEM_SEARCH = {
         MARGIN = 10, MARGIN_MAX = 200,
         BOUND = { [1] = true, [4] = true, [7] = true, [8] = true, [9] = true },
     },
-    -- The vendor prices Item Search records (modules/ItemSearchPrices.lua): at most PRICE_CAP
+    -- The vendor prices Search Master records (modules/ItemSearchPrices.lua): at most PRICE_CAP
     -- entries over every vendor (past it the oldest tenth goes), MERCHANT_UPDATE read PRICE_DEBOUNCE
     -- seconds after its last fire.
     PRICE_CAP      = 5000,
     PRICE_DEBOUNCE = 0.5,
-    -- The Item Search key's one-time default (modules/ItemSearchKey.lua, owner ruling R11): set once
+    -- The Search Master key's one-time default (modules/ItemSearchKey.lua, owner ruling R11): set once
     -- per character, and only while the key runs nothing and the binding has no key. Written in the
     -- client's canonical modifier order, ALT-CTRL-SHIFT-META: a press of Ctrl+Alt+S arrives as
     -- ALT-CTRL-S.
@@ -251,10 +251,10 @@ C.ITEM_SEARCH = {
     -- The Wowhead link (modules/Wowhead.lua, the owner's request of 2026-12-19): the address base of
     -- WoW Forever's pages on Wowhead (BASE .. "item=" .. id, "npc=", "quest="), the Wowhead key's
     -- binding (Bindings.xml's third row, modules/Window.lua's button) and its one-time default, set as
-    -- the Item Search key's is (modules/ItemSearchKey.lua), in the client's modifier order.
+    -- the Search Master key's is (modules/ItemSearchKey.lua), in the client's modifier order.
     WOWHEAD = {
         BASE        = "https://www.wowhead.com/forever/",
-        BINDING     = "CLICK ItemSearchWowheadKey:LeftButton",
+        BINDING     = "CLICK SearchMasterWowheadKey:LeftButton",
         DEFAULT_KEY = "ALT-CTRL-W",
     },
     -- The window (modules/ItemSearchWindow.lua): its global name (the UISpecialFrames entry), its
@@ -303,7 +303,7 @@ C.ITEM_SEARCH = {
     -- creature's own recipes (1 to 5 creatures each, 844 recipes).
     WORLD_DROPPERS = 20,
     WINDOW = {
-        NAME = "ItemSearchWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
+        NAME = "SearchMasterWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
         LEFT_W = 260, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,
         -- the left pane's search tabs (R6): their height, the gap above (under the search box) and below
         -- (over the Matches header)

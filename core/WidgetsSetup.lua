@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0, and this addon's thin wrappers over
--- it: the Item Search window's search box, footer, popup menus and selection color (each stamped
+-- it: the Search Master window's search box, footer, popup menus and selection color (each stamped
 -- with this addon's skin owner), with honest degraded answers when the library is absent. Reached
 -- too: TestStrip (the window's test strip, `dock = "title"`), HeaderButtons with HEADER (the
 -- window's title-bar marks), Fold (the window's fold to its title bar; absent here, so no fold), ReorderList (the section order list on the settings page).
@@ -17,7 +17,7 @@ NS.Widgets = W or {
 }
 
 -- ── the fade (FF-2, LibKa0s#98) ─────────────────────────────────────────────────────────────
--- The Item Search window shows and hides through the library's fader (WidgetsFade): a fade-in on
+-- The Search Master window shows and hides through the library's fader (WidgetsFade): a fade-in on
 -- show, a fade-out before the real Hide, a press during a fade-out reverses it. The owner is this
 -- addon's folder; its config is the profile's General > Window tab (`general`, defaults/Profile.lua),
 -- read at every show and hide, so a write or a profile switch needs nothing else. With no library
@@ -209,7 +209,7 @@ end
 
 --- The color a selected row reads in (W.SelectedColor, WidgetsDropdown minor 4; the owner's ruling
 --- of 2026-11-24: Ka0s Default's gold in every skin, a skin's own selection color only where the gold
---- sits too near its text). Item Search's selected match draws in it (Item Search feedback spec §5.2,
+--- sits too near its text). Search Master's selected match draws in it (Item Search feedback spec §5.2,
 --- W5). Without the library, the skin's selection color (`list.sel`).
 --- Answers r, g, b.
 --- @return number, number, number

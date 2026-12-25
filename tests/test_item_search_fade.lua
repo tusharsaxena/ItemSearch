@@ -1,7 +1,7 @@
 -- tests/test_item_search_fade.lua — the window fade (FF-2; LibKa0s#98, Ka0sAddonsCommonTasks
 -- docs/2026-12-15-FADE_AND_FOLDED_MARKER calls C1-C5, C8): the General page's Window tab (three rows,
 -- `general.fade`, `general.fadeIn`, `general.fadeOut`), the owner's config the library reads at every
--- show and hide, and the Item Search window's open and close through LibKa0s-Widgets-1.0's fader, its
+-- show and hide, and the Search Master window's open and close through LibKa0s-Widgets-1.0's fader, its
 -- opacity setting the resting alpha a fade-in ends at. The kit runs fades instant; the ramp cases set
 -- the library's live mode, step it with FadeStep and put the mode back.
 -- Every ForeverDB value is the kit fake's invented data (tests/_kit/mock_foreverdb.lua).
@@ -12,7 +12,7 @@ local test, assertEqual, assertTrue, assertFalse =
 
 local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 
-local OWNER = "ItemSearch"   -- the addon's folder, the fade's owner (library-stack-§8)
+local OWNER = "SearchMaster"   -- the addon's folder, the fade's owner (library-stack-§8)
 
 local function enabled()
     local NS, _, m = T.enableAddon{ mock = function(mm)
@@ -80,7 +80,7 @@ test("fade: the owner's config is the profile's Window tab, read at every show a
     assertTrue(near(fin, 0.5), "the fade-in written")
 end)
 
--- ── the Item Search window ──────────────────────────────────────────────────────────────────
+-- ── the Search Master window ──────────────────────────────────────────────────────────────────
 
 test("fade: the window fades in to its opacity and out to hidden; a second press reverses a fade-out", function()
     live(function(NS, W)

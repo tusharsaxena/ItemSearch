@@ -1,16 +1,16 @@
-# Scope — Ka0s Item Search
+# Scope — Ka0s Search Master
 
 ## What it does
 
-Item Search answers two questions about any item on WoW Forever: where does it come from, and should
+Search Master answers two questions about any item on WoW Forever: where does it come from, and should
 I keep it?
 
 - an item-tooltip block: a Keep / Hold / Auction / Vendor / Toss badge, how sure it is, and the
   item's sources at a glance (drops, gathering nodes, vendors, quests, recipes, skinning), ranked for
-  you and capped per section, with the Item Search key's hint;
-- the Item Search window: search by name or item ID; where the item drops, how it is crafted or
+  you and capped per section, with the Search Master key's hint;
+- the Search Master window: search by name or item ID; where the item drops, how it is crafted or
   gathered, who sells it, which quests want or reward it, in sortable, filterable tabs; recorded
-  vendor prices and Auctionator prices; map waypoints to a source (TomTom, Item Search's own arrow, or a chat line alone);
+  vendor prices and Auctionator prices; map waypoints to a source (TomTom, Search Master's own arrow, or a chat line alone);
   and the verdict panel explaining the badge's score, for an item shown on the Items search tab, held
   or not;
 - your upgrade verdict on gear and a new collectible's, from `LibKa0s-Verdict-1.0`, the same engine
@@ -39,8 +39,8 @@ none of it.
   quiet.
 - **Pickpocket loot.** ForeverDB has no pickpocket table, so NPC Search lists kill loot alone.
 - **A simulator.** Test mode is the preview; there is no Sim mode (design ruling R7).
-- **Move or delete items.** The badge is advice: Item Search never moves, sells or deletes an item,
+- **Move or delete items.** The badge is advice: Search Master never moves, sells or deletes an item,
   and when it is not sure it never says Toss.
 - **Load ForeverDB at login.** ForeverDB loads once, on first use (clients-§11): the first item hover
   asks for it and the load runs the next frame, never inside the tooltip's post call; the window's
-  first open loads it at once. Never in combat, and never while Item Search is off or in test mode.
+  first open loads it at once. Never in combat, and never while Search Master is off or in test mode.

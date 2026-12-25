@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/ItemSearchGrid.lua — the Item Search window's blocks and tables, the frame edge over the
+-- modules/ItemSearchGrid.lua — the Search Master window's blocks and tables, the frame edge over the
 -- pure rows of modules/ItemSearchCells.lua and the columns of modules/ItemSearchTabs.lua (Item Search
 -- feedback spec §5.2, §5.4 to §5.6; mockups V2Window and V2Tabs). modules/ItemSearchWindow.lua builds
 -- the window and lays these out.
@@ -31,7 +31,7 @@ local addonName, NS = ...
 -- dim hint lines last; NS.Chrome.AttachTooltip places it beside the window). A container's row and a
 -- recipe's Makes cell show the item's own game tooltip instead, and a shift-click links that item in
 -- chat (NS.ItemSearchGrid.LinkItem). The pin column's button, a dim map pin lit on its row's hover,
--- sets the waypoint (TomTom's or Item Search's arrow, modules/ItemSearchWaypoint.lua).
+-- sets the waypoint (TomTom's or Search Master's arrow, modules/ItemSearchWaypoint.lua).
 --
 -- A CELL'S ICON AND A CELL'S HOVER (IR-IS-W4, spec §3.4 of Ka0sAddonsCommonTasks
 -- docs/2026-12-21-IS_REDESIGN_LK140). A text cell with `iconItem` (or `iconSpell`, IR-IS-W5) draws that

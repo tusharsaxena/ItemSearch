@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/NPCSearchPane.lua — the creature's and the quest's tabs in the Item Search window, the
+-- modules/NPCSearchPane.lua — the creature's and the quest's tabs in the Search Master window, the
 -- frame edge (NPC Search, ItemSearch#10, NS-IS-04; the run's spec, Ka0sAddonsCommonTasks
 -- docs/2026-12-18-NPC_SEARCH/03_SPEC.md §5, mockup boards NPCWindow and NPCTabs). The pane's header
 -- (icon, name, line) is modules/ItemSearchSubject.lua's; this file hangs the rest under it: the
@@ -39,7 +39,7 @@ local _, NS = ...
 -- for the panel to judge, the second opening it) is gone.
 --
 -- NEAREST SPAWN (spec §5): the button sets the waypoint at the creature's nearest spawn through the
--- window's pin path (ISW.SetPin: TomTom or Item Search's arrow, the `waypoints` setting); its tooltip
+-- window's pin path (ISW.SetPin: TomTom or Search Master's arrow, the `waypoints` setting); its tooltip
 -- names the place and how far it is, or that it is on another continent. Hidden while the window's
 -- pins are off, no arrow can draw, or ForeverDB knows no spawn.
 

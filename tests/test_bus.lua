@@ -4,7 +4,7 @@ local NS = T.NS
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 
 test("bus: the message is declared once, PascalCase on the wire", function()
-    assertEqual(NS.MSG.TEST_MODE_CHANGED, "Ka0s_ItemSearch_TestModeChanged")
+    assertEqual(NS.MSG.TEST_MODE_CHANGED, "Ka0s_SearchMaster_TestModeChanged")
 end)
 
 test("bus: the catalog is strict, so a misspelled constant raises instead of going silent", function()

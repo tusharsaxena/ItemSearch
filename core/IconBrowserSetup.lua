@@ -4,7 +4,7 @@ local _, NS = ...
 --
 -- Two callers read it, both at call time: modules/ItemSearchHeadIcons.lua, which draws each section
 -- heading's icon (Resolve, IsGlyph: a picked glyph in its color, a game icon with its border cropped),
--- and settings/ItemSearchPage.lua, whose Section icons rows (Item Search > Contents) are LibKa0s-Options-1.0's
+-- and settings/ItemSearchPage.lua, whose Section icons rows (Items > Contents) are LibKa0s-Options-1.0's
 -- O.IconChooser (the browser itself is that row's lease, built on the first click, never at load).
 -- The addon ships the whole icon catalog (`LibKa0s icons: all` in CLAUDE.md), so the browser offers
 -- every tab, Glyphs included.

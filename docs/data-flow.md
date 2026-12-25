@@ -1,4 +1,4 @@
-# Data flow — Ka0s Item Search
+# Data flow — Ka0s Search Master
 
 What runs, and when.
 
@@ -9,13 +9,13 @@ login ──► OnInitialize ──► OnEnable ──► dispatcher registers N
                                    (LibKa0s-TooltipBlock-1.0's HookType; a stand-down unhooks both,
                                    a stand-up hooks them again)
 
-PLAYER_ENTERING_WORLD (first) ──► the Item Search key's one-time Ctrl-Alt-S default (out of combat);
+PLAYER_ENTERING_WORLD (first) ──► the Search Master key's one-time Ctrl-Alt-S default (out of combat);
                                   ForeverDB is not loaded here (clients-§11)
 
 first use ──► IS.Ask ──► out of combat: ForeverDB loads (the library's Available()); in combat: waits
               │          for PLAYER_REGEN_ENABLED; then the two session indexes, one per frame
               ├── the first item hover (no block yet): deferred to the next frame
-              └── the window's first open (`/is search`, the key, the launcher): at once
+              └── the window's first open (`/sm search`, the key, the launcher): at once
 
 ADDON_LOADED "ForeverDB_Full" (another addon's load), the base's own load, a stand-up ──► IS.NoticeFull:
               Full already in ──► the per-item cache and the spot memo emptied once (never a load),
@@ -55,7 +55,7 @@ creature hover ──► TooltipDataProcessor post call (Unit) ──► gates: 
 
 QUEST_LOG_UPDATE ──► NPC Search's quest-log set marked stale; read once on its next ask
 
-/is toggle, the keys, the launcher ──► NS.Window ──► the Item Search window
+/sm toggle, the keys, the launcher ──► NS.Window ──► the Search Master window
     search box ──► 0.25 s debounce ──► the open search tab's search alone (only once loaded):
                SearchItems, SearchNPCs or SearchQuests, each behind its switch ──► its matches
                ──► the other tabs' searches a frame each ──► their counts (Items n | NPCs n | Quests n)
@@ -63,7 +63,7 @@ QUEST_LOG_UPDATE ──► NPC Search's quest-log set marked stale; read once on
     a match ──► IS.Get ──► ItemSearchCells' rows per tab ──► the grid; the verdict panel on the Items tab, held or not (FU-IS-PANE)
     a creature ──► NPC.Get + NPC.RelatedOf ──► NPCSearchCells' rows per tab ──► NPCSearchPane's tabs
     a quest ──► NPC.Quest ──► the quest view's tabs (Start and end, Objectives, Rewards)
-    every show (a match, a row's click, /is npc, the key over a creature) ──► pushed on the session
+    every show (a match, a row's click, /sm npc, the key over a creature) ──► pushed on the session
                 history; the back and forward marks walk it (50 subjects)
     first open of a session ──► ForeverDB_Full may load (its setting, out of combat, while it stays open)
     every open ──► NPC.PrepareSoon: the creature indexes step from the frame after the loads; the
@@ -88,7 +88,7 @@ quests, skills, levels, collections ──► the badge memo goes stale (IVD.Bum
   (the sample and any item hovered, all answered from the canned reader) carries the line *Test data:
   these sources are made up* under its label, the block's own marker (preview-mode, v2.86.0), since
   the window's strip does not reach a tooltip. With the window switched off (`window.enabled`) test
-  mode does not start: `NS.ToggleTestMode` prints the window's own refusal (*Item Search's window is
+  mode does not start: `NS.ToggleTestMode` prints the window's own refusal (*Search Master's window is
   switched off.*) once and answers false before anything flips, so the `test` verb, the launcher's
   Test mode entry and the Master-controls box refuse alike and the box re-reads unticked (review
   F-008). Switching the window off while test mode is on leaves test mode on until it ends. Three
@@ -169,8 +169,8 @@ nothing.
 
 **The stepped index build (NS-FIX-3).** The creature lookups' reverse indexes are built a few
 milliseconds a frame, never in one go: built in one go over ForeverDB_Full (1.67 million drop pairs)
-they froze the client for most of a second, and the owner saw a 5-7 s freeze on the Item Search key
-over a creature. Item Search opts in to the library's stepped build at its stand-up (`NPC.OptIn`, the
+they froze the client for most of a second, and the owner saw a 5-7 s freeze on the Search Master key
+over a creature. Search Master opts in to the library's stepped build at its stand-up (`NPC.OptIn`, the
 first `PrepareIndexesStep` call, before any load of its own), so no lookup ever builds an index after
 that: a lookup answers from the index last built (the base's while Full's rebuild steps) or, before any
 build, as unavailable. The stepper is a chain of cancelable next-frame `C_Timer.NewTimer` handles, one
@@ -298,7 +298,7 @@ in game (offline 1.2 ms), so that stepper took one badge a frame at 19 ms for se
   drops at 60 fps) earns a share of the real time instead of a fixed credit a frame: `SHARE` (0.5) of
   the ms since the pass's last frame, at least `FLOOR` (0.25 ms) a frame so a clock that does not move
   still goes on, never more than `BANK` (8 ms) banked, 16 badges a frame at most. Its pace so follows
-  the real time, not the frame rate, and Item Search takes about half the time while it runs. Within a
+  the real time, not the frame rate, and Search Master takes about half the time while it runs. Within a
   frame it starts no badge, after its first, that its last badge's cost says would carry the frame's
   work past `SLICE` (8 ms); one badge dearer than that still runs alone, since a badge cannot be split.
   At 4 ms a badge the fill over 577 drops takes some 4.6 s at 300 fps (about 150 fps meanwhile), and
@@ -377,7 +377,7 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   repaint after it reuses that build. Each Drops row carries its drop's `worldDrop` mark, so a build
   made with them shown and then reused with the filter off still leaves them out of the view (IS13-R).
   A profile switch, copy or reset restarts the Drops tab from the new profile (`NP.RestartDrops`, from
-  `reloadProfile` in core/ItemSearch.lua, the same path a change of `window.dropsSort` takes): its start
+  `reloadProfile` in core/SearchMaster.lua, the same path a change of `window.dropsSort` takes): its start
   sort and its World drops filter are the new profile's and Reset hides (IS13-R2). The funnel fills for
   this filter only while the build left a world drop out (the filter's `builtOut`, `TABS.Narrowed`' third
   argument): a creature with none to hide shows a plain funnel, and the filter tooltip's "Showing" does

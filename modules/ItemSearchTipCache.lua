@@ -5,7 +5,7 @@ local _, NS = ...
 -- and the clear takes off the block's never-twice mark (modules/ItemSearchTip.lua), so every refill
 -- ran IS.Ranked and IST.Lines again for the same item. The rate is unmeasured in the client: the
 -- header of modules/ItemSearchTip.lua says "about five times a second", and ItemSearch#5's in-game
--- smoke owes the `/is perf` capture of the `tooltipBlock` bucket that would measure it. The cache
+-- smoke owes the `/sm perf` capture of the `tooltipBlock` bucket that would measure it. The cache
 -- was built ahead of that capture (the owner, 2026-11-28: build it now).
 --
 -- WHAT IT KEEPS. One entry per tooltip (weak keys, so it is bounded by the tooltips there are): the

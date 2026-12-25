@@ -1,6 +1,6 @@
-# Known limitations — Ka0s Item Search
+# Known limitations — Ka0s Search Master
 
-What Item Search does not do, or does only in part. Moved out of ARCHITECTURE.md's Known Limitations on
+What Search Master does not do, or does only in part. Moved out of ARCHITECTURE.md's Known Limitations on
 2026-12-25, when that section passed the hub's ~60-line limit (documentation-§3).
 
 - WoW Forever only: Retail does not list the addon (ItemSearch#1 tracks a Retail data source).
@@ -16,7 +16,7 @@ What Item Search does not do, or does only in part. Moved out of ARCHITECTURE.md
 - LibKa0s-Recipes-1.0's recipe index (some 3 MB, the first item hover's crafting rows read it) is built
   at the idle moment, a step a frame (`IS.StartRecipeIndex`, the `ItemSearch-recipes` WhenIdle job queued
   at the stand-up; FU-IS-STUT1). A hover before it finishes still builds the rest in its own frame (the
-  library's sync fallback), and so does any other first lookup (`/is diagnostics`' recipe count).
+  library's sync fallback), and so does any other first lookup (`/sm diagnostics`' recipe count).
 - The gathering nodes' skills are typed in from the classic values and keyed by the English node
   names: a localized client reads "?" for a node's skill (smoke IS-16, LOC-1; probe P-LOC1).
 - The Wowhead key reads a quest from GameTooltip's own data (`Enum.TooltipDataType.Quest`) or from a
@@ -37,7 +37,7 @@ What Item Search does not do, or does only in part. Moved out of ARCHITECTURE.md
   carries no gear part and is worked out again a second on (Review Focus 2).
 - The tooltip block's lines cache (ItemSearch#4) was built before the client's refill rate of a held
   tooltip was measured. Smoke IS-20 passed (ItemSearch#5, 2026-11-28), but no `tooltipBlock` capture
-  numbers are recorded in the repo yet; a `/is perf` run recorded as a perf-analysis bundle would add them.
+  numbers are recorded in the repo yet; a `/sm perf` run recorded as a perf-analysis bundle would add them.
 - A quest line names the item's relation from what ForeverDB links (IS-9, ItemSearch#9): Starts quest
   (`start`), Drop for quest (a `qx` objective that also has drop rows), Used in quest (any other
   objective, or the quest's source item: `qx` position 18, the item the quest hands over at accept
@@ -48,7 +48,7 @@ What Item Search does not do, or does only in part. Moved out of ARCHITECTURE.md
   There is no "Given by quest" line, and the quest view does not list a quest's source item (the
   library's `QuestInfo` does not answer position 18). A quest item ForeverDB links to no quest
   (Wanted Notice 221314 has only `item` and `drop` rows) reads "Quest item (quest unknown)": the gap
-  is ForeverDB's data, and Item Search keeps no quest seed of its own (the owner's ruling).
+  is ForeverDB's data, and Search Master keeps no quest seed of its own (the owner's ruling).
 - A creature's world drops are hidden by chance alone (ItemSearch#13): a drop of its own that ForeverDB
   records with no chance, or under 0.1%, reads as a world drop unless a quest wants it. The Drops tab's
   World drops filter and Show world drops show them. The Related tab's "Drops your quest items" still
@@ -71,8 +71,8 @@ What Item Search does not do, or does only in part. Moved out of ARCHITECTURE.md
   NS-FIX-14, LibKa0s#151), never its drop rows: before, `ItemSources` built and sorted 365,655 source
   rows over creature 7444's 577 drops, some 98% of a cold badge's facts, for two vendors.
 - The window's tables paint only the rows in view (NS-FIX-9). A very fast scroll paints the rows that
-  came in during that frame's scroll event; the client's own layout of the rows painted is outside Item
-  Search's timing lines.
+  came in during that frame's scroll event; the client's own layout of the rows painted is outside Search
+  Master's timing lines.
 - The Skinning skill a creature needs is worked out by the classic rule from its level (level 20 or
   less: (level - 10) x 10, at least 1; above 20: level x 5), since ForeverDB has no column for it.
   WoW Forever's own requirement is not probed.
@@ -96,8 +96,8 @@ What Item Search does not do, or does only in part. Moved out of ARCHITECTURE.md
 - Two load hitches remain, and both are the client's own `LoadAddOn` of a data addon: ForeverDB's
   (some 0.5 s and 110-130 MB of Lua heap, measured offline over the real data at v2026.12.14.248) on
   the first item or creature hover or the window's first open, and ForeverDB_Full's (some 0.8 s and
-  210 MB) on the window's first open of a session. Item Search cannot spread a `LoadAddOn` across
-  frames. Everything Item Search adds after them is stepped: the creature indexes build over Full in
+  210 MB) on the window's first open of a session. Search Master cannot spread a `LoadAddOn` across
+  frames. Everything Search Master adds after them is stepped: the creature indexes build over Full in
   some 165 frames of about 5 ms each (some 0.9 s in all, +85 MB of heap during the build, garbage
   included; the packed drops index keeps some 38 MB). Until that build ends, the window's creature
   tabs show the base's rows (or none, the first time), then Full's.

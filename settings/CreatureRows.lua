@@ -4,8 +4,8 @@ local _, NS = ...
 -- addon loads on WoW Forever alone, so no row carries a `clients` declaration (clients-§9).
 --
 -- The page (`creatures`, settings/Pages.lua) draws three schema tabs, in this order:
---   * General: Add Item Search to creature tooltips, unheaded (the creature block's switch, under the
---     item block's own, Item Search > Item tooltip's first row); Display (Show it: always, or only while
+--   * General: Add Search Master to creature tooltips, unheaded (the creature block's switch, under the
+--     item block's own, Items > Item tooltip's first row); Display (Show it: always, or only while
 --     Shift, Ctrl or Alt is held; Top drops order: chance, quality, value or quests first).
 --   * Contents: Sections (FU-IS-SECTLIST: one drag list, a row a section of the creature block with its
 --     enabled checkbox, over creatures.sections.* and creatures.sectionOrder, settings/CreaturePage.lua);
@@ -15,9 +15,9 @@ local _, NS = ...
 --     (Leave out other factions', races' and classes' quests, Group repeatable turn-ins, Hide common
 --     turn-in quests, and the Always hide and Never hide quest lists, ItemSearch#15: map rows drawn as two
 --     id lists under the subsection, settings/CreaturePage.lua).
---   * Item Search window: Search finds (Items, Creatures, Quests: what the Item Search window's search box lists);
+--   * Search Master window: Search finds (Items, Creatures, Quests: what the Search Master window's search box lists);
 --     Drops table (the order a creature's Drops tab starts in).
--- Rows per section is the item block's (tooltip.rows, Item Search > Item tooltip > Display); the
+-- Rows per section is the item block's (tooltip.rows, Items > Item tooltip > Display); the
 -- creature block's tooltips say so rather than drawing it twice. The in-log highlight is the skin's
 -- owner token is.inLog (core/SkinSetup.lua), beside the quest marks: a skin color, not a setting.
 -- Every `default` references defaults/Profile.lua (savedvariables-§2). The makers and checks are
@@ -31,10 +31,10 @@ local D        = NS.defaults.profile
 local PAGE = "creatures"
 Settings.CREATURES_PAGE = PAGE
 
--- A dependent row's tail when its parent, Add Item Search to creature tooltips, is on another tab
+-- A dependent row's tail when its parent, Add Search Master to creature tooltips, is on another tab
 -- (options-ui-§21, Dependent rows), and the item block's switch it sits under.
-local NEEDS_BLOCK = " " .. L["Needs Add Item Search to creature tooltips (Creatures > General)."]
-local NEEDS_ITEM_BLOCK = " " .. L["Needs Add Item Search to item tooltips (Item Search > Item tooltip)."]
+local NEEDS_BLOCK = " " .. L["Needs Add Search Master to creature tooltips (Creatures > General)."]
+local NEEDS_ITEM_BLOCK = " " .. L["Needs Add Search Master to item tooltips (Items > Item tooltip)."]
 
 -- The creature block's sections, in the order it writes them by default (NS.NPCSearchTip.ORDER, the
 -- default of creatures.sectionOrder), then the label line's Rare and spawn count, each with its
@@ -59,7 +59,7 @@ local SECTIONS = {
     { key = "skins", label = L["Skinned into"],
       tip = L["What the creature skins into, with the Skinning skill it needs and yours."] },
     { key = "rare", label = L["Rare and spawn count"],
-      tip = L["On the block's Item Search line: the creature's rank (Elite, Rare, Rare Elite, Boss) and how many spawn points ForeverDB knows."] },
+      tip = L["On the block's Search Master line: the creature's rank (Elite, Rare, Rare Elite, Boss) and how many spawn points ForeverDB knows."] },
 }
 Settings.CREATURE_SECTIONS = SECTIONS
 
@@ -97,7 +97,7 @@ local function off() return NS.GetSetting("tooltip.enabled") ~= true or NS.GetSe
 local function general()
     local C = D.creatures
     local at = { page = PAGE, group = L["General"] }
-    M.bool("creatures.enabled", C.enabled, L["Add Item Search to creature tooltips"],
+    M.bool("creatures.enabled", C.enabled, L["Add Search Master to creature tooltips"],
         L["Under every creature's tooltip, say which of its quests are in your log, what it drops for you, what a kill is worth, what it sells or trains and what it skins into. Needs the ForeverDB addon, as the item tooltip does."]
             .. NEEDS_ITEM_BLOCK,
         M.with(at, { solo = true, disabledIf = M.unless("tooltip.enabled", true) }))
@@ -106,13 +106,13 @@ local function general()
         "always", L["Always"], "shift", L["While holding Shift"], "ctrl", L["While holding Ctrl"],
         "alt", L["While holding Alt"],
     }), L["Show it"],
-        L["Add the block on every creature hover, or only while you hold Shift, Ctrl or Alt as the tooltip opens. Each section shows Rows per section rows (Item Search > Item tooltip > Display)."]
-            .. " " .. L["Needs Add Item Search to creature tooltips."], sub)
+        L["Add the block on every creature hover, or only while you hold Shift, Ctrl or Alt as the tooltip opens. Each section shows Rows per section rows (Items > Item tooltip > Display)."]
+            .. " " .. L["Needs Add Search Master to creature tooltips."], sub)
     M.pick("creatures.order", C.order, M.choices({
         "chance", L["Chance"], "quality", L["Quality"], "value", L["Value"], "quests", L["Quests first"],
     }), L["Top drops order"],
         L["The order the Top drops section lists the creature's drops in: likeliest first, best quality first, most worth per kill first, or the quest drops first. A drop a quest in your log needs always leads."]
-            .. " " .. L["Needs Add Item Search to creature tooltips."], sub)
+            .. " " .. L["Needs Add Search Master to creature tooltips."], sub)
 end
 
 -- ── Contents ────────────────────────────────────────────────────────────────────────────────
@@ -142,7 +142,7 @@ end
 local function contents()
     local C = D.creatures
     -- Sections (FU-IS-SECTLIST): each orderable section's switch and the order, kept in the schema
-    -- (Defaults, `/is set`, `/is list`) and drawn as the one drag list, a row a section with its enabled
+    -- (Defaults, `/sm set`, `/sm list`) and drawn as the one drag list, a row a section with its enabled
     -- checkbox (skipRender; settings/CreaturePage.lua over settings/SectionList.lua).
     local listed = { page = PAGE, group = L["Contents"], subgroup = Settings.CREATURE_SECTIONS_HEADING,
         disabledIf = off, skipRender = true }
@@ -162,14 +162,14 @@ local function contents()
     local floor = NS.ItemSearch.Percent(NS.Constants.ITEM_SEARCH.DROP_FLOOR)
     local wide = NS.Constants.ITEM_SEARCH.WORLD_DROPPERS
     M.bool("creatures.worldDrops", C.worldDrops, L["Show world drops"],
-        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Item Search window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets, mounts and toys you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."]:format(floor, floor, wide),
+        L["List a creature's world drops: the ones ForeverDB gives every creature of its level band, with no chance or one under %s. Off, the creature tooltip's Top drops and the Search Master window's Drops tab list its own drops: a chance of %s or more, or a quest drop whatever its chance. The Drops tab's filter shows them while you look. Either way Worth per kill counts every drop, and Still need judges the world drops' recipes, pets, mounts and toys you lack, leaving out the recipes %d or more creatures drop unless Include world-drop recipes in Still need is on."]:format(floor, floor, wide),
         { page = PAGE, group = L["Contents"], subgroup = L["Drops"], onChange = worldDefault })
     -- ItemSearch#16 (IS16-2): Still need's world-drop recipes (NS.NPCSearch.WorldRecipe), the tooltip's alone
     M.bool("creatures.stillNeedWorld", C.stillNeedWorld, L["Include world-drop recipes in Still need"],
         L["Let Still need list the recipes you lack that are world drops %d or more creatures drop (no chance, or one under %s), such as the patterns every creature of a level band drops at 0.02%%. Off, Still need lists the creature's own finds: its recipes, companion pets, mounts and toys, and the world drops' pets, mounts and toys."]:format(wide, floor) .. NEEDS_BLOCK, M.with(details, { subgroup = L["Drops"] }))
     local quests = M.with(details, { subgroup = Settings.CREATURE_QUESTS_HEADING })
     M.bool("creatures.hideOther", C.hideOther, L["Leave out other factions', races' and classes' quests"],
-        L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Item Search window's Quests tab lists them behind its filter."]
+        L["Leave out the quests your faction, race or class cannot take, and the ones ForeverDB marks unobtainable or gone. The Search Master window's Quests tab lists them behind its filter."]
             .. NEEDS_BLOCK, quests)
     M.bool("creatures.groupRepeat", C.groupRepeat, L["Group repeatable turn-ins into one row"],
         L["Draw a repeatable quest offered under one title in many places (a cloth donation in every capital) as one row, after the others."]
@@ -178,7 +178,7 @@ local function contents()
     -- Never hide, Always hide, the rule). An open window repaints: its Quests tab's filter reads them.
     local lists = M.with(quests, { onChange = repaintSearchWindow })
     M.bool("creatures.hideCommon", C.hideCommon, L["Hide common turn-in quests"],
-        L["Leave out of Quests the quests that reach a creature only through a trade good %d or more creatures drop, such as a cloth donation's Runecloth. A quest in your log always shows. The Item Search window's Quests tab lists them behind its filter, and Top drops and Worth per kill still count them."]:format(NS.Constants.ITEM_SEARCH.COMMON_DROPPERS)
+        L["Leave out of Quests the quests that reach a creature only through a trade good %d or more creatures drop, such as a cloth donation's Runecloth. A quest in your log always shows. The Search Master window's Quests tab lists them behind its filter, and Top drops and Worth per kill still count them."]:format(NS.Constants.ITEM_SEARCH.COMMON_DROPPERS)
             .. NEEDS_BLOCK, lists)
     M.map("creatures.questHide", C.questHide, questIds, L["Always hide these quests"],
         L["Quests the creature tooltip never lists, whatever the rule, unless they are in your log."] .. NEEDS_BLOCK, lists)
@@ -186,16 +186,16 @@ local function contents()
         L["Quests the creature tooltip always lists, even when they are common turn-ins or on Always hide."] .. NEEDS_BLOCK, lists)
 end
 
--- ── Item Search window ──────────────────────────────────────────────────────────────────────────────────
+-- ── Search Master window ──────────────────────────────────────────────────────────────────────────────────
 
 local function window()
     local W = D.window
-    local needs = " " .. L["Needs Enable the Item Search window (Item Search > Item Search window)."]
+    local needs = " " .. L["Needs Enable the Search Master window (Items > Search Master window)."]
     local wOff = M.unless("window.enabled", true)
-    local finds = { page = PAGE, group = L["Item Search window"], subgroup = L["Search finds"], disabledIf = wOff,
+    local finds = { page = PAGE, group = L["Search Master window"], subgroup = L["Search finds"], disabledIf = wOff,
         onChange = searchAgain }
     M.bool("window.searchItems", W.searchItems, L["Items"],
-        L["The Item Search window's search box lists the items whose name matches, or the item with that id."] .. needs, finds)
+        L["The Search Master window's search box lists the items whose name matches, or the item with that id."] .. needs, finds)
     M.bool("window.searchNPCs", W.searchNPCs, L["Creatures"],
         L["The search box lists the creatures whose name matches, or the creature with that id, under Creatures."] .. needs, finds)
     M.bool("window.searchQuests", W.searchQuests, L["Quests"],

@@ -1,10 +1,10 @@
 -- tests/test_wowhead.lua — the Wowhead link (modules/Wowhead.lua, the owner's request of 2026-12-19):
--- the address for an item, a creature or a quest; the one small window it shows in (Item Search's own,
+-- the address for an item, a creature or a quest; the one small window it shows in (Search Master's own,
 -- FU-IS-WHBOX: fixed size, a line, a one-line box, a centered Close button), reused, its box focused and
 -- selected; the Wowhead key
 -- (Ctrl-Alt-W) over an item, a creature, a quest or a window row, and over nothing; its one-time
 -- default, set only on a free key and once per character; the subject header's Wowhead button; and
--- `/is wowhead [item|npc|quest] <id>`. Every ForeverDB value is the kit fake's invented data
+-- `/sm wowhead [item|npc|quest] <id>`. Every ForeverDB value is the kit fake's invented data
 -- (tests/_kit/mock_foreverdb.lua); the tooltips are tests/mock_tooltip_data.lua's stand-ins.
 
 local T = _G.IS_TEST
@@ -15,7 +15,7 @@ local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 local TDP = dofile("tests/mock_tooltip_data.lua")
 local IDS = FDB.IDS
 
-local COMMAND = "CLICK ItemSearchWowheadKey:LeftButton"
+local COMMAND = "CLICK SearchMasterWowheadKey:LeftButton"
 local KEY = "ALT-CTRL-W"
 local BASE = "https://www.wowhead.com/forever/"
 local QUEST_TYPE = 23   -- this suite's Enum.TooltipDataType.Quest (the addon reads it by name)
@@ -54,7 +54,7 @@ local function enabled(opts)
     return NS, m, tdp
 end
 
-local function press(m) m.ItemSearchWowheadKey:__fire("OnClick", "LeftButton", true) end
+local function press(m) m.SearchMasterWowheadKey:__fire("OnClick", "LeftButton", true) end
 
 local function creatureGUID(id) return ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(id) end
 
@@ -217,7 +217,7 @@ test("wowhead key: over an item tooltip it shows the item's address", function()
     press(m)
     assertTrue(NS.Wowhead.IsShown())
     assertEqual(NS.Wowhead.Text(), BASE .. "item=" .. IDS.blade)
-    assertFalse(NS.ItemSearchWindow.IsShown(), "the Item Search window is not opened")
+    assertFalse(NS.ItemSearchWindow.IsShown(), "the Search Master window is not opened")
 end)
 
 test("wowhead key: over a creature's unit tooltip it shows the creature's address", function()
@@ -364,7 +364,7 @@ end)
 test("wowhead key: over nothing it does nothing and says nothing", function()
     local NS, m = enabled()
     m.prints = {}
-    -- red under: the Item Search key's toggle copied over, or a chat line on every stray press
+    -- red under: the Search Master key's toggle copied over, or a chat line on every stray press
     assertEqual(NS.Wowhead.Press(), "none")
     assertFalse(NS.Wowhead.IsShown())
     assertFalse(NS.ItemSearchWindow.IsShown())
@@ -397,7 +397,7 @@ test("wowhead key: Ctrl-Alt-W (ALT-CTRL-W) is bound at the first PLAYER_ENTERING
     assertEqual(m.GetBindingKey(COMMAND), KEY)
     assertEqual(m.GetBindingAction(KEY), COMMAND)
     assertTrue(NS.db.char.wowheadKeyDefaulted == true, "tried here")
-    assertEqual(m.GetBindingKey("CLICK ItemSearchKey:LeftButton"), "ALT-CTRL-S", "the Item Search key's own default stands")
+    assertEqual(m.GetBindingKey("CLICK SearchMasterKey:LeftButton"), "ALT-CTRL-S", "the Search Master key's own default stands")
 end)
 
 test("wowhead key: a bound ALT-CTRL-W that is not ours is left alone, for good", function()
@@ -551,7 +551,7 @@ test("wowhead slash: with no argument it links what the window shows; with nothi
     NS.Slash:OnSlash("wowhead")
     assertFalse(WH.IsShown(), "nothing shown: no window")
     assertEqual(#m.prints, 1)
-    assertTrue(m.prints[1]:find("/is wowhead [item|npc|quest] <id>", 1, true) ~= nil, m.prints[1])
+    assertTrue(m.prints[1]:find("/sm wowhead [item|npc|quest] <id>", 1, true) ~= nil, m.prints[1])
     W.ShowCreature(IDS.stalker)
     NS.Slash:OnSlash("wowhead")
     -- red under: a bare verb that ignores the subject on screen
@@ -574,14 +574,14 @@ test("wowhead slash: bad input prints the usage and opens nothing", function()
         -- red under: a link for nonsense, or a silent refusal
         assertFalse(WH.IsShown(), rest)
         assertEqual(#m.prints, 1, rest)
-        assertTrue(m.prints[1]:find("/is wowhead", 1, true) ~= nil, rest .. ": " .. m.prints[1])
+        assertTrue(m.prints[1]:find("/sm wowhead", 1, true) ~= nil, rest .. ": " .. m.prints[1])
     end
 end)
 
-test("wowhead slash: /is help lists the verb", function()
+test("wowhead slash: /sm help lists the verb", function()
     local NS = enabled()
     local found
     for _, e in ipairs(NS.COMMANDS) do if e[1] == "wowhead" then found = e end end
     assertTrue(found ~= nil, "in NS.COMMANDS")
-    assertTrue(found[2]:find("/is wowhead [item|npc|quest] <id>", 1, true) ~= nil, found[2])
+    assertTrue(found[2]:find("/sm wowhead [item|npc|quest] <id>", 1, true) ~= nil, found[2])
 end)

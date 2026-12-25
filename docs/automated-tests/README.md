@@ -1,4 +1,4 @@
-# Automated tests — Ka0s Item Search
+# Automated tests — Ka0s Search Master
 
 The consolidated out-of-game test record (automated-tests). The vendored runner
 `tests/_kit/run-automated-tests.sh` runs four suites (lint, tests, perf, complexity) and writes a

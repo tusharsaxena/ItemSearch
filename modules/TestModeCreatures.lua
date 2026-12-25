@@ -25,7 +25,7 @@ local _, NS = ...
 -- THE SAMPLE TOOLTIP. Test mode's sample tooltip is an item's (modules/TestMode.lua). A canned creature
 -- has no unit to hover, so while test mode is on, the window showing a canned creature (a click on a
 -- creature row, a drop's source, back or forward: NS.ItemSearchWindow's show calls TMODE.OnSubject)
--- puts up that creature's tooltip beside the window, its name and level and then Item Search's creature
+-- puts up that creature's tooltip beside the window, its name and level and then Search Master's creature
 -- block (NS.NPCSearchTip.Sample); any other subject, test mode's end and a stand-down take it down.
 
 local TMODE = NS.TestMode

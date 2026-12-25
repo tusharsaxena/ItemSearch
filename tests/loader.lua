@@ -11,7 +11,7 @@
 local Loader = dofile("tests/_kit/loader.lua")
 dofile("tests/client_pin.lua")(Loader)
 
-local ADDON = "ItemSearch"
+local ADDON = "SearchMaster"
 
 -- Every file of libs/LibKa0s/LibKa0s.xml and then LibKa0sForever.xml (Loader.libKa0sFiles), in XML
 -- order, read from the XML rather than remembered (testing-§9, anti-pattern #48).
@@ -65,7 +65,7 @@ return function(root, mockBuilder)
 
         -- The kit's AceDB fake resolves a SavedVariables NAME against the real _G, so a previous
         -- instance's saved tables would otherwise be adopted by this one.
-        _G.ItemSearchDB, _G.ItemSearchPerfDB = nil, nil
+        _G.SearchMasterDB, _G.SearchMasterPerfDB = nil, nil
 
         local skinChosen = opts.skin == nil
         for _, src in ipairs(sources) do

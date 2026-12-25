@@ -1,15 +1,15 @@
 local addonName, NS = ...
--- settings/Pages.lua — the Item Search, Creatures and Keep or Sell pages (options-ui-§1, §13), between
+-- settings/Pages.lua — the Items, Creatures and Keep or Sell pages (options-ui-§1, §13), between
 -- General (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last). Their
 -- layout is the settings reorg of 2026-11-29 (docs/superpowers/plans/2026-11-29-settings-reorg.md).
 --
---   Item Search   the rows of settings/ItemSearchRows.lua and settings/ItemSearchArrowRows.lua on
---                 five schema tabs (Item tooltip, Contents, Badge, Item Search window, Waypoints),
+--   Items         the rows of settings/ItemSearchRows.lua and settings/ItemSearchArrowRows.lua on
+--                 five schema tabs (Item tooltip, Contents, Badge, Search Master window, Waypoints),
 --                 the sections' drag list under its Sections heading (settings/ItemSearchPage.lua)
---                 and the arrow's Reset position after its Position block. The Item Search key is
+--                 and the arrow's Reset position after its Position block. The Search Master key is
 --                 General > Keybindings' alone.
 --   Creatures     the rows of settings/CreatureRows.lua (NPC Search, ItemSearch#10) on three schema tabs
---                 (General, Contents, Item Search window), the sections' drag list under its Sections
+--                 (General, Contents, Search Master window), the sections' drag list under its Sections
 --                 heading (settings/CreaturePage.lua).
 --   Keep or Sell  every input that decides the badge's word: the Prices tab (the Auctionator
 --                 comparison, settings/ItemSearchRows.lua), then the verdict's six settings,
@@ -22,8 +22,8 @@ local addonName, NS = ...
 --
 -- Each page's Defaults button resets that page's rows; the global reset is General's.
 --
--- KEPT BODIES (LibKa0s#160, the owner's R17): the Item Search and Creatures pages render with
--- `keep`, so a tab click, a skin change and a profile switch (core/ItemSearch.lua's reloadProfile,
+-- KEPT BODIES (LibKa0s#160, the owner's R17): the Items and Creatures pages render with
+-- `keep`, so a tab click, a skin change and a profile switch (core/SearchMaster.lua's reloadProfile,
 -- under O.ViewSwitch) re-show a tab's body and run its refreshers instead of building it again. Every
 -- value they show has a refresher: the schema rows the library's, each Sections list its Refresh
 -- (settings/ItemSearchPage.lua), the icon choosers their own; the one shape no refresher redraws, the
@@ -37,8 +37,8 @@ local ISP = NS.Settings.ItemSearchPage
 local CP  = NS.Settings.CreaturePage
 
 local PAGES = {
-    { key = "itemSearch", title = L["Item Search"],
-      tip = L["Reset the Item Search page's settings (the item tooltip's block, its sections, filters and their order, the section icons, the badge, the Item Search window, the waypoints and Item Search's arrow) to their defaults."],
+    { key = "itemSearch", title = L["Items"],
+      tip = L["Reset the Items page's settings (the item tooltip's block, its sections, filters and their order, the section icons, the badge, the Search Master window, the waypoints and Search Master's arrow) to their defaults."],
       keep = true,
       -- The Contents tab's drag list under Sections (FU-IS-SECTLIST), its icon choosers under Section
       -- icons (IS-7), the Waypoints tab's probe on its choice, and the arrow Position block's Reset
@@ -55,7 +55,7 @@ local PAGES = {
     -- The Contents tab's drag list under Sections (FU-IS-SECTLIST, settings/CreaturePage.lua), and the
     -- quest lists under Quests (ItemSearch#15).
     { key = NS.Settings.CREATURES_PAGE, title = L["Creatures"], keep = true,
-      tip = L["Reset the Creatures page's settings (the creature tooltip's block, its sections, their order and quests, and what the Item Search window's search finds and how a creature's drops start sorted) to their defaults."],
+      tip = L["Reset the Creatures page's settings (the creature tooltip's block, its sections, their order and quests, and what the Search Master window's search finds and how a creature's drops start sorted) to their defaults."],
       afterSubgroup = { [NS.Settings.CREATURE_SECTIONS_HEADING] = function(ctx) CP.Sections(ctx) end,
           -- the Always hide and Never hide quest lists under Quests (ItemSearch#15, IS15-2)
           [NS.Settings.CREATURE_QUESTS_HEADING] = function(ctx) CP.QuestLists(ctx) end } },

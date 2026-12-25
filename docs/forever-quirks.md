@@ -1,13 +1,13 @@
 # Forever quirks
 
-WoW Forever client behavior this addon works around (documentation-§3, Tier 2). Item Search ships on
+WoW Forever client behavior this addon works around (documentation-§3, Tier 2). Search Master ships on
 WoW Forever only (clients-§9), so it carries this file and no `docs/midnight-quirks.md`.
 
 The first part below is the collection's Forever quirks catalog (`forever-quirks`), vendored whole
 from the standard and replaced wholesale on every revendor (never edit inside its markers); the
-second, `## ItemSearch-specific quirks`, is this addon's own.
+second, `## SearchMaster-specific quirks`, is this addon's own.
 
-<!-- BEGIN VENDORED: forever quirks catalog v2.139.0 (source: WowAddonStandards) -->
+<!-- BEGIN VENDORED: forever quirks catalog v2.140.1 (source: WowAddonStandards) -->
 > Part of the **[Ka0s WoW Addon Standard](https://github.com/tusharsaxena/WowAddonStandards/blob/master/standards/STANDARDS.md)** — the split standard. This section is vendored whole into the `docs/forever-quirks.md` of every addon that ships on WoW Forever (§1), so its links are absolute. Cross-references use the `filename-§N` form (see the index's section map).
 
 ## Forever quirks
@@ -280,7 +280,7 @@ Each needs an in-game probe, recorded with the build, or a second repo, before i
     2026-11-24). *Source:* LootHistory and BankLedger, which count as **one** witness: they share one
     port research and one set of rulings, so neither is the other's second repo.
   - Whether Forever's `TooltipDataProcessor` exists and takes `AddTooltipPostCall` for the Item and
-    Currency data types. *Measured:* not measured. *Source:* LootHistory, TradeCraft and ItemSearch, each
+    Currency data types. *Measured:* not measured. *Source:* LootHistory, TradeCraft and SearchMaster, each
     unmeasured, so no witness yet.
   - Which event a talent point fires (`CHARACTER_POINTS_CHANGED`, `PLAYER_TALENT_UPDATE`,
     `TRAIT_CONFIG_UPDATED`): DropWatcher names two, RangeMaster calls it unknown. *Measured:* not
@@ -317,9 +317,9 @@ highest known rank (by a rank table, or by `C_Spell.GetSpellInfo(name).spellID`)
 is its own spell id"; two repos, with RangeMaster `docs/forever-quirks.md` (harvest 2026-12-07).
 <!-- END VENDORED -->
 
-## ItemSearch-specific quirks
+## SearchMaster-specific quirks
 
-Item Search's own client calls go through `core/Compat.lua` and `core/CompatSearch.lua`
+Search Master's own client calls go through `core/Compat.lua` and `core/CompatSearch.lua`
 (`docs/compat-layer.md`). The readings they rest on that no one has measured yet are probes, not
 findings, and live on the probe sheet, [forever-probes.md](forever-probes.md): the auction deposit by
 length (P-AH1) and the gathering nodes on a localized client (P-LOC1).

@@ -2,7 +2,7 @@
 -- (FU-IS-FLOOD, proven in game 2026-12-23 with a per-frame probe: the first hover of a creature with
 -- some 750 drops fired GET_ITEM_INFO_RECEIVED some 750 times in one frame, because on WoW Forever a
 -- GetItemInfo on an item the client has not loaded makes it load the item and fire the event; other
--- addons' handlers of the event made a 300 to 400 ms hitch, Item Search's own work being 17 ms). The
+-- addons' handlers of the event made a 300 to 400 ms hitch, Search Master's own work being 17 ms). The
 -- cold facts read the client's item info only for an item already loaded (NS.Compat.LoadedItemInfo,
 -- C_Item.IsItemDataCachedByID where the client has it); without that API they read ForeverDB's data
 -- alone. The creature is built over the kit fake's invented data (tests/_kit/mock_foreverdb.lua):

@@ -1,11 +1,18 @@
-# Schema — Ka0s Item Search
+# Schema — Ka0s Search Master
 
 ## SavedVariables
 
 Exactly two (savedvariables-§4, toc-file-§2):
 
-- `ItemSearchDB` — AceDB-3.0, defaults from `defaults/Profile.lua`.
-- `ItemSearchPerfDB` — LibKa0s-Perf-1.0's capture ring, outside the profile tree (performance-§5).
+- `SearchMasterDB` — AceDB-3.0, defaults from `defaults/Profile.lua`.
+- `SearchMasterPerfDB` — LibKa0s-Perf-1.0's capture ring, outside the profile tree (performance-§5).
+
+The addon was called Ka0s Item Search until the rename to Ka0s Search Master on 2026-12-25 (ItemSearch#11),
+and the old names were `ItemSearchDB` and `ItemSearchPerfDB`. Nothing migrates them, so an install from
+before the rename starts on defaults. To keep the old data, log out and edit the files under
+`WTF/Account/<account>/SavedVariables/`: rename `ItemSearch.lua` to `SearchMaster.lua`, then inside it
+rename the global `ItemSearchDB` to `SearchMasterDB` (and `ItemSearchPerfDB` to `SearchMasterPerfDB`, if
+it is there). The README's FAQ carries the same steps.
 
 Nothing is read from any other addon's SavedVariables; Drop Watcher's Item Search data is not
 migrated (library-stack-§6, design ruling R5): a player who used Item Search inside Drop Watcher
@@ -14,33 +21,33 @@ starts fresh here, and Drop Watcher deletes its own copy.
 ## Shape and defaults
 
 ```
-ItemSearchDB
+SearchMasterDB
   global
     schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (6)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
     prices = { [npcID] = { [itemID] = { p, q, t } } }   -- recorded vendor prices; no default
     learnedRecipes = { [spell] = { skillLine, reagents, made, name, build } }   -- no default
   char
-    keyDefaulted = true          -- the Item Search key's one-time default was tried here; no default
+    keyDefaulted = true          -- the Search Master key's one-time default was tried here; no default
     wowheadKeyDefaulted = true   -- the Wowhead key's one-time default (Ctrl-Alt-W) was tried here; no default
   profiles.<name>
-    enabled = true               -- Enable Ka0s Item Search; /is enable, /is disable
+    enabled = true               -- Enable Ka0s Search Master; /sm enable, /sm disable
     scale   = 1                  -- Master scale (0.5 .. 2)
     alpha   = 1                  -- Master opacity (0 .. 1)
-    locked  = false              -- Lock frame (the window's lock mark); /is lock, /is unlock
+    locked  = false              -- Lock frame (the window's lock mark); /sm lock, /sm unlock
     general = {                  -- General > Window (FF-2, LibKa0s#98); read by the library's fader
       fade = true,               -- Fade windows and displays
       fadeIn = 0.2,              -- Fade-in duration (s), 0 .. 1, 0 = no fade
       fadeOut = 0.2,             -- Fade-out duration (s), 0 .. 1, 0 = no fade
     }
     window = {
-      enabled = true,            -- Enable the Item Search window
+      enabled = true,            -- Enable the Search Master window
       barClassColor = false,     -- DROPS FROM's bars: the class color, else the skin's accent,
       barFromSkin = true,        -- else the swatch, its opacity kept (IS-18)
       barColor = { r = 0.90, g = 0.75, b = 0.30 },
       pins = true,               -- Waypoint pins
       minimized = false,         -- folded to its title bar (the minimize mark, MIN-IS); see Writers
-      searchItems = true,        -- Creatures > Item Search window > Search finds: Items (NPC Search, v3)
+      searchItems = true,        -- Creatures > Search Master window > Search finds: Items (NPC Search, v3)
       searchNPCs = true,         --   ... Creatures
       searchQuests = true,       --   ... Quests
       dropsSort = "chance",      -- a creature's Drops tab starts in: "chance" | "quality" | "value" | "quests"
@@ -64,7 +71,7 @@ ItemSearchDB
     }
     creatures = {                -- NPC Search's creature block (ItemSearch#10, schema v3); rows per
                                  -- section are tooltip.rows
-      enabled = true,            -- Add Item Search to creature tooltips (dims under tooltip.enabled)
+      enabled = true,            -- Add Search Master to creature tooltips (dims under tooltip.enabled)
       modifier = "always",       -- Show it: "always" | "shift" | "ctrl" | "alt"
       order = "chance",          -- Top drops order: "chance" | "quality" | "value" | "quests"
       hideGray = false,          -- Hide gray drops no quest wants

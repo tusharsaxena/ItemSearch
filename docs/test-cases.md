@@ -60,10 +60,10 @@ Total.
 
 - slash: every entry is a positional triple
 - slash: the reserved verbs are all present, `skin` directly after `config`
-- slash: /is lock and /is unlock write `locked` through the seam and echo it
-- slash: /is test flips test mode, and again turns it off
+- slash: /sm lock and /sm unlock write `locked` through the seam and echo it
+- slash: /sm test flips test mode, and again turns it off
 - slash: the stub's one library string is pinned to the live major
-- slash: on a library-absent load, /is enable still lands through writeThrough
+- slash: on a library-absent load, /sm enable still lands through writeThrough
 
 ### test_window.lua (10)
 
@@ -107,7 +107,7 @@ Total.
 - item search: without ForeverDB the state says so, nothing loads, and crafting still answers
 - item search: before the load the state asks the adapter's Status() once a session, not once a hover (IS-SD-6)
 - item search: a stand-down withdraws the idle wish: no idle load, and the stand-up records it again
-- item search: a stand-down withdraws Item Search's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)
+- item search: a stand-down withdraws Search Master's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)
 - item search: after the load the creature steps run first, then the item-name warm alone in a later frame, once
 - item search: switched off, another addon's ForeverDB load builds no index; switched on, the after-load work runs
 - item search: ForeverDB loaded by another addon while stood down: the stand-up runs the after-load work
@@ -148,7 +148,7 @@ Total.
 
 ### test_announce.lua (11)
 
-- announce: OnEnable registers Item Search with the five shared load-time jobs
+- announce: OnEnable registers Search Master with the five shared load-time jobs
 - announce: the host is registered before the stand-up queues the recipe idle job
 - announce: the host prints through the addon's own chat printer
 - announce: the setting is a General > Master controls row, a bool defaulting on
@@ -273,7 +273,7 @@ Total.
 - item search prices: the diagnostics count the price store against its cap and the learned recipes, reading only (IS-44)
 - item search prices: a window opened for test mode and closed asks for no Full; a later hover loads only the base (IS-27, clients-§11)
 - item search prices: ForeverDB_Full loaded by another addon is noticed at once, even with fullDB=never (IS-38)
-- item search prices: Item Search's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)
+- item search prices: Search Master's own ForeverDB_Full load is logged as its own, with its cost (PL-R-ItemSearch review)
 - item search prices: Full already loaded before the base's first load is noticed by that load, no window needed (IS-38)
 
 ### test_item_search_auction.lua (16)
@@ -460,7 +460,7 @@ Total.
 - verdict score: the memo keeps a new answer when the use value moves under the same score (R6-DW-07)
 - verdict host: every event the instance listens to has its row, and no row is dead (ItemSearch#6)
 - verdict host: with the library absent the stand-in lists no event, so no row is registered (ItemSearch#6)
-- verdict host: Item Search answers none of the instance's reads, so each is the library's (LibKa0s#111)
+- verdict host: Search Master answers none of the instance's reads, so each is the library's (LibKa0s#111)
 - verdict host: the instance stands up lazily, its first gear read waits for the first ask (LibKa0s#108)
 - verdict: a Sell's price pair, Vendor then Auction, counts as one reason; the tooltip draws each on its own line (the owner, 2026-11-28)
 
@@ -519,7 +519,7 @@ Total.
 - wowhead slash: a kind and an id, or a bare id for an item
 - wowhead slash: with no argument it links what the window shows; with nothing shown it prints the usage
 - wowhead slash: bad input prints the usage and opens nothing
-- wowhead slash: /is help lists the verb
+- wowhead slash: /sm help lists the verb
 
 ### test_tip_marks.lua (3)
 
@@ -564,7 +564,7 @@ Total.
 - item search view: the item line names quality, class, subclass, level and id; the footer names ForeverDB's state
 - item search view: the matches sort by Best match (SearchItems' order), Name or Item id
 - item search window: the Show window key opens it, with the search box focused, and closes it
-- item search window: `/is search <id>` shows the item, `/is search <name>` lists the matches, bare opens it
+- item search window: `/sm search <id>` shows the item, `/sm search <name>` lists the matches, bare opens it
 - item search window: the search runs 0.25 s after the last key, and Enter shows the first match
 - item search window: without ForeverDB an id still shows the item, with Crafting and the spec §1 line
 - item search window: ForeverDB installed but not loading: the matches note agrees with the notice
@@ -597,10 +597,10 @@ Total.
 - item search waypoints: a TomTom global without the TomTom folder loaded is not TomTom (LibKa0s#141)
 - item search window: Chat only names the place in the library's one line and draws no arrow (LibKa0s#141)
 - item search window: with TomTom loaded, Automatic sets TomTom's waypoint at the spot; never the client's
-- item search window: TomTom refusing the point falls to Item Search's arrow, else to chat
-- item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom
+- item search window: TomTom refusing the point falls to Search Master's arrow, else to chat
+- item search window: without TomTom, Search Master's arrow points at the spot; Search Master's arrow wins over TomTom
 - item search window: a pin is a dim map pin, lit on its row's hover, and its tooltip names the arrow
-- item search window: a stand-down takes Item Search's arrow down
+- item search window: a stand-down takes Search Master's arrow down
 - item search window: the arrow's tooltip opens beside the arrow, owned at ANCHOR_NONE
 - item search settings: the arrow's rows are LibKa0s's, dimmed while TomTom draws the way
 - item search window: a stand-down closes it
@@ -660,7 +660,7 @@ Total.
 - debug timing: nothing at all while debug logging is off
 - debug timing: a creature hover, a window show and the key each write their parts
 - debug timing: a creature window show's paint carries its parts (facts, rows, header, tabs, table, ...)
-- debug timing: a long frame is logged with the last Item Search work; a short one is not
+- debug timing: a long frame is logged with the last Search Master work; a short one is not
 - debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's
 - debug timing: the first creature block names its parts and the next frame; a cold hover steps the collector
 - debug timing: an item hover writes its parts, the recipe index and gear snapshot flags and its lines
@@ -709,7 +709,7 @@ Total.
 - npc view: a scroll works out the badges of the rows that came into view, and no others
 - npc view: the badge pass works out the rows on screen only; the buffer's rows are painted and keep waiting
 - npc view: the show's frame stops working badges out at its budget on the real clock
-- npc view: dear badges in view go at a hard average cap: Item Search's time a frame stays near VIEW's rate
+- npc view: dear badges in view go at a hard average cap: Search Master's time a frame stays near VIEW's rate
 - npc view: the Badge sort fills every badge at the fill's share of real time, notes what is left, and sorts once at the end
 - npc view: the Badge sort's fill finishes in seconds at 300 fps (CPU-bound), each frame within its slice
 - npc view: the Badge sort's fill finishes in about ten seconds at 60 fps (vsync), one 4 ms badge a frame
@@ -874,7 +874,7 @@ Total.
 
 - item search grip lock: unlocked, the grip shows and a press starts sizing
 - item search grip lock: locking hides the grip and refuses a press; unlocking gives both back
-- item search grip lock: the lock mark and /is lock reach the grip
+- item search grip lock: the lock mark and /sm lock reach the grip
 - item search grip lock: a profile switch to a locked profile hides the grip
 - item search grip lock: fold and expand while locked keep the grip hidden
 - item search grip lock: locked while closed, the window opens with no grip
@@ -942,11 +942,11 @@ Total.
 - item search settings: in combat a row's checkbox and a move are refused, nothing written (options-ui-§2)
 - item search settings: Moved is a pure splice, and an index outside the list changes nothing
 - item search settings: a render parks the list first; its host never rides a released placeholder; the pooled list is kept
-- item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab
+- item search settings: the strip is Item tooltip, Contents, Badge, Search Master window, Waypoints; no Keybindings tab
 - item search settings: each tab's subsections in strip order; none restates its tab's name or a stem
 - item search settings: the pins and the Waypoints choice each name the row they need (options-ui-§21)
 - item search settings: the arrow's blocks show while Waypoints can pick the arrow, hidden under TomTom (options-ui-§22)
-- item search settings: the Item Search window's gear opens the settings panel
+- item search settings: the Search Master window's gear opens the settings panel
 - keep or sell: the Prices rows lead, then the library's six at comparison.*, defaulted from defaults/Profile.lua
 - comparison: a write through the seam reaches the verdict engine and makes every kept badge stale
 - comparison: the two editor tabs draw through this addon's Options instance, every write through the seam
@@ -954,7 +954,7 @@ Total.
 - item search settings: no tab has a note flush on the control under it (LibKa0s#127)
 - item search settings: Waypoints offers the library's shared list, Chat only included (LibKa0s#141)
 - item search settings: Waypoints names TomTom while Automatic resolves to it
-- item search settings: Waypoints names Item Search's arrow without TomTom
+- item search settings: Waypoints names Search Master's arrow without TomTom
 - item search settings: Waypoints names the forced choice under TomTom or arrow
 - item search settings: a tab click and a profile switch re-show the kept Contents body, refreshed (IR-IS-ADOPT, #160)
 - item search settings: a profile whose Waypoints choice hides the arrow's rows builds the tab anew (IR-IS-ADOPT, #160 probe)
@@ -972,13 +972,13 @@ Total.
 - npc settings: Search finds Items off lists no item; Creatures and Quests still list theirs
 - npc settings: the Drops tab starts in window.dropsSort's order, and Reset puts that order back
 - npc settings: the Drops table's start order offers Value, the per kill column's word (R8)
-- npc settings: /is npc is in the slash table, after search
-- npc settings: /is npc <id> shows that creature, /is npc <name> its first match, with the search listed
-- npc settings: /is npc with the window switched off says so and opens nothing
+- npc settings: /sm npc is in the slash table, after search
+- npc settings: /sm npc <id> shows that creature, /sm npc <name> its first match, with the search listed
+- npc settings: /sm npc with the window switched off says so and opens nothing
 
 ### test_no_foreverdb.lua (4)
 
-- no foreverdb: absent, an item tooltip carries no Item Search block and nothing raises
+- no foreverdb: absent, an item tooltip carries no Search Master block and nothing raises
 - no foreverdb: absent, the window says ForeverDB is missing, and a name search says why it has no match
 - no foreverdb: loading late, the first hover shows no block and loads nothing in its post call; after the load, the block
 - no foreverdb: a reshaped or failing ForeverDB says it did not load, and the tooltip stays quiet
@@ -1026,7 +1026,7 @@ Total.
 ### test_launcher.lua (4)
 
 - launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
-- launcher: left-click opens the settings panel through the same opener as /is config
+- launcher: left-click opens the settings panel through the same opener as /sm config
 - launcher: the menu is Enabled, Locked, Test mode, Show window in that order (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
@@ -1042,7 +1042,7 @@ Total.
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
-- skin: /is skin opens the library's picker
+- skin: /sm skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
 ### test_perf.lua (7)
@@ -1175,10 +1175,10 @@ Total.
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
-- skin switch: the Item Search window changes
-- skin switch: the Item Search window changes with the Scope ignored
-- skin switch: the Item Search window in test mode changes
-- skin switch: the Item Search window in test mode changes with the Scope ignored
+- skin switch: the Search Master window changes
+- skin switch: the Search Master window changes with the Scope ignored
+- skin switch: the Search Master window in test mode changes
+- skin switch: the Search Master window in test mode changes with the Scope ignored
 - skin switch: the Wowhead link window changes
 - skin switch: the Wowhead link window changes with the Scope ignored
 - skin switch: the debug console changes

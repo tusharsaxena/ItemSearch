@@ -1,6 +1,6 @@
 local _, NS = ...
--- modules/ItemSearchModel.lua — Item Search's pure model (DropWatcher#17, Item Search spec §4.3):
--- everything Item Search knows about one item, for the tooltip block and the Item Search window.
+-- modules/ItemSearchModel.lua — Search Master's pure model (DropWatcher#17, Item Search spec §4.3):
+-- everything Search Master knows about one item, for the tooltip block and the Search Master window.
 -- No client call and no setting read here: every input arrives in `ctx`, so a case drives it with
 -- invented values. modules/ItemSearch.lua builds the context, caches the answer and gates it.
 --
@@ -25,7 +25,7 @@ local _, NS = ...
 --   recipes    the LibKa0s-Recipes-1.0 reader (NS.Recipes: Get, ByReagent) or nil
 --   learned    the profession window's recipes, `{ [spell] = { skillLine, reagents, made, name } }`
 --   race, class the player's race and class ids (nil: no filter)
---   seenPrice  function(npcID, itemID) -> the price Item Search recorded at that vendor,
+--   seenPrice  function(npcID, itemID) -> the price Search Master recorded at that vendor,
 --              `{ p = copper, q = quantity, t = time() }`, or nil (modules/ItemSearchPrices.lua)
 -- Live half:
 --   questState function(questID) -> "done" | "ready" | "log" | "todo" ("ready": in the log and
@@ -33,7 +33,7 @@ local _, NS = ...
 --   knows      function(spell) -> boolean|nil
 --   ranks      { [skillLine] = rank } or nil
 --
--- DROPS AND VENDORS are SF-DW-01's model, moved here when Item Search retired that feature's
+-- DROPS AND VENDORS are SF-DW-01's model, moved here when Search Master retired that feature's
 -- detail card chip (modules/ItemSources.lua, removed in IS-DW-07): the creatures, objects and
 -- containers merged into one list, a known chance first, the higher first, an unknown rate last,
 -- then creature, object, container, then the id. A creature carries its level range.
@@ -631,7 +631,7 @@ local function npcFacts(db, id)
         n.name or L["Creature %d"]:format(id), num(n.rank)
 end
 
--- A vendor's price for the item (round 3 spec §4.4): what Item Search saw there (and that entry,
+-- A vendor's price for the item (round 3 spec §4.4): what Search Master saw there (and that entry,
 -- `{ p, q, t }`), else ForeverDB's (VendorPriceAt), else nothing.
 local function priceAt(db, id, itemID, ctx)
     local seen = type(ctx.seenPrice) == "function" and ctx.seenPrice(id, itemID) or nil
@@ -867,7 +867,7 @@ function IS.Live(static, ctx)
     return out
 end
 
---- Everything Item Search knows about `itemID`: IS.Live(IS.Static(itemID, ctx), ctx), or nil for
+--- Everything Search Master knows about `itemID`: IS.Live(IS.Static(itemID, ctx), ctx), or nil for
 --- no item id.
 --- @param itemID number
 --- @param ctx table

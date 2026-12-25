@@ -1,10 +1,10 @@
 local _, NS = ...
 -- modules/TestMode.lua — what test mode shows (preview-mode; owner ruling R7): a canned item set,
--- read without ForeverDB, so the Item Search window, its verdict and the tooltip block can be seen
+-- read without ForeverDB, so the Search Master window, its verdict and the tooltip block can be seen
 -- (and skinned) on a character with no ForeverDB, no recipe learned and no vendor visited.
 --
 -- THE CANNED READER (NS.TestMode.Reader) answers the members of LibKa0s-ForeverDB-1.0's reader that
--- Item Search reads (Item, ItemSources, ItemVendors, NPC, Object, Quest, QuestsForItem, QuestsSourcingItem,
+-- Search Master reads (Item, ItemSources, ItemVendors, NPC, Object, Quest, QuestsForItem, QuestsSourcingItem,
 -- RewardFrom, StartsQuest, SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
 -- table below. Its items are real item ids (so the client draws their icons and links). Every
 -- source's id, level, drop chance and spot, and every quest and price, is INVENTED here, never a
@@ -34,7 +34,7 @@ local _, NS = ...
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
 -- facts through its usual path; the per-item cache is emptied on each edge, so no canned fact
--- outlives test mode. Turning it on (core/ItemSearch.lua's NS.ToggleTestMode) opens a closed window
+-- outlives test mode. Turning it on (core/SearchMaster.lua's NS.ToggleTestMode) opens a closed window
 -- through its fade (LibKa0s-Widgets-1.0's fader, FF-2) on the first canned item with the canned
 -- matches listed, under the strip from the fade's first frame, and shows that item's game tooltip
 -- beside the window, so the tooltip block is on screen too; turning it off (or combat) clears the
@@ -352,7 +352,7 @@ local shownTip = nil     -- the window the sample tooltip was put up for, so tur
 local active = false     -- the window shows the canned set, so the end of test mode clears it
 
 -- The sample tooltip block: the first canned item's game tooltip beside the window (the tooltip
--- hook adds Item Search's block to it, from the canned facts).
+-- hook adds Search Master's block to it, from the canned facts).
 local function showSampleTip()
     local W = NS.ItemSearchWindow
     local f = W and W.Frame()
@@ -396,7 +396,7 @@ function TMODE.OnChanged(on)
     return true
 end
 
--- A stand-down ends test mode without its message (core/ItemSearch.lua's NS.StandDown): nothing
+-- A stand-down ends test mode without its message (core/SearchMaster.lua's NS.StandDown): nothing
 -- canned stays behind for the stand-up. The off edge runs every time, not only when the window
 -- showed the canned set: a hover with the window switched off cached canned facts too (review
 -- F-001), and only the off edge empties the cache.

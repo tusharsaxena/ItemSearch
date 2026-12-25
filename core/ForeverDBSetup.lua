@@ -8,7 +8,7 @@ local _, NS = ...
 -- loads it itself. The library's first lookup is what loads it (some 12 MB), and nothing here makes
 -- one: LibKa0s-ForeverDB-1.0's scheduler loads it once a session, at the idle moment a few seconds after
 -- login (or sooner, on a feature's first ask: an item hover, the window's open; never in combat,
--- clients-§11, performance-§14, LibKa0s#150), while Item Search's tooltip block or its window is on
+-- clients-§11, performance-§14, LibKa0s#150), while Search Master's tooltip block or its window is on
 -- (modules/ItemSearch.lua, IS.Schedule).
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*

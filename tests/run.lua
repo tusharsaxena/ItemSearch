@@ -1,4 +1,4 @@
--- tests/run.lua — Ka0s Item Search's headless runner: the load list, the lifecycle kick and the
+-- tests/run.lua — Ka0s Search Master's headless runner: the load list, the lifecycle kick and the
 -- suite list, on the vendored kit (tests/_kit/). Run from the repo root, under the Forever profile
 -- only (clients-§6): KA0S_KIT_CLIENT=forever lua tests/run.lua
 
@@ -9,14 +9,14 @@ local buildMocks = dofile("tests/wow_mock.lua")
 
 local mocks = buildMocks()
 local NS = {}
-Loader.addonName = "ItemSearch"
+Loader.addonName = "SearchMaster"
 
 -- The vendored library, read out of LibKa0s.xml and then LibKa0sForever.xml in XML order (the TOC
 -- reaches it through those two .xml files, which tocFiles cannot see); a short hand list would test
 -- stubs and stay green.
 local LIB_FILES = Loader.libKa0sFiles()
 -- The addon's own files come from the TOC, so the runner cannot drift from what the client loads.
-local ADDON_FILES = Loader.tocFiles("ItemSearch.toc")
+local ADDON_FILES = Loader.tocFiles("SearchMaster.toc")
 
 Loader.loadAll(LIB_FILES, NS, mocks)
 Loader.loadAll(ADDON_FILES, NS, mocks)
@@ -157,7 +157,7 @@ _G.IS_TEST = Kit.expose{
     marks = marks, tipText = tipText, tipJoined = tipJoined, tipPlain = tipPlain,
     tipPlainJoined = tipPlainJoined, tipScreen = tipScreen, tipRect = tipRect, tipSpy = tipSpy,
     tipPoint = tipPoint,
-    -- Item Search runs on WoW Forever alone (clients-§9): every case is a Forever case.
+    -- Search Master runs on WoW Forever alone (clients-§9): every case is a Forever case.
     forever = true,
     root = ".",
     secret = Kit.secret, isSecret = Kit.isSecret,
@@ -179,13 +179,13 @@ Kit.skinValues = {
     calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
     rows  = {
         { file = "core/Constants.lua", substring = "skillOrange = {",
-          why = "a recipe's orange (optimal) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+          why = "a recipe's orange (optimal) skill-up mark on Search Master's Crafting rows, the client's own hue", cause = "MC" },
         { file = "core/Constants.lua", substring = "skillYellow = {",
-          why = "a recipe's yellow (medium) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+          why = "a recipe's yellow (medium) skill-up mark on Search Master's Crafting rows, the client's own hue", cause = "MC" },
         { file = "core/Constants.lua", substring = "skillGreen  = {",
-          why = "a recipe's green (easy) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+          why = "a recipe's green (easy) skill-up mark on Search Master's Crafting rows, the client's own hue", cause = "MC" },
         { file = "core/Constants.lua", substring = "skillGray   = {",
-          why = "a recipe's gray (trivial) skill-up mark on Item Search's Crafting rows, the client's own hue", cause = "MC" },
+          why = "a recipe's gray (trivial) skill-up mark on Search Master's Crafting rows, the client's own hue", cause = "MC" },
         { file = "core/Constants.lua", substring = "skillOrangeDim = {",
           why = "a recipe's orange start dimmed while your rank is in another band, the client's hue", cause = "MC" },
         { file = "core/Constants.lua", substring = "skillYellowDim = {",
@@ -195,67 +195,67 @@ Kit.skinValues = {
         { file = "core/Constants.lua", substring = "skillGrayDim   = {",
           why = "a recipe's gray start dimmed while your rank is in another band, the client's hue", cause = "MC" },
         { file = "core/Constants.lua", substring = "typeCreature  = {",
-          why = "the Creature Type on Item Search's Drops from tab, white by the owner's rule", cause = "MC" },
+          why = "the Creature Type on Search Master's Drops from tab, white by the owner's rule", cause = "MC" },
         { file = "core/Constants.lua", substring = "typeElite     = {",
-          why = "the Elite Type on Item Search's Drops from tab, the game's elite gold", cause = "MC" },
+          why = "the Elite Type on Search Master's Drops from tab, the game's elite gold", cause = "MC" },
         { file = "core/Constants.lua", substring = "typeRare      = {",
-          why = "the Rare Type on Item Search's Drops from tab, a teal apart from white", cause = "MC" },
+          why = "the Rare Type on Search Master's Drops from tab, a teal apart from white", cause = "MC" },
         { file = "core/Constants.lua", substring = "typeRareElite = {",
-          why = "the Rare Elite Type on Item Search's Drops from tab, apart from rare and elite", cause = "MC" },
+          why = "the Rare Elite Type on Search Master's Drops from tab, apart from rare and elite", cause = "MC" },
         { file = "core/Constants.lua", substring = "typeBoss      = {",
-          why = "the Boss Type on Item Search's Drops from tab, apart from epic purple and the skill-up orange", cause = "MC" },
+          why = "the Boss Type on Search Master's Drops from tab, apart from epic purple and the skill-up orange", cause = "MC" },
         { file = "core/Constants.lua", substring = "typeObject    = {",
-          why = "the Object Type on Item Search's Drops from tab", cause = "MC" },
+          why = "the Object Type on Search Master's Drops from tab", cause = "MC" },
         { file = "core/Constants.lua", substring = "typeContainer = {",
-          why = "the Container Type on Item Search's Drops from tab", cause = "MC" },
+          why = "the Container Type on Search Master's Drops from tab", cause = "MC" },
         { file = "core/Constants.lua", substring = "profAlchemy        = {",
-          why = "Alchemy's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Alchemy's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profBlacksmithing  = {",
-          why = "Blacksmithing's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Blacksmithing's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profEngineering    = {",
-          why = "Engineering's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Engineering's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profEnchanting     = {",
-          why = "Enchanting's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Enchanting's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profJewelcrafting  = {",
-          why = "Jewelcrafting's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Jewelcrafting's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profTailoring      = {",
-          why = "Tailoring's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Tailoring's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profCooking        = {",
-          why = "Cooking's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Cooking's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profFirstAid       = {",
-          why = "First Aid's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "First Aid's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profLeatherworking = {",
-          why = "Leatherworking's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Leatherworking's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profSkinning       = {",
-          why = "Skinning's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Skinning's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profHerbalism      = {",
-          why = "Herbalism's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Herbalism's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profMining         = {",
-          why = "Mining's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Mining's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "core/Constants.lua", substring = "profFishing        = {",
-          why = "Fishing's name on Item Search's rows, one profession told from another by color", cause = "MC" },
+          why = "Fishing's name on Search Master's rows, one profession told from another by color", cause = "MC" },
         { file = "modules/ItemSearchTip.lua", substring = "local QUEST_ICON =",
-          why = "Item Search's quest marks, the game's own gossip ! and ? players know, the same under every skin", cause = "A6" },
+          why = "Search Master's quest marks, the game's own gossip ! and ? players know, the same under every skin", cause = "A6" },
     },
 }
 
 -- The skin-switch test (skinning-§1): every surface this addon paints.
 Kit.skinSwitch = {
-    owner = "ItemSearch",
+    owner = "SearchMaster",
     skin  = function() return mocks.LibStub("LibKa0s-Skin-1.0") end,
     surfaces = {
-        { name = "the Item Search window", build = function()
+        { name = "the Search Master window", build = function()
             NS.Window.Show()
             return NS.Window.Frame()
         end, reset = function() NS.Window.Hide() end },
-        { name = "the Item Search window in test mode", build = function()
+        { name = "the Search Master window in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.Window.Frame()
         end, reset = function()
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.Window.Hide()
         end },
-        -- the Wowhead link window (modules/Wowhead.lua): Item Search's own small window, skinned by its owner
+        -- the Wowhead link window (modules/Wowhead.lua): Search Master's own small window, skinned by its owner
         { name = "the Wowhead link window", build = function()
             NS.Wowhead.Show("item", 990101)
             return NS.Wowhead.Frame()

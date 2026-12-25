@@ -37,7 +37,7 @@ local function newShows(before, after)
     end
     return out
 end
---- Every addon surface that can be on screen while enabled: the Item Search window.
+--- Every addon surface that can be on screen while enabled: the Search Master window.
 local function showEverything()
     NS.Window.Show()
 end
@@ -62,7 +62,7 @@ local function bringUp()
     NS.db.profile.skin.pickerSeen = true
     NS.addon:OnEnable()
     -- LibKa0s-Stepper-1.0's idle queue keeps one library-owned frame for every host, made on the first
-    -- WhenIdle (Item Search's recipe build, queued at the stand-up, FU-IS-STUT1) and waiting on
+    -- WhenIdle (Search Master's recipe build, queued at the stand-up, FU-IS-STUT1) and waiting on
     -- PLAYER_ENTERING_WORLD; the client fires it once, and the frame lets the event go. It is the
     -- library's, not this addon's, so it is not a survivor (its idle timer is cleared below with the rest).
     local stepLib = M.LibStub("LibKa0s-Stepper-1.0", true)
@@ -88,7 +88,7 @@ end)
 
 test("disabled 2-3: writing `enabled` through the seam leaves NOTHING registered", function()
     -- red under: drop addon:UnregisterAllEvents() (or NS.BusStandDown()) from NS.StandDown
-    -- (core/ItemSearch.lua): the addon's events or the window's bus target survive the disable.
+    -- (core/SearchMaster.lua): the addon's events or the window's bus target survive the disable.
     bringUp()
     disable()
     assertEqual(#regSet(), 0, "survivors:\n  " .. joined(regSet()))
@@ -116,7 +116,7 @@ test("disabled 4: no timer is left armed, the addon's own one-shots included (IS
     -- The shared addon loaded ForeverDB long ago, so its first-use timers come from fresh ones: a
     -- first hover's ask (the load scheduler's handle, LibKa0s-ForeverDB-1.0's, shared by every addon:
     -- the one handle a stand-down leaves, since the library owns it), then the after-load work a
-    -- load already in brings (Item Search's own one-shot).
+    -- load already in brings (Search Master's own one-shot).
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     for _, ask in ipairs({ "hover", "load" }) do
         local iNS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
@@ -140,7 +140,7 @@ test("disabled 4b: a raising stand-down step still leaves nothing registered or 
     for i = #NS.STAND_DOWN, 1, -1 do
         if NS.STAND_DOWN[i] == planted then table.remove(NS.STAND_DOWN, i) end
     end
-    -- red under: the bare runAll in core/ItemSearch.lua, which lets the first raising step abort
+    -- red under: the bare runAll in core/SearchMaster.lua, which lets the first raising step abort
     -- NS.StandDown before the events, timers and bus are torn down
     assertFalse(ok, "the planted step's error did not reach the caller")
     assertTrue(tostring(err):find("planted stand-down failure", 1, true) ~= nil, "wrong error: " .. tostring(err))
@@ -181,7 +181,7 @@ test("disabled 6: firing every baseline event writes nothing, says nothing, show
         end
     end
     assertTrue(events.PLAYER_REGEN_DISABLED, "the combat-entry event is in the baseline by name")
-    -- red under: drop addon:UnregisterAllEvents() from NS.StandDown (core/ItemSearch.lua):
+    -- red under: drop addon:UnregisterAllEvents() from NS.StandDown (core/SearchMaster.lua):
     -- OnEnterCombat runs on PLAYER_REGEN_DISABLED, ends test mode and prints.
     disable()
     M.__resetSvWrites()
@@ -221,14 +221,14 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
         local out = M.__printed()
         if verb == "help" then
             -- help prints the whole index while disabled (the library heads it with the notice).
-            assertTrue(#out > 2, "/is help prints the index while disabled: " .. joined(out))
+            assertTrue(#out > 2, "/sm help prints the index while disabled: " .. joined(out))
         elseif LIVE[verb] then
             for _, line in ipairs(out) do
-                assertFalse(line:find(refusal, 1, true) ~= nil, "/is " .. verb .. " refused: " .. line)
+                assertFalse(line:find(refusal, 1, true) ~= nil, "/sm " .. verb .. " refused: " .. line)
             end
         else
-            assertEqual(#out, 1, "/is " .. verb .. " refuses on ONE line: " .. joined(out))
-            assertTrue(out[1]:find(refusal, 1, true) ~= nil, "/is " .. verb .. ": " .. tostring(out[1]))
+            assertEqual(#out, 1, "/sm " .. verb .. " refuses on ONE line: " .. joined(out))
+            assertTrue(out[1]:find(refusal, 1, true) ~= nil, "/sm " .. verb .. ": " .. tostring(out[1]))
         end
     end
     -- The reserved verbs' other forms: `debug diagnostics` answers as `diagnostics` does.
@@ -237,16 +237,16 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
         M.__resetPrinted()
         NS.Slash:OnSlash(line)
         local out = M.__printed()
-        assertTrue(#out >= 1, "/is " .. line .. " printed nothing while disabled")
+        assertTrue(#out >= 1, "/sm " .. line .. " printed nothing while disabled")
         for _, l in ipairs(out) do
-            assertFalse(l:find(refusal, 1, true) ~= nil, "/is " .. line .. " refused: " .. l)
+            assertFalse(l:find(refusal, 1, true) ~= nil, "/sm " .. line .. " refused: " .. l)
         end
     end
     NS.DebugLog:Hide()
     disable()
     opened = 0
     NS.Slash:OnSlash("")
-    assertEqual(opened, 1, "a bare /is opens the settings panel while disabled")
+    assertEqual(opened, 1, "a bare /sm opens the settings panel while disabled")
     NS.OpenOptionsPanel = realOpen
     enable()
     -- Under the perf hold alone, a feature verb answers the capture line, never the disabled one.
@@ -283,10 +283,10 @@ test("disabled 7b: under the perf hold alone every feature verb refuses on the c
             NS.Slash:OnSlash(verb)
             local out, writes = M.__printed(), #M.__svWrites()
             NS.Lifecycle:Release(NS.HOLD_PERF)
-            -- red under: no isPerfHeld in the descriptor (/is lock writes `locked` under the hold)
-            assertEqual(#out, 1, "/is " .. verb .. " refuses on ONE line: " .. joined(out))
-            assertTrue(out[1]:find(line, 1, true) ~= nil, "/is " .. verb .. ": " .. tostring(out[1]))
-            assertEqual(writes, 0, "/is " .. verb .. " wrote SavedVariables under the perf hold")
+            -- red under: no isPerfHeld in the descriptor (/sm lock writes `locked` under the hold)
+            assertEqual(#out, 1, "/sm " .. verb .. " refuses on ONE line: " .. joined(out))
+            assertTrue(out[1]:find(line, 1, true) ~= nil, "/sm " .. verb .. ": " .. tostring(out[1]))
+            assertEqual(writes, 0, "/sm " .. verb .. " wrote SavedVariables under the perf hold")
         end
     end
     NS.Window.Hide()
@@ -342,9 +342,9 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     assertEqual(checks, 4, "the menu lists Enabled, Locked, Test mode and Show window")
     assertEqual(#M.__svWrites(), 0, "opening the menu wrote SavedVariables")
     assertEqual(joined(newShows(shown, shownTop())), "", "opening the menu showed a frame")
-    -- Each binding (Show window, and the Item Search key) refuses on one line, toggles nothing,
+    -- Each binding (Show window, and the Search Master key) refuses on one line, toggles nothing,
     -- writes nothing (audit IS-07).
-    assertTrue(NS.Window.__keyButton ~= nil, "the Item Search key's button is built at load")
+    assertTrue(NS.Window.__keyButton ~= nil, "the Search Master key's button is built at load")
     for _, button in ipairs({ NS.Window.__toggleButton, NS.Window.__keyButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")
@@ -394,6 +394,6 @@ test("disabled 10: releasing ONE hold does not resurrect an addon the other hold
     T.assertLatchHoldOrder{
         lifecycle = NS.Lifecycle, perfHold = NS.HOLD_PERF,
         setEnabled = function(on) NS.SetByPath("enabled", on) end,
-        regSet = regSet, label = "ItemSearch",
+        regSet = regSet, label = "SearchMaster",
     }
 end)

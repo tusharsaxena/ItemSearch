@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchVerdictTips.lua — the tooltips on the Item Search verdict panel's lines
+-- modules/ItemSearchVerdictTips.lua — the tooltips on the Search Master verdict panel's lines
 -- (R7-DW-02, the owner: "Add tooltips over each of the elements here, giving more details").
 --
 -- Each line the panel draws (NS.ItemSearchVerdictPanel's rows) carries a `tip`: `{ key, points }`,
@@ -101,12 +101,12 @@ end
 
 PART.upgrade = function()
     return L["Upgrade for you"], {
-        L["Item Search's gear check says it beats what you wear in that slot: %d."]:format(V().UPGRADE) }
+        L["Search Master's gear check says it beats what you wear in that slot: %d."]:format(V().UPGRADE) }
 end
 
 PART.sidegrade = function()
     return L["Sidegrade"], {
-        L["Item Search's gear check says it is about as good as what you wear in that slot: %d."]:format(V().SIDEGRADE) }
+        L["Search Master's gear check says it is about as good as what you wear in that slot: %d."]:format(V().SIDEGRADE) }
 end
 
 PART.rebuy = function()
@@ -167,14 +167,14 @@ end
 
 SURE.fallback = function()
     return L["Evidence for Hold, too little known to say more"], {
-        L["Under %d, but the sell price is unknown, the gear check is still running or too little is known: Item Search holds instead of guessing, at %d%%."]
+        L["Under %d, but the sell price is unknown, the gear check is still running or too little is known: Search Master holds instead of guessing, at %d%%."]
             :format(V().HOLD, pct(V().SURE.FALLBACK)) }
 end
 
 SURE.data = function()
     local v, w = V(), V().WEIGHT
     return L["Data known"], {
-        L["How much of what the verdict needs Item Search has, by weight: ForeverDB loaded %d, your quests %d, your profession skills %d, the item's info %d, the gear check %d (gear only), the item in ForeverDB %d."]
+        L["How much of what the verdict needs Search Master has, by weight: ForeverDB loaded %d, your quests %d, your profession skills %d, the item's info %d, the gear check %d (gear only), the item in ForeverDB %d."]
             :format(w.fdb, w.quests, w.ranks, w.item, w.gear, w.source),
         L["Data known is how much of what the verdict needs is known. Under %d%% a hint says what is missing; under %d%% it never says Toss, and holds instead."]
             :format(v.HIGH, v.MEDIUM) }
@@ -182,7 +182,7 @@ end
 
 SURE.score = function()
     return L["Score"], {
-        L["Evidence for the word times data known, 0 to 100: how sure Item Search is of the word. It is the number on the badge."],
+        L["Evidence for the word times data known, 0 to 100: how sure Search Master is of the word. It is the number on the badge."],
         L["It is not how useful the item is: that is the use value, under Why this verdict."] }
 end
 
@@ -198,7 +198,7 @@ end
 
 OTHER.sureHead = function()
     return L["How sure"], {
-        L["How sure Item Search is of the word. The score is the evidence for the word times how much is known."] }
+        L["How sure Search Master is of the word. The score is the evidence for the word times how much is known."] }
 end
 
 OTHER.from = function()
@@ -236,7 +236,7 @@ end
 
 OTHER.hint = function()
     return L["What is missing"], {
-        L["Item Search doesn't yet know everything the verdict needs; this is the biggest gap. Data known, and the score, rise once it is known."] }
+        L["Search Master doesn't yet know everything the verdict needs; this is the biggest gap. Data known, and the score, rise once it is known."] }
 end
 
 local BOOKS = { PART, SURE, OTHER }

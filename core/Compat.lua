@@ -1,8 +1,8 @@
 local _, NS = ...
--- core/Compat.lua — NS.Compat, every client call Ka0s Item Search makes outside the library's majors
+-- core/Compat.lua — NS.Compat, every client call Ka0s Search Master makes outside the library's majors
 -- (compat). The verdict engine's own reads are LibKa0s-Verdict-1.0's (core/VerdictSetup.lua), the
 -- ForeverDB reads LibKa0s-ForeverDB-1.0's (core/ForeverDBSetup.lua); what is left is here and in
--- core/CompatSearch.lua (Item Search's own: quests, professions, the tooltip hook, merchants,
+-- core/CompatSearch.lua (Search Master's own: quests, professions, the tooltip hook, merchants,
 -- TomTom, Auctionator).
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret

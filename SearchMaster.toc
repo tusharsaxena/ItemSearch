@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## AllowLoadGameType: camelot
 ## ExcludeLoadGameType: standard
-## Title: Ka0s Item Search
-## Notes: Search any item on WoW Forever: where it drops, how it is made or gathered, what it sells for and whether it is an upgrade for you.
+## Title: Ka0s Search Master
+## Notes: Search any item or creature on WoW Forever: where an item drops, how it is made or gathered, what it sells for and whether to keep it, and what a creature drops and where it stands.
 ## Author: add1kted2ka0s
 ## Version: 2.1.0
-## IconTexture: Interface\AddOns\ItemSearch\media\logos\itemsearch.logo.128.tga
-## SavedVariables: ItemSearchDB, ItemSearchPerfDB
+## IconTexture: Interface\AddOns\SearchMaster\media\logos\searchmaster.logo.128.tga
+## SavedVariables: SearchMasterDB, SearchMasterPerfDB
 ## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom
 ## DefaultState: enabled
 ## Category-enUS: UI
@@ -68,8 +68,8 @@ core\DebugLogSetup.lua
 # NS.Timing (NS-DBG-1): after DebugLogSetup (NS.Debug at call time); the files below time with it.
 core\DebugTiming.lua
 # LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
-core\ItemSearch.lua
-# LOAD-BEARING: straight after core\ItemSearch.lua, so its stand-up step (the load-time notice's
+core\SearchMaster.lua
+# LOAD-BEARING: straight after core\SearchMaster.lua, so its stand-up step (the load-time notice's
 # Announce host, LN-AD-ItemSearch) is the first in NS.STAND_UP, before any idle job is queued.
 core\AnnounceSetup.lua
 core\Database.lua
@@ -77,13 +77,13 @@ core\Database.lua
 core\LauncherSetup.lua
 # LOAD-BEARING: publishes NS.Compat (IsSecret first), which core\CompatSearch.lua extends at FILE SCOPE.
 core\Compat.lua
-# Conventional: Item Search's own client reads onto NS.Compat; read inside functions only.
+# Conventional: Search Master's own client reads onto NS.Compat; read inside functions only.
 core\CompatSearch.lua
 # Conventional: NS.ForeverDB (LibKa0s-ForeverDB-1.0, the optional ForeverDB addon's reader, or its
 # all-absent stand-in), read inside functions only; nothing here loads ForeverDB.
 core\ForeverDBSetup.lua
 # LOAD-BEARING: appends NS.FEATURE_EVENTS rows and NS.STAND_UP / NS.STAND_DOWN steps and a handler on
-# NS.addon at FILE SCOPE, so it follows core\ItemSearch.lua. Publishes NS.Verdict and NS.VerdictEngine
+# NS.addon at FILE SCOPE, so it follows core\SearchMaster.lua. Publishes NS.Verdict and NS.VerdictEngine
 # (LibKa0s-Verdict-1.0's instance, client "forever"), read at call time.
 core\VerdictSetup.lua
 # Conventional: NS.Recipes, the LibKa0s-Recipes-1.0 seam (or its library-absent stand-in), read at
@@ -107,7 +107,7 @@ modules\TipMarks.lua
 # Conventional: publishes NS.RowTooltip, where every tooltip the addon places opens; takes
 # NS.Constants at load.
 modules\RowTooltip.lua
-# Conventional: publishes NS.ItemSearch, Item Search's pure model; takes NS.L at load.
+# Conventional: publishes NS.ItemSearch, Search Master's pure model; takes NS.L at load.
 modules\ItemSearchModel.lua
 # LOAD-BEARING: extends NS.ItemSearch (the line above) with the gate, ForeverDB's first-use load and
 # the per-item cache; appends NS.FEATURE_EVENTS rows and NS.STAND_DOWN / NS.STAND_UP steps at load.
@@ -152,7 +152,7 @@ modules\ItemSearchHeadIcons.lua
 # modules\ItemSearchTip.lua and modules\NPCSearchTip.lua (below).
 modules\ItemSearchTipIcons.lua
 # LOAD-BEARING: takes NS.ItemSearch (above), NS.ItemSearchTipFonts and NS.ItemSearchTipBadge (above), NS.Constants,
-# NS.L and NS.Compat at load; the item tooltip block, whose post call core\ItemSearch.lua's OnEnable
+# NS.L and NS.Compat at load; the item tooltip block, whose post call core\SearchMaster.lua's OnEnable
 # installs.
 modules\ItemSearchTip.lua
 # LOAD-BEARING: takes NS.ItemSearchTip (the line above), NS.ItemSearch, NS.Constants and NS.Compat at
@@ -213,7 +213,7 @@ modules\ItemSearchWindowSearch.lua
 # LOAD-BEARING: takes the window's pure halves and its grid and the four files (above) at load; publishes
 # NS.ItemSearchWindow and appends a NS.STAND_DOWN step.
 modules\ItemSearchWindow.lua
-# Conventional: NS.ItemSearchKey, the Item Search key's press and its one-time default; the key's
+# Conventional: NS.ItemSearchKey, the Search Master key's press and its one-time default; the key's
 # button (modules\Window.lua) and modules\ItemSearch.lua's handlers call it at run time.
 modules\ItemSearchKey.lua
 # LOAD-BEARING: appends a NS.STAND_DOWN step at load; publishes NS.Wowhead (the Wowhead link: its
@@ -242,7 +242,7 @@ settings\OptionsSetup.lua
 settings\RowMakers.lua
 # LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
 settings\General.lua
-# LOAD-BEARING: appends the Item Search page's rows at FILE SCOPE and publishes
+# LOAD-BEARING: appends the Items page's rows at FILE SCOPE and publishes
 # NS.Settings.ITEM_SEARCH_SECTIONS and ITEM_SEARCH_WAYPOINTS, read by the two files below.
 settings\ItemSearchRows.lua
 # LOAD-BEARING: publishes NS.Settings.SectionList (the Contents tabs' Sections drag list), read at FILE SCOPE
@@ -260,6 +260,6 @@ settings\CreatureRows.lua
 # LOAD-BEARING: publishes NS.Settings.CreaturePage (the Contents tab's Sections list), which
 # settings\Pages.lua (below) takes at load; reads NS.Settings.CREATURE_SECTIONS at FILE SCOPE.
 settings\CreaturePage.lua
-# LOAD-BEARING: registers the Item Search, Creatures and Keep or Sell pages after General and before Profiles.
+# LOAD-BEARING: registers the Items, Creatures and Keep or Sell pages after General and before Profiles.
 settings\Pages.lua
 settings\Profiles.lua

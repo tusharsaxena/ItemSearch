@@ -842,6 +842,37 @@ function Compat.BindKey(key, command)
     return true
 end
 
+--- Every key bound to `command` (GetBindingKey answers up to two), {} for none; nil without the API.
+--- @param command string
+--- @return string[]|nil
+function Compat.BindingKeys(command)
+    if type(GetBindingKey) ~= "function" then return nil end
+    local out = {}
+    for _, answer in ipairs({ GetBindingKey(command) }) do
+        local key = plainString(answer)
+        if key and key ~= "" then out[#out + 1] = key end
+    end
+    return out
+end
+
+--- Bind `key` to `command` without saving (SetBinding); the caller saves once with SaveBindingSet.
+--- True when it ran; out of combat only (the caller asks).
+--- @param key string
+--- @param command string
+--- @return boolean
+function Compat.SetKey(key, command)
+    if type(SetBinding) ~= "function" then return false end
+    return SetBinding(key, command) and true or false
+end
+
+--- Save the binding set in force (SaveBindings(GetCurrentBindingSet())). True when it ran.
+--- @return boolean
+function Compat.SaveBindingSet()
+    if not (type(SaveBindings) == "function" and type(GetCurrentBindingSet) == "function") then return false end
+    SaveBindings(GetCurrentBindingSet())
+    return true
+end
+
 -- ── the merchant window (round 3 spec §4.4: the prices Search Master records) ───────────────
 
 -- One call in pcall: its answers, or nothing on an error or without the function.

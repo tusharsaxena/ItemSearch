@@ -34,7 +34,7 @@ local _, NS = ...
 -- THE SWITCH. While test mode is on, NS.ItemSearch.Reader() answers this reader and
 -- NS.ItemSearch.State() answers "loaded" (modules/ItemSearch.lua), so every view reads the canned
 -- facts through its usual path; the per-item cache is emptied on each edge, so no canned fact
--- outlives test mode. Turning it on (core/ItemSearch.lua's NS.ToggleTestMode) opens a closed window
+-- outlives test mode. Turning it on (core/SearchMaster.lua's NS.ToggleTestMode) opens a closed window
 -- through its fade (LibKa0s-Widgets-1.0's fader, FF-2) on the first canned item with the canned
 -- matches listed, under the strip from the fade's first frame, and shows that item's game tooltip
 -- beside the window, so the tooltip block is on screen too; turning it off (or combat) clears the
@@ -396,7 +396,7 @@ function TMODE.OnChanged(on)
     return true
 end
 
--- A stand-down ends test mode without its message (core/ItemSearch.lua's NS.StandDown): nothing
+-- A stand-down ends test mode without its message (core/SearchMaster.lua's NS.StandDown): nothing
 -- canned stays behind for the stand-up. The off edge runs every time, not only when the window
 -- showed the canned set: a hover with the window switched off cached canned facts too (review
 -- F-001), and only the off edge empties the cache.

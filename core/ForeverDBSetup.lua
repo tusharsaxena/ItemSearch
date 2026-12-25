@@ -41,7 +41,7 @@ NS.ForeverDB = FDB or {
     SkinnedFrom   = function() return {} end,
     -- minor 3 (LibKa0s v1.116.0, Item Search feedback): an object's name, nil when unavailable.
     Object        = none,
-    -- minor 4 (LibKa0s v1.117.0, Search Master round 3): a price at one vendor, world coordinates to a
+    -- minor 4 (LibKa0s v1.117.0, Item Search round 3): a price at one vendor, world coordinates to a
     -- map position, and ForeverDB_Full on demand, as the library's Degradation section answers them.
     VendorPriceAt = function() return nil, nil end,
     WorldToMap    = none,

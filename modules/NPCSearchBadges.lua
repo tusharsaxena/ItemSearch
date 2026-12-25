@@ -68,7 +68,7 @@ local _, NS = ...
 -- ones and the pass's, `me.window`) ask the client for the item (NS.Compat.RequestItem) at most once an
 -- item a window show, within the pass's caps (a visit counts toward MOST), and the item then waits:
 -- the pass's lists leave it out until the client has it, so the pass never spins on it. Its arrival
--- (GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT with success, both shared rows of core/ItemSearch.lua's
+-- (GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT with success, both shared rows of core/SearchMaster.lua's
 -- dispatcher, so a client without one keeps the other) for an item asked for here, while the pass is
 -- the open window's, is collected and handed on the next frame, all of a frame's arrivals at once, to
 -- the pane (NS.NPCSearchPane.Arrived): the arrived drops still pending are handed to the pass, the
@@ -449,7 +449,7 @@ end
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function() run.down = false end
 
--- PLAYER_REGEN_ENABLED is shared (core/ItemSearch.lua's dispatcher): a pass that waited goes on.
+-- PLAYER_REGEN_ENABLED is shared (core/SearchMaster.lua's dispatcher): a pass that waited goes on.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnNPCSearchBadgesRegen" }
 
 function NS.addon.OnNPCSearchBadgesRegen()
@@ -472,7 +472,7 @@ local function handOn()
     end
 end
 
--- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/ItemSearch.lua's dispatcher): an
+-- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/SearchMaster.lua's dispatcher): an
 -- item this window show asked for came in. Cheap for every other item the client loads: two lookups.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GET_ITEM_INFO_RECEIVED", "OnNPCSearchBadgesItem" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnNPCSearchBadgesItem" }

@@ -1060,7 +1060,7 @@ function IVD.Now() return now() end
 
 -- ── events ──────────────────────────────────────────────────────────────────────────────────
 
--- Each event is shared with its other rows through core/ItemSearch.lua's
+-- Each event is shared with its other rows through core/SearchMaster.lua's
 -- dispatcher. The quest log and a turn-in move the quest state alone (NS-FIX-12: a quest-only bump).
 local QUEST_ONLY = { QUEST_LOG_UPDATE = true, QUEST_TURNED_IN = true }
 

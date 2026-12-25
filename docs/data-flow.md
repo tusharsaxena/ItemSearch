@@ -377,7 +377,7 @@ creature's real drop is never hidden, and a drop at exactly the floor shows.
   repaint after it reuses that build. Each Drops row carries its drop's `worldDrop` mark, so a build
   made with them shown and then reused with the filter off still leaves them out of the view (IS13-R).
   A profile switch, copy or reset restarts the Drops tab from the new profile (`NP.RestartDrops`, from
-  `reloadProfile` in core/ItemSearch.lua, the same path a change of `window.dropsSort` takes): its start
+  `reloadProfile` in core/SearchMaster.lua, the same path a change of `window.dropsSort` takes): its start
   sort and its World drops filter are the new profile's and Reset hides (IS13-R2). The funnel fills for
   this filter only while the build left a world drop out (the filter's `builtOut`, `TABS.Narrowed`' third
   argument): a creature with none to hide shows a plain funnel, and the filter tooltip's "Showing" does

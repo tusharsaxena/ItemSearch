@@ -407,7 +407,7 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     pending = false
 end
 
--- Each event is shared with its other rows through core/ItemSearch.lua's
+-- Each event is shared with its other rows through core/SearchMaster.lua's
 -- dispatcher (the verdict's own events: modules/ItemSearchVerdict.lua, which bumps the memo first).
 -- AUCTION_HOUSE_CLOSED (R6-REV): the verdict reads Auctionator's prices again once the house shuts,
 -- and the panel's score and prices with it.

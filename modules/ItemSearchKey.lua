@@ -176,13 +176,50 @@ function IK.TryDefaultKey() return tryDefault(IK.DEFAULTS.search) end
 --- @return string
 function IK.TryWowheadKey() return tryDefault(IK.DEFAULTS.wowhead) end
 
+-- ── keys carried across the rename ──────────────────────────────────────────────────────────
+
+-- The 2026-12-25 rename to Search Master (ItemSearch#11) renamed the three binding buttons, but the
+-- client's bindings still map the player's keys to the old CLICK commands: they click nothing, and
+-- they would make Ctrl-Alt-S / Ctrl-Alt-W look busy to the defaults below. So at every login, out of
+-- combat and BEFORE the defaults, each key an old command holds (up to two) moves to its new command,
+-- saved once. No flag: once moved the old command holds nothing, and a character's own binding set
+-- is moved at that character's login.
+IK.RENAMED_BINDINGS = {
+    { old = "CLICK ItemSearchToggleWindow:LeftButton", new = "CLICK SearchMasterToggleWindow:LeftButton" },
+    { old = "CLICK ItemSearchKey:LeftButton",          new = C.ITEM_SEARCH.BINDING },
+    { old = "CLICK ItemSearchWowheadKey:LeftButton",   new = C.ITEM_SEARCH.WOWHEAD.BINDING },
+}
+
+--- Move the old commands' keys (see above). Answers "moved", "none", "combat" (waits for the
+--- combat's end) or "unavailable".
+--- @return string
+function IK.MoveOldBindings()
+    if Compat.InCombatLockdown() then
+        waitCombat = true
+        return "combat"
+    end
+    local moved = 0
+    for _, r in ipairs(IK.RENAMED_BINDINGS) do
+        local keys = Compat.BindingKeys(r.old)
+        if keys == nil then return "unavailable" end
+        for _, key in ipairs(keys) do
+            if Compat.SetKey(key, r.new) then moved = moved + 1 end
+        end
+    end
+    if moved == 0 then return "none" end
+    Compat.SaveBindingSet()
+    NS.Debug("SEARCH", "moved %d key(s) from the old ItemSearch bindings", moved)
+    return "moved"
+end
+
 local function tryBoth()
     waitCombat = false
+    if IK.MoveOldBindings() == "combat" then return end
     IK.TryDefaultKey()
     IK.TryWowheadKey()
 end
 
--- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher);
+-- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/SearchMaster.lua's dispatcher);
 -- modules/ItemSearch.lua's handlers call these.
 function IK.OnWorld()
     tryBoth()

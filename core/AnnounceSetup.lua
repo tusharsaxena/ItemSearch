@@ -13,7 +13,7 @@ local addonName, NS = ...
 -- that wants them; any other Ka0s addon taking part prints them instead, never both. Nothing here
 -- begins or ends a job.
 --
--- LOAD-BEARING: loaded straight after core/ItemSearch.lua, so its stand-up step is the first in
+-- LOAD-BEARING: loaded straight after core/SearchMaster.lua, so its stand-up step is the first in
 -- NS.STAND_UP: the host is registered at every stand-up (OnEnable runs NS.STAND_UP when not stood down)
 -- before any module's step queues an idle job, and Unhost is called at every stand-down, because the
 -- stand-down unhooks everything the addon holds (slash-commands-§7). An older winning Stepper copy has

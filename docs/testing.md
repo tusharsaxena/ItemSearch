@@ -114,7 +114,7 @@ arrives here by re-vendoring LibKa0s.
 
 `tests/` is linted; only `libs/`, `tests/_kit/` and the frozen stores are excluded (`.luacheckrc`).
 There is no top-level `ignore` (lint): the one convention it carries, an unused `self` on a colon
-method, is ignored per file, for `core/Database.lua` and `core/ItemSearch.lua` alone.
+method, is ignored per file, for `core/Database.lua` and `core/SearchMaster.lua` alone.
 The kit bounds the suite on load; `luacheck` loads no kit, so it runs through the bounded runner
 (testing-§15).
 

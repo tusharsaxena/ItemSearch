@@ -199,7 +199,7 @@ local blockPerf = setmetatable({
     Note = function(key, ms) Perf.Note(key, ms, tipParent) end,
 }, { __index = function(_, k) if k == "on" then return Perf.on end end })
 local block = TipBlock and TipBlock.NewBlock({
-    name = "ItemSearch", perf = blockPerf, colorOf = function(token) return NS.SkinColor(token) end,
+    name = "SearchMaster", perf = blockPerf, colorOf = function(token) return NS.SkinColor(token) end,
 }) or nil
 IST.Block = block
 
@@ -1415,7 +1415,7 @@ end
 local function postCall(tip, data) IST.OnTooltip(tip, data) end
 local installed = false
 
---- Register the post call (core/ItemSearch.lua's OnEnable): the library's one Item trampoline per
+--- Register the post call (core/SearchMaster.lua's OnEnable): the library's one Item trampoline per
 --- session calls it while the addon stands up; a stand-down unhooks it and a stand-up hooks it again.
 --- Answers whether the hook is in (false without the library or without the client's post calls).
 --- @return boolean

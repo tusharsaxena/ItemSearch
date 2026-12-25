@@ -730,7 +730,7 @@ end
 
 -- ── events and the lifecycle ────────────────────────────────────────────────────────────────
 
--- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/ItemSearch.lua's dispatcher).
+-- PLAYER_ENTERING_WORLD and PLAYER_REGEN_ENABLED are shared (core/SearchMaster.lua's dispatcher).
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_ENTERING_WORLD", "OnItemSearchWorld" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnItemSearchRegen" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ADDON_LOADED", "OnItemSearchAddonLoaded" }

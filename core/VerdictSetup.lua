@@ -19,7 +19,7 @@ local _, NS = ...
 --   reads      none: Search Master has no simulator and no role store, so every read the instance
 --              makes is the library's own (lib.Reads; LibKa0s#111).
 --   deferWhile combat: a bag event in combat waits for the combat's end.
---   events     one NS.FEATURE_EVENTS row per event lib.EventsFor("forever") lists (core/ItemSearch.lua's
+--   events     one NS.FEATURE_EVENTS row per event lib.EventsFor("forever") lists (core/SearchMaster.lua's
 --              dispatcher), so the stand-down drops them with every other row. host.registerEvent
 --              only keeps the instance's handler for its row.
 --   onChange   "gear" sends NS.MSG.GEAR_CHANGED (the window's verdict panel repaints on it). The

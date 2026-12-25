@@ -10,7 +10,7 @@ globals = {
   "SearchMasterPerfDB",            -- the perf capture ring (core/PerfSetup.lua, performance-§5)
   "StaticPopupDialogs",          -- the reset confirmation (settings/General.lua)
   "BINDING_HEADER_SEARCHMASTER",   -- the key binding's category title (modules/Window.lua)
-  "UISpecialFrames",             -- Escape closes the Item Search window (modules/Window.lua)
+  "UISpecialFrames",             -- Escape closes the Search Master window (modules/Window.lua)
 }
 
 read_globals = {
@@ -20,7 +20,7 @@ read_globals = {
   "C_AddOns",
   "debugprofilestop",            -- the perf bracket's clock (performance-§2)
   "Settings", "StaticPopup_Show", "YES", "NO",
-  -- Item Search's reads (core/Compat.lua, core/CompatSearch.lua) and the window and tooltip they feed
+  -- Search Master's reads (core/Compat.lua, core/CompatSearch.lua) and the window and tooltip they feed
   "GameTooltip", "GameTooltipText", "TooltipDataProcessor", "Enum", "C_Timer", "GetTime",
   "STANDARD_TEXT_FONT", "ITEM_QUALITY_COLORS", "issecretvalue",
   "C_Item", "C_Map", "C_QuestLog", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TradeSkillUI",
@@ -47,4 +47,4 @@ files["tests/"] = {
 -- (addon:OnInitialize, addon:OnEnable) and the combat event method (addon:OnEnterCombat) are
 -- called with self by AceAddon and AceEvent.
 files["core/Database.lua"] = { ignore = { "212/self" } }
-files["core/ItemSearch.lua"] = { ignore = { "212/self" } }
+files["core/SearchMaster.lua"] = { ignore = { "212/self" } }

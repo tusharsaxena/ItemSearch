@@ -23,7 +23,7 @@ local addonName, NS = ...
 -- Each page's Defaults button resets that page's rows; the global reset is General's.
 --
 -- KEPT BODIES (LibKa0s#160, the owner's R17): the Items and Creatures pages render with
--- `keep`, so a tab click, a skin change and a profile switch (core/ItemSearch.lua's reloadProfile,
+-- `keep`, so a tab click, a skin change and a profile switch (core/SearchMaster.lua's reloadProfile,
 -- under O.ViewSwitch) re-show a tab's body and run its refreshers instead of building it again. Every
 -- value they show has a refresher: the schema rows the library's, each Sections list its Refresh
 -- (settings/ItemSearchPage.lua), the icon choosers their own; the one shape no refresher redraws, the

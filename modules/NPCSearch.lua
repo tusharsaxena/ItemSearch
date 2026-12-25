@@ -39,7 +39,7 @@ local _, NS = ...
 -- C_Item.RequestLoadItemDataByID), each id at most once a session: a hover asks for at most
 -- C.ITEM_SEARCH.STILL_NEED_SCAN items, only ones it judged, never a drop it did not (FU-IS-FLOOD: some 750
 -- loads in one frame). An asked item's arrival (GET_ITEM_INFO_RECEIVED or ITEM_DATA_LOAD_RESULT, shared
--- rows of core/ItemSearch.lua's dispatcher) moves NPC.NeedGeneration on the next frame, once for all of a
+-- rows of core/SearchMaster.lua's dispatcher) moves NPC.NeedGeneration on the next frame, once for all of a
 -- frame's arrivals, which lets the creature tooltip's held lines go (NS.NPCSearchTipCache keys on it), and
 -- refreshes the open creature tooltip (NS.NPCSearchTip.RefreshOpen: out of combat, while it still shows
 -- the creature it was written for). The refresh judges the arrivals and asks for nothing already asked,
@@ -631,7 +631,7 @@ end
 
 -- ── events ──────────────────────────────────────────────────────────────────────────────────
 
--- QUEST_LOG_UPDATE is shared (core/ItemSearch.lua's dispatcher): the set is read again on its next ask.
+-- QUEST_LOG_UPDATE is shared (core/SearchMaster.lua's dispatcher): the set is read again on its next ask.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "QUEST_LOG_UPDATE", "OnNPCSearchQuestLog" }
 
 function NS.addon.OnNPCSearchQuestLog()
@@ -656,7 +656,7 @@ local function needLanded()
     if NT and NT.RefreshOpen then NT.RefreshOpen() end
 end
 
--- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/ItemSearch.lua's dispatcher): an item
+-- GET_ITEM_INFO_RECEIVED and ITEM_DATA_LOAD_RESULT are shared (core/SearchMaster.lua's dispatcher): an item
 -- Still need asked for came in (THE FEW). One lookup for every other item the client loads.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GET_ITEM_INFO_RECEIVED", "OnNPCSearchNeedItem" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnNPCSearchNeedItem" }

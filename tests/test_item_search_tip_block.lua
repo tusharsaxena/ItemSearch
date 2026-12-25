@@ -154,7 +154,7 @@ test("tip block: the block is LibKa0s-TooltipBlock-1.0's, one hook in its Item l
     local TBL = m.LibStub("LibKa0s-TooltipBlock-1.0")
     local block = NS.ItemSearchTip.Block
     -- red under: the host's own post call, separator, fonts and kept regions (before the port)
-    assertTrue(block ~= nil and TBL.__blocks.ItemSearch == block, "the library's block, named after the addon")
+    assertTrue(block ~= nil and TBL.__blocks.SearchMaster == block, "the library's block, named after the addon")
     assertEqual(#(TBL.__hooks.Item or {}), 1, "one hook in the library's Item list")
     assertEqual(tdp.count(), 1, "one trampoline with the client")
     local tip = tdp.tooltip("GameTooltip")

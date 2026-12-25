@@ -27,7 +27,7 @@
 ## Add a game event
 
 - Append a `{ "EVENT_NAME", "OnMyHandler" }` row to `NS.FEATURE_EVENTS` at your module's file scope
-  and define `function NS.addon.OnMyHandler(_, event, ...)`. The dispatcher (`core/ItemSearch.lua`)
+  and define `function NS.addon.OnMyHandler(_, event, ...)`. The dispatcher (`core/SearchMaster.lua`)
   registers it on enable and every stand-up, shares an event two rows declare, and the stand-down
   takes it down. A teardown or rebuild step goes on `NS.STAND_DOWN` / `NS.STAND_UP`.
 

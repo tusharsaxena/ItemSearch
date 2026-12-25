@@ -218,6 +218,69 @@ test("item search key: in combat the default waits for the combat's end", functi
     assertEqual(m.GetBindingKey(COMMAND), KEY)
 end)
 
+-- ── keys carried across the rename (2026-12-25, ItemSearch#11) ──────────────────────────────
+
+local OLD_TOGGLE, NEW_TOGGLE = "CLICK ItemSearchToggleWindow:LeftButton", "CLICK SearchMasterToggleWindow:LeftButton"
+local OLD_KEY = "CLICK ItemSearchKey:LeftButton"
+local OLD_WH, NEW_WH = "CLICK ItemSearchWowheadKey:LeftButton", "CLICK SearchMasterWowheadKey:LeftButton"
+
+local function keysOf(m, command)
+    local out = {}
+    for i = 1, select("#", m.GetBindingKey(command)) do out[i] = (select(i, m.GetBindingKey(command))) end
+    return table.concat(out, ",")
+end
+
+test("item search key: every key an old ItemSearch command holds moves to its Search Master command at login, saved once", function()
+    local _, m = enabled({ setup = function(mm)
+        mm.bindKey("F5", OLD_TOGGLE); mm.bindKey("SHIFT-F5", OLD_TOGGLE)
+        mm.bindKey("F6", OLD_KEY);    mm.bindKey("SHIFT-F6", OLD_KEY)
+        mm.bindKey("F7", OLD_WH);     mm.bindKey("SHIFT-F7", OLD_WH)
+    end })
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    -- red under: no move (the old CLICK commands click nothing since the rename)
+    assertEqual(keysOf(m, NEW_TOGGLE), "F5,SHIFT-F5")
+    assertEqual(keysOf(m, COMMAND), "F6,SHIFT-F6")
+    assertEqual(keysOf(m, NEW_WH), "F7,SHIFT-F7")
+    assertEqual(keysOf(m, OLD_TOGGLE) .. keysOf(m, OLD_KEY) .. keysOf(m, OLD_WH), "", "the old commands hold nothing")
+    -- one save for the whole move, to the set in force; the defaults then find keys and save nothing
+    assertEqual(#m.__savedBindingSets, 1)
+    assertEqual(m.__savedBindingSets[1], m.GetCurrentBindingSet())
+end)
+
+test("item search key: with no old ItemSearch binding the move writes and saves nothing", function()
+    local NS, m = enabled()
+    -- red under: a SetBinding or SaveBindings with nothing to move
+    assertEqual(NS.ItemSearchKey.MoveOldBindings(), "none")
+    assertEqual(#m.__bindingWrites, 0)
+    assertEqual(#m.__savedBindingSets, 0)
+end)
+
+test("item search key: the move runs before the defaults, so a moved key is kept and Ctrl-Alt-S is not read as busy", function()
+    local NS, m = enabled({ setup = function(mm)
+        mm.bindKey(KEY, OLD_KEY)          -- the old default, still on the old command
+        mm.bindKey("F9", OLD_WH)          -- a key the player picked for the old Wowhead command
+    end })
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    -- red under: the defaults first (ALT-CTRL-S "taken" by the old command, the new key left keyless)
+    assertEqual(m.GetBindingAction(KEY), COMMAND)
+    assertEqual(keysOf(m, COMMAND), KEY)
+    -- red under: the defaults first (Ctrl-Alt-W added beside the player's moved F9)
+    assertEqual(keysOf(m, NEW_WH), "F9")
+    assertTrue(NS.db.char.keyDefaulted == true and NS.db.char.wowheadKeyDefaulted == true)
+end)
+
+test("item search key: in combat the move waits for the combat's end", function()
+    local _, m = enabled({ setup = function(mm) mm.bindKey("F6", OLD_KEY) end })
+    m.inCombat = true
+    m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
+    -- red under: a SetBinding in combat (#nocombat)
+    assertEqual(#m.__bindingRefusals, 0, "no binding call in combat")
+    assertEqual(keysOf(m, OLD_KEY), "F6")
+    m.inCombat = false
+    m.fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(keysOf(m, COMMAND), "F6")
+end)
+
 test("item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)", function()
     local NS, m = enabled({ world = true })
     -- owner ruling R11: ALT-CTRL-S, stored in the client's order, reads Ctrl-Alt-S

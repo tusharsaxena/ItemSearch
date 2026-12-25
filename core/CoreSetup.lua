@@ -103,6 +103,6 @@ end
 local printer = lib:New({ prefix = function() return NS.PREFIX end })
 
 -- NS.Print and NS.Util.print are ONE function object: AceAddon's AceConsole embed stamps its own
--- :Print over NS.Print, and core/ItemSearch.lua reclaims it from NS.Util.print (architecture-§2).
+-- :Print over NS.Print, and core/SearchMaster.lua reclaims it from NS.Util.print (architecture-§2).
 NS.Print = printer.Print
 NS.Util.print = NS.Print

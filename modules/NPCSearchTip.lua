@@ -793,7 +793,7 @@ end
 local function postCall(tip, data) NT.OnTooltip(tip, data) end
 local installed = false
 
---- Register the Unit post call (core/ItemSearch.lua's OnEnable, beside IST.Install): hooked while the
+--- Register the Unit post call (core/SearchMaster.lua's OnEnable, beside IST.Install): hooked while the
 --- addon stands up, unhooked by a stand-down. Answers whether the hook is in.
 --- @return boolean
 function NT.Install()

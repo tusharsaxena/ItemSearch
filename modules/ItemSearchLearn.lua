@@ -100,7 +100,7 @@ end
 
 -- ── events and the lifecycle ────────────────────────────────────────────────────────────────
 
--- PLAYER_REGEN_ENABLED is shared (core/ItemSearch.lua's dispatcher). Every row is WoW Forever's.
+-- PLAYER_REGEN_ENABLED is shared (core/SearchMaster.lua's dispatcher). Every row is WoW Forever's.
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_SHOW", "OnItemSearchTradeSkill" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_LIST_UPDATE", "OnItemSearchTradeSkill" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnItemSearchLearnRegen" }

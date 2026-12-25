@@ -88,7 +88,7 @@ end)
 
 test("disabled 2-3: writing `enabled` through the seam leaves NOTHING registered", function()
     -- red under: drop addon:UnregisterAllEvents() (or NS.BusStandDown()) from NS.StandDown
-    -- (core/ItemSearch.lua): the addon's events or the window's bus target survive the disable.
+    -- (core/SearchMaster.lua): the addon's events or the window's bus target survive the disable.
     bringUp()
     disable()
     assertEqual(#regSet(), 0, "survivors:\n  " .. joined(regSet()))
@@ -140,7 +140,7 @@ test("disabled 4b: a raising stand-down step still leaves nothing registered or 
     for i = #NS.STAND_DOWN, 1, -1 do
         if NS.STAND_DOWN[i] == planted then table.remove(NS.STAND_DOWN, i) end
     end
-    -- red under: the bare runAll in core/ItemSearch.lua, which lets the first raising step abort
+    -- red under: the bare runAll in core/SearchMaster.lua, which lets the first raising step abort
     -- NS.StandDown before the events, timers and bus are torn down
     assertFalse(ok, "the planted step's error did not reach the caller")
     assertTrue(tostring(err):find("planted stand-down failure", 1, true) ~= nil, "wrong error: " .. tostring(err))
@@ -181,7 +181,7 @@ test("disabled 6: firing every baseline event writes nothing, says nothing, show
         end
     end
     assertTrue(events.PLAYER_REGEN_DISABLED, "the combat-entry event is in the baseline by name")
-    -- red under: drop addon:UnregisterAllEvents() from NS.StandDown (core/ItemSearch.lua):
+    -- red under: drop addon:UnregisterAllEvents() from NS.StandDown (core/SearchMaster.lua):
     -- OnEnterCombat runs on PLAYER_REGEN_DISABLED, ends test mode and prints.
     disable()
     M.__resetSvWrites()

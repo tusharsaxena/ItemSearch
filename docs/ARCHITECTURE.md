@@ -57,7 +57,7 @@ Search" until ItemSearch#11 renamed the addon Search Master (2026-12-25).
 Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
 In short: `core/` holds the identity, the constants, the one setup file per LibKa0s major (Media,
 Env, Core, Skin, Bus, Widgets, Pool, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Verdict), the
-AceAddon entry with the event dispatcher (`core/ItemSearch.lua`), the store (`core/Database.lua`), the
+AceAddon entry with the event dispatcher (`core/SearchMaster.lua`), the store (`core/Database.lua`), the
 compat layer (`core/Compat.lua`, `core/CompatSearch.lua`) and `NS.Recipes`, the LibKa0s-Recipes-1.0
 seam over the recipe table and the gathering nodes (`core/RecipesSetup.lua`, ItemSearch#8); `defaults/Profile.lua` is the defaults tree; `modules/`
 holds the model, the tooltip block and its lines cache (`modules/ItemSearchTipCache.lua`, one entry
@@ -168,7 +168,7 @@ fold and sort, each creature or quest tab's view state and the tab picked last p
 for the session only.
 
 Structural registries: `NS.FEATURE_EVENTS` (every game event, `{ event, method }` rows appended at
-load, registered once each by the dispatcher in `core/ItemSearch.lua`) and `NS.STAND_DOWN` /
+load, registered once each by the dispatcher in `core/SearchMaster.lua`) and `NS.STAND_DOWN` /
 `NS.STAND_UP` (each module's teardown and rebuild step, run by the latch's two callbacks).
 
 ## Message Bus
@@ -178,7 +178,7 @@ catalog, so a misspelled constant raises.
 
 | Constant | Wire name | Sender | Payload | Consumers |
 |---|---|---|---|---|
-| `TEST_MODE_CHANGED` | `Ka0s_SearchMaster_TestModeChanged` | `core/ItemSearch.lua` (`NS.ToggleTestMode`, `OnEnterCombat`) | on (boolean) | `modules/TestMode.lua` (the canned set and the sample tooltip, or their end) |
+| `TEST_MODE_CHANGED` | `Ka0s_SearchMaster_TestModeChanged` | `core/SearchMaster.lua` (`NS.ToggleTestMode`, `OnEnterCombat`) | on (boolean) | `modules/TestMode.lua` (the canned set and the sample tooltip, or their end) |
 | `GEAR_CHANGED` | `Ka0s_SearchMaster_GearChanged` | `core/VerdictSetup.lua` (the verdict engine's `onChange("gear")`) | none | `modules/ItemSearchVerdictPanel.lua` (works the breakdown out again) |
 
 ## Slash Commands
@@ -191,13 +191,13 @@ one line. The table with each verb's handler and refusal: [slash-dispatch.md](sl
 
 ## Event Subscriptions
 
-Every event is a `NS.FEATURE_EVENTS` row; `NS.RegisterRuntime` (`core/ItemSearch.lua`) registers each
+Every event is a `NS.FEATURE_EVENTS` row; `NS.RegisterRuntime` (`core/SearchMaster.lua`) registers each
 event once, its one handler directly or, for an event two rows share, the dispatcher
 (`OnSharedFeatureEvent`, each handler under pcall).
 
 | Event | Declared in | Handler | Why |
 |---|---|---|---|
-| `PLAYER_REGEN_DISABLED` | `core/ItemSearch.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
+| `PLAYER_REGEN_DISABLED` | `core/SearchMaster.lua` | `OnEnterCombat` | combat ends test mode (preview-mode) |
 | `PLAYER_ENTERING_WORLD` | `modules/ItemSearch.lua` | `OnItemSearchWorld` | the Search Master key's one-time default (it loads nothing: LibKa0s-ForeverDB-1.0's scheduler loads ForeverDB at its idle moment, performance-§14) |
 | `PLAYER_REGEN_ENABLED` | `modules/ItemSearch.lua`, `modules/ItemSearchLearn.lua`, `modules/NPCSearch.lua`, `modules/NPCSearchBadges.lua`, `core/VerdictSetup.lua` | `OnItemSearchRegen`, `OnItemSearchLearnRegen`, `OnNPCSearchRegen`, `OnNPCSearchBadgesRegen`, `OnVerdictEvent` | the item-name warm, the key and the reads that waited out combat (the scheduler waits out combat for the loads itself, on its own frame); the creature indexes' stepper and the window's badge pass, which waited out combat, step again the next frame; the engine's held bag read |
 | `ADDON_LOADED` | `modules/ItemSearch.lua` | `OnItemSearchAddonLoaded` | ForeverDB_Full loaded by another addon: the per-item cache and the spot memo emptied once (NPC Search's creature, related and quest caches with them, through `IS.Invalidate`), never a load of ours, whatever `fullDB` says (IS-38) |

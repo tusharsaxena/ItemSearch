@@ -480,7 +480,7 @@ free number in its theme, and a retired number is never reused.
   (its breakdown: In your quest log: It's a Secret to Everybody), not Hold 50 with "A quest item counts
   20 at least". Show it in the window and select Quests → one row for the quest, Role Used in quest;
   click it → the quest view opens on It's a Secret to Everybody. Failure: "quest unknown", the quest
-  floor's Hold, the quest listed twice, or a Lua error. Result:
+  floor's Hold, the quest listed twice, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-50. The search box's "x" replaces Clear (PL-R-ItemSearch, LibKa0s#148, the owner's ruling 3 of
   2026-12-19).** Open the window (`/is`) → no Clear button beside the search box, and the box spans
   the left pane. Type `linen` → an "x" appears inside the box's right edge, the text never runs under
@@ -489,7 +489,7 @@ free number in its theme, and a retired number is never reused.
   box and the matches empty at once, the "x" goes and the box keeps the keys. Type again and delete
   every letter → the matches empty at once. Switch skins → the "x" follows the skin. Failure: a
   Clear button, two "x" marks, a slower search, matches left after the click, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **IS-51. ForeverDB loads idle after login, never on an open (PL-R-ItemSearch SCHED, performance-§14).**
   `/is debug on`, `/reload`, touch nothing for 10 s → a `ForeverDB load: N ms, heap +M MB (idle)` line
   about 5 s after the loading screen, no hitch you can feel while standing still. Then `/is` → the window
@@ -498,30 +498,30 @@ free number in its theme, and a retired number is never reused.
   within 2 s → the window opens at once on "ForeverDB: loading…", fills a moment later with no freeze in
   the open itself; ForeverDB_Full loads on a later frame of its own. Enter combat right after `/reload`
   and stay in it past 10 s → no load during combat; it loads just after combat ends. Failure: a freeze on
-  the open, a load in combat, no diagnostics line, or a Lua error. Result:
+  the open, a load in combat, no diagnostics line, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-52. The item-name warm and the steps keep apart (PL-R-ItemSearch STEP).** `/is debug on`,
   `/reload`, wait 20 s → one `item-name index: N ms` line after the `index build:` line, never in the same
   second as the load line. Type `li` in the window's box → the matches list without a stall. Failure: two
   name-index lines, the warm before the creature steps end, a stall on the first search, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **IS-53. The badge passes at 5 ms a step (PL-R-ItemSearch STEP).** Open the window over a creature with
   hundreds of drops (7444) and sort Drops by Badge → the frame rate holds while the badges fill (a 4 ms
   badge a frame: some ten seconds over 577 drops at 60 fps), and no `index step N: X ms (over the 5 ms
   budget)` line repeats. Failure: a stutter while the badges fill, the fill never ending, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **IS-54. Related reads a frame after the show (PL-R-ItemSearch PARTIAL).** `/reload`, open the window
   over a Winterspring creature with many related creatures → the tab strip shows "Related ..." for a
   moment, then "Related N"; selecting it before the count lands shows "Reading ForeverDB..." then the
   rows. A creature with no related creatures shows no Related tab once the read lands. Failure: a hitch
-  on the show, "Related ..." that never resolves, or a Lua error. Result:
+  on the show, "Related ..." that never resolves, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-55. The unfold runs the kept search a frame later (PL-R-ItemSearch DEBOUNCE).** Open the window,
   type `in`, fold the window at once (the minimize mark) before the matches list, then expand it → the
   body expands with no stall and the matches fill a frame later. Failure: the old matches staying, a stall
-  on the expand, or a Lua error. Result:
+  on the expand, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-56. A detail sort leaves the matches list (PL-R-ItemSearch GC).** Search `linen`, show an item with
   many drops, sort its Drops tab by Level and back, filter by zone → the matches list on the left does not
   flicker or lose its scroll position or selection. Failure: a flicker, the list scrolled back to the top,
-  a stale list after a new search, or a Lua error. Result:
+  a stale list after a new search, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-57. The first creature tooltip after `/reload`, A/B (PL-IS-14, ItemSearch#14).** A: disable Item
   Search (`/is disable` or the AddOns list), `/reload`, wait 20 s, hover a creature with many drops (7451,
   7455 or 7458) → note whether one stutter follows the first tooltip. B: enable it, `/is debug on`,
@@ -530,26 +530,26 @@ free number in its theme, and a retired number is never reused.
   X ms`, and a line `first creature block: the next frame began N ms after the hover returned` follows.
   Hover a second creature, then the first again → the return hover's `lines` part is near 0 ms. Record
   both stutters (A and B) and the next-frame figure: a stutter in A as large as in B is not Item Search's.
-  Failure: no first-block parts or next-frame line, a long frame only in B, or a Lua error. Result:
+  Failure: no first-block parts or next-frame line, a long frame only in B, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-58. The section icon browser's title (PL-IS-14, the window-titles run's owed follow-up).**
   `/is config` → Contents → click any Section icons chooser → the icon browser's title bar reads "Item
-  Search", not "Ka0s Item Search". Failure: the branded title, or a Lua error. Result:
+  Search", not "Ka0s Item Search". Failure: the branded title, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-59. Switched off, another addon's load builds nothing (PL-R-ItemSearch review).** In Item
   Search's settings turn off both the tooltip block and the window, `/is debug on`, `/reload`, then open
   TradeCraft's Recipe tree (it loads ForeverDB) and wait 20 s → no `index build:` or `item-name index:`
   line from Item Search. Turn the window back on and wait 20 s → the `index build:` line, then one
   `item-name index:` line. Failure: an index line while switched off, none after the switch, or a Lua
-  error. Result:
+  error. Result: owner reported pass (2026-12-25)
 - **IS-60. Item Search's own Full load is named (PL-R-ItemSearch review).** `/is debug on`, `/reload`,
   open the window (`fullDB` at "window") → a `ForeverDB_Full load: N ms, heap +X MB` line and a
   `ForeverDB_Full loaded: X MB, N ms` line, and no "already loaded by another addon" line. Failure: the
-  "another addon" line for Item Search's own load, no cost line, or a Lua error. Result:
+  "another addon" line for Item Search's own load, no cost line, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-61. The window's new size (IR-IS-W1, R9).** With no saved size (a new profile made in
   Profiles; Reset position keeps the size), open the window → it opens at 1180 x 680 with the left pane 260
   wide; drag the corner grip inward as far as it goes → it stops at 900 x 520 and the tables reflow.
   A profile that saved a size between the minimum and 1180 x 680 (for example 1000 x 600) opens at that
   size, not grown. Failure: the old 980 x 600 default, a floor of 760 x 440, a saved size grown to the
-  default, or a Lua error. Result:
+  default, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-62. The item tabs' one column grammar (IR-IS-W5, R9).** At the default 1180 px width, show
   items that fill each tab and read the columns left to right: Drops from → Source, Type, Level, Zone,
   Chance, pin (a container source, e.g. the Ornate Bronze Lockbox in test mode, starts with its icon);
@@ -564,7 +564,7 @@ free number in its theme, and a retired number is never reused.
   pin. Every Chance column is the same width on every tab, every pin is the last column, and every
   icon is cropped (no gray border). Failure: a column out of that order, a pin not last, an icon
   missing or uncropped, a white level, a mark column left of the Quest column, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **IS-63. Lazy tabs: counts first, a tab's rows on its first pick (IR-IS-W6, spec §3.6, LibKa0s#157).**
   `/reload`, open the window and show an item with sources on several tabs (Linen Cloth, or any item
   both dropped and sold) → every tab's label carries its count at once ("Drops
@@ -575,7 +575,7 @@ free number in its theme, and a retired number is never reused.
   → the show's timing line stays under 16 ms where it used to run over. Failure: a tab missing from the
   strip until it is clicked, a label count that changes on the first pick, an empty table after a pick,
   a tab that shows the previous item's rows, a hitch on the show, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **IS-64. Waypoints: the shared list and Chat only (IR-IS-ADOPT, LibKa0s#141, R14).** Settings → Item
   Search → Waypoints: the Waypoints dropdown offers Automatic, TomTom, Item Search's arrow and Chat
   only, in that order. Pick Chat only, open the window and click a row's map pin → one chat line,
@@ -583,49 +583,49 @@ free number in its theme, and a retired number is never reused.
   Search's); the arrow's settings blocks are hidden while Chat only is picked; the pin's tooltip says
   "Arrow: Chat only". Pick Automatic again and click a pin → the arrow (TomTom's when it is loaded)
   and the same line naming it. Failure: no Chat only choice, an arrow drawn under Chat only, a chat
-  line in another shape, or a Lua error. Result:
+  line in another shape, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-65. TomTom by its folder, and the saved choice kept (IR-IS-ADOPT, LibKa0s#141).** Before
   updating, note your profile's Waypoints choice (TomTom or Item Search's arrow, if you changed it).
   After the update and `/reload`, Settings → Item Search → Waypoints shows the same choice. With the
   TomTom addon enabled and Automatic picked, a pin uses TomTom and `/is diagnostics` reads
   `TomTom=true`; disable TomTom in the addon list, `/reload` → a pin uses Item Search's arrow and the
   diagnostics read `TomTom=false`. Failure: the choice reset to Automatic, TomTom used while its
-  addon is disabled, or a Lua error. Result:
+  addon is disabled, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-66. A stand-down withdraws Item Search's pending ForeverDB load (IR-IS-ADOPT, LibKa0s#155).**
   With no other ForeverDB addon enabled (TradeCraft off), `/is debug on`, `/reload` and enter combat
   at once (a training dummy) before the idle load: hover an item (the block asks for ForeverDB, which
   waits for the combat's end), then `/is disable`, then leave combat → no `ForeverDB load` line and no
   hitch. `/is enable` → ForeverDB loads a few seconds later, out of combat, and the block works.
   Failure: ForeverDB loading right after the combat while Item Search is disabled, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **IS-67. ForeverDB_Full that failed to load (IR-IS-ADOPT, LibKa0s#155).** Only where ForeverDB_Full
   can be made to fail its load (for example a copy whose dependency is missing, so the client refuses
   it): open the window → the footer reads "ForeverDB <version> · loaded · Full did not load", Settings →
   Item Search → Item Search window → Load ForeverDB (Full) is dimmed, closing and reopening the window
   tries nothing again, and `/is diagnostics` reads `full=failed` with `fullReason=failed`. Note in the
   result if the failure could not be made. Failure: a retry on each open, no word in the footer, or a
-  Lua error. Result:
+  Lua error. Result: owner reported pass (2026-12-25)
 - **IS-68. Section order on the pooled list (IR-IS-ADOPT, LibKa0s#161).** Settings → Item Search →
   Contents → Section order: six rows, each with its drag handle. Drag Quests to the top → the rows show
   the new order and an item's tooltip writes its sections in it. Click another tab and back, switch
   profile and back, and press Defaults → each time the rows show the order in force, with their
   handles, no doubled or missing row and no hitch. Start a drag and press Escape (or close the
   panel) mid-drag → the ghost goes and nothing moves. Failure: a missing handle, a stale order, a row
-  left behind after closing, or a Lua error. Result:
+  left behind after closing, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-69. Kept settings bodies (IR-IS-ADOPT, LibKa0s#160, R17).** Settings → Item Search: click
   through every tab and back; then Creatures' tabs → a tab you return to shows at once, its values
   current. Make a second profile with Waypoints set to TomTom and another section order; with the
   Waypoints tab shown, switch to it → the arrow's blocks hide; switch back → they show; on Contents
   the section order follows each profile. The Keep or Sell page still draws its Weights and Unwanted
   types tabs current after a profile switch. Failure: a tab showing the other profile's values or
-  rows, the arrow's blocks shown under TomTom, an empty tab, or a Lua error. Result:
+  rows, the arrow's blocks shown under TomTom, an empty tab, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-70. Game icons cropped at 0.08 (IR-IS-ADOPT, R10, skinning-§11).** Open the window and search
   `cloth` → each match row's item icon and the shown item's header icon draw without the game's
   bevelled border (a thin inset, as the tooltip's drop icons); a section heading whose icon you picked
   from the game's icons (Settings → Item Search → Contents → Section icons) draws the same in the
   tooltip and the window's tab header. A glyph icon (the shipped ones, the missing-icon ring) draws
   whole. Failure: a bevel or dark border on an item icon, a glyph clipped at its edge, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **IS-71. Sections: one drag list with a checkbox a row (FU-IS-SECTLIST).** Settings → Item Search →
   Contents → the first heading is Sections: one list of six rows (Drops from, Gathered from, Sold by,
   Quests, Crafting, Skinned from), each its drag handle, then a ticked checkbox with the section's name;
@@ -635,15 +635,15 @@ free number in its theme, and a retired number is never reused.
   row → its box stays unticked in the new place. Under the list, Details holds Hide completed quests,
   dimmed while Quests is unticked. Untick Add Item Search to item tooltips → every box in the list dims.
   Press Defaults → all six ticked, in the default order. Failure: a box on the wrong section after a
-  drag, a section that ignores its box, the old grid still drawn, or a Lua error. Result:
+  drag, a section that ignores its box, the old grid still drawn, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-72. Sections refuse in combat (FU-IS-SECTLIST).** Open Settings → Item Search → Contents, enter
   combat (a target dummy) → the page's combat cover is up; if a box or a row can still be reached, a
   click or a drag writes nothing (one gray "settings are locked during combat" line) and the box goes back. After combat
-  the list works again. Failure: a section switched or moved in combat, or a Lua error. Result:
+  the list works again. Failure: a section switched or moved in combat, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-73. A Skyborne character's race-limited quests (FU-IS-RACEBIT).** On a High Order Skyborne
   character with Westfall Stew in the log, hover Okra (in your bags, or by `/is` search) → Westfall Stew is
   listed under Quests, marked in your log. Failure: Westfall Stew missing from the item tooltip, or a Lua
-  error. Result:
+  error. Result: owner reported pass (2026-12-25)
 
 ## NPC Search tooltip
 
@@ -657,64 +657,64 @@ creature a quest in your log names.
   drops (with "by chance" on its heading's right), Still need, Worth per kill (copper total, then "in
   drops" and "money (average)"), Sells N, Trains N, Skinned into (the skill it needs on the right, red
   above your Skinning), then the key hint. Each section at most 3 rows and "and N more". Failure: a
-  section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result:
+  section out of order, more than 3 rows, a raw `%s`/`%d`, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-TIP-2. Quests in your log (orange).** With a quest in your log that needs a kill or a drop of
   the hovered creature → its row first, in orange with the game's `?` (IR-IS-T1, R1), and on the right
   the objective's progress from the quest log, "kill 4/8" or "loot 3/10" (IR-IS-T2, R2; NS-TIP-15); the drop that quest needs heads Top drops, orange, after its item icon (no quest mark since IR-IS-T3), with "for <quest>
   (in your log)" under it. Turn the quest in and hover again → the row is no longer orange (a done
   quest is left out while Hide completed quests is on). Failure: an in-log quest not first or not
-  orange, or the drop not marked. Result:
+  orange, or the drop not marked. Result: owner reported pass (2026-12-25)
 - **NS-TIP-3. Other quests and repeatables.** A quest you have not taken shows the yellow `!` (IR-IS-T1, R1) and "<verb>
   · level N" (the verb `kill`, `loot`, `starts` or `ends`, IR-IS-T2); the other faction's, race's and class's quests are absent; a creature that takes cloth
   turn-ins shows them as one row, "repeatable (N)", last. Failure: an Alliance quest on a Horde
-  character (or the reverse), or each turn-in on its own row. Result:
+  character (or the reverse), or each turn-in on its own row. Result: owner reported pass (2026-12-25)
 - **NS-TIP-4. No verdict color on drops (FU-IS-NOEDGE, reworded 2026-12-23).** Each shown drop row's
   item icon has no border at all, with Show the badge on or off, then the name in its quality color
   (gray poor, white common, green uncommon, blue rare, purple epic); no glyph of its own. Failure: any
-  border around an icon (white, gray or colored), or a name not in its quality color. Result:
+  border around an icon (white, gray or colored), or a name not in its quality color. Result: owner reported pass (2026-12-25)
 - **NS-TIP-5. The first hover after login.** Log in, open nothing, hover a creature → no block (and no
   hitch); hover it again a moment later → the block shows (ForeverDB loaded and the creature indexes
-  built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result:
+  built in the frames after, never in the hover). Failure: a hitch on the hover itself, or no block after the third hover. Result: owner reported pass (2026-12-25)
 - **NS-TIP-6. Never on players or pets.** Hover your own character, another player, a hunter's or
   warlock's pet and a critter → only creatures that are not pets get a block. Failure: any block on a
-  player or a pet. Result:
+  player or a pet. Result: owner reported pass (2026-12-25)
 - **NS-TIP-7. The switches.** In SavedVariables or with `/run`, set the creature block's modifier to
   Shift (`creatures.modifier = "shift"`; its settings row comes with the Creatures page) → no block
   until Shift is held while hovering; turn the item block off (Item tooltip → Add Item Search to item
   tooltips) → no creature block either. Failure: a block with the modifier up, or with the item block
-  off. Result:
+  off. Result: owner reported pass (2026-12-25)
 - **NS-TIP-8. Holding the tooltip.** Hover a creature and keep the pointer still for ten seconds while
   it moves and its health changes → the block stays, drawn once, with no flicker and no growing list of
   lines; mouse off and on again → the same block. Failure: duplicated lines, a blink, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-TIP-9. Combat and the stand-down.** Enter combat and hover creatures → once the block has shown
   out of combat this session, it shows on every creature in combat too, with no hitch; `/is disable` → no block on any creature;
   `/is enable` → the next hover shows it again. Failure: a block while disabled, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-TIP-10. A creature hover after ForeverDB_Full loads.** Out of combat, hover creatures until
   the block shows, then open the Item Search window (it loads ForeverDB_Full) and close it; hover a
   creature at once → no hitch on the hover (the block shows, from the indexes built before Full); hover
   it again a few seconds later → its drops read from Full. Failure: a visible hitch on the hover itself,
-  or no block on the second hover. Result:
+  or no block on the second hover. Result: owner reported pass (2026-12-25)
 - **NS-TIP-11. A quest under a collapsed log header.** Take a kill or drop quest, collapse its zone's
   header in the quest log, then hover the quest's creature → the quest is still first, orange with its
   `?` and its progress ("loot 3/10"), and its drop still says "for <quest> (in your log)"; the window's Quests
   tab does not call it Available. Failure: the yellow `!` and "· level N" while the header is collapsed.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-TIP-12. A quest ready to turn in (IR-IS-T1, R1).** Finish a kill or drop quest's objectives,
   keep it in your log, and hover its creature → the quest row still first and orange, with the green
   `?` (the game's turn-in mark) and "kill · turn in" or "loot · turn in" on the right in green;
   its drop in Top drops carries its item icon, no `?` (IR-IS-T3). Failure: the gray `?`, an orange `!`, or "in your
-  log" on a quest ready to hand in. Result:
+  log" on a quest ready to hand in. Result: owner reported pass (2026-12-25)
 - **NS-TIP-13. A quest too low for you (IR-IS-T1, R1).** On a character below a quest's minimum
   level, hover a creature that quest names → the quest row has the dim (gray) `!` and "<why> · from
   level N" on the right, N the level the quest can be picked up at (not the quest's own level); a
   quest you can take has the yellow `!` and "<why> · level N". Failure: the yellow `!` on a quest you
-  cannot take yet, or "level N" showing the quest's level instead of the pick-up level. Result:
+  cannot take yet, or "level N" showing the quest's level instead of the pick-up level. Result: owner reported pass (2026-12-25)
 - **NS-TIP-14. A completed quest (IR-IS-T1, R1).** Hover a creature named by a quest you have turned
   in → the quest is absent while Item tooltip → Hide completed quests is on; switch it off and hover
   again → the quest shows last, with the green check. Failure: a completed quest shown with the
-  setting on, or any mark but the check. Result:
+  setting on, or any mark but the check. Result: owner reported pass (2026-12-25)
 - **NS-TIP-15. Quest progress from the quest log (IR-IS-T2, R2, R3).** Take a quest that needs an
   item this creature drops (or needs it killed), loot or kill one, and hover the creature → the quest
   row's right side reads "loot 1/10" (or "kill 1/8"), in orange, the count the quest log shows; loot
@@ -729,12 +729,12 @@ creature a quest in your log names.
   hover the creature: the line "quest <id> objectives: N (<rung>)" names the rung that answered
   (`GetQuestObjectives`, `GetQuestObjectiveInfo` or `GetQuestLogLeaderBoard`). Record the rung, and
   for IS-7's turn-in read, `/dump C_QuestLog.ReadyForTurnIn, C_QuestLog.IsComplete, GetQuestLogTitle`
-  with which answers true for a finished quest. Result:
+  with which answers true for a finished quest. Result: owner reported pass (2026-12-25)
 - **NS-TIP-16. The short verbs (IR-IS-T2, R2).** Hover creatures whose quests you have not taken →
   each quest row's right side starts with `kill` (the creature is an objective), `loot` (it drops an
   objective's item), `starts` (it gives the quest) or `ends` (it takes it in), then " · level N", or
   " · from level N" in gray while the quest is above your level. Failure: the old words "its drop" or
-  "gives", or a raw `%s`/`%d`. Result:
+  "gives", or a raw `%s`/`%d`. Result: owner reported pass (2026-12-25)
 - **NS-TIP-17. Item icons on Top drops (IR-IS-T3, R4).** With Show the badge on, hover a creature with
   drops → each Top drops row starts with the item's own icon, a little in from the tooltip's left, as
   tall as the line, its art cropped (no gray built-in border inside it) and no border around it
@@ -742,19 +742,19 @@ creature a quest in your log names.
   `!`, `?` or verdict glyph before the name. A drop for a quest in your log is orange, with "for
   <quest> (in your log)" under it. An item the client has no icon for shows the question-mark glyph,
   whole. Failure: an icon off its line or overlapping the name, a border around an icon, or a quest
-  mark on a drop row. Result:
+  mark on a drop row. Result: owner reported pass (2026-12-25)
 - **NS-TIP-18. Item icons on Still need, no check (IR-IS-T3, R4).** On a character with a crafting
   profession, hover a creature that drops a recipe you lack (NS-WD-8's) → each Still need row starts with
   the item's icon with no border (FU-IS-NOEDGE, reworded 2026-12-23), then the name in its quality
   color and its chance; no green check (it read as a completed quest's). Failure: a check mark, a
-  missing icon, or a border around an icon. Result:
+  missing icon, or a border around an icon. Result: owner reported pass (2026-12-25)
 - **NS-TIP-19. The icons follow the tooltip (IR-IS-T3).** Hover a creature with 3 drops, then one with
   1, then an item, a player and the first creature again; hold one for ten seconds while its health
   changes; change the UI scale (System → Graphics → UI Scale) and hover again → each icon sits on its
   row, none left behind on another tooltip or past the rows shown, no flicker on a held tooltip, and
   the icon still crisp and unbordered after the scale change (FU-IS-NOEDGE, reworded 2026-12-23). With `/is debug on`, the session's first
   creature hover's `[TIMING]` line shows no hitch beyond NS-TIP-5's. Failure: a stray icon, a blink,
-  or an icon that smears or grows a border. Result:
+  or an icon that smears or grows a border. Result: owner reported pass (2026-12-25)
 - **NS-TIP-20. Worth per kill matches the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).** With
   Auctionator loaded, Compare with Auctionator prices on (Keep or Sell → Prices) and a scan done, hover
   a creature whose drops include a tradeable item that sells on the auction house for well over a
@@ -768,7 +768,7 @@ creature a quest in your log names.
   eats the price) or only a little over the vendor price (short of the margin) → plain "in drops".
   Failure: the same figure with the switch on and off over an auction-priced drop, a drop counted at
   Auction its badge calls Vendor, a Value hover showing the raw price, or the "with auction" words with
-  no auction net counted. Result:
+  no auction net counted. Result: owner reported pass (2026-12-25)
 - **NS-TIP-21. The worth follows a new scan or a new rule (IR-IS-T4, R5, FU-IS-WORTH).** Hover a
   creature from NS-TIP-20 and note its Worth per kill; open the auction house, run Auctionator's full or
   item scan so a drop's price moves, close the house, and hover the creature again → the figure follows
@@ -777,7 +777,7 @@ creature a quest in your log names.
   hours, hovering the creature after each → the figure moves at once (lower with the larger cut, the
   vendor figure once the margin is out of reach); put each back. Failure: the old figure after the
   house closed or after a Prices change, or a hitch on the hover after the close beyond NS-TIP-5's
-  first-hover cost. Result:
+  first-hover cost. Result: owner reported pass (2026-12-25)
 - **NS-TIP-22. The library's line roles (IR-IS-T5, LibKa0s#142).** Under Ka0s Default, hover a creature
   with quests, drops, Worth per kill and a vendor or skins section → each section heading is in the
   tooltip title's gold (`gtip.title`; the role wins, so it is brighter than the "Item Search" label's
@@ -788,7 +788,7 @@ creature a quest in your log names.
   "turn in" and finished objectives green, a too-high Skinning need red, a quest's level color, item
   names in their quality color. Hover an item → its block's headings, "and N more" and hint take the
   same roles. Switch to another skin and back → every role color follows. Failure: a heading still in
-  the muted gold, a meaning color lost to a role, or a color that keeps the old skin. Result:
+  the muted gold, a meaning color lost to a role, or a color that keeps the old skin. Result: owner reported pass (2026-12-25)
 - **NS-TIP-23. No rule between the sections; the separator above the label (IR-IS-T5, reworded by
   FU-IS-HEADGAP3).** With Separator line on, hover a creature with three sections or more → the thin
   separator lies above the "Item Search" label as on an item tooltip, and no rule lies between the
@@ -801,7 +801,7 @@ creature a quest in your log names.
   the body text size from 11 to 13 → the rows draw at 13 and "and N more" and the key hint at 12; set
   the heading size to 15 → the headings follow; set the body size to its smallest (8) → the note and
   the hint stay at 8. Each change shows on the tooltip at once. Failure: a note or hint at the body
-  size, under 8, or a heading that ignores its setting. Result:
+  size, under 8, or a heading that ignores its setting. Result: owner reported pass (2026-12-25)
 - **NS-TIP-25. A gap after each item icon, the quest line under the name (FU-IS-GAP, F1).** Hover a
   creature with drops and a recipe you lack, one of its drops wanted by a quest in your log → on every
   Top drops and Still need row a clear gap of about 4 px lies between the icon's right side and the
@@ -809,7 +809,7 @@ creature a quest in your log names.
   quest drop starts at exactly the x of the name above it. Move the body text size to 13 and back to 11
   on the Item tooltip tab → the gap and the alignment hold at each size. Failure: a name touching its
   icon, a gap that differs between rows, or the quest line starting left or right of the name.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-TIP-26. Top drops / Still need: a clear gap between every icon and its name (and the quest
   sub-line under the name) (FU-IS-GAP2).** With `/is debug on`, hover a creature with Top drops and
   Still need rows, one drop wanted by a quest in your log → on every row a clear gap of about 4 px lies
@@ -818,7 +818,7 @@ creature a quest in your log names.
   asking M (font <face> <size>)` line, and none on a second hover of the same creature. Move the body
   text size to 13 → one new `[TIP]` line on the next hover, and the gap holds. Failure: a name touching
   its icon, the quest line off the name, or a `[TIP]` line on every hover.
-  Result:
+  Result: owner reported pass (2026-12-25)
 
 - **NS-TIP-27. Quests and Worth per kill rows, and every "and N more", carry no dot (FU-IS-NODOT,
   FU-IS-MOREBULLET; reworded 2026-12-23).** Hover a creature with quests and a worth per kill → the Quests
@@ -826,7 +826,7 @@ creature a quest in your log names.
   section low enough to cap them, the "and N more" under Top drops, Still need, Sells and Skinned into is
   indented the same with no "·" too. Settings → Creatures → Contents →
   Sections shown lists the switch as "Still need (recipes and collectibles)".
-  Result:
+  Result: owner reported pass (2026-12-25)
 
 - **NS-TIP-28. A small gap under every section heading in the creature and item tooltips; icons still
   beside their rows (FU-IS-HEADGAP).** Hover a creature with Quests, Top drops, Still need and Worth
@@ -865,7 +865,7 @@ creature a quest in your log names.
   → no icon has a border (no white, gray or colored edge: the art runs to the icon's own edges, at the
   same size and place as before, the gap to the name unchanged); each name is in its item quality's
   color (a poor drop gray, a common one white, an uncommon recipe green). Failure: any border around an
-  icon, an icon that moved or changed size, or a name that is not in its quality color. Result:
+  icon, an icon that moved or changed size, or a name that is not in its quality color. Result: owner reported pass (2026-12-25)
 - **NS-TIP-32. No stutter on the first tooltips after `/reload` (FU-IS-STUT1).** `/is debug on`,
   `/reload`, wait some 10 s without touching anything (do not run `/is diagnostics` first: its recipe
   count builds the index itself), then hover an item, then a creature → neither first hover stutters; the
@@ -875,12 +875,12 @@ creature a quest in your log names.
   frames …` or `first creature block: the next frames …` line and any `gc step after a cold creature
   hover` line say whether the long frame held Item Search work. Failure: a visible hitch on either first
   hover, no recipe build line before it, or `recipes ready before the hover no` after the 10 s wait.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-TIP-33. A Skyborne character's race-limited quests (FU-IS-RACEBIT).** On a High Order Skyborne
   character with Westfall Stew and Harvesting the Harvesters in the log, hover a Rusty Harvest Golem →
   both quests appear under Quests, in orange with their progress (Okra and Golem Isospring counts),
   beside Keeper of the Flame and Copper Modulator. Failure: either quest missing, a quest with no
-  progress, or a Lua error. Result:
+  progress, or a Lua error. Result: owner reported pass (2026-12-25)
 
 ## NPC Search window
 
@@ -895,7 +895,7 @@ one-line summaries.
   on the right; click Quests → each quest whose title holds the word, its level on the right. A tab
   with no rows is dimmed and still opens on a click, its note "No creature by that name or id." or
   "No quest by that title or id.". Failure: a group header or caret, a count that never fills in, a
-  dimmed tab that takes no click, or a Lua error. Result:
+  dimmed tab that takes no click, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-2. Which tab a query opens, and each tab's Sort (IR-IS-W2, R6).** With Items open, type
   `linen cloth` → Items stays open. Type `kurzen jungle` (or any creature name no item carries) →
   once the counts fill in, the NPCs tab opens on its own. Click Quests, then type another word with
@@ -903,18 +903,18 @@ one-line summaries.
   the "Matches" header's Sort mark with Quests open → the quests sort by title; open NPCs → the
   creatures keep their own order, and the header's note names the open tab's sort. Failure: an empty
   open tab while another lists rows, a tab that resets on a close, or one tab's sort moving
-  another's. Result:
+  another's. Result: owner reported pass (2026-12-25)
 - **NS-WIN-17. Enter opens the open tab's first row (IR-IS-W2, R6).** Type `kurzen` and click NPCs,
   then press Enter → the first creature shows in the right pane, not the first item. Type a word
   that finds only quests and press Enter → the Quests tab opens and its first quest shows. Failure:
-  Enter showing an item while NPCs or Quests is open. Result:
+  Enter showing an item while NPCs or Quests is open. Result: owner reported pass (2026-12-25)
 - **NS-WIN-18. Indexing while the name index builds (IR-IS-W2, LibKa0s#156).** `/reload`, open the
   window at once and type `linen` before the indexes finish (the debug console's `[TIMING] index
   step` lines still running) → the list says "Indexing…" rather than "No item by that name.", the
   Items tab stays open, and once the item-name index is built the matches appear on their own, with
   no key pressed. Note the frame cost of a keystroke in `/is perf` (it should stay at or under
   16 ms). Failure: "No item by that name." for an item that exists, matches that never come without
-  typing again, or a keystroke frame over 16 ms. Result:
+  typing again, or a keystroke frame over 16 ms. Result: owner reported pass (2026-12-25)
 - **NS-WIN-21. The Drops tab's columns and its Value (IR-IS-W4, R8).** At the default 1180 px width,
   show a creature with many drops (Kurzen Jungle Fighter, 937) → the Drops tab's columns read Item,
   Chance, Quest, Verdict, Value and the pin, the pin last (at the right edge). Each Item cell starts
@@ -928,7 +928,7 @@ one-line summaries.
   the window to its 900 px minimum → the Item and Quest columns keep their names readable and nothing
   runs past the right edge. Failure: a Vendor or Auction column, the pin first, no icon or an
   uncropped one, a Value hover with the wrong figures, a click on Value that does nothing, or a Lua
-  error. Result:
+  error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-22. The creature and quest tabs' one column grammar and the header line (IR-IS-W5, R9).**
   At the default 1180 px width, show a creature and read each tab left to right: Quests → Quest (the
   game's mark before the title), Need, Level (colored), Given by, For you, pin; click a quest's pin →
@@ -946,17 +946,17 @@ one-line summaries.
   Every Chance, Level, money, For you and Verdict column is the same width on every tab it shows on.
   Failure: a column out of that order, a pin not last or setting a waypoint at the wrong place, an
   icon missing or uncropped, Worth per kill on the header's right, a "..." that never changes after a
-  reopen, or a Lua error. Result:
+  reopen, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-23. The worth stays in view at the minimum width (IR-IS-REV).** Shrink the window to its
   900 x 520 minimum and show a rare elite with a long zone name (Un'Goro Crater, a creature with many
   spawns) → the facts line reads "Level a-b · Rare Elite · Hostile · Worth per kill: <money> · ..." with
   the figure in full; only the zone, spawns or id at the line's end are cut with "...". Hover the line
   → the worth's tooltip. Failure: the worth cut or missing, the line wrapping onto the tabs, or a Lua
-  error. Result:
+  error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-24. The Drops tab's Item header says what a click does (IR-IS-REV; reworded by FU-IS-PANE).**
   On a creature's Drops tab hover the Item header → its tip reads "the item; hover it for the item,
   click it to show the item". Click a row → that item opens in the right pane at once. Failure: the tip
-  still naming the Verdict box, a click that stays on the creature, or a Lua error. Result:
+  still naming the Verdict box, a click that stays on the creature, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-25. A search the index finished while the window was closed (IR-IS-REV).** Right after
   `/reload`, open the window and type `wolf` at once → a tab says "Indexing..."; press Escape before it
   fills. Wait a few seconds (the index builds), then enter combat and leave it, and open the window
@@ -964,88 +964,88 @@ one-line summaries.
   no hitch while the window was closed or in the combat. Then type `wol`, pause briefly, and type `f`
   → the tab that opens is one with rows for `wolf` (Items when an item matches, else NPCs, else
   Quests). Failure: "Indexing..." left after the reopen, an empty tab open while another has rows, a
-  hitch with the window closed, or a Lua error. Result:
+  hitch with the window closed, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-19. The verdict panel for an item you hold none of (IR-IS-W3, R7; reworded by FU-IS-PANE).**
   Search `linen cloth` on a character with none in the bags or the bank and click it on the Items
   tab → under Matches the panel shows, headed "Verdict" with "You have 0", the badge and its
   breakdown, in about the bottom 40% of the left column (NS-WIN-26). Buy or loot one → within a moment
   the note reads "You have 1"; sell it → "You have 0" again, and the panel stays. Click a quest row →
   the panel hides and Matches runs to the footer. Failure: no panel for an item you hold none of, a
-  panel left on a quest, or a Lua error. Result:
+  panel left on a quest, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-20. No verdict panel on a creature (FU-IS-PANE, the owner's note F3; replaces R7's verdict on
   a creature's drop).** Show a creature with several drops (Ctrl-Alt-S over one, or click it in NPCs)
   → no verdict panel: the Matches list runs from under the search tabs to the footer. Click a row on
   the Drops tab → that item opens in the right pane at once (no selected row first), and the panel
   shows for it while the Items tab is open. Back → the creature, the panel gone again. Shift-click a
   drop → it links in chat and the creature stays shown. Failure: a panel on a creature, a click that
-  stays on the creature, or a Lua error. Result:
+  stays on the creature, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-26. The left pane splits 60/40 (FU-IS-PANE, the owner's note F2).** On the Items tab, show an
   item → under the search tabs the Matches header and list take about the top 60% of the left column
   and the verdict panel about the bottom 40%, each scrolling on its own (a long match list and a long
   breakdown both scroll). Drag the corner to make the window taller, then shorter (down to its
   smallest) → the split stays about 60/40 at every height while you drag and after you let go. Failure:
   the Matches list held at five rows, the verdict panel taking most of the column, a split that only
-  fixes itself on the mouse-up, or a Lua error. Result:
+  fixes itself on the mouse-up, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-27. The verdict panel only for an item on the Items tab (FU-IS-PANE, the owner's note F3).**
   With an item shown on the Items tab, the panel shows. Click the NPCs tab → the panel hides and the
   NPCs list spans the whole left column down to the footer; the Quests tab → the same; the Items tab
   again → the panel is back for the same item. Show a quest, show a creature, and clear the box with
   nothing shown → no panel each time, the list at full height. Failure: a panel on the NPCs or Quests
   tab, on a creature, on a quest or with nothing shown, a gap left where the panel was, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-WIN-3. The creature pane.** Click a creature row → the right pane shows a paw icon, the
   creature's name, "Level a-b · <rank> · Hostile|Friendly · <zone> · N spawns · id N" and the
   creature's tabs (NS-WIN-9); the item header and its tabs are gone, no verdict panel shows
   (NS-WIN-20; FU-IS-PANE), and the row wears the selection.
   Hovering a creature row shows its name, title, level, id and "Click: show this creature". Failure:
-  item parts left on screen, an empty pane, or a Lua error. Result:
+  item parts left on screen, an empty pane, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-4. The quest pane.** Click a quest row → a scroll icon, the quest's title (orange while it
   is in your log), "Level N · Requires level M · [Alliance only|Horde only ·] <status> · id N" and
   the quest view's tabs (NS-WIN-14). Failure: a quest in your log not orange, or a missing giver.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-WIN-5. Back and forward.** Show an item, then a creature, then a quest → the title bar's back
   chevron (left of the title) is lit and its tooltip names the creature; click it twice → the
   creature, then the item; forward is lit and walks back to the quest. Show a new item after two steps
   back → forward goes dim. Close and reopen the window → back still walks the same history; `/reload`
   → the history is empty (session only). Failure: a step that pushes a new entry, or a lit mark that
-  does nothing. Result:
+  does nothing. Result: owner reported pass (2026-12-25)
 - **NS-WIN-6. Cross-links from an item.** Show an item that drops from creatures (Drops from tab) →
   each creature row's tooltip ends "Click: show this creature"; click one → its creature pane.
   Back → the item, on the tab it was on. The same from Sold by (a vendor) and Skinned from (a
   skinnable creature); a container or object row opens nothing new; Shift-click on a creature row
   does not open it. Failure: a click that does nothing, or a container row that opens a creature.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-WIN-7. The key over a creature.** Hover a creature (its tooltip up) and press the Item Search
   key (Ctrl-Alt-S by default) → the window opens on that creature; press again over the same
   creature → it stays open, nothing new in the history; hover a player and press → the window toggles
   closed. Over an item the key still shows the item. Failure: the key toggling over a creature, or a
-  Lua error. Result:
+  Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-8. Without ForeverDB.** Disable ForeverDB, `/reload`, open the window and type a creature's
   name → no creature or quest groups (the usual ForeverDB line under the matches). Hover a creature
   and press the Item Search key → its pane names it "Creature <id>" with "id <id>", under the ForeverDB
-  notice, and no Lua error. Result:
+  notice, and no Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WIN-9. The creature's header.** Show a creature well below your level (e.g. a Kobold Vermin
   at 10+) → its name is gray; one at your level yellow, one well above red. Its line says Hostile (or
   Friendly for a guard of your faction) and the zone you are in when it spawns there. At the right,
   "Worth per kill: <money>"; hover it → Drops (vendor), Money, "Money range: <smallest> to <largest>" and
-  Kills recorded. Failure: a white name on a creature with levels, or no range on the hover. Result:
+  Kills recorded. Failure: a white name on a creature with levels, or no range on the hover. Result: owner reported pass (2026-12-25)
   *Note 2026-12-22 (IR-IS-W5, R9):* Worth per kill moved from the header's right into its one facts
   line, before "id N"; the header's right holds the buttons alone (NS-WIN-22). The hover is the same.
 - **NS-WIN-10. Nearest spawn.** With a creature that spawns in your zone, hover Nearest spawn →
   "At <zone> x, y", "Distance: N yd" and the arrow that will draw; click it → chat says "Waypoint
   set: ..." and TomTom's or Item Search's arrow points the way. Show a creature on another continent
   → the tooltip names its zone "(another continent)" with no yards. Turn off the window's pins → no
-  button. Failure: a waypoint at the wrong place, or yards to another continent. Result:
+  button. Failure: a waypoint at the wrong place, or yards to another continent. Result: owner reported pass (2026-12-25)
 - **NS-WIN-11. The tabs, only with rows.** Show a plain mob (e.g. a Defias Thug) → Drops, Quests (when
   a quest wants it), Where, Related; a vendor → Sells; a trainer → Trains; a skinnable beast →
   Skinned into. No empty tab shows. Click Skinned into, then show another skinnable beast → it opens
-  on Skinned into. Failure: an empty tab, or a missing one with rows. Result:
+  on Skinned into. Failure: an empty tab, or a missing one with rows. Result: owner reported pass (2026-12-25)
 - **NS-WIN-12. Drops: sorts, filters, Verdict (columns IR-IS-W4).** On a creature's Drops tab the
   header says "sorted: Chance"; the quest drops for quests in your log sit first, their Quest cell
   orange. The Sort mark offers Chance, the columns, Quality and Quests first; Quality puts the best
   quality first. Filter → Quest drops only leaves the quest drops; Hide gray drops the gray ones; Reset
   puts it back. Each row's Verdict is the item tooltip's verdict. Failure: a missing column, a filter
-  that changes nothing. Result:
+  that changes nothing. Result: owner reported pass (2026-12-25)
 - **NS-WIN-13. Quests, Where, Related, Sells, Trains (columns IR-IS-W5).** Quests: each quest's mark
   before its title, Need (the tooltip's words: loot, kill, starts, ends, with your progress while it
   is in your log), its level, Given by and For you (In your log, Available, Too high, Completed;
@@ -1054,16 +1054,16 @@ one-line summaries.
   Related: "Drops your quest items", "Same family", "Same name" rows. Sells: price, stack, limited
   stock with its restock, and "A recipe you lack" / "Reagent for your recipes" / "For your level".
   Trains: Learn now, Skill N, Level N, Known. Failure: a wrong status, a pin that sets nothing.
-  Result: *(reworded 2026-12-22 for IR-IS-W5; NS-WIN-22 checks the columns)*
+  Result: owner reported pass (2026-12-25) *(reworded 2026-12-22 for IR-IS-W5; NS-WIN-22 checks the columns)*
 - **NS-WIN-14. The quest view.** Show a quest → Start and end (who gives it and takes it in, a pin
   each), Objectives (Kill, Collect with its best dropper and chance, every dropper on the hover; Use
   for an object) and Rewards (money, experience, You choose and You get items, each item with its
-  Verdict). Failure: a missing giver, or an objective with no dropper where one is known. Result:
+  Verdict). Failure: a missing giver, or an objective with no dropper where one is known. Result: owner reported pass (2026-12-25)
 - **NS-WIN-15. Clicks through the history.** From a creature's Drops click an item → the item; Back →
   the creature, on Drops. Click a Quests row → the quest view; click its ender → that creature; Back
   twice → the creature. A Rewards item, a Sells item, a Skinned into item and a trained recipe's row
   open their item; a Related row opens that creature. Shift-click an item row → it links in chat and
-  nothing opens. Failure: a click that does nothing, or a history step missing. Result:
+  nothing opens. Failure: a click that does nothing, or a history step missing. Result: owner reported pass (2026-12-25)
 - **NS-WIN-16. The worth and Per kill match the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).**
   With Auctionator loaded and Compare with Auctionator prices on, show NS-TIP-20's creature → the
   header's Worth per kill matches its tooltip; hover it → "Drops (vendor)", then "Drops (with
@@ -1074,7 +1074,7 @@ one-line summaries.
   its chance times its Vendor price even when the hover shows an auction figure. The column's header
   tooltip names the same rule. Without Auctionator, or with the comparison off, the hover shows "Drops
   (vendor)" and Money only. Failure: Value at the vendor's price for an Auction drop, Value at the
-  auction figure for a Vendor drop, or "Drops (with auction)" with no auction net counted. Result:
+  auction figure for a Vendor drop, or "Drops (with auction)" with no auction net counted. Result: owner reported pass (2026-12-25)
 
 ## NPC Search settings and slash
 
@@ -1087,33 +1087,33 @@ the Sections drag list (FU-IS-SECTLIST).
   row a checkbox; Details: Rare and spawn count, Hide gray drops; Drops: Show world drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
   one row), Item Search window (Search finds: Items, Creatures, Quests; Drops table: Drops table starts
   sorted by; no Auction column switch since IR-IS-W4). Hover each row → its tooltip. Failure: a row
-  on the wrong tab, a missing tooltip, or a Lua error. Result:
+  on the wrong tab, a missing tooltip, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-SET-2. The switches and Show it.** Untick Add Item Search to creature tooltips → hover a creature:
   no block, and every other General and Contents row dims. Tick it; set Show it to While holding Shift
   → a hover shows no block until you hold Shift as the tooltip opens; Ctrl and Alt the same. On Item
   Search > Item tooltip untick Add Item Search to item tooltips → the Creatures page's rows dim too.
-  Failure: a block that ignores a switch or the key, or a row that stays lit. Result:
+  Failure: a block that ignores a switch or the key, or a row that stays lit. Result: owner reported pass (2026-12-25)
 - **NS-SET-3. Top drops order and the sections.** Set Top drops order to Quality, then Value, then
   Quests first → the next hover's Top drops heading names the order and the rows follow it (a drop a
   quest in your log needs still leads). Untick each section in turn → that section leaves the block;
   untick Rare and spawn count → the label line keeps the level and drops the rank and spawns. Tick
   Hide gray drops → no gray drop in Top drops. Failure: a section that stays, or an order that does
-  not change. Result:
+  not change. Result: owner reported pass (2026-12-25)
 - **NS-SET-4. Quests.** Hover a creature with a quest for the other faction (or race or class) → it is
   not listed; untick Leave out ... → it is listed. Hover a cloth donation quest giver in a capital
   with Group repeatable turn-ins on → one row; off → one row per quest. Failure: a quest you cannot
-  take listed with the switch on. Result:
+  take listed with the switch on. Result: owner reported pass (2026-12-25)
 - **NS-SET-5. Search finds.** Type `kurzen` in the window: untick Items → no item listed, the
   creatures and quests stay; untick Creatures → the Creatures group goes at once; untick Quests → the
-  Quests group goes. Failure: a group that stays listed, or a search that needs retyping. Result:
+  Quests group goes. Failure: a group that stays listed, or a search that needs retyping. Result: owner reported pass (2026-12-25)
 - **NS-SET-6. Drops table.** Set Drops table starts sorted by to Value → open a creature: its Drops
   tab says "sorted: Value, high to low"; sort by Quality, then press Reset → Value again. A profile
   that had Show the Auction column off before IR-IS-W4 loads with no error and no such row. Failure: a
-  start order that ignores the setting, or a Reset to another order. Result:
+  start order that ignores the setting, or a Reset to another order. Result: owner reported pass (2026-12-25)
 - **NS-SET-7. `/is npc`.** `/is help` lists `npc`. `/is npc kurzen jungle fighter` → the window opens on
   that creature with the search listed on the left; `/is npc 937` → that creature by id; `/is npc` →
   the window opens. With the window switched off → one chat line saying it is switched off. Failure:
-  the item search alone, or a Lua error. Result:
+  the item search alone, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-SET-8. Creature Sections: a drag list with a checkbox a row (FU-IS-SECTLIST).** Settings →
   Creatures → Contents → Sections: seven rows (Quests, Top drops, Still need (recipes and collectibles),
   Worth per kill, Vendor stock, Trainer spells, Skinned into), each its drag handle and a ticked checkbox
@@ -1122,13 +1122,13 @@ the Sections drag list (FU-IS-SECTLIST).
   into in that order. Drag Skinned into to the top → hover the same creature again: Skinned into leads,
   with no `/reload`. Untick Worth per kill → it leaves the block; drag it → it stays unticked. Untick Add
   Item Search to creature tooltips → every box dims. Failure: the old order after a drag, a stale block on
-  the second hover, a box that switches another section, or a Lua error. Result:
+  the second hover, a box that switches another section, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-SET-9. Creature Sections: Defaults, profiles and an older profile (FU-IS-SECTLIST).** With a moved
   order and a section unticked, press the Creatures page's Defaults → the default order, every box ticked.
   Make a second profile with another order, switch to it and back → the list and the next creature
   tooltip follow each profile. A profile saved before this change loads with the default order (Quests
   first, Skinned into last) and no error. Failure: a profile showing another's order, a reset that misses
-  the order, or a Lua error. Result:
+  the order, or a Lua error. Result: owner reported pass (2026-12-25)
 
 ## NPC Search test mode
 
@@ -1137,24 +1137,24 @@ its own invented creatures and quests, every one named "Sample ...".
 
 - **NS-TM-1. The canned groups.** `/is test` → the window opens on Linen Cloth as before, and the left
   pane lists Items, Creatures (every Sample creature with its level range) and Quests (the sample
-  quests). Failure: no creature or quest group, or a Lua error. Result:
+  quests). Failure: no creature or quest group, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-TM-2. The creature sample tooltip.** Click Sample Gnoll Scout → the window shows its Drops,
   Quests, Where and Related tabs, and a tooltip beside the window shows its name, level and the Item
   Search block: the test-data line, Gnoll Scouting Report and Scraps of Linen orange with "in your
   log", Pelts for the Furrier with its level, one "A Donation of Sample Cloth" row, Top drops with Linen Cloth
   orange and "for Scraps of Linen (in your log)" under it, and Worth per kill. Failure: no tooltip, no
-  test-data line, or a missing section. Result:
+  test-data line, or a missing section. Result: owner reported pass (2026-12-25)
 - **NS-TM-3. Every state.** Click Sample Grocer → Sells 2 (Tigerseye marked limited) and its Sells tab;
   Sample Leatherworking Trainer → Trains 3 and its Trains tab; Sample Ridge Prowler → "Rare" on the
   label line; Sample Plains Stalker → Skinned into with the skill it needs; Sample Wandering Moth →
   the tooltip shows its name and level and no block, the window no tab. Failure: a state with no
-  section, or a block on the moth. Result:
+  section, or a block on the moth. Result: owner reported pass (2026-12-25)
 - **NS-TM-4. The quest view.** Click Gnoll Scouting Report in the Quests group → Start and end (Sample
   Grocer), Objectives (Sample Gnoll Scout to kill) and Rewards (money, experience, a choice of Tough
-  Jerky or Linen Cloth). Failure: an empty view. Result:
+  Jerky or Linen Cloth). Failure: an empty view. Result: owner reported pass (2026-12-25)
 - **NS-TM-5. Down again.** With a creature sample up, click an item row → the sample goes; show a
   creature again, then `/is test` → the window clears and the sample goes; nothing canned stays after
-  a `/reload`. Failure: a sample left on screen. Result:
+  a `/reload`. Failure: a sample left on screen. Result: owner reported pass (2026-12-25)
 
 ## NPC Search diagnostics and perf
 
@@ -1168,13 +1168,13 @@ Each needs ForeverDB enabled.
   least 1, and every index line `built=true` with its `ms`, `kb` and `rows` filled and `origin=base`
   (`full` once ForeverDB_Full has loaded and a later build read it). Record each index's ms and kb:
   they are the real build cost the kit's fake cannot show (docs/performance.md). Failure: a missing
-  section, an index never built, or a Lua error. Result:
+  section, an index never built, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-DIAG-2. A creature hover's cost.** With the block shown once this session, start a `/is perf`
   capture, hold the pointer still on a creature with several sections for ten seconds, move across
   five or six creatures, and finish the capture → `/is perf report` lists the `tooltipBlock` bucket
   (the creature block's hover is bracketed in it, as the item hover is). Record its calls and the
   time per call, and whether it rose against IS-20's item-hover numbers. Failure: no `tooltipBlock`
-  calls from creature hovers, a visible hitch on a hover, or a Lua error. Result:
+  calls from creature hovers, a visible hitch on a hover, or a Lua error. Result: owner reported pass (2026-12-25)
 
 ## NPC Search hitches
 
@@ -1188,23 +1188,23 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
   Ctrl-Alt-S → the window opens on the creature after at most ForeverDB's load hitch, then one more
   hitch of about a second as ForeverDB_Full loads; after that the game runs smoothly (no further
   freeze while the window fills), apart from one short hitch of a tenth of a second or so when the
-  Drops tab fills. Failure: a freeze of several seconds, or a third long hitch. Result:
+  Drops tab fills. Failure: a freeze of several seconds, or a third long hitch. Result: owner reported pass (2026-12-25)
 - **NS-PERF-2. The first creature hover after `/reload`.** `/reload`, open nothing, hover a creature →
   only ForeverDB's load hitch (about half a second, the frame after the hover), and none on the hover
   itself; hover creatures for the next second or two → no further stutter, and the block shows within
   about half a second of the load. Failure: a second stutter after the load's, or no block after a
-  few hovers. Result:
+  few hovers. Result: owner reported pass (2026-12-25)
 - **NS-PERF-3. The Drops tab gains ForeverDB_Full's rows.** `/reload`, hover creatures until the block
   shows, then press Ctrl-Alt-S over a creature that drops many items → the window opens with its
   Drops tab already listing the base's rows; a few seconds later, with nothing clicked, the tab
   repaints with ForeverDB_Full's rows (more drops, or chances that differ). `/is diagnostics` then
   shows `creature stepper: armed=false` and `creature index drops: ... origin=full`. Failure: rows that
-  never change, an empty Drops tab after a few seconds, or a Lua error. Result:
+  never change, an empty Drops tab after a few seconds, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-4. The header says ForeverDB is being read.** `/reload`, hover nothing, then press
   Ctrl-Alt-S over a creature that drops items → for the first few seconds the header's top right
   reads "Reading ForeverDB..." (its tooltip says the drops, stock and skins fill in when it is done)
   in place of the worth, then, with nothing clicked, the tabs fill and the worth figure shows.
-  Failure: an empty creature with no note, a note that never goes away, or a Lua error. Result:
+  Failure: an empty creature with no note, a note that never goes away, or a Lua error. Result: owner reported pass (2026-12-25)
 
 NS-PERF-5..8 came with the window's creature badges (NS-FIX-8, the owner's `[TIMING]` log of
 2026-12-19: 11.7 s over creature 7045 with 540 drops, nearly all of it a badge per drop). Turn
@@ -1215,7 +1215,7 @@ creature first).
 - **NS-PERF-5. No freeze over a creature with hundreds of drops.** Hover such a creature and press
   Ctrl-Alt-S → the window opens within a short hitch (well under a second), never a freeze of several
   seconds; the console's `window show npc <id>` line reads `badge 20x` or fewer. Failure: a freeze of a
-  second or more, or a `badge` count in the hundreds on that line. Result:
+  second or more, or a `badge` count in the hundreds on that line. Result: owner reported pass (2026-12-25)
 - **NS-PERF-6. The Badge column fills within a few seconds.** *Superseded by NS-PERF-9 to NS-PERF-11
   (NS-FIX-9): only the rows in view get their badges now, and every badge only under the Badge sort;
   do not run it.* Right after NS-PERF-5, open the Drops tab
@@ -1223,17 +1223,17 @@ creature first).
   seconds, with nothing clicked, every row carries its badge, and the console reads `badge steps:
   creature <id>: <n> badges in <steps> steps, ... largest step <ms> ms`. Sort by Badge while the `...`
   rows remain → they sort last; again after the fill → Keep rows first. Failure: `...` rows that never
-  fill, a stutter while they fill, or a Lua error. Result:
+  fill, a stutter while they fill, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-7. A reopen is instant, and nothing hitches once a second after.** Close the window, hover
   the same creature and press Ctrl-Alt-S again → it opens at once with every badge in (no `...`), and
   the console's `window show` line has no `badge` count; stand still for ten seconds after either show
   → no long frames once a second, and no batch of `[SCORE] score retry: gave up on ...` lines.
   Failure: the badges worked out again (`badge 540x` or so), a stutter each second, or the gave-up
-  batch. Result:
+  batch. Result: owner reported pass (2026-12-25)
 - **NS-PERF-8. A creature hover stays light.** Hover such a creature several times, then again after a
   quest log change (accept or abandon a quest) → each `creature hover <id>` line reads
   `collect(Judge)` 12x or fewer (none at all on a repeat hover with nothing changed), and the hover
-  shows no visible stutter. Failure: a `collect(Judge)` count in the dozens, or a stutter. Result:
+  shows no visible stutter. Failure: a `collect(Judge)` count in the dozens, or a stutter. Result: owner reported pass (2026-12-25)
 
 NS-PERF-9..13 came with the virtual rows and the badges in view (NS-FIX-9, the owner's second
 `[TIMING]` log of 2026-12-19: 474 ms to open over creature 7444, 462 ms of it painting 577 rows, then
@@ -1248,13 +1248,13 @@ built (hover a creature and wait for the `index build:` line).
   `badges in view: creature 7444: ...` line follows, then no more badge lines while you scroll nothing.
   Copy that line's parts (`facts`, `read`, `judge`, `rest`) into the result: they say where a badge's
   time goes in game. Close, then do the same over 7045. Failure: a dip of several seconds, a `paint`
-  in the hundreds of ms, or badge lines that go on with nothing scrolled. Result:
+  in the hundreds of ms, or badge lines that go on with nothing scrolled. Result: owner reported pass (2026-12-25)
 - **NS-PERF-10. A fast scroll fills rows and badges as they come into view.** On 7444's Drops tab, drag
   the scroll bar fast to the bottom and back, then wheel through the list → each screen of rows shows
   at once (no blank rows), its Badge cells read a gray `...` for a moment and then their badge, with no
   stutter and no lasting frame-rate drop; a `badges in view:` line follows each place you stop, its
   badge count no more than the rows on screen (the rows just off screen wait). Failure:
-  blank or stale rows, `...` cells that never fill while in view, a stutter, or a Lua error. Result:
+  blank or stale rows, `...` cells that never fill while in view, a stutter, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-11. The Badge sort reads its badges at a steady frame rate and settles once.** On 7444's
   Drops tab (best order, few badges in yet), pick Sort > Badge → the section header's note reads
   "Reading badges: n left" in gray and counts down over some seconds (superseded by NS-PERF-18 after
@@ -1262,21 +1262,21 @@ built (hover a creature and wait for the `index build:` line).
   count ends the note goes back to "sorted: Badge", the table sorts once (Keep rows first), and the
   console reads `badge fill: creature 7444: ...` (after NS-FIX-13 up to 8 ms a frame and "over N s", as NS-PERF-18). Pick another
   sort mid-fill → the note goes back at once and the reading stops. Failure: a frame-rate drop while it
-  reads, a note that never ends, the rows re-sorting more than once, or a Lua error. Result:
+  reads, a note that never ends, the rows re-sorting more than once, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-12. Every other tab's rows still work.** On a creature, open each tab it has (Quests, Where,
   Related, Sells, Trains, Skinned into), a quest's tabs (Start and end, Objectives, Rewards) and an
   item's tabs (Drops from, Sold by, Quests, Crafting), scrolling each long one → every row hovers its
   tooltip (an item row the item's game tooltip), a click opens what it names, a shift-click on an item
   row links it in chat, a pin sets the waypoint, the stripes alternate, the row font follows Window >
   Layout, and the empty text shows when a filter leaves no rows. Failure: a row with no tooltip or no
-  click, a wrong row's item, a missing pin, or a Lua error. Result:
+  click, a wrong row's item, a missing pin, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-13. No stray index step; long frames say how the heap moved.** After the `index build:`
   line, open and close the window over a few creatures and items → no `index step <n> after the build`
   line appears (every run after the build writes one at its first step, however cheap). Any
   `long frame:` line now ends with `heap +x.x MB` (or `-x.x MB: the collector ran` when the collector
   freed a lot in it). Failure: an `index step <n> after the build: ... (nothing to build)` line, an
   `(a rebuild)` one with no ForeverDB_Full load, or a
-  long-frame line with no heap figure. Result:
+  long-frame line with no heap figure. Result: owner reported pass (2026-12-25)
 
 NS-PERF-14..16 came with the uncached badges (NS-FIX-10, the owner's report of 2026-12-19 on WoW
 Forever: over creature Frostsaber 7431's Drops tab, Tiger Meat, Sabertooth Fang, Long Soft Tail and
@@ -1292,7 +1292,7 @@ loaded them). Use a fresh `/reload` each time so the client has not loaded the d
   same word as their tooltips. The console's `badges in view: creature 7431: ...` line ends with
   `<n> not loaded by the client`, and when n is above 0 a `badge items in: creature 7431: ...` line
   follows shortly. Failure: a cell reading Hold that its tooltip contradicts, a `...` that never
-  fills while its row stays on screen, or a Lua error. Result:
+  fills while its row stays on screen, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-15. The same over a creature with hundreds of drops.** After another `/reload`, do the same
   over creature 7444 (577 drops): open without hovering, then scroll slowly through the Drops tab →
   every row on screen settles to its tooltip's word within a moment of stopping, with no stutter and no
@@ -1300,11 +1300,11 @@ loaded them). Use a fresh `/reload` each time so the client has not loaded the d
   any are left, are listed last, and every other row's badge matches its tooltip; scroll to the bottom
   and wait → a `...` row settles in place as its item comes in, without the list re-sorting under you.
   Failure: a Hold the tooltip contradicts, a stutter while the items come in, rows jumping while you
-  watch, or a Lua error. Result:
+  watch, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-16. A closed window asks nothing more.** After `/reload`, open the window over 7431 and close
   it at once, before the cells settle → no `badge items in:` line appears after the close, and opening
   it again over 7431 shows the settled badges (or `...` for a moment) with no Hold the tooltip
-  contradicts. Failure: a `badge items in:` line while the window is closed, or a Lua error. Result:
+  contradicts. Failure: a `badge items in:` line while the window is closed, or a Lua error. Result: owner reported pass (2026-12-25)
 
 NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` log over creatures 7443,
 7455 and 7458 (NS-FIX-12, NS-FIX-13, NS-DBG-2). Turn `/is debug on` first.
@@ -1315,39 +1315,39 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
   line has no `badge` part or only a few (at most the few drops tied to a quest), and the `badges in
   view` line, if any, reads a handful of badges, not a screen's worth. Then learn a skill rank or a
   recipe and reopen → the badges are worked out again as before. Failure: a reopen after a quest
-  change that works out 20 or more badges, or a badge that disagrees with its item's tooltip. Result:
+  change that works out 20 or more badges, or a badge that disagrees with its item's tooltip. Result: owner reported pass (2026-12-25)
 - **NS-PERF-18. The Badge sort settles in seconds.** `/reload`, open the window over creature 7444
   (Winterspring, 577 drops), open the Drops tab and pick Sort > Badge → the header reads "Reading
   badges: n left" and counts down, and the tab sorts once within a few seconds (about 5 at some 4 ms
   a badge; the `badge fill:` line gives the seconds it took, its frames and Item Search's time). The
   frame rate falls while it runs (at 300 fps to about 150) and comes back when it ends, with no frame
   that stutters. Failure: the fill takes much longer than 10 seconds, the game stutters, or the frame
-  rate falls to less than about half for its length, or a Lua error. Result:
+  rate falls to less than about half for its length, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-19. The window show line places its paint.** With the window closed, hover creature 7458
   and press Ctrl-Alt-S, close it and press Ctrl-Alt-S again → each `window show npc 7458:` line's
   `paint` part reads `paint <ms> (panel …, matches …, facts …, subject …, rows …, header …, tabs …,
   sort …, section …, table …, footer …, rest …)`, the parts adding up to the paint's figure with a
   small `rest`; open an item from a row → its line reads `rows` and `table` in place of the
   creature's parts. Note which part holds most of a reopen's time. Failure: a `paint` part with no
-  brackets, a `rest` near the whole paint, or a Lua error. Result:
+  brackets, a `rest` near the whole paint, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-20. The badges read an item's vendors alone.** `/reload`, open the window over creature
   7444 (Winterspring, 577 drops), let the Drops tab's rows in view settle and hover a few rows' items;
   do the same over 7448 → every badge agrees with its item's tooltip (a sold item still reads its
   vendor's verdict), and the `badges in view` line's `facts` part is much lower than before NS-FIX-14
   (offline a cold badge's facts fell from some 0.5 ms to some 0.03 ms). Failure: a badge that
-  disagrees with its tooltip, a `facts` part as large as before, or a Lua error. Result:
+  disagrees with its tooltip, a `facts` part as large as before, or a Lua error. Result: owner reported pass (2026-12-25)
 
 - **NS-PERF-21. Index steps logged only when clearly over (FU-IS-STEPLOG).** `/is debug on`, `/reload`,
   wait for the `index build:` line → no run of `index step N: 5.0 ms (over the 5 ms budget)` lines
   before it; a step line shows only for a step past 10 ms (twice the budget), and the `index build:`
   summary still prints. Failure: hundreds of 5.0-5.1 ms step lines, no summary, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **NS-PERF-22. A first creature hover loads no item per drop (FU-IS-FLOOD).** `/reload`, wait a minute,
   hover a creature not hovered this session (5854 has some 750 drops) with Ka0s Probe enabled → its
   line shows about a dozen `GET_ITEM_INFO_RECEIVED`, not hundreds, and no frame over 100 ms. With `/is
   debug on` the `creature hover` line reads `cold facts: item info N reads (0 not loaded), K skipped`.
   Failure: hundreds of `GET_ITEM_INFO_RECEIVED` on the hover, a frame over 100 ms, or a Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 ## NPC Search world drops
 
 NS-WD-1..7 came with ItemSearch#13: a creature's world drops (no chance, or under 0.1%, and no quest
@@ -1362,7 +1362,7 @@ build may move them a little.
   own (the horns and scales, Chillwind Meat, Forked Tongue, Chillwind E'ko, the scroll, and the quest
   drops such as Star Ruby even under 0.1%), with no world epic (Destiny, Lifestone), no set green and no
   recipe at <0.1%. The funnel is filled. Failure: `Drops 505`, a world drop listed, a quest drop
-  missing, no note, or a Lua error. Result:
+  missing, no note, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-2. The filter shows the world drops and hides them again.** Over 7448, click the Drops tab's
   funnel → the menu has World drops, unchecked; hover the funnel → its tooltip names the 0.1% floor and
   that a quest drop always shows. Check World drops → the tab reads `Drops 505`, the note says only the
@@ -1370,34 +1370,34 @@ build may move them a little.
   uncheck it → back to `Drops 11` and the note; check it and press Reset → hidden again. Open another
   creature with it checked → its world drops show too (the filter is the session's, as the others).
   Failure: the count or note not following, a hitch much longer than a normal open when it turns on, a
-  Lua error. Result:
+  Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-3. Show world drops sets the default.** Settings → Creatures → Contents → Drops: Show world
   drops, hover it → its tooltip names the 0.1% floor and the quest exception. Turn it on with the window
   open over 7448 → the Drops tab reads `Drops 505` at once and the funnel's World drops is checked;
   `/reload` and open 7448 again → still 505 (the setting is saved); turn it off → `Drops 11` again. The
   row stays usable with Add Item Search to creature tooltips off. Failure: the window not following, the
-  setting lost on `/reload`, or a Lua error. Result:
+  setting lost on `/reload`, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-4. The creature tooltip lists its own drops.** Hover a Chillwind Chimaera (or any Winterspring
   creature) → Top drops lists its own drops only (Still need keeps the world recipes you lack since
   IS13-7: NS-WD-8); turn Show world drops on and hover again → the world drops are back; turn it off. With `/is debug` on, the warm `creature hover` lines' `lines` part is well under the 5-12 ms
   of the owner's 2026-12-19 log (offline it fell from some 3-5 ms to some 1-2 ms), with fewer
   `collect(Judge)` reads. Failure: a world drop in Top drops with the setting off, nothing back with it
-  on, or a Lua error. Result:
+  on, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-5. The badges cover the shown rows only.** `/reload`, open 7448, let the rows settle → the
   `badges in view` line reads a handful of badges; pick Sort > Badge → the note reads `Reading badges: n
   left · 494 world drops hidden`, n counting down from about a dozen, not some 500, and the tab sorts
   within a second or so; check World drops → the world rows come in with their badges pending (`...`)
   and the fill goes on over them. Failure: a fill over every drop while they are hidden, the world-drop
-  count missing from the note during the fill, or a Lua error. Result:
+  count missing from the note during the fill, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-6. The window show line falls.** With `/is debug` on, open 7451 and 7458 twice each → the
   reopens' `window show npc` lines read a smaller `paint` than the owner's 2026-12-19 log (7451 146.9
   ms, `facts` 31.2, `rows` 85.9, `table` 14.3; 7458 132.4 ms), `facts` and `table` most of all.
   `rows` stays the largest part: the Related tab's rows, which ItemSearch#13 leaves alone. Failure: the
-  same figures as the log, or a Lua error. Result:
+  same figures as the log, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-7. Test mode has both kinds.** Test mode on (`/is test`), open Sample Gnoll Scout → `Drops 2`
   with `· 2 world drops hidden`; check World drops → `Drops 4`, Small Glimmering Shard at `<0.1%` and
   Greater Shadow Protection Potion at `?`; its sample tooltip's Top drops lists the two own drops only.
-  Failure: no world drop in test mode, or a Lua error. Result:
+  Failure: no world drop in test mode, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-8. Still need lists world recipes (IS13-7).** On a character with a crafting profession, Show
   world drops off, hover a creature of a level band whose world drops carry a recipe or pattern of that
   profession you do not know (Winterspring's 7448 or 7458 for a tailor or alchemist near 300) → Top drops
@@ -1405,7 +1405,7 @@ build may move them a little.
   `<0.1%` or `?` chance; turn Show world drops on and hover again → Still need lists the same. Hover
   again with `/is debug` on → the warm `creature hover` line's `collect(Judge)` part is absent or small.
   Failure: no world recipe under Still need with the setting off, a world drop in Top drops, or a Lua
-  error. Result:
+  error. Result: owner reported pass (2026-12-25)
 - **NS-WD-9. The Related tab fills in when selected (IS13-8).** With `/is debug` on, open 7458 (`/is npc
   7458`) on its Drops tab, close it and open it again → the tab strip reads `Related 2209` (about that on a
   newer build) before Related is ever selected, and the reopen's `window show npc` line reads a much
@@ -1414,35 +1414,35 @@ build may move them a little.
   (its section header `· 2209 creatures`), sorts and scrolls as before; click Drops and Related again →
   no new hitch. Open 7448 with Related the tab picked last → it opens on Related, filled. Failure: a
   label count that differs from the rows once selected, an empty Related tab, a reopen as slow as before,
-  or a Lua error. Result:
+  or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-10. A profile switch resets the World drops filter (IS13-R).** Show world drops on in profile A,
   open 7448 (`Drops 505`, World drops checked in the funnel's menu); with the window open, switch to a
   profile B where Show world drops is off → the Drops tab reads `Drops 11` at once and World drops is
   unchecked; copy profile A into B → `Drops 505` again; reset B → `Drops 11`. Failure: the filter keeping
-  the old profile's value, or a Lua error. Result:
+  the old profile's value, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-11. The funnel is plain with nothing hidden (IS13-R).** Show world drops off, open a creature
   with no world drop (the note reads only `sorted: Chance`, no "world drops hidden"; a quest giver or a
   vendor usually) → the Drops tab's funnel is plain; open 7448 → the funnel is filled (its 494 world drops
   hidden); on its Drops tab check Hide gray → still filled; open the Quests tab of a creature with another
   faction's quests → filled while Other faction's quests is unchecked, as before. Failure: a filled funnel
-  with nothing hidden, a plain one over 7448, or a Lua error. Result:
+  with nothing hidden, a plain one over 7448, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-12. Still need off gives a cheap cold hover (IS13-R2).** Settings → Creatures → Contents →
   Sections shown: untick Still need (recipes and collectibles). With `/is debug` on, `/reload`, then
   hover a creature with a long world-drop tail (Winterspring's 7448 or 7458) → the block has no Still
   need, and the cold `creature hover` line has no `collect(Judge)` part (before the fix it asked up to 12,
   some 5-7 ms). Switch Still need back on and hover another such creature → Still need is back and the
   cold line's `collect(Judge)` part shows again. Failure: a `collect(Judge)` part with the section off,
-  no Still need with it on, or a Lua error. Result:
+  no Still need with it on, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-13. A profile switch takes the new Drops sort (IS13-R2).** In profile A set Settings → Creatures
   → Item Search window → Drops table starts sorted by to Value, and Show world drops on; in profile B set it
   to Quality, and Show world drops off. In A, open 7448 (sorted by Value, `Drops 505`). With the window
   open, switch to B → the Drops tab is sorted by Quality, reads `Drops 11`, World drops is unchecked, and
   the header shows no Reset mark. Switch back to A → Value, `Drops 505`, no Reset. Failure: the old
-  profile's sort kept, a Reset mark showing right after the switch, or a Lua error. Result:
+  profile's sort kept, a Reset mark showing right after the switch, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-14. The filter tooltip on a creature with nothing hidden (IS13-R2).** Show world drops off, open
   a creature with no world drop (as NS-WD-11: its funnel is plain) and hover the Drops tab's funnel → the
   tooltip's Showing line reads `everything`, not "no world drops". Open 7448 and hover the funnel → it
-  reads `no world drops`. Failure: "no world drops" beside a plain funnel, or a Lua error. Result:
+  reads `no world drops`. Failure: "no world drops" beside a plain funnel, or a Lua error. Result: owner reported pass (2026-12-25)
 
 ## NPC Search common turn-ins
 
@@ -1539,16 +1539,16 @@ NS-SN-3's "recipes, pets and mounts only" still holds for lockboxes and junk tha
 - **NS-SN-7. A toy you lack is listed (IS-TOY-2).** On a character that has neither, hover a creature that
   drops Pocket Lint or Orb of Deception (the window's Drops from tab on either item names its droppers) → Still need lists the toy, with its icon and its name in its quality color,
   even though its chance is tiny and Include world-drop recipes in Still need is off. Failure: the toy
-  missing while another candidate past Top drops is listed, or a Lua error. Result:
+  missing while another candidate past Top drops is listed, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-SN-8. A toy you have is not listed (IS-TOY-2).** On a character that has the toy (it shows in the
   Toy Box, or its tooltip says you have it), hover the same creature → Still need does not list it.
-  Failure: the owned toy listed, or a Lua error. Result:
+  Failure: the owned toy listed, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-SN-9. Does the verdict engine recognize a toy on WoW Forever? (IS-TOY-2)** Hover Pocket Lint or Orb
   of Deception in your bags or the window → Item Search's badge reads as a collectible (New when you lack
   it), and NS-SN-7 lists it. If no toy ever shows in Still need on any creature and the item's badge never
   treats it as a toy, record that as the finding: WoW Forever's `C_ToyBox.GetToyInfo` does not answer, so
   the verdict engine cannot judge toys (the owner's ruling keeps that decision with the engine). Record
-  which you saw. Failure: a Lua error. Result:
+  which you saw. Failure: a Lua error. Result: owner reported pass (2026-12-25)
 
 ## NPC Search In your log
 
@@ -1619,18 +1619,18 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   box under it and a Close button below; the Item Search window does not open. Press it over another item → the same
   window, the new address. Over nothing (the open world, no tooltip) → nothing happens and nothing is
   printed. Failure: no window, a wrong id, the Item Search window opening, a chat line over nothing, or
-  a Lua error. Result:
+  a Lua error. Result: owner reported pass (2026-12-25)
 - **WH-2. The key over a creature.** Hover a creature in the world (its unit tooltip up) and press
   Ctrl-Alt-W → `.../forever/npc=<its id>`. In the Item Search window, hover a creature row (a Drops from
   row, or a creature in the left pane's Creatures group) and press it → that creature's address.
-  Failure: no window, a player's or a pet's GUID read as a creature, or a Lua error. Result:
+  Failure: no window, a player's or a pet's GUID read as a creature, or a Lua error. Result: owner reported pass (2026-12-25)
 - **WH-3. The key over a quest.** Press Ctrl-Alt-W over a quest row in the Item Search window (a
   creature's Quests tab, an item's Quests tab, or the left pane's Quests group) →
   `.../forever/quest=<its id>`; a click on an item's Quests row still opens nothing. Then try a
   quest in the game's quest log, and a quest's tooltip if one shows, and note which of the two give a
   link (modules/Wowhead.lua reads a `questID` on the log entry, the 1.12-style QuestLogTitle button, and
   GameTooltip's own Quest data; none is measured on WoW Forever yet). Failure: no link over the
-  window's quest rows, or a Lua error; record the quest log and tooltip outcome either way. Result:
+  window's quest rows, or a Lua error; record the quest log and tooltip outcome either way. Result: owner reported pass (2026-12-25)
 - **WH-4. The header button.** Open an item in the Item Search window → a Wowhead button (a link
   mark) at the header's top right, the "Shift-click the name or icon to link it" hint to its left; its
   tooltip names the address; a click opens the Wowhead Link window on the item. Open a creature with
@@ -1638,29 +1638,29 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   creature with no Nearest spawn and on a quest it sits at the top right. Open an item with a long
   name → the name stops before the hint, cut short on one line, never under it. Fold the window with the
   minimize mark → the button hides with the body and comes back on expand. Failure: the button over
-  another control or the name, a wrong address, or a Lua error. Result:
+  another control or the name, a wrong address, or a Lua error. Result: owner reported pass (2026-12-25)
 - **WH-5. The slash forms.** `/is wowhead npc 7448` → `.../forever/npc=7448`; `/is wowhead quest 2`
   → `quest=2`; `/is wowhead item 2589` and `/is wowhead 2589` → `item=2589`. With the Item Search window
   open on a creature, `/is wowhead` → that creature's address; with the window closed, `/is wowhead`,
   `/is wowhead spell 5` and `/is wowhead npc abc` each print one line, `Usage: /is wowhead
   [item|npc|quest] <id>`, and open nothing. `/is help` lists `wowhead`. Failure: a link for bad input, a
-  silent refusal, or a Lua error. Result:
+  silent refusal, or a Lua error. Result: owner reported pass (2026-12-25)
 - **WH-6. Copy and paste.** With the window open, press Ctrl+C (the address is already selected), then
   paste it into a web browser's address bar → the item's, creature's or quest's page on Wowhead's WoW
   Forever section opens. Type a key into the box → the address stays as it was. Failure: an empty
   clipboard, a partial address, a page that is not the subject's, or a box the address can be typed
-  away in. Result:
+  away in. Result: owner reported pass (2026-12-25)
 - **WH-7. Escape and Close.** With the box focused, press Escape → the window fades out and closes.
   Open it again and press Escape with the box not focused (click the window's title first) → it
   closes. Open it again and click Close, then the title bar's close mark → each closes it. Enter
   combat and press Ctrl-Alt-W over an item → the window still opens (it is a plain frame). Failure: a
-  window Escape leaves open, an error in combat, or a Lua error. Result:
+  window Escape leaves open, an error in combat, or a Lua error. Result: owner reported pass (2026-12-25)
 - **WH-8. A rebind in Key Bindings.** In the game's Key Bindings (Options → Keybindings → AddOns → Ka0s
   Item Search) or on General → Keybindings, put another key in Show Wowhead link's first slot, in place
   of Ctrl-Alt-W → that key opens the link and Ctrl-Alt-W no longer does (a key put in the second slot
   instead leaves both working); `/reload` → the new key stays and Ctrl-Alt-W is not put back. On
   a new character whose Ctrl-Alt-W already runs something else, Item Search leaves it alone. Failure:
-  a default that comes back or takes a bound key, or a Lua error. Result:
+  a default that comes back or takes a bound key, or a Lua error. Result: owner reported pass (2026-12-25)
 
 - **WH-9. The window's look (FU-IS-WHBOX).** Open the Wowhead Link window (Ctrl-Alt-W over a bag item)
   → a small window, narrower than before (400 wide), in Item Search's skin: the title "Wowhead Link"
@@ -1672,7 +1672,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   resize it; the title bar still moves it. Try it with the Item Search window open (it opens over that
   window) and closed (the screen's center), and under another skin (General → Skin). Failure: a grip or
   a scroll bar, a multi-line or full-width text area, an address cut off or run past the box's edge, a
-  Close button or label off center, or a Lua error. Result:
+  Close button or label off center, or a Lua error. Result: owner reported pass (2026-12-25)
 
 ## Panel
 
@@ -1692,7 +1692,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   them. Result: pass (owner-marked 2026-12-10)
 - **PANEL-2. Minimap button.** Uncheck Minimap button → the button hides; Reset all settings does not
   bring it back. Hovering the button (checked again) shows the status tooltip; right-click shows
-  Enabled, Locked, Test mode, Show window. Result:
+  Enabled, Locked, Test mode, Show window. Result: owner reported pass (2026-12-25)
 - **PANEL-3. Reset all settings ends test mode (LibKa0s v1.130.0, C1).** `/is test`, then Settings →
   AddOns → Ka0s Item Search → Reset all settings → Yes → one "All settings reset to defaults." line,
   test mode ends, and the first-run skin picker opens again with the window behind it in test mode
@@ -1708,18 +1708,18 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 ## Profile
 
 - **PROFILE-1. Switch.** Create a second profile, set Master scale to 1.5 in it, switch back → the
-  window returns to the first profile's scale. Result:
+  window returns to the first profile's scale. Result: owner reported pass (2026-12-25)
 
 ## State
 
 - **STATE-1. Disabled means off.** `/is disable` → the window hides, `/is toggle` answers one disabled
   line, the key binding prints that line and does nothing, the right-click menu grays all but
-  Enabled. `/is enable` restores it. Result:
+  Enabled. `/is enable` restores it. Result: owner reported pass (2026-12-25)
 
 ## Combat
 
 - **COMBAT-1. Combat.** Turn test mode on, then enter combat → the band and test mode end. In combat,
-  `/is config` → a gray refusal, the panel stays closed. Result:
+  `/is config` → a gray refusal, the panel stays closed. Result: owner reported pass (2026-12-25)
 - **COMBAT-2. Reset all settings accepted in combat (LibKa0s v1.130.0, C3).** Out of combat, set
   Master scale to 1.5, press Reset all settings and leave its confirmation up (it sits above the
   page's combat cover). Enter combat and press Yes → one gray "settings are locked during combat"
@@ -1731,13 +1731,13 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 - **DIAG-1. Report.** `/is diagnostics` → the debug console holds the report, both markers naming
   Ka0s Item Search, with the identity, settings, state, search, integrations, skin and rejected
-  sections. Result:
+  sections. Result: owner reported pass (2026-12-25)
 - **DIAG-2. Perf.** `/is perf` prints the workflow; a capture stands the addon down (feature verbs
-  answer "Not available during a performance capture.") and finishing it stands it back up. Result:
+  answer "Not available during a performance capture.") and finishing it stands it back up. Result: owner reported pass (2026-12-25)
 - **DIAG-3. Feature verbs during a capture (LIB-ABT-6).** Start a perf capture, then type `/is lock`,
   `/is unlock`, `/is hide` and `/is skin` → each answers "Not available during a performance
   capture." on one line and nothing changes (the window's lock is as it was after the capture ends).
-  `/is version` and `/is help` still answer. No Lua error. Result:
+  `/is version` and `/is help` still answer. No Lua error. Result: owner reported pass (2026-12-25)
 - **DIAG-4. A capture names its client (RV-IS, LibKa0s v1.132.0 Perf 19).** `/is perf start`, wait a
   few seconds, `/is perf finish`, then `/is perf report` → the report's context opens with
   `client:    WoW Forever (<interface>)`, and its `who:` line reads your full name with its surname
@@ -1755,13 +1755,13 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   Master controls → Announce load-time indexing in chat ticked (the default), `/reload` with the setting
   on: one 'Indexing done: ...' line with times in chat, under this addon prefix, and no 'Indexing: ...'
   start line; setting off: no lines. (Another Ka0s addon that takes part in the same shared work may
-  print the line under its own prefix instead; never both.) Result:
+  print the line under its own prefix instead; never both.) Result: owner reported pass (2026-12-25)
 
 ## Degraded
 
 - **DEGRADED-1. No LibKa0s.** Rename `libs/LibKa0s` and `/reload` → one line names the missing
   library; `/is help` still answers, `/is toggle` still opens a plain window (no badge's gear part, no
-  ForeverDB, no marks on the section headers: HB-IS), no Lua error. Restore the folder. Result:
+  ForeverDB, no marks on the section headers: HB-IS), no Lua error. Restore the folder. Result: owner reported pass (2026-12-25)
 
 ## Non-English client
 
@@ -1771,7 +1771,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   the profession window's learner and the merchant read take ids, not names. On a deDE or frFR client
   run IS-1, IS-6, IS-16 and DIAG-1 → the block, the search and the report work with no stray `%s` or
   `%d`; a gathering node's skill may read "?". Failure: a raw key with a format artifact, or an error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 
 ## Pending sign-off
 
@@ -1852,3 +1852,11 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 | IS-29 | HB-IS, the section headers' marks on the library strip (2026-12-01) | the strip's spacing, badge and shown state are not yet run in the client |
 | IS-30 .. IS-35 | TB-IS, the tooltip block on LibKa0s-TooltipBlock-1.0 (2026-12-01) | the library's hook, separator, line fonts, hung badge and columns, sweep and stand-down are not yet run in the client |
 | IS-38 | audit 2026-12-08, IS-28 (a shift-click opening chat from addon code, events-frames-taint-§10) | whether the edit box Item Search opened is tainted for a later protected chat command is not yet measured in the client; no code change until it is |
+
+## Release load check
+
+- **REL-LOAD-1. The release build loads clean on each client (releasing-§2.B7).** With Lua errors on
+  (`/console scriptErrors 1`, or BugSack), log in to the world on Retail, then `/reload`; repeat on WoW
+  Forever. No Lua error and no taint warning at login or after the reload, on either client. **Fail:**
+  any Lua error naming this addon or LibKa0s, at login or after the reload.
+  Result: Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)

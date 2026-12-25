@@ -1,90 +1,77 @@
 {
   "schemaVersion": 1,
   "addon": {
-    "name": "Item Search",
-    "tagline": "Where every item comes from, and whether to keep it",
+    "name": "Search Master",
+    "tagline": "Every item and creature, where it comes from and what it's worth",
     "accent": "#2a86e0"
   },
   "shots": [
     {
-      "id": "01-window",
-      "file": "01-window.png",
+      "id": "01-item",
+      "file": "01-item.png",
       "skin": "ka0s",
       "setup": [
-        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
-        "Out of combat, chat frame hidden or empty",
-        "/is test (the window opens on Linen Cloth with the sample tooltip beside it)",
+        "/sm test (the window opens on Linen Cloth with the sample item tooltip beside it)",
         "Drops from tab"
       ],
-      "shows": "The Item Search window on Linen Cloth, Drops from tab, with its rows, map pins and the verdict panel at the bottom left, and the sample item tooltip beside it with the Item Search block and its badge"
+      "shows": "The Search Master window on Linen Cloth, Drops from tab, with its rows, map pins and the verdict panel at the bottom left, and the sample item tooltip beside it with the Search Master block, its section icons and its badge"
     },
     {
-      "id": "02-gathered",
-      "file": "02-gathered.png",
+      "id": "02-search",
+      "file": "02-search.png",
       "skin": "ka0s",
       "setup": [
-        "As 01, then click Copper Ore in the Matches list",
-        "Gathered from tab"
+        "Click Copper Ore in the window's list",
+        "Gathered from tab",
+        "Type er in the search box (do not press Enter), so the Items, NPCs and Quests tabs fill"
       ],
-      "shows": "The window on Copper Ore, Gathered from tab: the veins with the skill each needs, the column headers with their Filter, Sort and Reset marks, and a map pin on each row"
+      "shows": "The window on Copper Ore, Gathered from tab: the search results on their Items, NPCs and Quests tabs on the left, the veins with the skill each needs, the column headers with their Filter, Sort and Reset marks, a map pin on each row, and the back and forward arrows beside the title"
     },
     {
       "id": "03-verdict",
       "file": "03-verdict.png",
       "skin": "ka0s",
       "setup": [
-        "As 01, then click Mild Spices in the Matches list",
-        "Sold by tab",
-        "Hover the first vendor row so its tooltip shows"
+        "Clear the search box, then click Mild Spices",
+        "Sold by tab"
       ],
-      "shows": "The window on Mild Spices, Sold by tab: the vendors with level, zone, faction, price and a map pin, and the verdict panel at the bottom of the left column reading Hold 83 with its reasons and How sure"
+      "shows": "The window on Mild Spices, Sold by tab: the vendors with level, zone, faction, price and a map pin, and the verdict panel at the bottom of the left column with its word, score, reasons and How sure"
     },
     {
-      "id": "04-crafting",
-      "file": "04-crafting.png",
+      "id": "04-creature",
+      "file": "04-creature.png",
       "skin": "ka0s",
       "setup": [
-        "As 01 (Linen Cloth)",
-        "Crafting tab",
-        "Hover the first recipe row so its tooltip shows"
+        "Park the mouse over empty world, away from the window and any unit",
+        "Type /sm npc Sample Gnoll Scout in chat and press Enter (the window opens on the creature, Drops tab, with its sample creature tooltip beside it)",
+        "Take the screenshot without moving the mouse: any hover replaces the sample tooltip"
       ],
-      "shows": "The window on Linen Cloth, Crafting tab: the recipes that use it with profession, uses, what each makes, the skill colors and Known status, and a recipe row's tooltip with your rank"
-    },
-    {
-      "id": "05-quests",
-      "file": "05-quests.png",
-      "skin": "ka0s",
-      "setup": [
-        "As 01, then click Light Leather in the Matches list",
-        "Quests tab",
-        "Hover the first quest row so its tooltip shows"
-      ],
-      "shows": "The window on Light Leather, Quests tab: each quest's role, level, status and giver with a map pin, the verdict panel reading Keep, and a quest row's tooltip"
+      "shows": "The window on Sample Gnoll Scout, Drops tab: the Drops, Quests, Where, Related, Sells, Trains and Skinned into tabs, the Nearest spawn button, each drop's chance, quest, verdict and Value, and beside the window the creature tooltip with its Search Master block (level and rank, the quests in your log with progress, the top drops with their badges, what a kill is worth)"
     }
   ],
   "slides": [
     {
       "id": "01-hero",
       "layout": "title",
-      "shot": "05-quests",
-      "kicker": "ITEM LOOKUP",
+      "shot": "01-item",
+      "kicker": "ITEM AND CREATURE SEARCH",
       "headline": [
-        "Where does it drop,",
-        "and should I keep it?"
+        "Where does it come from,",
+        "and is it worth keeping?"
       ],
-      "body": "Every item tooltip says where the item comes from and what it is still worth to you,\nand one key opens it all in a window you can sort, filter and follow.",
+      "body": "Every item and creature tooltip says where things come from and what they are worth to you,\nand one key opens it all in a window you can sort, filter and follow.",
       "crop": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ]
     },
     {
       "id": "02-tooltip",
       "layout": "callouts",
-      "shot": "01-window",
-      "kicker": "TOOLTIP",
+      "shot": "01-item",
+      "kicker": "ITEM TOOLTIP",
       "headline": [
         "The answer is",
         "already on the tooltip"
@@ -95,91 +82,91 @@
           "title": "The badge",
           "text": "Keep, Hold, Auction, Vendor or Toss, with a score",
           "target": [
-            0.984,
-            0.506
+            0.987,
+            0.438
           ]
         },
         {
           "title": "Sources",
-          "text": "The best three of each kind, nearest first",
+          "text": "The best three of each kind, the most useful first",
           "target": [
-            0.254,
-            0.652
+            0.306,
+            0.59
           ]
         },
         {
           "title": "Recipes",
           "text": "The recipes it goes into, with your skill colors",
           "target": [
-            0.189,
-            0.828
+            0.25,
+            0.765
           ]
         },
         {
           "title": "One key",
           "text": "Ctrl-Alt-S opens the item in the window",
           "target": [
-            0.541,
-            0.971
+            0.725,
+            0.9
           ]
         }
       ],
       "crop": [
-        2312,
-        492,
-        386,
-        443
+        2432,
+        312,
+        382,
+        498
       ]
     },
     {
-      "id": "03-sources",
+      "id": "03-search",
       "layout": "callouts",
-      "shot": "02-gathered",
+      "shot": "02-search",
       "kicker": "SEARCH",
       "headline": [
-        "Every source,",
-        "sorted your way"
+        "Items, creatures, quests,",
+        "one search"
       ],
-      "body": "Search by name or id, then move between drops, gathering, vendors,\nquests, crafting and skinning. Every row has a map pin to follow.",
+      "body": "Search items, creatures and quests by name or id, step back and forward\nthrough what you opened, and follow a map pin on every row.",
       "callouts": [
         {
-          "title": "Search",
-          "text": "By name or item id",
+          "title": "One search",
+          "text": "Items, NPCs and quests, each on its own tab",
           "target": [
-            0.264,
-            0.1195
+            0.213,
+            0.138
           ]
         },
         {
           "title": "Source tabs",
           "text": "Drops, gathering, vendors, quests, crafting, skinning",
           "target": [
-            0.495,
-            0.1875
+            0.419,
+            0.165
           ]
         },
         {
           "title": "Filter and sort",
           "text": "On every column, with a reset",
           "target": [
-            0.991,
-            0.235
+            0.9915,
+            0.207
           ]
         },
         {
           "title": "Map pin",
           "text": "A waypoint, through TomTom or the built-in arrow",
           "target": [
-            0.963,
-            0.304
+            0.972,
+            0.268
           ]
         }
       ],
       "crop": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ]
     },
     {
@@ -191,148 +178,140 @@
         "Keep it,",
         "or sell it?"
       ],
-      "body": "For items you hold, the verdict weighs quests, recipes, upgrades and collectibles,\nshows every reason with its weight, and says how sure it is.",
+      "body": "The verdict weighs quests, recipes, upgrades, collectibles and prices,\nshows every reason with its weight, and says how sure it is.",
       "callouts": [
         {
           "title": "Sold by",
           "text": "Each vendor's price, with a map pin",
           "target": [
-            0.853,
-            0.304
+            0.9,
+            0.268
           ]
         },
         {
           "title": "Verdict",
           "text": "Keep, Hold, Auction, Vendor or Toss, with a score",
           "target": [
-            0.102,
-            0.3625
+            0.085,
+            0.678
           ]
         },
         {
           "title": "Why this verdict",
           "text": "Every reason, with what it adds or takes away",
           "target": [
-            0.104,
-            0.396
+            0.16,
+            0.733
           ]
         },
         {
           "title": "How sure",
           "text": "How much of the answer is known",
           "target": [
-            0.068,
-            0.6056
+            0.056,
+            0.945
           ]
         }
       ],
       "crop": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ]
     },
     {
-      "id": "05-crafting",
+      "id": "05-creature",
       "layout": "callouts",
-      "shot": "04-crafting",
-      "kicker": "CRAFTING",
+      "shot": "04-creature",
+      "kicker": "CREATURES",
       "headline": [
-        "Every recipe",
-        "that wants it"
+        "Every creature,",
+        "inside out"
       ],
-      "body": "See which recipes use the item, how many each takes and what they make,\nwith your skill-up color and whether you know them.",
+      "body": "Open any creature on its drops, quests, spawns, wares, training and skins,\nwith what each drop adds to a kill and a waypoint to the nearest spawn.",
       "callouts": [
         {
-          "title": "My professions",
-          "text": "Only the recipes you can use",
+          "title": "Creature tabs",
+          "text": "Drops, Quests, Where, Related, plus Sells, Trains or Skinned into",
           "target": [
-            0.535,
-            0.235
+            0.56,
+            0.165
           ]
         },
         {
-          "title": "Recipes",
-          "text": "What it goes into, and how many it takes",
+          "title": "Nearest spawn",
+          "text": "A waypoint to the closest one",
           "target": [
-            0.349,
+            0.943,
+            0.127
+          ]
+        },
+        {
+          "title": "For a quest",
+          "text": "The quest a drop is for",
+          "target": [
+            0.65,
+            0.239
+          ]
+        },
+        {
+          "title": "Value",
+          "text": "What each drop adds to a kill on average",
+          "target": [
+            0.895,
+            0.268
+          ]
+        }
+      ],
+      "crop": [
+        1012,
+        312,
+        1416,
+        816
+      ]
+    },
+    {
+      "id": "06-creature-tooltip",
+      "layout": "callouts",
+      "shot": "04-creature",
+      "kicker": "CREATURE TOOLTIP",
+      "headline": [
+        "Know a creature",
+        "before you pull it"
+      ],
+      "body": "Hover a creature: the quests you have on it, its best drops\nwith their chances, and what a kill is worth on average.",
+      "callouts": [
+        {
+          "title": "Your quests",
+          "text": "The quests in your log come first",
+          "target": [
+            0.274,
             0.271
           ]
         },
         {
-          "title": "Skill",
-          "text": "Colored by your chance to skill up",
+          "title": "Top drops",
+          "text": "Each with its chance, a quest drop first",
           "target": [
-            0.796,
-            0.304
+            0.588,
+            0.727
           ]
         },
         {
-          "title": "Status",
-          "text": "Known or still to learn",
+          "title": "Worth a kill",
+          "text": "The average a kill brings in",
           "target": [
-            0.904,
-            0.335
+            0.27,
+            0.797
           ]
         }
       ],
       "crop": [
-        1132,
-        360,
-        1176,
-        720
-      ]
-    },
-    {
-      "id": "06-quests",
-      "layout": "callouts",
-      "shot": "05-quests",
-      "kicker": "QUESTS",
-      "headline": [
-        "Quests that",
-        "need it"
-      ],
-      "body": "Quests that need the item, reward it or start from it, with their level,\nwhether you can take them and where the giver stands.",
-      "callouts": [
-        {
-          "title": "Giver",
-          "text": "With a map pin to the quest giver",
-          "target": [
-            0.963,
-            0.304
-          ]
-        },
-        {
-          "title": "Role",
-          "text": "Needs it, rewards it or starts a quest",
-          "target": [
-            0.493,
-            0.335
-          ]
-        },
-        {
-          "title": "Keep",
-          "text": "A quest in your log makes the badge say Keep",
-          "target": [
-            0.239,
-            0.426
-          ]
-        },
-        {
-          "title": "Status",
-          "text": "In your log, can pick up or too high",
-          "target": [
-            0.774,
-            0.394
-          ]
-        }
-      ],
-      "crop": [
-        1132,
-        360,
-        1176,
-        720
+        2432,
+        312,
+        419,
+        395
       ]
     },
     {
@@ -343,11 +322,11 @@
         "Nine skins,",
         "one click"
       ],
-      "body": "The window, the tooltip badge and the debug console follow your skin.\nPreview each one live with /is skin before you apply it."
+      "body": "The window, the tooltip badge and the debug console follow your skin.\nPreview each one live with /sm skin before you apply it."
     }
   ],
   "skins": {
-    "surface": "the Item Search window in test mode (/is skin shows it in test mode while the picker is up); pick each skin in /is skin, Apply, then capture",
+    "surface": "the Search Master window in test mode (/sm skin shows it in test mode while the picker is up); pick each skin in /sm skin, Apply, then capture",
     "shots": {
       "ka0s": "skin-ka0s.png",
       "obsidian": "skin-obsidian.png",
@@ -361,117 +340,117 @@
     },
     "crop": {
       "ka0s": [
-        1132,
-        360,
-        1176,
-        719
+        1012,
+        312,
+        1416,
+        816
       ],
       "obsidian": [
-        1132,
-        360,
-        1175,
-        720
+        1012,
+        312,
+        1416,
+        816
       ],
       "azeroth": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ],
       "glass": [
-        1130,
-        361,
-        1180,
-        721
+        1013,
+        313,
+        1414,
+        814
       ],
       "contrast": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ],
       "ember": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ],
       "wow": [
-        1127,
-        357,
-        1186,
-        726
+        1008,
+        309,
+        1425,
+        823
       ],
       "midnight": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ],
       "forever": [
-        1132,
-        360,
-        1176,
-        720
+        1012,
+        312,
+        1416,
+        816
       ]
     }
   },
   "capture": {
-    "commit": "bef26b48bf1dcecff3039a018a6a11d160e06e54",
-    "date": "2026-12-12"
+    "commit": "2b36208bc7f6604d9b5752d98ad53b7665745066",
+    "date": "2026-12-25"
   },
   "published": {
     "curseforge": {
       "projectId": 1864875,
-      "date": "2026-12-12",
+      "date": "2026-12-25",
       "images": [
         {
-          "id": 2384453,
+          "id": 2491602,
           "file": "showcase.gif",
-          "title": "Item Search: Where every item comes from, and whether to keep it",
-          "url": "https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif"
+          "title": "Search Master: Every item and creature, where it comes from and what it's worth",
+          "url": "https://media.forgecdn.net/attachments/2491/602/searchmaster-showcase-gif.gif"
         },
         {
-          "id": 2384454,
+          "id": 2491603,
           "file": "01-hero.jpg",
-          "title": "Where does it drop, and should I keep it?",
-          "url": "https://media.forgecdn.net/attachments/2384/454/itemsearch-showcase-01-jpg.jpg"
+          "title": "Where does it come from, and is it worth keeping?",
+          "url": "https://media.forgecdn.net/attachments/2491/603/searchmaster-showcase-01-jpg.jpg"
         },
         {
-          "id": 2384455,
+          "id": 2491604,
           "file": "02-tooltip.jpg",
           "title": "The answer is already on the tooltip",
-          "url": "https://media.forgecdn.net/attachments/2384/455/itemsearch-showcase-02-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2491/604/searchmaster-showcase-02-jpg.jpg"
         },
         {
-          "id": 2384456,
-          "file": "03-sources.jpg",
-          "title": "Every source, sorted your way",
-          "url": "https://media.forgecdn.net/attachments/2384/456/itemsearch-showcase-03-jpg.jpg"
+          "id": 2491605,
+          "file": "03-search.jpg",
+          "title": "Items, creatures, quests, one search",
+          "url": "https://media.forgecdn.net/attachments/2491/605/searchmaster-showcase-03-jpg.jpg"
         },
         {
-          "id": 2384457,
+          "id": 2491606,
           "file": "04-verdict.jpg",
           "title": "Keep it, or sell it?",
-          "url": "https://media.forgecdn.net/attachments/2384/457/itemsearch-showcase-04-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2491/606/searchmaster-showcase-04-jpg.jpg"
         },
         {
-          "id": 2384458,
-          "file": "05-crafting.jpg",
-          "title": "Every recipe that wants it",
-          "url": "https://media.forgecdn.net/attachments/2384/458/itemsearch-showcase-05-jpg.jpg"
+          "id": 2491607,
+          "file": "05-creature.jpg",
+          "title": "Every creature, inside out",
+          "url": "https://media.forgecdn.net/attachments/2491/607/searchmaster-showcase-05-jpg.jpg"
         },
         {
-          "id": 2384459,
-          "file": "06-quests.jpg",
-          "title": "Quests that need it",
-          "url": "https://media.forgecdn.net/attachments/2384/459/itemsearch-showcase-06-jpg.jpg"
+          "id": 2491608,
+          "file": "06-creature-tooltip.jpg",
+          "title": "Know a creature before you pull it",
+          "url": "https://media.forgecdn.net/attachments/2491/608/searchmaster-showcase-06-jpg.jpg"
         },
         {
-          "id": 2384460,
+          "id": 2491609,
           "file": "07-skins.jpg",
           "title": "Nine skins, one click",
-          "url": "https://media.forgecdn.net/attachments/2384/460/itemsearch-showcase-07-jpg.jpg"
+          "url": "https://media.forgecdn.net/attachments/2491/609/searchmaster-showcase-07-jpg.jpg"
         }
       ]
     }

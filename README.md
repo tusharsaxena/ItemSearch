@@ -7,7 +7,7 @@
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-973%2F973_passing-green)
 
-![Item Search: Where every item comes from, and whether to keep it](https://media.forgecdn.net/attachments/2384/453/itemsearch-showcase-gif.gif)
+![Search Master: Every item and creature, where it comes from and what it's worth](https://media.forgecdn.net/attachments/2491/602/searchmaster-showcase-gif.gif)
 
 Ka0s Search Master tells you two things about any item: where it comes from, and whether you should
 keep it. Every item tooltip gets a short block listing where the item drops, which herbs, veins or
@@ -24,33 +24,33 @@ WoW Forever only. It reads its item, drop and quest data from the ForeverDB addo
 
 ## Screenshots
 
-**_Where does it drop, and should I keep it?_**
+**_Where does it come from, and is it worth keeping?_**
 
-![Where does it drop, and should I keep it?](https://media.forgecdn.net/attachments/2384/454/itemsearch-showcase-01-jpg.jpg)
+![Where does it come from, and is it worth keeping?](https://media.forgecdn.net/attachments/2491/603/searchmaster-showcase-01-jpg.jpg)
 
 **_The answer is already on the tooltip_**
 
-![The answer is already on the tooltip](https://media.forgecdn.net/attachments/2384/455/itemsearch-showcase-02-jpg.jpg)
+![The answer is already on the tooltip](https://media.forgecdn.net/attachments/2491/604/searchmaster-showcase-02-jpg.jpg)
 
-**_Every source, sorted your way_**
+**_Items, creatures, quests, one search_**
 
-![Every source, sorted your way](https://media.forgecdn.net/attachments/2384/456/itemsearch-showcase-03-jpg.jpg)
+![Items, creatures, quests, one search](https://media.forgecdn.net/attachments/2491/605/searchmaster-showcase-03-jpg.jpg)
 
 **_Keep it, or sell it?_**
 
-![Keep it, or sell it?](https://media.forgecdn.net/attachments/2384/457/itemsearch-showcase-04-jpg.jpg)
+![Keep it, or sell it?](https://media.forgecdn.net/attachments/2491/606/searchmaster-showcase-04-jpg.jpg)
 
-**_Every recipe that wants it_**
+**_Every creature, inside out_**
 
-![Every recipe that wants it](https://media.forgecdn.net/attachments/2384/458/itemsearch-showcase-05-jpg.jpg)
+![Every creature, inside out](https://media.forgecdn.net/attachments/2491/607/searchmaster-showcase-05-jpg.jpg)
 
-**_Quests that need it_**
+**_Know a creature before you pull it_**
 
-![Quests that need it](https://media.forgecdn.net/attachments/2384/459/itemsearch-showcase-06-jpg.jpg)
+![Know a creature before you pull it](https://media.forgecdn.net/attachments/2491/608/searchmaster-showcase-06-jpg.jpg)
 
 **_Nine skins, one click_**
 
-![Nine skins, one click](https://media.forgecdn.net/attachments/2384/460/itemsearch-showcase-07-jpg.jpg)
+![Nine skins, one click](https://media.forgecdn.net/attachments/2491/609/searchmaster-showcase-07-jpg.jpg)
 
 ## Usage
 

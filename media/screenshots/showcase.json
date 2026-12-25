@@ -398,5 +398,61 @@
   "capture": {
     "commit": "2b36208bc7f6604d9b5752d98ad53b7665745066",
     "date": "2026-12-25"
+  },
+  "published": {
+    "curseforge": {
+      "projectId": 1864875,
+      "date": "2026-12-25",
+      "images": [
+        {
+          "id": 2491602,
+          "file": "showcase.gif",
+          "title": "Search Master: Every item and creature, where it comes from and what it's worth",
+          "url": "https://media.forgecdn.net/attachments/2491/602/searchmaster-showcase-gif.gif"
+        },
+        {
+          "id": 2491603,
+          "file": "01-hero.jpg",
+          "title": "Where does it come from, and is it worth keeping?",
+          "url": "https://media.forgecdn.net/attachments/2491/603/searchmaster-showcase-01-jpg.jpg"
+        },
+        {
+          "id": 2491604,
+          "file": "02-tooltip.jpg",
+          "title": "The answer is already on the tooltip",
+          "url": "https://media.forgecdn.net/attachments/2491/604/searchmaster-showcase-02-jpg.jpg"
+        },
+        {
+          "id": 2491605,
+          "file": "03-search.jpg",
+          "title": "Items, creatures, quests, one search",
+          "url": "https://media.forgecdn.net/attachments/2491/605/searchmaster-showcase-03-jpg.jpg"
+        },
+        {
+          "id": 2491606,
+          "file": "04-verdict.jpg",
+          "title": "Keep it, or sell it?",
+          "url": "https://media.forgecdn.net/attachments/2491/606/searchmaster-showcase-04-jpg.jpg"
+        },
+        {
+          "id": 2491607,
+          "file": "05-creature.jpg",
+          "title": "Every creature, inside out",
+          "url": "https://media.forgecdn.net/attachments/2491/607/searchmaster-showcase-05-jpg.jpg"
+        },
+        {
+          "id": 2491608,
+          "file": "06-creature-tooltip.jpg",
+          "title": "Know a creature before you pull it",
+          "url": "https://media.forgecdn.net/attachments/2491/608/searchmaster-showcase-06-jpg.jpg"
+        },
+        {
+          "id": 2491609,
+          "file": "07-skins.jpg",
+          "title": "Nine skins, one click",
+          "url": "https://media.forgecdn.net/attachments/2491/609/searchmaster-showcase-07-jpg.jpg"
+        }
+      ]
+    }
   }
 }

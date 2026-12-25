@@ -63,7 +63,8 @@ right. The badge carries a score out of 100 for how sure it is (`Auction 100` is
 item's sources, three rows each with the most useful first: drops with their chances, gathering nodes
 with the skill each needs, your faction's vendors, quests (with the game's `!` and `?` marks, and how
 the item ties to each: Starts quest, Drop for quest, Used in quest or Reward from), the recipes it
-goes into with their skill levels, and what it's skinned from.
+goes into with their skill levels, and what it's skinned from. The last line names the key that opens
+the item in the window, `Ctrl-Alt-S: open in Search Master`.
 
 When the badge says to sell, it picks between **Vendor** and **Auction**. With Auctionator installed,
 an item says Auction when the price Auctionator last saw, less the auction house's cut and your

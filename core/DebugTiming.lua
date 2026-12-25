@@ -1,7 +1,7 @@
 -- core/DebugTiming.lua — timing lines in the debug console, while debug logging is on (NS-DBG-1).
 --
 -- The owner's in-game report (2026-12-18): a freeze on a creature hover and on Ctrl-Alt-S that
--- offline measurement does not reproduce. `/is perf` times only the tooltip and window buckets, so
+-- offline measurement does not reproduce. `/sm perf` times only the tooltip and window buckets, so
 -- these lines time the rest: a hover's parts, the key's parts, the ForeverDB loads, the stepped
 -- index build, and every frame that runs long.
 --

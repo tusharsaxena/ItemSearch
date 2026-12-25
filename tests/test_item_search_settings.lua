@@ -357,7 +357,7 @@ test("item search settings: a row's checkbox switches its own section, and follo
     NS.Helpers.RefreshPanel(ctx, true)
     assertEqual(labels(ctx), "Drops from,Sold by,Quests,Crafting,Skinned from,Gathered from")
     assertEqual(ticks(ctx), "111110", "the tick is the section's, not the row's")
-    -- a write from elsewhere (/is set, a profile switch) reaches the box through the refresher
+    -- a write from elsewhere (/sm set, a profile switch) reaches the box through the refresher
     assertTrue(NS.SchemaRuntime.Set("tooltip.sections.drops", false))
     NS.Helpers.RefreshPanel(ctx)
     assertEqual(ticks(ctx), "011110")
@@ -540,7 +540,7 @@ test("item search settings: the Item Search window's gear opens the settings pan
     local gear = NS.ItemSearchWindow.Frame().settingsButton
     assertTrue(gear ~= nil, "the window carries the gear")
     gear:__fire("OnClick")
-    assertEqual(opened, 1, "the launcher's opener, the one `/is config` runs")
+    assertEqual(opened, 1, "the launcher's opener, the one `/sm config` runs")
 end)
 
 -- ── the Comparison page (owner ruling R10: LibKa0s-Verdict-1.0's drop-in section) ────────────

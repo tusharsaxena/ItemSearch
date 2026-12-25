@@ -359,7 +359,7 @@ end
 -- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
 local TITLE_PLACE = { left = SP.NavWidth(), right = 8 }
 
---- The header's lock mark: the same seam `/is lock`, `/is unlock` and the launcher's Locked write.
+--- The header's lock mark: the same seam `/sm lock`, `/sm unlock` and the launcher's Locked write.
 local function toggleLock()
     NS.SetByPath("locked", not NS.GetSetting("locked"))
 end
@@ -397,7 +397,7 @@ local function buildTitle(f)
     bar:SetHeight(K.TITLE_H)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    -- A locked window does not move (the `locked` setting, the lock mark, `/is lock`).
+    -- A locked window does not move (the `locked` setting, the lock mark, `/sm lock`).
     bar:SetScript("OnDragStart", function()
         if NS.GetSetting("locked") == true then return end
         f:StartMoving()
@@ -708,7 +708,7 @@ local function applyLook()
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
     -- The corner grip follows the lock (R8B-GRIP): every lock route reaches here (the mark, the Lock
-    -- frame row, /is lock and unlock, the launcher's Locked, a profile switch, Reset all).
+    -- frame row, /sm lock and unlock, the launcher's Locked, a profile switch, Reset all).
     local grip = frame.resizeGrip
     if grip and grip.Sync then grip:Sync() end
     local lock = frame.lockButton
@@ -1357,7 +1357,7 @@ function ISW.Close()
     if frame then NS.FadeHide(frame) end
 end
 
---- The Show window toggle (`/is toggle`, the launcher's Show window, the key bindings): open (search
+--- The Show window toggle (`/sm toggle`, the launcher's Show window, the key bindings): open (search
 --- focused) or close.
 --- @return boolean shown
 function ISW.Toggle()
@@ -1372,7 +1372,7 @@ function ISW.Toggle()
     return ISW.Open()
 end
 
---- `/is search [name|id]`: open the window, and with text search for it now (an id is shown at
+--- `/sm search [name|id]`: open the window, and with text search for it now (an id is shown at
 --- once). Answers whether the window opened.
 --- @param rest string|nil
 --- @return boolean

@@ -226,7 +226,7 @@ end
 
 -- ── the slash verb ──────────────────────────────────────────────────────────────────────────
 
---- `/is npc <name or id>` (settings/Slash.lua): an id shows that creature; a name runs the window's
+--- `/sm npc <name or id>` (settings/Slash.lua): an id shows that creature; a name runs the window's
 --- search with it and shows its first creature, the search's other groups listed beside it; nothing
 --- opens the window. Answers whether the window shows. The window switched off says so once.
 --- @param rest string|nil

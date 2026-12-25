@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## AllowLoadGameType: camelot
 ## ExcludeLoadGameType: standard
-## Title: Ka0s Item Search
-## Notes: Search any item on WoW Forever: where it drops, how it is made or gathered, what it sells for and whether it is an upgrade for you.
+## Title: Ka0s Search Master
+## Notes: Search any item or creature on WoW Forever: where an item drops, how it is made or gathered, what it sells for and whether to keep it, and what a creature drops and where it stands.
 ## Author: add1kted2ka0s
 ## Version: 2.1.0
-## IconTexture: Interface\AddOns\ItemSearch\media\logos\itemsearch.logo.128.tga
-## SavedVariables: ItemSearchDB, ItemSearchPerfDB
+## IconTexture: Interface\AddOns\SearchMaster\media\logos\searchmaster.logo.128.tga
+## SavedVariables: SearchMasterDB, SearchMasterPerfDB
 ## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom
 ## DefaultState: enabled
 ## Category-enUS: UI

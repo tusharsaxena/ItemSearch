@@ -19,8 +19,8 @@ local function runPerf(rest)
 end
 
 local function runResetAll()
-    if StaticPopup_Show and StaticPopupDialogs.ITEMSEARCH_RESET_ALL then
-        StaticPopup_Show("ITEMSEARCH_RESET_ALL")
+    if StaticPopup_Show and StaticPopupDialogs.SEARCHMASTER_RESET_ALL then
+        StaticPopup_Show("SEARCHMASTER_RESET_ALL")
     else
         NS.Helpers.RestoreAllDefaults()
         NS.Print(L["All settings reset to defaults."])
@@ -36,24 +36,24 @@ NS.COMMANDS = {
     {"hide",        L["Hide the Item Search window"],             function() NS.Window.Hide() end},
     -- The one toggle handler the launcher's Show window entry and the key binding share (launcher-§6).
     {"toggle",      L["Show or hide the Item Search window"],     function() NS.Window.Toggle() end},
-    {"search",      L["Search an item by name or id \226\128\148 `/is search <name or id>`"],
+    {"search",      L["Search an item by name or id \226\128\148 `/sm search <name or id>`"],
                                                                   function(rest) NS.ItemSearchWindow.SlashSearch(rest) end},
-    {"npc",         L["Search a creature by name or id \226\128\148 `/is npc <name or id>`"],
+    {"npc",         L["Search a creature by name or id \226\128\148 `/sm npc <name or id>`"],
                                                                   function(rest) NS.ItemSearchSubject.SlashNPC(rest) end},
-    {"wowhead",     L["Show the Wowhead link to copy \226\128\148 `/is wowhead [item|npc|quest] <id>`"],
+    {"wowhead",     L["Show the Wowhead link to copy \226\128\148 `/sm wowhead [item|npc|quest] <id>`"],
                                                                   function(rest) NS.Wowhead.Slash(rest) end},
     {"lock",        L["Lock the window in place"],                function() setAndEcho("locked", true) end},
     {"unlock",      L["Unlock the window so it can be dragged"],  function() setAndEcho("locked", false) end},
     {"test",        L["Turn test mode on or off"],                function() NS.ToggleTestMode() end},
     {"enable",      L["Turn the addon on"],                       function() setAndEcho("enabled", true) end},
-    {"disable",     L["Turn the addon off \226\128\148 `/is enable` turns it back on"],
+    {"disable",     L["Turn the addon off \226\128\148 `/sm enable` turns it back on"],
                                                                   function() setAndEcho("enabled", false) end},
     {"list",        L["List every setting and its current value"], function() cli:CliList() end},
-    {"get",         L["Print a setting's current value \226\128\148 `/is get <path>`"],
+    {"get",         L["Print a setting's current value \226\128\148 `/sm get <path>`"],
                                                                   function(rest) cli:CliGet(rest) end},
-    {"set",         L["Set a setting \226\128\148 `/is set <path> <value>` (try /is list)"],
+    {"set",         L["Set a setting \226\128\148 `/sm set <path> <value>` (try /sm list)"],
                                                                   function(rest) cli:CliSet(rest) end},
-    {"reset",       L["Reset one setting to its default \226\128\148 `/is reset <path>`"],
+    {"reset",       L["Reset one setting to its default \226\128\148 `/sm reset <path>`"],
                                                                   function(rest) cli:CliReset(rest) end},
     {"resetall",    L["Reset this profile to defaults"],          function() runResetAll() end},
     {"debug",       L["Toggle the debug console \226\128\148 `on`/`off` enable/disable logging"],
@@ -63,7 +63,7 @@ NS.COMMANDS = {
         end},
     {"diagnostics", L["Write the diagnostics report to the debug console"],
                                                                   function() NS.DebugLog:RunDiagnostics() end},
-    {"perf",        L["Measure performance \226\128\148 try `/is perf` for the workflow"],
+    {"perf",        L["Measure performance \226\128\148 try `/sm perf` for the workflow"],
                                                                   function(rest) runPerf(rest) end},
     {"version",     L["Print the addon version"],                 function() cli:CliVersion() end},
 }
@@ -75,12 +75,12 @@ if not SlashLib then
     local DISABLED_LINE_FORMAT = "%s is disabled \226\128\148 enable it with |cFFFFFF00%s|r"
     local function absent(verb)
         return function()
-            NS.Print(L["%s is unavailable: the LibKa0s library did not load."]:format("/is " .. verb))
+            NS.Print(L["%s is unavailable: the LibKa0s library did not load."]:format("/sm " .. verb))
         end
     end
     local function rows(indent)
         local out = {}
-        for i, e in ipairs(NS.COMMANDS) do out[i] = indent .. "/is " .. e[1] .. "  " .. e[2] end
+        for i, e in ipairs(NS.COMMANDS) do out[i] = indent .. "/sm " .. e[1] .. "  " .. e[2] end
         return out
     end
     cli = {
@@ -102,7 +102,7 @@ if not SlashLib then
         HelpHeader      = function() return L["v%s slash commands"]:format(NS.Version()) end,
         HelpRows        = function() return rows("  ") end,
         LandingRows     = function() return rows("") end,
-        DisabledLine    = function() return DISABLED_LINE_FORMAT:format(NS.Constants.BRAND, "/is enable") end,
+        DisabledLine    = function() return DISABLED_LINE_FORMAT:format(NS.Constants.BRAND, "/sm enable") end,
         -- Slash 24 (LibKa0s v1.129.0): the perf-hold refusal line; nothing holds perf without the library.
         PerfHeldLine    = function() return "Not available during a performance capture." end,
         CliList         = absent("list"),
@@ -119,8 +119,8 @@ if not SlashLib then
     }
 else
     cli = SlashLib:New({
-        slash        = "/is",
-        slashAliases = { "/itemsearch" },
+        slash        = "/sm",
+        slashAliases = { "/searchmaster" },
         commands     = NS.COMMANDS,                       -- passed IN, never owned by the library
         aliases      = { options = "config" },
         -- The disabled gate (slash-commands-§7): every verb but the live ones refuses on one line.
@@ -149,6 +149,6 @@ NS.Slash = cli
 --- The two chat commands, both onto one dispatcher. Called from OnInitialize.
 function NS.RegisterSlash()
     local function dispatch(msg) cli:OnSlash(msg) end
-    NS.addon:RegisterChatCommand("is", dispatch)
-    NS.addon:RegisterChatCommand("itemsearch", dispatch)
+    NS.addon:RegisterChatCommand("sm", dispatch)
+    NS.addon:RegisterChatCommand("searchmaster", dispatch)
 end

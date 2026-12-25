@@ -23,7 +23,7 @@ local SHARED = "creatures,creaturesRebuild,foreverdb,foreverdbFull,recipes"
 local function stepperOf(m) return m.LibStub("LibKa0s-Stepper-1.0", true) end
 local function hostOf(m)
     local A = stepperOf(m).__announce
-    return A and A.hosts and A.hosts.ItemSearch or nil
+    return A and A.hosts and A.hosts.SearchMaster or nil
 end
 
 test("announce: OnEnable registers Item Search with the five shared load-time jobs", function()

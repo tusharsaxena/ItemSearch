@@ -127,8 +127,8 @@ test("head icons: Contents draws Section icons, one icon chooser per section; th
     -- A row's spec writes through NS.ItemSearchHeadIcons and draws the shipped icon for none.
     local spec = NS.addon.Settings.ItemSearchPage.IconSpec(NS.addon.Settings.ITEM_SEARCH_SECTIONS[1])
     -- the browser's title is the bare name (standalone-windows, the window-titles run's owed follow-up)
-    -- red under: the branded "Ka0s Item Search"
-    assertEqual(spec.title, "Item Search")
+    -- red under: the branded "Ka0s Search Master"
+    assertEqual(spec.title, "Search Master")
     assertEqual(spec.default(), HI.DEFAULTS.drops)
     spec.choose("Interface\\Icons\\INV_Misc_Gem_01", nil)
     assertEqual((spec.get()), "Interface\\Icons\\INV_Misc_Gem_01")

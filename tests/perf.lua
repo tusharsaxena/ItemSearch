@@ -5,7 +5,7 @@
 local Loader     = dofile("tests/_kit/loader.lua")
 dofile("tests/client_pin.lua")(Loader)   -- Forever-only: every run is the Forever profile (clients-§9)
 local buildMocks = dofile("tests/wow_mock.lua")
-Loader.addonName = "ItemSearch"
+Loader.addonName = "SearchMaster"
 
 local opts = { out = nil, label = "offline" }
 do
@@ -28,7 +28,7 @@ print("")
 
 local mocks, NS = buildMocks(), {}
 Loader.loadAll(Loader.libKa0sFiles(), NS, mocks)
-Loader.loadAll(Loader.tocFiles("ItemSearch.toc"), NS, mocks)
+Loader.loadAll(Loader.tocFiles("SearchMaster.toc"), NS, mocks)
 NS.addon:OnInitialize()
 NS.db.profile.skin.pickerSeen = true
 NS.addon:OnEnable()

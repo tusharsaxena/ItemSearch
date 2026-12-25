@@ -9,14 +9,14 @@ local buildMocks = dofile("tests/wow_mock.lua")
 
 local mocks = buildMocks()
 local NS = {}
-Loader.addonName = "ItemSearch"
+Loader.addonName = "SearchMaster"
 
 -- The vendored library, read out of LibKa0s.xml and then LibKa0sForever.xml in XML order (the TOC
 -- reaches it through those two .xml files, which tocFiles cannot see); a short hand list would test
 -- stubs and stay green.
 local LIB_FILES = Loader.libKa0sFiles()
 -- The addon's own files come from the TOC, so the runner cannot drift from what the client loads.
-local ADDON_FILES = Loader.tocFiles("ItemSearch.toc")
+local ADDON_FILES = Loader.tocFiles("SearchMaster.toc")
 
 Loader.loadAll(LIB_FILES, NS, mocks)
 Loader.loadAll(ADDON_FILES, NS, mocks)
@@ -241,7 +241,7 @@ Kit.skinValues = {
 
 -- The skin-switch test (skinning-§1): every surface this addon paints.
 Kit.skinSwitch = {
-    owner = "ItemSearch",
+    owner = "SearchMaster",
     skin  = function() return mocks.LibStub("LibKa0s-Skin-1.0") end,
     surfaces = {
         { name = "the Item Search window", build = function()

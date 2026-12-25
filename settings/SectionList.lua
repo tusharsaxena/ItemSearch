@@ -195,7 +195,7 @@ end
 
 --- The Sections subsection's afterSubgroup (its heading is the subsection's, drawn by the flow
 --- engine): the one-line help, then the list on a placeholder the height of its rows. Repainted on
---- every render and after every write (Defaults, a profile switch, `/is set`), through the page's
+--- every render and after every write (Defaults, a profile switch, `/sm set`), through the page's
 --- refreshers. One list a page: `ctx.isSectionOrder` (the host) and `ctx.isSectionList` (the list).
 --- @param ctx table
 --- @param spec table

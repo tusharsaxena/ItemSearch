@@ -14,7 +14,7 @@ local _, NS = ...
 -- ONE TAB A KEYSTROKE. A typed search (the debounce, the fold's kept search, the index's search again)
 -- runs the open tab's search alone in its frame; the other tabs' searches follow, one a frame (a
 -- cancelable next-frame handle), so a keystroke's frame stays inside the 16 ms budget, and each fills
--- its tab's count. A deliberate search (Enter, `/is search`, a Search finds switch) runs all three at
+-- its tab's count. A deliberate search (Enter, `/sm search`, a Search finds switch) runs all three at
 -- once. A click on a tab whose search has not run yet runs it then.
 --
 -- WHICH TAB (NS.ItemSearchBrowse.PickTab). On a new query the open tab stays while it has rows (or
@@ -78,7 +78,7 @@ end
 
 -- ── the window's reads (WS) ─────────────────────────────────────────────────────────────────
 
---- Set the box's text without searching (`/is search <text>` sets it, then runs the search now).
+--- Set the box's text without searching (`/sm search <text>` sets it, then runs the search now).
 --- @param t string|nil
 function WS.SetText(t) query = type(t) == "string" and t or "" end
 

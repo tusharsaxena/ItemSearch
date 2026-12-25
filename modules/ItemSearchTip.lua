@@ -22,7 +22,7 @@ local _, NS = ...
 -- (NS.ItemSearchTipCache, modules/ItemSearchTipCache.lua, ItemSearch#4): a refill of a held item
 -- whose inputs did not move paints the kept lines without ranking or building them again. The
 -- refill rate this saves on ("about five times a second", below) is unmeasured in the client:
--- ItemSearch#5's in-game smoke owes the `/is perf` capture of the `tooltipBlock` bucket.
+-- ItemSearch#5's in-game smoke owes the `/sm perf` capture of the `tooltipBlock` bucket.
 --
 -- SECRET-SAFE. The call reads the post call's data.id (else the id in data.hyperlink; TB.ItemID),
 -- data.hyperlink as the variant the badge judges (NS.Compat.PlainLink, IS-39), and nothing else of

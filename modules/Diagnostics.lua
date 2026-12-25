@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/Diagnostics.lua — this addon's sections of `/is diagnostics` (debug-logging-§14). The
+-- modules/Diagnostics.lua — this addon's sections of `/sm diagnostics` (debug-logging-§14). The
 -- library writes the markers, the identity header, a pcall per section and the cap.
 NS.Diagnostics = NS.Diagnostics or {}
 

@@ -910,7 +910,7 @@ end)
 
 test("item search: the first read of a session drops learned entries the shipped table covers", function()
     local NS = T.newAddon()
-    _G.ItemSearchDB = { global = { learnedRecipes = {
+    _G.SearchMasterDB = { global = { learnedRecipes = {
         [3275] = { skillLine = 129, reagents = { [2589] = 1 } },
         [990901] = { skillLine = 129, reagents = { [2589] = 2 } },
     } } }

@@ -17,7 +17,7 @@ end)
 test("database: the store is the addon's own; nothing names another addon's SavedVariables", function()
     -- library-stack-§6: Item Search starts fresh and never reads Drop Watcher's store.
     local Loader = dofile("tests/_kit/loader.lua")
-    for _, path in ipairs(Loader.tocFiles("ItemSearch.toc")) do
+    for _, path in ipairs(Loader.tocFiles("SearchMaster.toc")) do
         local f = assert(io.open(path, "rb"))
         local src = f:read("*a")
         f:close()
@@ -33,13 +33,13 @@ end)
 
 test("database: v2 folds the tooltip's old also section into Quests, in every stored profile (IS-9)", function()
     local A = T.newAddon()
-    _G.ItemSearchDB = { global = { schemaVersion = 1 }, profiles = {
+    _G.SearchMasterDB = { global = { schemaVersion = 1 }, profiles = {
         Main = { tooltip = { sections = { also = true, quests = false }, order = { "also", "drops", "quests" } } },
         Alt = { tooltip = { sections = { also = false }, order = { "quests", "also", "vendors" } } },
         Bare = {},
     } }
     A.addon:OnInitialize()
-    local p = _G.ItemSearchDB.profiles
+    local p = _G.SearchMasterDB.profiles
     -- red under: no step 2 (the also key left behind, and a stored order the setting's check refuses)
     -- (rawget: the store's profile tables read their defaults through a metatable)
     T.assertNil(rawget(p.Main.tooltip.sections, "also")); T.assertNil(rawget(p.Alt.tooltip.sections, "also"))
@@ -54,7 +54,7 @@ end)
 
 test("database: v3 stamps the creature settings' arrival and moves no stored value (NPC Search)", function()
     local A = T.newAddon()
-    _G.ItemSearchDB = { global = { schemaVersion = 2 }, profiles = {
+    _G.SearchMasterDB = { global = { schemaVersion = 2 }, profiles = {
         Default = { window = { searchNPCs = false }, tooltip = { rows = 5 } },
     } }
     A.addon:OnInitialize()
@@ -70,13 +70,13 @@ end)
 
 test("database: v4 retires the Drops table's Auction column switch in every stored profile (IR-IS-W4, R8)", function()
     local A = T.newAddon()
-    _G.ItemSearchDB = { global = { schemaVersion = 3 }, profiles = {
+    _G.SearchMasterDB = { global = { schemaVersion = 3 }, profiles = {
         Main = { window = { auctionColumn = false, dropsSort = "value" } },
         Alt = { window = { auctionColumn = true } },
         Bare = {},
     } }
     A.addon:OnInitialize()
-    local p = _G.ItemSearchDB.profiles
+    local p = _G.SearchMasterDB.profiles
     -- red under: no step 4 (the retired switch left in the store, with no row to change it)
     assertEqual(A.db.global.schemaVersion, A.SCHEMA_VERSION)
     T.assertNil(rawget(p.Main.window, "auctionColumn")); T.assertNil(rawget(p.Alt.window, "auctionColumn"))
@@ -88,12 +88,12 @@ end)
 
 test("database: v5 maps a stored Waypoints choice onto the library's shared list, once (IR-IS-ADOPT, LibKa0s#141)", function()
     local A = T.newAddon()
-    _G.ItemSearchDB = { global = { schemaVersion = 4 }, profiles = {
+    _G.SearchMasterDB = { global = { schemaVersion = 4 }, profiles = {
         Tom = { waypoints = "tomtom" }, Arrow = { waypoints = "arrow" }, Auto = { waypoints = "auto" },
         Old = { waypoints = "client" }, Bare = {},
     } }
     A.addon:OnInitialize()
-    local p = _G.ItemSearchDB.profiles
+    local p = _G.SearchMasterDB.profiles
     -- red under: no step 5 (a value off the shared list left in the store, which the row then refuses)
     assertTrue(A.SCHEMA_VERSION >= 5)
     assertEqual(A.db.global.schemaVersion, A.SCHEMA_VERSION)
@@ -108,7 +108,7 @@ end)
 
 test("database: v6 writes the creature block's In your log section just before Quests in a stored order (ItemSearch#17, IS17-1)", function()
     local A = T.newAddon()
-    _G.ItemSearchDB = { global = { schemaVersion = 5 }, profiles = {
+    _G.SearchMasterDB = { global = { schemaVersion = 5 }, profiles = {
         -- moved whole: every entry differs from the v5 default, so every entry is stored
         Moved = { creatures = { sectionOrder = { "drops", "quests", "worth", "stillNeed", "skins", "vendor", "trainer" } } },
         -- AceDB stripped the entries equal to the v5 default (1 and 2: quests, drops): gaps there
@@ -119,7 +119,7 @@ test("database: v6 writes the creature block's In your log section just before Q
         Bare = {}, NoOrder = { creatures = { hideGray = true } },
     } }
     A.addon:OnInitialize()
-    local p = _G.ItemSearchDB.profiles
+    local p = _G.SearchMasterDB.profiles
     local function order(name) return table.concat(p[name].creatures.sectionOrder, ",") end
     -- red under: no step 6 (the stored order read with the new default in its gaps, In your log last)
     assertEqual(A.SCHEMA_VERSION, 6); assertEqual(A.db.global.schemaVersion, 6)
@@ -153,10 +153,10 @@ test("database: a 2.1.0-release store (schema v2) upgrades end to end to v6, val
             skin = { pickerSeen = true },
         }
     end
-    _G.ItemSearchDB = { global = { schemaVersion = 2, minimap = { hide = true } },
+    _G.SearchMasterDB = { global = { schemaVersion = 2, minimap = { hide = true } },
         profiles = { Default = tagEra("tomtom"), Arrow = tagEra("arrow"), Old = tagEra("client") } }
     A.addon:OnInitialize()
-    local p = _G.ItemSearchDB.profiles
+    local p = _G.SearchMasterDB.profiles
     -- red under: a runner that stops short of v6, a step 5 that drops or leaves an off-list value, or a
     -- step that rewrites a tag-era value
     assertEqual(A.db.global.schemaVersion, 6, "the stamp reaches v6")
@@ -187,7 +187,7 @@ test("database: a 2.1.0-release store (schema v2) upgrades end to end to v6, val
         end
     end
     check("Default"); check("Arrow"); check("Old")
-    assertEqual(rawget(_G.ItemSearchDB.global.minimap, "hide"), true, "the global minimap table stays")
+    assertEqual(rawget(_G.SearchMasterDB.global.minimap, "hide"), true, "the global minimap table stays")
     -- the active profile reads the tag-era values, and the post-tag rows their defaults
     assertEqual(A.db:GetCurrentProfile(), "Default")
     assertEqual(A.db.profile.tooltip.rows, 5); assertEqual(A.db.profile.waypoints, "tomtom")

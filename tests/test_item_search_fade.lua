@@ -12,7 +12,7 @@ local test, assertEqual, assertTrue, assertFalse =
 
 local FDB = dofile("tests/_kit/mock_foreverdb.lua")
 
-local OWNER = "ItemSearch"   -- the addon's folder, the fade's owner (library-stack-§8)
+local OWNER = "SearchMaster"   -- the addon's folder, the fade's owner (library-stack-§8)
 
 local function enabled()
     local NS, _, m = T.enableAddon{ mock = function(mm)

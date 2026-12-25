@@ -221,14 +221,14 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
         local out = M.__printed()
         if verb == "help" then
             -- help prints the whole index while disabled (the library heads it with the notice).
-            assertTrue(#out > 2, "/is help prints the index while disabled: " .. joined(out))
+            assertTrue(#out > 2, "/sm help prints the index while disabled: " .. joined(out))
         elseif LIVE[verb] then
             for _, line in ipairs(out) do
-                assertFalse(line:find(refusal, 1, true) ~= nil, "/is " .. verb .. " refused: " .. line)
+                assertFalse(line:find(refusal, 1, true) ~= nil, "/sm " .. verb .. " refused: " .. line)
             end
         else
-            assertEqual(#out, 1, "/is " .. verb .. " refuses on ONE line: " .. joined(out))
-            assertTrue(out[1]:find(refusal, 1, true) ~= nil, "/is " .. verb .. ": " .. tostring(out[1]))
+            assertEqual(#out, 1, "/sm " .. verb .. " refuses on ONE line: " .. joined(out))
+            assertTrue(out[1]:find(refusal, 1, true) ~= nil, "/sm " .. verb .. ": " .. tostring(out[1]))
         end
     end
     -- The reserved verbs' other forms: `debug diagnostics` answers as `diagnostics` does.
@@ -237,16 +237,16 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
         M.__resetPrinted()
         NS.Slash:OnSlash(line)
         local out = M.__printed()
-        assertTrue(#out >= 1, "/is " .. line .. " printed nothing while disabled")
+        assertTrue(#out >= 1, "/sm " .. line .. " printed nothing while disabled")
         for _, l in ipairs(out) do
-            assertFalse(l:find(refusal, 1, true) ~= nil, "/is " .. line .. " refused: " .. l)
+            assertFalse(l:find(refusal, 1, true) ~= nil, "/sm " .. line .. " refused: " .. l)
         end
     end
     NS.DebugLog:Hide()
     disable()
     opened = 0
     NS.Slash:OnSlash("")
-    assertEqual(opened, 1, "a bare /is opens the settings panel while disabled")
+    assertEqual(opened, 1, "a bare /sm opens the settings panel while disabled")
     NS.OpenOptionsPanel = realOpen
     enable()
     -- Under the perf hold alone, a feature verb answers the capture line, never the disabled one.
@@ -283,10 +283,10 @@ test("disabled 7b: under the perf hold alone every feature verb refuses on the c
             NS.Slash:OnSlash(verb)
             local out, writes = M.__printed(), #M.__svWrites()
             NS.Lifecycle:Release(NS.HOLD_PERF)
-            -- red under: no isPerfHeld in the descriptor (/is lock writes `locked` under the hold)
-            assertEqual(#out, 1, "/is " .. verb .. " refuses on ONE line: " .. joined(out))
-            assertTrue(out[1]:find(line, 1, true) ~= nil, "/is " .. verb .. ": " .. tostring(out[1]))
-            assertEqual(writes, 0, "/is " .. verb .. " wrote SavedVariables under the perf hold")
+            -- red under: no isPerfHeld in the descriptor (/sm lock writes `locked` under the hold)
+            assertEqual(#out, 1, "/sm " .. verb .. " refuses on ONE line: " .. joined(out))
+            assertTrue(out[1]:find(line, 1, true) ~= nil, "/sm " .. verb .. ": " .. tostring(out[1]))
+            assertEqual(writes, 0, "/sm " .. verb .. " wrote SavedVariables under the perf hold")
         end
     end
     NS.Window.Hide()
@@ -394,6 +394,6 @@ test("disabled 10: releasing ONE hold does not resurrect an addon the other hold
     T.assertLatchHoldOrder{
         lifecycle = NS.Lifecycle, perfHold = NS.HOLD_PERF,
         setEnabled = function(on) NS.SetByPath("enabled", on) end,
-        regSet = regSet, label = "ItemSearch",
+        regSet = regSet, label = "SearchMaster",
     }
 end)

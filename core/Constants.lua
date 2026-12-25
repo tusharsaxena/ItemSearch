@@ -7,11 +7,11 @@ local C = NS.Constants
 -- lines' subject, the Options parent title and the settings strings, the key binding's section and
 -- the diagnostics markers, the surfaces that list this addon among others. Never the TOC ## Title,
 -- never the folder name.
-C.BRAND = "Ka0s Item Search"
+C.BRAND = "Ka0s Search Master"
 -- The bare addon name, the brand inside this addon's own windows and HUD strips: the Item Search
 -- window's title (its test-mode variant too), the debug console's and the perf window's. Ka0s
 -- stays in the TOC Title and on the top-level settings page (owner ruling, 2026-12-04).
-C.BRAND_SHORT = "Item Search"
+C.BRAND_SHORT = "Search Master"
 
 -- A real client font as the last rung, never nil (debug-logging-§2).
 C.FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
@@ -142,7 +142,7 @@ C.ITEM_SEARCH = {
     DEBOUNCE    = 0.25,
     LEARN_DELAY = 1,
     -- The Item Search key's binding (Bindings.xml's second row, modules/Window.lua's button).
-    BINDING     = "CLICK ItemSearchKey:LeftButton",
+    BINDING     = "CLICK SearchMasterKey:LeftButton",
     -- The separator's inset from the tooltip's left and right edges, in UI units.
     RULE_INSET  = 8,
     -- The recipe glyphs' size in pixels, the tooltip's and the window's alike: an explicit escape
@@ -229,7 +229,7 @@ C.ITEM_SEARCH = {
     -- cut and the margin are settings (`auction.*`), each within its MAX. BOUND: the bind types an
     -- auction never takes.
     AUCTION = {
-        CALLER = "ItemSearch",
+        CALLER = "SearchMaster",
         DURATIONS = { 2, 8, 24 },
         DEPOSIT = { [2] = 0.05, [8] = 0.20, [24] = 0.60 },
         DURATION = 8,
@@ -254,7 +254,7 @@ C.ITEM_SEARCH = {
     -- the Item Search key's is (modules/ItemSearchKey.lua), in the client's modifier order.
     WOWHEAD = {
         BASE        = "https://www.wowhead.com/forever/",
-        BINDING     = "CLICK ItemSearchWowheadKey:LeftButton",
+        BINDING     = "CLICK SearchMasterWowheadKey:LeftButton",
         DEFAULT_KEY = "ALT-CTRL-W",
     },
     -- The window (modules/ItemSearchWindow.lua): its global name (the UISpecialFrames entry), its
@@ -303,7 +303,7 @@ C.ITEM_SEARCH = {
     -- creature's own recipes (1 to 5 creatures each, 844 recipes).
     WORLD_DROPPERS = 20,
     WINDOW = {
-        NAME = "ItemSearchWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
+        NAME = "SearchMasterWindow", WIDTH = 1180, HEIGHT = 680, MIN_W = 900, MIN_H = 520,
         LEFT_W = 260, MATCHES = 50, ICON = 32, PIN = 14, LOAD_RETRY = 0.5,
         -- the left pane's search tabs (R6): their height, the gap above (under the search box) and below
         -- (over the Matches header)

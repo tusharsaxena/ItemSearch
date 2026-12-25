@@ -2,7 +2,7 @@
 -- run's spec §6, mockup board NPCSettings): the Creatures page's rows (settings/CreatureRows.lua), their
 -- defaults (defaults/Profile.lua) and dimming, the page's registration and its Defaults, the window rows'
 -- reactions (what the search finds, the Drops tab's start order, the Auction column), the in-log owner
--- token, and `/is npc`. Every ForeverDB value is the kit fake's invented data.
+-- token, and `/sm npc`. Every ForeverDB value is the kit fake's invented data.
 
 local T = _G.IS_TEST
 local test, assertEqual, assertTrue, assertFalse, assertNil =
@@ -279,9 +279,9 @@ test("npc settings: the Drops table's start order offers Value, the per kill col
     assertTrue(rowOf(NS, "window.auctionColumn") == nil, "no Show the Auction column row")
 end)
 
--- ── /is npc ─────────────────────────────────────────────────────────────────────────────────
+-- ── /sm npc ─────────────────────────────────────────────────────────────────────────────────
 
-test("npc settings: /is npc is in the slash table, after search", function()
+test("npc settings: /sm npc is in the slash table, after search", function()
     local NS = enabled({ load = false })
     local at = {}
     for i, e in ipairs(NS.COMMANDS) do at[e[1]] = i end
@@ -289,7 +289,7 @@ test("npc settings: /is npc is in the slash table, after search", function()
     assertEqual(at.npc, at.search + 1)
 end)
 
-test("npc settings: /is npc <id> shows that creature, /is npc <name> its first match, with the search listed", function()
+test("npc settings: /sm npc <id> shows that creature, /sm npc <name> its first match, with the search listed", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     NS.Slash:OnSlash("npc " .. IDS.gnoll)
@@ -303,7 +303,7 @@ test("npc settings: /is npc <id> shows that creature, /is npc <name> its first m
     W.Close()
 end)
 
-test("npc settings: /is npc with the window switched off says so and opens nothing", function()
+test("npc settings: /sm npc with the window switched off says so and opens nothing", function()
     local NS, m = enabled()
     NS.SetByPath("window.enabled", false)
     m.__resetPrinted()

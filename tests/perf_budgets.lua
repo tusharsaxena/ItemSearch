@@ -39,8 +39,8 @@
 --   Settings    the Item Search page (its Contents tab holds the host-built section order list and
 --               the icon choosers) on its first draw and two tab switches, and the Creatures page
 --               (its rows are settings/RowMakers.lua's makers) on its first draw and a tab switch
---   Reports     `/is diagnostics` (walks the saved variables) and `/is list` (every setting, in chat)
---   Test mode   its start and its end (`/is test`; Item Search ships no simulator)
+--   Reports     `/sm diagnostics` (walks the saved variables) and `/sm list` (every setting, in chat)
+--   Test mode   its start and its end (`/sm test`; Item Search ships no simulator)
 --   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1); a
 --               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14);
 --               a hover with 3 Top drops and 3 Still need rows and their hung item icons, its first
@@ -188,7 +188,7 @@
 -- Moved by the common turn-in settings (ItemSearch#15, IS15-2, 2026-12-24; three runs, the same figures
 -- each time): Creatures > Contents > Quests gains the Hide common turn-in quests switch and the Always hide
 -- and Never hide quest lists, two LibKa0s IdLists (each an id input, its Add button and its status line);
--- `/is list` lists the three new rows:
+-- `/sm list` lists the three new rows:
 --   settingsCreaturesTab              bytes 750,667, widgets 46 (ceilings 638,800 and 35)
 --   settingsCreatureSectionsRepaint   bytes 385,026, widgets 39 (ceilings 265,400 and 35)
 --   reportList                        bytes 72,305, lines 122 (ceilings 71,900 and 120)
@@ -199,7 +199,7 @@
 --   npcHoverCommonCold                175,160 bytes, 33 API calls, frames 1, 1.3 to 1.4 ms
 --   npcHoverCommonWarm                3,949 bytes, 2 API calls
 -- Moved by the world-drop recipe switch (ItemSearch#16, IS16-2, 2026-12-24; three runs, the same figures each
--- time): Creatures > Contents > Drops gains Include world-drop recipes in Still need; `/is list` lists the
+-- time): Creatures > Contents > Drops gains Include world-drop recipes in Still need; `/sm list` lists the
 -- new row:
 --   settingsCreaturesTab              bytes 760,168, widgets 47 (ceilings 765,700 and 46)
 --   settingsCreatureSectionsRepaint   bytes 396,442, widgets 40 (ceilings 392,700 and 39)
@@ -213,7 +213,7 @@
 --   npcHoverNeedWarm                  5,359 bytes, 2 API calls
 -- Moved by the In your log section (ItemSearch#17, IS17-1, 2026-12-24; three runs, the same figures each
 -- time): Creatures > Contents > Sections gains In your log, one more row in the drag list (its frame,
--- handle and box) and one more schema row; `/is list` lists it:
+-- handle and box) and one more schema row; `/sm list` lists it:
 --   settingsCreaturesTab              bytes 807,544, API calls 46, frames 26, widgets 48 (ceilings 775,400,
 --                                     42, 23 and 47)
 --   settingsCreatureSectionsRepaint   binds 8 (ceiling 7)

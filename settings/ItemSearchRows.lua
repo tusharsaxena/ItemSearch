@@ -264,7 +264,7 @@ Settings.ITEM_SEARCH_SECTION_ICONS = L["Section icons"]
 local function contentsTab()
     local T = D.tooltip
     local off = M.unless("tooltip.enabled", true)
-    -- Each section's switch and the order, kept in the schema (Defaults, `/is set`, `/is list`) and
+    -- Each section's switch and the order, kept in the schema (Defaults, `/sm set`, `/sm list`) and
     -- drawn as the one drag list (skipRender, settings/ItemSearchPage.lua over settings/SectionList.lua).
     local sections = { page = PAGE, group = L["Contents"], subgroup = Settings.ITEM_SEARCH_SECTIONS_HEADING,
         disabledIf = off, skipRender = true }
@@ -311,7 +311,7 @@ local function window()
     local at = { page = PAGE, group = L["Item Search window"], subgroup = L["Opening and data"],
         onChange = repaintSearchWindow }
     M.bool("window.enabled", W.enabled, L["Enable the Item Search window"],
-        L["The Item Search window: search an item by name or id and see every source, quest and recipe. Opened by the Item Search key, the Show window key, the minimap button's menu or /is search. Off, it does not open, and with the tooltip block off too ForeverDB is never loaded."],
+        L["The Item Search window: search an item by name or id and see every source, quest and recipe. Opened by the Item Search key, the Show window key, the minimap button's menu or /sm search. Off, it does not open, and with the tooltip block off too ForeverDB is never loaded."],
         M.with(at, { solo = true, onChange = windowSwitch }))
     -- Round 3 spec §4.6: when ForeverDB_Full (the uncapped companion addon, its map spots) loads, if ever.
     local on = M.unless("window.enabled", true)

@@ -43,12 +43,12 @@
 
 local base = dofile("tests/_kit/mock_base.lua")
 
-local WINDOW_NAME = "ItemSearchWindow"
+local WINDOW_NAME = "SearchMasterWindow"
 
 -- The main window and every frame built inside it, recorded (modules/Window.lua and the tabs it
 -- hosts): the kit's frame answers every unmodeled getter with the frame itself, so "the window went
 -- back to where it started" or "the badge reads `Encounter · 2 queued`" could not fail without this.
--- A frame is decorated when it is the Item Search window (`ItemSearchWindow`, WINDOW_NAME), or when
+-- A frame is decorated when it is the Item Search window (`SearchMasterWindow`, WINDOW_NAME), or when
 -- its parent is decorated (`__isTree`), so the whole tree is, and nothing outside it changes.
 
 -- Text, color, font, texture, vertex color and check state, recorded on any widget or region of

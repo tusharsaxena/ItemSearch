@@ -17,7 +17,7 @@ local lib = LibStub and LibStub("LibKa0s-Options-1.0", true)
 
 local descriptor = {
     parentTitle   = NS.Constants.BRAND,
-    mainPanelName = "ItemSearchMainPanel",
+    mainPanelName = "SearchMasterMainPanel",
     addonName     = addonName,   -- the FOLDER (library-stack-§8), never a display label
 
     get          = function(path) return NS.GetSetting(path) end,

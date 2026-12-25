@@ -157,7 +157,7 @@ local function badgeFont(fs)
     if fontObject == nil then
         fontObject = false
         if type(CreateFont) == "function" then
-            local obj = CreateFont("ItemSearchBadgeFont")
+            local obj = CreateFont("SearchMasterBadgeFont")
             if type(obj) == "table" then
                 noShadow(obj)
                 fontObject = NS.SkinPaint(obj, paintFace)

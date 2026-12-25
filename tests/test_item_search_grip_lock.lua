@@ -2,7 +2,7 @@
 -- does not resize (R8B-GRIP: the owner's ruling of 2026-12-16, standalone-windows "Locking", anti-pattern
 -- #135; LibKa0s Core 22's MakeResizable `isLocked`, WidgetsHeader 7's Fold). The grip reads the same
 -- `locked` setting the title-bar drag reads, and every lock route (the lock mark, the Lock frame row,
--- `/is lock` and `/is unlock`, the launcher's Locked, a profile switch, Reset all) reaches ISW.ApplySettings,
+-- `/sm lock` and `/sm unlock`, the launcher's Locked, a profile switch, Reset all) reaches ISW.ApplySettings,
 -- whose applyLook syncs it. Every ForeverDB value is the kit fake's invented data.
 
 local T = _G.IS_TEST
@@ -60,7 +60,7 @@ test("item search grip lock: locking hides the grip and refuses a press; unlocki
     assertTrue(press(f), "unlocked: it sizes again")
 end)
 
-test("item search grip lock: the lock mark and /is lock reach the grip", function()
+test("item search grip lock: the lock mark and /sm lock reach the grip", function()
     local NS = enabled()
     local W = NS.ItemSearchWindow
     W.ShowItem(IDS.blade)
@@ -72,9 +72,9 @@ test("item search grip lock: the lock mark and /is lock reach the grip", functio
     f.lockButton:__fire("OnClick", "LeftButton")
     assertTrue(f.resizeGrip:IsShown(), "and gives it back")
     NS.Slash:OnSlash("lock")
-    assertFalse(f.resizeGrip:IsShown(), "/is lock hides it")
+    assertFalse(f.resizeGrip:IsShown(), "/sm lock hides it")
     NS.Slash:OnSlash("unlock")
-    assertTrue(f.resizeGrip:IsShown(), "/is unlock shows it")
+    assertTrue(f.resizeGrip:IsShown(), "/sm unlock shows it")
 end)
 
 test("item search grip lock: a profile switch to a locked profile hides the grip", function()

@@ -39,7 +39,7 @@ local L  = NS.L
 
 local Arrow = LibStub and LibStub("LibKa0s-WaypointArrow-1.0", true)
 
-WP.FRAME_NAME = "ItemSearchWaypointArrow"
+WP.FRAME_NAME = "SearchMasterWaypointArrow"
 WP.SETTING    = "waypoints"
 WP.DEFAULT    = "auto"
 WP.CHOICES    = Arrow and Arrow.PROVIDERS or { "auto", "tomtom", "arrow", "chat" }

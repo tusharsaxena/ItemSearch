@@ -14,7 +14,7 @@ local function build(parentCategory)
     if not (AceDBOptions and AceConfig and AceConfigDialog and AceGUI and NS.db) then return nil end
     local H = NS.Helpers
     AceConfig:RegisterOptionsTable(APPNAME, AceDBOptions:GetOptionsTable(NS.db))
-    local ctx = H.CreatePanel("ItemSearchProfilesPanel", L["Profiles"], {
+    local ctx = H.CreatePanel("SearchMasterProfilesPanel", L["Profiles"], {
         pageKey = "profiles", defaultsButton = false,
     })
     local container

@@ -2,7 +2,7 @@ local _, NS = ...
 -- modules/ItemSearchKey.lua — the Item Search key (moved from Ka0s Drop Watcher, DropWatcher#17 and
 -- #19; owner ruling R11): what a press does, and the one-time default key.
 --
--- THE BINDING. Bindings.xml's second row, `CLICK ItemSearchKey:LeftButton` (C.ITEM_SEARCH.BINDING),
+-- THE BINDING. Bindings.xml's second row, `CLICK SearchMasterKey:LeftButton` (C.ITEM_SEARCH.BINDING),
 -- in this addon's category beside the Show window binding, labeled "Item Search". Its button,
 -- labels and NS.BINDINGS entry are made in modules/Window.lua with the Show window one
 -- (launcher-§6: one module owns the binding globals); the button's click is IK.Press.

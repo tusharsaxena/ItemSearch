@@ -772,7 +772,7 @@ test("item search tip: recipe rows show their skill breakpoints in their hues, m
     IST.SkillText(row)
     assertEqual(calls, 0, "memoized per recipe")
     -- red under: a memo kept across a skin switch (the hues are the skin's palette)
-    m.LibStub("LibKa0s-Skin-1.0"):SetChoice("ItemSearch", "ka0s", "obsidian")
+    m.LibStub("LibKa0s-Skin-1.0"):SetChoice("SearchMaster", "ka0s", "obsidian")
     IST.SkillText(row)
     IS.SkillParts = real
     assertEqual(calls, 1, "a skin switch empties the memo")

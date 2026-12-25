@@ -147,7 +147,7 @@ test("auction: the seam asks Auctionator's public API by link, then by id, as It
     assertTrue(Compat.AuctionatorLoaded())
     assertEqual(Compat.AuctionPrice("item:1", 1), 1234, "by link")
     assertEqual(Compat.AuctionPrice("item:2", 2), 50, "by id when the link has no price")
-    assertEqual(seen[1], "ItemSearch", "the caller id")
+    assertEqual(seen[1], "SearchMaster", "the caller id")
     assertNil(Compat.AuctionPrice("item:3", 3), "no scan")
     m.Auctionator = auctionator({ ["item:1"] = 0 }, { [1] = "12" })
     assertNil(Compat.AuctionPrice("item:1", 1), "a zero or a non-number is no price")

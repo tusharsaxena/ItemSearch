@@ -131,7 +131,7 @@ end
 test("tooltip placement: the addon's own code names no cursor or corner anchor (anti-pattern #119)", function()
     local Loader = dofile("tests/_kit/loader.lua")
     local files = 0
-    for _, rel in ipairs(Loader.tocFiles(T.root .. "/ItemSearch.toc")) do
+    for _, rel in ipairs(Loader.tocFiles(T.root .. "/SearchMaster.toc")) do
         if not rel:find("^libs/") and rel:find("%.lua$") then
             files = files + 1
             local code = codeOf(rel)

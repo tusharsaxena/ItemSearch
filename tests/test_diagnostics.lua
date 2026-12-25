@@ -12,15 +12,15 @@ local function flat(report)
 end
 
 test("diagnostics: the console's title is the short brand, the report's markers the full one", function()
-    -- red under: a console titled "Ka0s Item Search", or markers that lost the Ka0s brand
+    -- red under: a console titled "Ka0s Search Master", or markers that lost the Ka0s brand
     NS.DebugLog:Show()
     local f = NS.DebugLog._frameForTest
     NS.DebugLog:Hide()
     assertTrue(f ~= nil, "the console frame was built")
-    assertEqual(f.titleText:sub(1, #"Item Search"), "Item Search")
+    assertEqual(f.titleText:sub(1, #"Search Master"), "Search Master")
     assertTrue(not f.titleText:find("Ka0s", 1, true), "the console title has no Ka0s: " .. f.titleText)
     local first = NS.DebugLog:BuildDiagnostics().lines[1]
-    assertTrue(tostring(first[2]):find("Ka0s Item Search", 1, true) ~= nil,
+    assertTrue(tostring(first[2]):find("Ka0s Search Master", 1, true) ~= nil,
         "the opening marker carries the full brand: " .. tostring(first[2]))
 end)
 

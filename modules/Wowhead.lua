@@ -23,7 +23,7 @@ local addonName, NS = ...
 -- the address is printed in chat instead.
 --
 -- THREE WAYS IN:
---   * the Wowhead key (Bindings.xml's third row, `CLICK ItemSearchWowheadKey:LeftButton`, its button
+--   * the Wowhead key (Bindings.xml's third row, `CLICK SearchMasterWowheadKey:LeftButton`, its button
 --     made in modules/Window.lua; Ctrl-Alt-W set once per character by modules/ItemSearchKey.lua while
 --     free): WH.Press reads what is under the pointer (WH.Hovered) and shows its address. Over nothing
 --     it does nothing and prints nothing (the Item Search key prints nothing either); stood down it
@@ -32,7 +32,7 @@ local addonName, NS = ...
 --     modules/ItemSearchSubject.lua): at the header's top right for an item or a quest, beside
 --     Nearest spawn on a creature while that shows. The item header's "Shift-click" hint moves to its
 --     left. It hides with the fold (the window's FOLD_BODY lists `wowheadButton`);
---   * `/is wowhead [item|npc|quest] <id>` (settings/Slash.lua, WH.Slash): a bare number is an item;
+--   * `/sm wowhead [item|npc|quest] <id>` (settings/Slash.lua, WH.Slash): a bare number is an item;
 --     no argument links what the open window shows; nothing shown, or anything else, prints the usage.
 --
 -- WHAT IS UNDER THE POINTER (WH.Hovered), first that answers:
@@ -56,13 +56,13 @@ local K = C.ITEM_SEARCH.WOWHEAD
 
 local Compat = NS.Compat
 
-WH.FRAME_NAME = "ItemSearchWowheadWindow"   -- the UISpecialFrames entry
+WH.FRAME_NAME = "SearchMasterWowheadWindow"   -- the UISpecialFrames entry
 WH.WIDTH, WH.HEIGHT = 400, 150               -- the link window, fixed
 WH.BOX_W, WH.BOX_H = 340, 26                 -- the address's box
 WH.CLOSE_W = 90                              -- the Close button's width
 WH.BUTTON_W = 90                             -- the header button's width
 WH.KINDS = { item = true, npc = true, quest = true }
-WH.USAGE = "/is wowhead [item|npc|quest] <id>"
+WH.USAGE = "/sm wowhead [item|npc|quest] <id>"
 WH.MAX_ID = 2 ^ 31 - 1                       -- the largest id an address carries
 WH.NAME_GAP = 8                              -- the item name's gap before the Shift-click hint
 
@@ -415,7 +415,7 @@ local function parse(rest)
     return nil
 end
 
---- `/is wowhead [item|npc|quest] <id>` (settings/Slash.lua). Answers whether a link shows.
+--- `/sm wowhead [item|npc|quest] <id>` (settings/Slash.lua). Answers whether a link shows.
 --- @param rest string|nil
 --- @return boolean
 function WH.Slash(rest)

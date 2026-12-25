@@ -16,7 +16,7 @@ local TDP = dofile("tests/mock_tooltip_data.lua")
 local IDS = FDB.IDS
 
 
-local COMMAND = "CLICK ItemSearchKey:LeftButton"
+local COMMAND = "CLICK SearchMasterKey:LeftButton"
 local KEY = "ALT-CTRL-S"
 
 -- The addon enabled with the ForeverDB fake and the tooltip stand-ins, before the first
@@ -38,7 +38,7 @@ local function enabled(opts)
     return NS, m, tdp
 end
 
-local function press(m) m.ItemSearchKey:__fire("OnClick", "LeftButton", true) end
+local function press(m) m.SearchMasterKey:__fire("OnClick", "LeftButton", true) end
 
 -- ── what a press does (pure) ────────────────────────────────────────────────────────────────
 

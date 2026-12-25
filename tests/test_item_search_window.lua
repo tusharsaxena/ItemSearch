@@ -1,7 +1,7 @@
 -- tests/test_item_search_window.lua — the Item Search window (DropWatcher#17, Item Search spec §4.5;
 -- Item Search feedback spec §5, ISF-DW-05 and ISF-DW-06): its pure search half
 -- (modules/ItemSearchView.lua) and its frame edge (modules/ItemSearchWindow.lua,
--- modules/ItemSearchGrid.lua): the ways in (the Item Search key, `/is search`, the launcher's Show window), the
+-- modules/ItemSearchGrid.lua): the ways in (the Item Search key, `/sm search`, the launcher's Show window), the
 -- debounced search (an id without ForeverDB, a name through SearchItems), the frame (title, footer,
 -- no lock, the resize and the saved size), the matches (their header, sort, selection, hover and
 -- shift-click), the item header's shift-click, the tabs and their tables, the section headers'
@@ -170,10 +170,10 @@ test("item search window: the Show window key opens it, with the search box focu
     assertFalse(NS.ItemSearchWindow.IsShown(), "a second click closes it")
     b:__fire("OnClick", "LeftButton")
     assertEqual(focused, 1, "the box is focused on an empty open")
-    assertTrue(m.UISpecialFrames[#m.UISpecialFrames] == "ItemSearchWindow", "Escape closes it")
+    assertTrue(m.UISpecialFrames[#m.UISpecialFrames] == "SearchMasterWindow", "Escape closes it")
 end)
 
-test("item search window: `/is search <id>` shows the item, `/is search <name>` lists the matches, bare opens it", function()
+test("item search window: `/sm search <id>` shows the item, `/sm search <name>` lists the matches, bare opens it", function()
     local NS = enabled()
     local at
     for i, c in ipairs(NS.COMMANDS) do if c[1] == "search" then at = i end end
@@ -272,14 +272,14 @@ end)
 
 test("item search window: the title is the short brand, the footer ForeverDB alone, and the lock holds the title-bar drag", function()
     local NS, m = enabled()
-    m.bindKey("ALT-CTRL-S", "CLICK ItemSearchKey:LeftButton")
+    m.bindKey("ALT-CTRL-S", "CLICK SearchMasterKey:LeftButton")
     local W = NS.ItemSearchWindow
     W.Open()
     local f = W.Frame()
     -- the window is this addon's own: the bare addon name (Ka0s stays in the TOC Title and the
     -- settings parent), never Drop Watcher's "Drop Watcher · Item Search"
-    assertEqual(f.title:GetText(), "Item Search")
-    assertEqual(NS.Constants.BRAND, "Ka0s Item Search", "the full brand is kept for the list surfaces")
+    assertEqual(f.title:GetText(), "Search Master")
+    assertEqual(NS.Constants.BRAND, "Ka0s Search Master", "the full brand is kept for the list surfaces")
     assertEqual(f.foot.left:GetText(), "ForeverDB 2099.01.01.1 · loaded")
     -- red under: the key hint in the footer (W2)
     assertEqual(f.foot.right:GetText(), "")

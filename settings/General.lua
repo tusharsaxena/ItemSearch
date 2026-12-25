@@ -24,7 +24,7 @@ NS.LANDING = {
 local function refusedInCombat()
     return type(H.RefuseInCombat) == "function" and H.RefuseInCombat("reset", "all") == true
 end
-StaticPopupDialogs.ITEMSEARCH_RESET_ALL = {
+StaticPopupDialogs.SEARCHMASTER_RESET_ALL = {
     text         = L["Reset this profile to the addon's defaults? Everything you have configured in it is discarded \226\128\148 your other profiles are not affected."],
     button1      = YES,
     button2      = NO,
@@ -39,7 +39,7 @@ StaticPopupDialogs.ITEMSEARCH_RESET_ALL = {
 }
 local function confirmResetAll()
     if refusedInCombat() then return end
-    StaticPopup_Show("ITEMSEARCH_RESET_ALL")
+    StaticPopup_Show("SEARCHMASTER_RESET_ALL")
 end
 NS.ConfirmResetAll = confirmResetAll   -- the Reset all settings button's press (tests/test_schema.lua)
 
@@ -174,7 +174,7 @@ local TABS = { tabs = {
 } }
 
 local function build(mainCategory)
-    local ctx = H.CreatePanel("ItemSearchGeneralPanel", "General", {
+    local ctx = H.CreatePanel("SearchMasterGeneralPanel", "General", {
         pageKey         = "general",
         defaultsButton  = true,
         defaultsTooltip = H.ResetAllTooltip(H.KEYBINDS_UNCHANGED),

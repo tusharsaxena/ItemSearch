@@ -55,8 +55,8 @@ end
 -- <Event> is PascalCase and names what happened (naming-cheatsheet). Senders and payloads:
 NS.MSG = Bus.Catalog(addonName, {
     -- core/ItemSearch.lua NS.ToggleTestMode and the combat end of test mode. Payload: on (boolean).
-    TEST_MODE_CHANGED = "Ka0s_ItemSearch_TestModeChanged",
+    TEST_MODE_CHANGED = "Ka0s_SearchMaster_TestModeChanged",
     -- core/VerdictSetup.lua, your gear snapshot rebuilt under a new signature (the verdict
     -- engine's onChange "gear"). No payload.
-    GEAR_CHANGED = "Ka0s_ItemSearch_GearChanged",
+    GEAR_CHANGED = "Ka0s_SearchMaster_GearChanged",
 })

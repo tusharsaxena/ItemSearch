@@ -142,7 +142,7 @@ end
 local function contents()
     local C = D.creatures
     -- Sections (FU-IS-SECTLIST): each orderable section's switch and the order, kept in the schema
-    -- (Defaults, `/is set`, `/is list`) and drawn as the one drag list, a row a section with its enabled
+    -- (Defaults, `/sm set`, `/sm list`) and drawn as the one drag list, a row a section with its enabled
     -- checkbox (skipRender; settings/CreaturePage.lua over settings/SectionList.lua).
     local listed = { page = PAGE, group = L["Contents"], subgroup = Settings.CREATURE_SECTIONS_HEADING,
         disabledIf = off, skipRender = true }

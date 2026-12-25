@@ -4,14 +4,14 @@ return function()
     local Loader     = dofile("tests/_kit/loader.lua")
     dofile("tests/client_pin.lua")(Loader)   -- Forever-only (clients-§9)
     local buildMocks = dofile("tests/wow_mock.lua")
-    Loader.addonName = "ItemSearch"
+    Loader.addonName = "SearchMaster"
     local mocks2, NS2 = buildMocks(), {}
     -- The kit's AceDB fake resolves a SavedVariables NAME against the real _G, so the last fresh
     -- instance's saved tables (tests/loader.lua) would otherwise be adopted by this load.
-    _G.ItemSearchDB, _G.ItemSearchPerfDB = nil, nil
+    _G.SearchMasterDB, _G.SearchMasterPerfDB = nil, nil
     -- The stubs' chat lines go to the recorder, not the terminal running the suite.
     mocks2.__quiet = {}
     mocks2.print = function(...) mocks2.__quiet[#mocks2.__quiet + 1] = table.concat({ ... }, " ") end
-    Loader.loadAll(Loader.tocFiles("ItemSearch.toc"), NS2, mocks2)
+    Loader.loadAll(Loader.tocFiles("SearchMaster.toc"), NS2, mocks2)
     return NS2, mocks2
 end

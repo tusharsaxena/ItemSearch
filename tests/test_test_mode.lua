@@ -36,7 +36,7 @@ test("test mode: without ForeverDB the window shows the canned set and the strip
     assertTrue(W.IsShown(), "the window opened")
     assertTrue(W.Frame().strip:IsShown(), "the strip under the title bar")
     -- the strip says Test mode, so the title stays the bare addon name
-    assertEqual(W.Frame().title:GetText(), "Item Search")
+    assertEqual(W.Frame().title:GetText(), "Search Master")
     assertEqual(IS.State(), "loaded", "the canned reader stands in")
     assertEqual(W.ShownItem(), TM.FIRST)
     assertEqual(#W.Matches().rows, #TM.ITEMS, "every canned item listed")
@@ -430,7 +430,7 @@ test("test mode: with no Widgets library the title carries the mode word", funct
     local f = NS.ItemSearchWindow.Frame()
     assertTrue(f.strip == nil, "precondition: no strip")
     -- red under: the fallback at modules/ItemSearchWindow.lua's paint dropped
-    assertEqual(f.title:GetText(), NS.L["%s - %s"]:format("Item Search", NS.L["Test mode"]))
+    assertEqual(f.title:GetText(), NS.L["%s - %s"]:format("Search Master", NS.L["Test mode"]))
 end)
 
 -- TS-13: what Reset all settings leaves test mode in. The reset re-arms the first-run skin picker,

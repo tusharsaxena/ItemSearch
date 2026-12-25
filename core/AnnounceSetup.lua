@@ -4,11 +4,11 @@ local addonName, NS = ...
 -- whatever indexing runs at load gets a start and an end line in chat, with the time taken; one
 -- summary per addon (the start line dropped by the owner later that day: minor 3 prints the end line alone), behind the profile setting `announceLoad` (default on).
 --
--- Item Search's load-time work is all the library's shared jobs, announced by the library's own seams:
+-- Search Master's load-time work is all the library's shared jobs, announced by the library's own seams:
 -- the ForeverDB load and an idle ForeverDB_Full load (the load scheduler), the creature indexes' build
 -- and rebuild (PrepareIndexesStep, modules/NPCSearch.lua's stepper) and the recipe index (the
 -- ItemSearch-recipes idle job, modules/ItemSearch.lua, advances the library's one recipe job, so it
--- carries no `announce` field and adds no line of its own). This file registers Item Search as a host
+-- carries no `announce` field and adds no line of its own). This file registers Search Master as a host
 -- that takes part in those five, printed under its chat prefix when it is the first registered host
 -- that wants them; any other Ka0s addon taking part prints them instead, never both. Nothing here
 -- begins or ends a job.

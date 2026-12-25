@@ -1,4 +1,4 @@
--- tests/test_item_search_key.lua — the Item Search key (DropWatcher#17, Item Search spec §4.6, the
+-- tests/test_item_search_key.lua — the Search Master key (DropWatcher#17, Item Search spec §4.6, the
 -- owner's rules; modules/ItemSearchKey.lua): a press over a hovered item shows that item (over the
 -- item already shown it stays open and repaints nothing), with no hover it toggles the window, and a
 -- chat link's pinned ItemRefTooltip is not a hover (Item Search round 3 spec §4.7);
@@ -177,7 +177,7 @@ test("item search key: a bound ALT-CTRL-S that is not ours is left alone, and th
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
     for _, line in ipairs(tdp.texts(tip)) do
-        assertTrue(line:find("open in Item Search", 1, true) == nil, "a hint with no key bound: " .. line)
+        assertTrue(line:find("open in Search Master", 1, true) == nil, "a hint with no key bound: " .. line)
     end
     -- the player binds one of their own: the hint names it, Ctrl, Alt, Shift order
     m.bindKey("SHIFT-ALT-CTRL-F", COMMAND)
@@ -185,7 +185,7 @@ test("item search key: a bound ALT-CTRL-S that is not ours is left alone, and th
     tdp.show(tip, IDS.blade)
     local texts = tdp.texts(tip)
     -- the key in the library's hint-key color (IR-IS-T5)
-    assertEqual((texts[#texts]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "Ctrl-Alt-Shift-F: open in Item Search")
+    assertEqual((texts[#texts]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "Ctrl-Alt-Shift-F: open in Search Master")
 end)
 
 test("item search key: a binding that already has a key keeps it", function()
@@ -228,7 +228,7 @@ test("item search key: the bound key's text reads Ctrl, Alt, Shift order, and th
     assertEqual(NS.Compat.ChordText("F8"), "F8")
     assertNil(NS.Compat.ChordText(""))
     NS.ItemSearchWindow.Open()
-    -- red under: the "ALT-CTRL-S: open in Item Search" hint the owner asked to remove (feedback spec §5.1)
+    -- red under: the "ALT-CTRL-S: open in Search Master" hint the owner asked to remove (feedback spec §5.1)
     assertEqual(NS.ItemSearchWindow.Frame().foot.right:GetText(), "", "bound: still no hint in the footer")
     m.SetBinding(KEY, nil)
     NS.ItemSearchWindow.Refresh()

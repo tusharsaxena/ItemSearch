@@ -1,5 +1,5 @@
 local _, NS = ...
--- settings/ItemSearchArrowRows.lua — Item Search's arrow's settings rows on the Item Search page's
+-- settings/ItemSearchArrowRows.lua — Search Master's arrow's settings rows on the Items page's
 -- Waypoints tab (Item Search feedback spec §6, §9; ISF-DW-07). WoW Forever's alone, as the page is.
 --
 -- The rows are LibKa0s-WaypointArrow-1.0's own (WaypointArrowSettings, docs/api/WaypointArrow/
@@ -65,10 +65,10 @@ local WORDS = {
     RESET_POSITION = L["Reset position"], RESET_POSITION_TIP = L["Put the arrow back at its default position."],
 }
 
--- The choices whose rows these are: the ones that can resolve to Item Search's arrow.
+-- The choices whose rows these are: the ones that can resolve to Search Master's arrow.
 local SHOWN_WHEN = { path = WP.SETTING, equals = { "auto", "arrow" } }
 
---- Whether Item Search's arrow is not the one a pin would use now (Waypoints resolves to TomTom).
+--- Whether Search Master's arrow is not the one a pin would use now (Waypoints resolves to TomTom).
 --- @return boolean
 local function tomtomDraws() return WP.Method() == "tomtom" end
 

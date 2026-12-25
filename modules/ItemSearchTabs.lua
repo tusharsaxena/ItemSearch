@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchTabs.lua — the Item Search window's tabs, pure (Item Search feedback spec §5.3 to
+-- modules/ItemSearchTabs.lua — the Search Master window's tabs, pure (Item Search feedback spec §5.3 to
 -- §5.5; mockups V2Window and V2Tabs): which tabs an item has and their labels, each tab's columns
 -- (fixed widths and the flex columns that share the rest), its filters and its sorts, and the view of
 -- a tab's rows (modules/ItemSearchCells.lua's) under a view state. The frame edge

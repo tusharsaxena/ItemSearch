@@ -12,10 +12,10 @@ test("keybinds: Bindings.xml is three CLICK lines in this addon's category, no h
     })
     assertEqual(#list, 3)
     assertEqual(NS.BINDINGS[1].command, "CLICK SearchMasterToggleWindow:LeftButton", "Show window is first")
-    assertEqual(_G["BINDING_NAME_CLICK SearchMasterToggleWindow:LeftButton"], "Toggle Item Search window")
-    -- owner ruling R11: the Item Search key's row, labeled "Item Search"
-    assertEqual(NS.BINDINGS[2].command, "CLICK SearchMasterKey:LeftButton", "the Item Search key is second")
-    assertEqual(_G["BINDING_NAME_CLICK SearchMasterKey:LeftButton"], "Item Search")
+    assertEqual(_G["BINDING_NAME_CLICK SearchMasterToggleWindow:LeftButton"], "Toggle Search Master window")
+    -- owner ruling R11: the Search Master key's row, labeled "Search Master"
+    assertEqual(NS.BINDINGS[2].command, "CLICK SearchMasterKey:LeftButton", "the Search Master key is second")
+    assertEqual(_G["BINDING_NAME_CLICK SearchMasterKey:LeftButton"], "Search Master")
     -- the owner's request of 2026-12-19: the Wowhead key's row, third
     assertEqual(NS.BINDINGS[3].command, "CLICK SearchMasterWowheadKey:LeftButton", "the Wowhead key is third")
     assertEqual(_G["BINDING_NAME_CLICK SearchMasterWowheadKey:LeftButton"], "Show Wowhead link")

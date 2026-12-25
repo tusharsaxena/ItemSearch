@@ -1,4 +1,4 @@
--- tests/test_item_search.lua — Item Search's model, ForeverDB's first-use load and the
+-- tests/test_item_search.lua — Search Master's model, ForeverDB's first-use load and the
 -- profession-window learner (DropWatcher#17, Item Search spec §1, §2, §4.2 B, §4.3). Every
 -- ForeverDB value here is the kit fake's invented data (tests/_kit/mock_foreverdb.lua) or invented
 -- below; the shipped recipe table is Blizzard client DB2 data (LibKa0s-Recipes-1.0, NS.Recipes).
@@ -175,7 +175,7 @@ test("item search: before the load (or without ForeverDB) the reader is never as
     for _, state in ipairs({ "loading", "missing", "failed", "off" }) do
         local db = fakeDB()
         local f = S.Static(900001, staticCtx(db, { fdb = state }))
-        -- red under: a read that asks ForeverDB before Item Search loaded it (spec §2)
+        -- red under: a read that asks ForeverDB before Search Master loaded it (spec §2)
         assertEqual(db.calls, 0, state .. ": no ForeverDB read")
         assertEqual(#f.drops + #f.vendors + #f.quests + #f.rewardFrom + #f.skinnedFrom, 0, state)
         assertNil(f.startsQuest); assertEqual(f.fdb, state)
@@ -477,7 +477,7 @@ test("item search: the scheduler loads ForeverDB at the idle moment after login,
     local S = NS.ItemSearch
     -- red under: a load at file load, OnInitialize, OnEnable or PLAYER_LOGIN
     assertEqual(fake.loads, 0); assertEqual(S.State(), "loading")
-    -- the wish is Item Search's own: idle for the base, the window's ask for Full
+    -- the wish is Search Master's own: idle for the base, the window's ask for Full
     local st = NS.ForeverDB.LoadStats()
     assertEqual(st.requests[NS.Constants.BRAND], "idle"); assertEqual(st.fullRequests[NS.Constants.BRAND], "use")
     m.fireLoadEvent("PLAYER_ENTERING_WORLD", true, false)
@@ -540,9 +540,9 @@ test("item search: switched off entirely, nothing loads, not even at the idle mo
     local p = NS.db.profile
     p.tooltip.enabled, p.window.enabled = false, false
     NS.ItemSearch.Refresh()
-    assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "never", "off: Item Search wants no load")
+    assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "never", "off: Search Master wants no load")
     m.fireLoadEvent("PLAYER_ENTERING_WORLD", true, false)
-    -- red under: a load for a player who turned Item Search off
+    -- red under: a load for a player who turned Search Master off
     assertFalse(NS.ItemSearch.Ask())
     m.advance(10)
     assertEqual(fake.loads, 0); assertEqual(NS.ItemSearch.State(), "off")
@@ -606,7 +606,7 @@ test("item search: a stand-down withdraws the idle wish: no idle load, and the s
     assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "never", "stood down: no wish")
     m.fireLoadEvent("PLAYER_ENTERING_WORLD", true, false)
     m.advance(10)
-    -- red under: an idle load for a stood-down Item Search
+    -- red under: an idle load for a stood-down Search Master
     assertEqual(fake.loads, 0, "stood down: no load")
     NS.SchemaRuntime.Set("enabled", true)
     assertEqual(NS.ForeverDB.LoadStats().requests[NS.Constants.BRAND], "idle", "stood up: the wish again")
@@ -614,13 +614,13 @@ test("item search: a stand-down withdraws the idle wish: no idle load, and the s
     assertEqual(fake.loads, 1, "the wish arms the idle delay from the stand-up")
 end)
 
-test("item search: a stand-down withdraws Item Search's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)", function()
+test("item search: a stand-down withdraws Search Master's pending ask, so the armed load does not land; the stand-up asks again (IR-IS-ADOPT, #155)", function()
     local NS, m, fake = enabled()
     assertFalse(NS.ItemSearch.Ask())
     assertTrue((NS.ItemSearch.LoadPending()), "armed for the scheduler's next frame")
     NS.SchemaRuntime.Set("enabled", false)
     m.advance(0)
-    -- red under: no WithdrawLoad at the stand-down (the 12 MB load lands for a stood-down Item Search)
+    -- red under: no WithdrawLoad at the stand-down (the 12 MB load lands for a stood-down Search Master)
     assertEqual(fake.loads, 0, "withdrawn: nothing loaded")
     NS.SchemaRuntime.Set("enabled", true)
     assertFalse(NS.ItemSearch.Ask(), "the stand-up's ask arms it again")
@@ -669,8 +669,8 @@ test("item search: after the load the creature steps run first, then the item-na
     assertEqual(#names, 1, "once a session")
 end)
 
--- PL-R-ItemSearch review: the after-load work (the creature index steps, the item-name warm) is Item
--- Search's, so a load another addon made never runs it while Item Search is switched off or stood down;
+-- PL-R-ItemSearch review: the after-load work (the creature index steps, the item-name warm) is Search
+-- Master's, so a load another addon made never runs it while Search Master is switched off or stood down;
 -- a switch turned on, or the stand-up, runs it then.
 local function countBuilds(NS)
     local F, n = NS.ForeverDB, { steps = 0, names = 0 }
@@ -904,7 +904,7 @@ test("item search: a profession read in combat waits for its end; switched off, 
     NS.db.global.learnedRecipes[990901] = nil
     m.fireEvent("TRADE_SKILL_SHOW")
     m.advance(1)
-    -- red under: the window read while Item Search is off (spec §4.2 B)
+    -- red under: the window read while Search Master is off (spec §4.2 B)
     assertNil(NS.db.global.learnedRecipes[990901])
 end)
 

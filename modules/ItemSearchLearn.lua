@@ -1,20 +1,20 @@
 local _, NS = ...
--- modules/ItemSearchLearn.lua — the profession window's reagents, Item Search's fallback for the
+-- modules/ItemSearchLearn.lua — the profession window's reagents, Search Master's fallback for the
 -- recipes the shipped table lacks (DropWatcher#17, Item Search spec §4.2 B, the owner's "A with a B
 -- fallback").
 --
 -- WHEN. A profession window opens (TRADE_SKILL_SHOW) or its list updates
 -- (TRADE_SKILL_LIST_UPDATE): C.ITEM_SEARCH.LEARN_DELAY seconds after the last of a burst, the
 -- window's recipes are read through NS.Compat.TradeSkillRecipes (C_TradeSkillUI on WoW Forever).
--- Only while Item Search is on (IS.Wanted) and only out of combat: a read asked for in combat waits
+-- Only while Search Master is on (IS.Wanted) and only out of combat: a read asked for in combat waits
 -- for PLAYER_REGEN_ENABLED.
 --
 -- WHAT. Every listed recipe the shipped table (LibKa0s-Recipes-1.0's, NS.Recipes) does NOT carry goes
 -- into IS.Learned(), account-wide: `learnedRecipes[spell] = { skillLine, reagents, made, name,
 -- build }`, `build` the client's (NS.Compat.ClientBuild). A recipe the table carries is never
--- written, and an entry the table later covers is dropped (IS.Learned's prune). Item Search reads
+-- written, and an entry the table later covers is dropped (IS.Learned's prune). Search Master reads
 -- these after the table (modules/ItemSearchModel.lua's IS.CraftingRows). A write that changed
--- anything empties Item Search's cache.
+-- anything empties Search Master's cache.
 
 local IS = NS.ItemSearch
 local C  = NS.Constants
@@ -63,7 +63,7 @@ function LR.Merge(learned, rows, R, build)
     return n
 end
 
---- Read the open profession window now (out of combat, Item Search on). Answers how many entries
+--- Read the open profession window now (out of combat, Search Master on). Answers how many entries
 --- were added or changed; in combat it waits for the combat's end and answers 0.
 --- @return number
 function LR.Scan()

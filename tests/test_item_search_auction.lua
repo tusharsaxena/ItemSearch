@@ -108,7 +108,7 @@ test("auction: the rule reads the settings, bounded; the words and the reason li
         assertFalse(r.on); assertEqual(r.duration, A.DURATION, "a length the client has not")
         assertEqual(r.cut, A.CUT, "a cut past CUT_MAX"); assertEqual(r.margin, A.MARGIN, "a negative margin")
     else
-        -- Retail: no Item Search row, no default (clients-§4); the rule falls back on the constants
+        -- Retail: no Search Master row, no default (clients-§4); the rule falls back on the constants
         assertTrue(r.on); assertEqual(r.duration, 12); assertEqual(r.cut, A.CUT); assertEqual(r.margin, A.MARGIN)
     end
     assertEqual(IAU.Look({ verdict = "sell", sellVia = "auction" }), "auction")
@@ -476,7 +476,7 @@ test("auction settings: the Prices tab leads Keep or Sell, and no subgroup is dr
             last = row.subgroup and key or last
         end
     end
-    -- red under: the auction rows back on the Item Search page, or after the verdict's own rows
+    -- red under: the auction rows back on the Items page, or after the verdict's own rows
     local first = NS.SchemaForPage("comparison")[1]
     assertEqual(first.path, "auction.enabled"); assertEqual(first.group, "Prices")
     for _, row in ipairs(NS.SchemaForPage("itemSearch")) do

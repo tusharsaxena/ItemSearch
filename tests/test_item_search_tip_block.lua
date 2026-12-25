@@ -80,7 +80,7 @@ test("tip block: a fill draws the rule, the label and rows in role fonts, and th
     local NS, m, tdp = enabled({ badge = true })
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
-    assertEqual(tip.__lines[3].text, "Item Search", "item name, spacer, label")
+    assertEqual(tip.__lines[3].text, "Search Master", "item name, spacer, label")
     local rule = ruleDrawn(tip)
     assertTrue(rule ~= nil, "the separator drawn")
     assertEqual(select(2, rule:GetPoint(1)):GetAlpha(), 0, "hung from an invisible edge")

@@ -690,7 +690,7 @@ end
 --   npcTipCold         13140 = 12768 +  372 (13115.2)
 --   npcTipWarm         10409 = 10089 +  320 (10384.8)
 -- Raised by the load-time indexing notice (LN-AD-ItemSearch, 2026-12-23; three runs, the same figure
--- each time): Item Search is an Announce host (core/AnnounceSetup.lua), so each stepped creature
+-- each time): Search Master is an Announce host (core/AnnounceSetup.lua), so each stepped creature
 -- build the scenario runs is a shared creature-index job, begun and ended through
 -- LibKa0s-Stepper-1.0's announcer (its job record and summary); in game that is once or twice a
 -- session, here 200 times:
@@ -700,7 +700,7 @@ local CEILINGS = { itemSearchTipCold = 29941, itemSearchTipWarm = 10724, itemSea
     npcTipCold = 13140, npcTipWarm = 10409, npcIndexBuild = 14217, npcIndexStep = 38243,
     npcWindowShowMany = 1150000, npcWindowShowWorld = 225000, npcWindowShowRelated = 78100 }
 
-print(("Ka0s Item Search — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
+print(("Ka0s Search Master — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
 for _, r in ipairs(rows) do

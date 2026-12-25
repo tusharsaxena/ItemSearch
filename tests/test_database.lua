@@ -15,7 +15,7 @@ test("database: the runner is idempotent", function()
 end)
 
 test("database: the store is the addon's own; nothing names another addon's SavedVariables", function()
-    -- library-stack-§6: Item Search starts fresh and never reads Drop Watcher's store.
+    -- library-stack-§6: Search Master starts fresh and never reads Drop Watcher's store.
     local Loader = dofile("tests/_kit/loader.lua")
     for _, path in ipairs(Loader.tocFiles("SearchMaster.toc")) do
         local f = assert(io.open(path, "rb"))

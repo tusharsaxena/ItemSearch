@@ -128,7 +128,7 @@ test("npc test mode: a canned creature shown puts up its sample tooltip with the
     -- red under: no sample for a canned creature (no unit to hover, so the block was never seen)
     assertTrue(tip:IsShown(), "the sample tooltip shows")
     assertTrue(has(s, "Sample Gnoll Scout"), "the creature's name: " .. s)
-    assertTrue(has(s, "Item Search"), "the block's label: " .. s)
+    assertTrue(has(s, "Search Master"), "the block's label: " .. s)
     assertTrue(has(s, NS.L["Test data: these sources are made up"]), "the test-data marker: " .. s)
     -- in your log (a kill and a drop), not in your log, the drops, the worth, the repeatable grouped
     -- (In your log, ItemSearch#17: the canned set reads no quest objectives, so the relation alone under it)
@@ -162,7 +162,7 @@ test("npc test mode: a creature with nothing to say gets no block, and no tab in
     local s = texts(tdp, tip)
     -- red under: an empty block (a label line over no section)
     assertTrue(has(s, "Sample Wandering Moth"), s)
-    assertFalse(has(s, "Item Search"), "no block: " .. s)
+    assertFalse(has(s, "Search Master"), "no block: " .. s)
     for key, b in pairs(W.Frame().subjectPane.tabs) do assertFalse(b:IsShown(), key .. " hidden") end
 end)
 
@@ -188,7 +188,7 @@ test("npc test mode: the creature block's switch still decides the sample", func
     NS.SetByPath("creatures.enabled", false)
     NS.ItemSearchWindow.ShowCreature(NS.TestMode.FIRST_NPC)
     -- red under: a sample that draws the block with its switch off
-    assertFalse(has(texts(tdp, m.GameTooltip), "Item Search"), texts(tdp, m.GameTooltip))
+    assertFalse(has(texts(tdp, m.GameTooltip), "Search Master"), texts(tdp, m.GameTooltip))
 end)
 
 test("npc test mode: every canned drop's Value and its Verdict badge's Auction or Vendor agree (FU-IS-WORTH, W1)", function()

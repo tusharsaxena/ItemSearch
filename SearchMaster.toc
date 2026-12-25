@@ -77,7 +77,7 @@ core\Database.lua
 core\LauncherSetup.lua
 # LOAD-BEARING: publishes NS.Compat (IsSecret first), which core\CompatSearch.lua extends at FILE SCOPE.
 core\Compat.lua
-# Conventional: Item Search's own client reads onto NS.Compat; read inside functions only.
+# Conventional: Search Master's own client reads onto NS.Compat; read inside functions only.
 core\CompatSearch.lua
 # Conventional: NS.ForeverDB (LibKa0s-ForeverDB-1.0, the optional ForeverDB addon's reader, or its
 # all-absent stand-in), read inside functions only; nothing here loads ForeverDB.
@@ -107,7 +107,7 @@ modules\TipMarks.lua
 # Conventional: publishes NS.RowTooltip, where every tooltip the addon places opens; takes
 # NS.Constants at load.
 modules\RowTooltip.lua
-# Conventional: publishes NS.ItemSearch, Item Search's pure model; takes NS.L at load.
+# Conventional: publishes NS.ItemSearch, Search Master's pure model; takes NS.L at load.
 modules\ItemSearchModel.lua
 # LOAD-BEARING: extends NS.ItemSearch (the line above) with the gate, ForeverDB's first-use load and
 # the per-item cache; appends NS.FEATURE_EVENTS rows and NS.STAND_DOWN / NS.STAND_UP steps at load.
@@ -213,7 +213,7 @@ modules\ItemSearchWindowSearch.lua
 # LOAD-BEARING: takes the window's pure halves and its grid and the four files (above) at load; publishes
 # NS.ItemSearchWindow and appends a NS.STAND_DOWN step.
 modules\ItemSearchWindow.lua
-# Conventional: NS.ItemSearchKey, the Item Search key's press and its one-time default; the key's
+# Conventional: NS.ItemSearchKey, the Search Master key's press and its one-time default; the key's
 # button (modules\Window.lua) and modules\ItemSearch.lua's handlers call it at run time.
 modules\ItemSearchKey.lua
 # LOAD-BEARING: appends a NS.STAND_DOWN step at load; publishes NS.Wowhead (the Wowhead link: its
@@ -242,7 +242,7 @@ settings\OptionsSetup.lua
 settings\RowMakers.lua
 # LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
 settings\General.lua
-# LOAD-BEARING: appends the Item Search page's rows at FILE SCOPE and publishes
+# LOAD-BEARING: appends the Items page's rows at FILE SCOPE and publishes
 # NS.Settings.ITEM_SEARCH_SECTIONS and ITEM_SEARCH_WAYPOINTS, read by the two files below.
 settings\ItemSearchRows.lua
 # LOAD-BEARING: publishes NS.Settings.SectionList (the Contents tabs' Sections drag list), read at FILE SCOPE
@@ -260,6 +260,6 @@ settings\CreatureRows.lua
 # LOAD-BEARING: publishes NS.Settings.CreaturePage (the Contents tab's Sections list), which
 # settings\Pages.lua (below) takes at load; reads NS.Settings.CREATURE_SECTIONS at FILE SCOPE.
 settings\CreaturePage.lua
-# LOAD-BEARING: registers the Item Search, Creatures and Keep or Sell pages after General and before Profiles.
+# LOAD-BEARING: registers the Items, Creatures and Keep or Sell pages after General and before Profiles.
 settings\Pages.lua
 settings\Profiles.lua

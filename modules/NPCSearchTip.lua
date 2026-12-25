@@ -25,7 +25,7 @@ local _, NS = ...
 --
 -- WHAT IT WRITES (NT.Lines, pure over NS.NPCSearch.Live's facts; spec §4's order, each section
 -- switched by creatures.sections and capped at tooltip.rows with "and N more"):
---   * the separator and the label line "Item Search", whose right side carries the facts: "Level a-b
+--   * the separator and the label line "Search Master", whose right side carries the facts: "Level a-b
 --     · <rank> · N spawns" (the spawns with the Rare and spawn count switch);
 --   * In your log (ItemSearch#17, IS17-1, the owner's rulings of 2026-12-24): every quest in your log,
 --     ready to turn in too, each a block: the title line (the in-log `?` and the title in is.inLog, the
@@ -456,7 +456,7 @@ end
 local function head(f, o, co)
     local out = {}
     if o.header then out[1] = { text = " ", rule = true } end
-    P.add(out, L["Item Search"], "mutedGold", NT.Facts(f, co), "muted")
+    P.add(out, L["Search Master"], "mutedGold", NT.Facts(f, co), "muted")
     out[#out].label = true
     if o.test then P.add(out, L["Test data: these sources are made up"], "warn") end
     return out

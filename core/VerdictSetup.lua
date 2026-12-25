@@ -4,19 +4,19 @@ local _, NS = ...
 --
 -- The verdict engine ("what is this item to me": an upgrade, a sidegrade, a downgrade, something
 -- you cannot use or do not want, a new collectible) is the library's, the one Ka0s Drop Watcher
--- judges your loot with, so the two addons answer the same item the same way. Item Search reads it
+-- judges your loot with, so the two addons answer the same item the same way. Search Master reads it
 -- for the badge's gear part and its new-collectible part (modules/ItemSearchVerdict.lua) and for the
 -- window's verdict panel (modules/ItemSearchVerdictPanel.lua, on NS.MSG.GEAR_CHANGED).
 --
--- NS.Verdict is the major (Item Search reads its Settings, for the Keep or Sell page, and nothing
+-- NS.Verdict is the major (Search Master reads its Settings, for the Keep or Sell page, and nothing
 -- else of its kernel). NS.VerdictEngine is this addon's one instance, `V:New(host)`, which keeps the
 -- item facts cache, your gear snapshot, the scorer and the collection re-read. The host:
 --
---   client     "forever": Item Search is WoW Forever's alone (clients-§9), so the class list, the
+--   client     "forever": Search Master is WoW Forever's alone (clients-§9), so the class list, the
 --              slots, the gates, the default verdict mode (scoreFirst) and the events are Forever's.
 --   config     the six verdict settings (`comparison.*`, settings/Pages.lua's Keep or Sell page),
 --              read per judgment; no verdict mode, so the library's Forever default stands.
---   reads      none: Item Search has no simulator and no role store, so every read the instance
+--   reads      none: Search Master has no simulator and no role store, so every read the instance
 --              makes is the library's own (lib.Reads; LibKa0s#111).
 --   deferWhile combat: a bag event in combat waits for the combat's end.
 --   events     one NS.FEATURE_EVENTS row per event lib.EventsFor("forever") lists (core/ItemSearch.lua's

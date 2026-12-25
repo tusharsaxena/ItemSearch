@@ -7,7 +7,7 @@ NS.SCHEMA_VERSION = 6
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
--- is the stamp the run started at (0 on a fresh install). Item Search starts fresh: nothing is read
+-- is the stamp the run started at (0 on a fresh install). Search Master starts fresh: nothing is read
 -- from any other addon's SavedVariables (library-stack-§6).
 -- 1 -> 2 (IS-9): the tooltip's "also" section (Reward from / starts quest) folded into Quests, whose
 -- lines now carry each quest's relation. A stored `sections.also` goes, and turns Quests on when it
@@ -39,7 +39,7 @@ end
 
 -- 4 -> 5 (IR-IS-ADOPT, LibKa0s#141, the owner's R14): who shows a waypoint is LibKa0s-WaypointArrow-1.0's
 -- shared list (auto, tomtom, arrow, chat). A stored `waypoints` goes through the library's
--- MigrateProvider with Item Search's named map (auto, tomtom and arrow keep their meaning; anything off
+-- MigrateProvider with Search Master's named map (auto, tomtom and arrow keep their meaning; anything off
 -- the list reads as auto); nothing stored writes nothing, so the default stands. Without the library
 -- the value is left as it is. Idempotent: a value on the list maps to itself.
 local function migrateWaypoints(_, profile)

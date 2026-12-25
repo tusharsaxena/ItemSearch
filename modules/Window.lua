@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/Window.lua — NS.Window, the one surface every opener of the Item Search window calls (the
+-- modules/Window.lua — NS.Window, the one surface every opener of the Search Master window calls (the
 -- `show` / `hide` / `toggle` verbs, the launcher's Show window entry, test mode, the key bindings,
 -- the Master controls), over the window itself (modules/ItemSearchWindow.lua); and the two key
 -- bindings' buttons and labels (launcher-§6: one module owns the binding globals).
@@ -7,7 +7,7 @@ local _, NS = ...
 -- THE BINDINGS (Bindings.xml, in this addon's category):
 --   * Show window, `CLICK SearchMasterToggleWindow:LeftButton` (launcher-§6): one toggle per press,
 --     W.Toggle, the handler `/sm toggle` and the launcher's Show window run. No default key.
---   * Item Search, `CLICK SearchMasterKey:LeftButton` (C.ITEM_SEARCH.BINDING, owner ruling R11): the
+--   * Search Master, `CLICK SearchMasterKey:LeftButton` (C.ITEM_SEARCH.BINDING, owner ruling R11): the
 --     item under the pointer opened in the window, or the window toggled (NS.ItemSearchKey.Press).
 --     Ctrl-Alt-S is set for it once per character, only while that key runs nothing
 --     (modules/ItemSearchKey.lua); Bindings.xml carries no `default` attribute (launcher-§6).
@@ -43,7 +43,7 @@ function W.Show()
     if refusal then NS.Print(refusal) return false end
     if ISW().IsShown() then return true end
     if not ISW().Available() then
-        NS.Print(L["Item Search's window is switched off."])
+        NS.Print(L["Search Master's window is switched off."])
         return false
     end
     return ISW().Open()
@@ -98,13 +98,13 @@ do
 
     BINDING_HEADER_SEARCHMASTER = C.BRAND
     local toggleCommand = ("CLICK %s:LeftButton"):format(W.TOGGLE_BUTTON)
-    rawset(_G, "BINDING_NAME_" .. toggleCommand, L["Toggle Item Search window"])
-    rawset(_G, "BINDING_NAME_" .. C.ITEM_SEARCH.BINDING, L["Item Search"])
+    rawset(_G, "BINDING_NAME_" .. toggleCommand, L["Toggle Search Master window"])
+    rawset(_G, "BINDING_NAME_" .. C.ITEM_SEARCH.BINDING, L["Search Master"])
     rawset(_G, "BINDING_NAME_" .. C.ITEM_SEARCH.WOWHEAD.BINDING, L["Show Wowhead link"])
     NS.BINDINGS = {
-        { command = toggleCommand, tooltip = L["Shows or hides the Item Search window."] },
+        { command = toggleCommand, tooltip = L["Shows or hides the Search Master window."] },
         { command = C.ITEM_SEARCH.BINDING,
-          tooltip = L["Opens Item Search on the item under the pointer; with no item under it, shows or hides the window."] },
+          tooltip = L["Opens Search Master on the item under the pointer; with no item under it, shows or hides the window."] },
         { command = C.ITEM_SEARCH.WOWHEAD.BINDING,
           tooltip = L["Shows the Wowhead link of the item, creature or quest under the pointer, to copy."] },
     }

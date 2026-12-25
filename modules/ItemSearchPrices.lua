@@ -1,14 +1,14 @@
 local _, NS = ...
--- modules/ItemSearchPrices.lua — the vendor prices Item Search records (Item Search round 3 spec
+-- modules/ItemSearchPrices.lua — the vendor prices Search Master records (Item Search round 3 spec
 -- §4.4, item 8).
 --
 -- WHY. ForeverDB knows a price for very few vendors (its `vp` and `vendx` tables, some 500 entries
 -- in all), so the Sold by tab showed a dash on almost every row. The merchant window shows the exact
--- price, so Item Search writes down what it shows: the next search of that item names it.
+-- price, so Search Master writes down what it shows: the next search of that item names it.
 --
 -- WHEN. On MERCHANT_SHOW, and on MERCHANT_UPDATE while the merchant is open, debounced to
 -- C.ITEM_SEARCH.PRICE_DEBOUNCE seconds (the window refills slot by slot as the client learns the
--- items). Only while Item Search is wanted (its tooltip block or its window on, the addon standing
+-- items). Only while Search Master is wanted (its tooltip block or its window on, the addon standing
 -- up) and while `recordPrices` is on (on by default, "Record vendor prices").
 --
 -- WHAT. The vendor is NS.Compat.MerchantNpcID (UnitGUID("npc")'s creature id; none, and the visit
@@ -18,7 +18,7 @@ local _, NS = ...
 -- WHERE. `db.global.prices[npcID][itemID] = { p = copper, q = quantity, t = time() }`,
 -- account-wide: a vendor's price is the same for every character, but for a reputation discount
 -- (docs/known-limitations.md). A later visit overwrites the entry. Past C.ITEM_SEARCH.PRICE_CAP
--- entries the oldest tenth by `t` goes (IP.Prune). A visit that wrote anything empties Item Search's
+-- entries the oldest tenth by `t` goes (IP.Prune). A visit that wrote anything empties Search Master's
 -- per-item cache, so the next read shows the new price; nothing is read per hover from here.
 --
 -- NOT IN COMBAT. A visit counts every stored entry and, past the cap, sorts them (IP.Prune): work
@@ -40,7 +40,7 @@ local function num(v)
     return nil
 end
 
---- Whether prices are recorded now: WoW Forever, Item Search wanted, the setting on.
+--- Whether prices are recorded now: WoW Forever, Search Master wanted, the setting on.
 --- @return boolean
 function IP.Recording()
     if not IS.Enabled() or not IS.Wanted() then return false end
@@ -122,7 +122,7 @@ function IP.Record(store, npc, slots, now)
     return changed
 end
 
---- The price Item Search saw `npcID` sell `itemID` for, `{ p, q, t }`, or nil. The model's
+--- The price Search Master saw `npcID` sell `itemID` for, `{ p, q, t }`, or nil. The model's
 --- `seenPrice` (modules/ItemSearchModel.lua), read when an item's static facts are built.
 --- @param npcID number
 --- @param itemID number

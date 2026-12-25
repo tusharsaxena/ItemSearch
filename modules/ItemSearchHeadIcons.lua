@@ -9,7 +9,7 @@ local _, NS = ...
 -- `tooltip.iconColors`, a picked glyph's color (six lowercase hex digits). None is the shipped icon
 -- (C.ITEM_SEARCH.HEAD_ICONS) and white. A pick equal to the shipped icon is stored as none, so the
 -- row's Reset icon reads "default in use"; a color is kept only with a glyph, so a reset or a game
--- icon drops it (Loot History's TT.SetIcon, the shape followed). Both rows sit on the Item Search
+-- icon drops it (Loot History's TT.SetIcon, the shape followed). Both rows sit on the Items
 -- page, so its Defaults button resets them with the rest.
 --
 -- THE ESCAPE. HI.Title(key, text) is the heading's text with its icon in front, the tooltip's

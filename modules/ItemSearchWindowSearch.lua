@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchWindowSearch.lua — the Item Search window's search (the left pane's matches),
+-- modules/ItemSearchWindowSearch.lua — the Search Master window's search (the left pane's matches),
 -- moved out of modules/ItemSearchWindow.lua so the window stays under the 1500-line cap (PL-R-ItemSearch,
 -- the perf and loads run). The window's header names what the search does (THE LEFT PANE); this file
 -- holds its state: the box's text, the debounce, the matches and the items' Sort.
@@ -22,7 +22,7 @@ local _, NS = ...
 -- before it ran. A tab the player clicks holds for that query. The open tab is kept for the session
 -- (NS.ItemSearchGroups.OpenTab).
 --
--- INDEXING. Once Item Search steps ForeverDB's indexes, a search typed before its tab's index is built
+-- INDEXING. Once Search Master steps ForeverDB's indexes, a search typed before its tab's index is built
 -- finds nothing yet: the list says "Indexing..." (the library's IndexReady answers `false, "pending"`)
 -- and the creature stepper (modules/NPCSearch.lua) runs the search again once the index is ready
 -- (WS.IndexStep), while the window is shown; an index ready while it was closed is searched on the

@@ -1,5 +1,5 @@
 -- tests/test_no_foreverdb.lua — Review Focus 1 of the Item Search split plan (DropWatcher#19):
--- ForeverDB absent, or loading late, leaves Item Search quiet and honest. No tooltip block where
+-- ForeverDB absent, or loading late, leaves Search Master quiet and honest. No tooltip block where
 -- ForeverDB is what the block would read (an item no shipped recipe uses), the window's empty state
 -- says ForeverDB is missing (or loading), nothing loads from a tooltip or the window, and no Lua
 -- error on any of it. Every ForeverDB value is the kit fake's invented data
@@ -35,7 +35,7 @@ local function block(tdp, tip)
     return out
 end
 
-test("no foreverdb: absent, an item tooltip carries no Item Search block and nothing raises", function()
+test("no foreverdb: absent, an item tooltip carries no Search Master block and nothing raises", function()
     -- red under: a block built from an absent reader (a nil index), or a label line with nothing under it
     local NS, _, tdp, fake = enabled("missing")
     -- the first ask asked the library, which answered that the addon is not installed

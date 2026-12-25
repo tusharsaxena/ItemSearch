@@ -56,7 +56,7 @@ local function fullCost()
     return mb, ms
 end
 
--- ForeverDB's state for Item Search (never a load), a pending ask, ForeverDB_Full's state (the
+-- ForeverDB's state for Search Master (never a load), a pending ask, ForeverDB_Full's state (the
 -- library's FullStatus), the policy and what Full's load cost.
 local function foreverDBLines(out)
     local IS, FDB = NS.ItemSearch, NS.ForeverDB
@@ -86,7 +86,7 @@ local function storeLines(out)
     out:add(TAG, "learned: recipes=%s", learned)
 end
 
--- The Item Search key's and the Wowhead key's bindings, and whether each one-time default was tried.
+-- The Search Master key's and the Wowhead key's bindings, and whether each one-time default was tried.
 local function keyLine(out)
     local c = NS.db and NS.db.char
     local IS = NS.Constants.ITEM_SEARCH
@@ -96,7 +96,7 @@ local function keyLine(out)
         read(NS.Compat.BindingKeyText, IS.WOWHEAD.BINDING), c.wowheadKeyDefaulted == true)
 end
 
--- Item Search's data, one reader per report line: ForeverDB and Full, the recipe table's build, the
+-- Search Master's data, one reader per report line: ForeverDB and Full, the recipe table's build, the
 -- price store's size against its cap, the learned-recipe count and the per-character key default.
 local function search(out)
     foreverDBLines(out)

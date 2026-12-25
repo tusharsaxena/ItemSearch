@@ -50,10 +50,10 @@ local ROWS = {
     { "creatures.hideCommon",         "Contents", "Quests" },
     { "creatures.questHide",          "Contents", "Quests" },
     { "creatures.questShow",          "Contents", "Quests" },
-    { "window.searchItems",           "Item Search window", "Search finds" },
-    { "window.searchNPCs",            "Item Search window", "Search finds" },
-    { "window.searchQuests",          "Item Search window", "Search finds" },
-    { "window.dropsSort",             "Item Search window", "Drops table" },
+    { "window.searchItems",           "Search Master window", "Search finds" },
+    { "window.searchNPCs",            "Search Master window", "Search finds" },
+    { "window.searchQuests",          "Search Master window", "Search finds" },
+    { "window.dropsSort",             "Search Master window", "Drops table" },
 }
 
 local function rowOf(NS, path) return NS.FindSchemaRow(path) end
@@ -130,7 +130,7 @@ test("npc settings: the block's rows dim with either switch off; the window rows
     assertTrue(R("window.searchItems").disabledIf()); assertTrue(R("window.dropsSort").disabledIf())
     -- a dependent row names its parent and where it is (options-ui-§21)
     assertTrue(R("creatures.sections.quests").tooltip:find("(Creatures > General)", 1, true) ~= nil)
-    assertTrue(R("window.dropsSort").tooltip:find("(Item Search > Item Search window)", 1, true) ~= nil)
+    assertTrue(R("window.dropsSort").tooltip:find("(Items > Search Master window)", 1, true) ~= nil)
 end)
 
 test("npc settings: the page's Defaults puts every row back and touches no other page", function()
@@ -141,11 +141,11 @@ test("npc settings: the page's Defaults puts every row back and touches no other
     NS.SetByPath("tooltip.rows", 7)
     local ctx = NS.Helpers.__panelFor("creatures")
     NS.Helpers.RestoreDefaults("creatures", ctx)
-    -- red under: a page Defaults that misses a row, or resets the Item Search page's
+    -- red under: a page Defaults that misses a row, or resets the Items page's
     assertEqual(NS.GetSetting("creatures.order"), "chance")
     assertTrue(NS.GetSetting("creatures.sections.vendor"))
     assertTrue(NS.GetSetting("window.searchQuests"))
-    assertEqual(NS.GetSetting("tooltip.rows"), 7, "Rows per section is the Item Search page's")
+    assertEqual(NS.GetSetting("tooltip.rows"), 7, "Rows per section is the Items page's")
 end)
 
 -- ── the Sections list (FU-IS-SECTLIST, the owner 2026-12-23) ──────────────────────────────────

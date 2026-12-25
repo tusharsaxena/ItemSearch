@@ -87,7 +87,7 @@ NS.FollowColor = lib.FollowColor
 NS.SKIN      = lib.SKIN
 NS.ApplySkin = lib.ApplySkin
 
--- The corner grip (standalone-windows' resizable windows): the Item Search window's footer corner.
+-- The corner grip (standalone-windows' resizable windows): the Search Master window's footer corner.
 NS.MakeResizable = lib.MakeResizable
 
 -- WRAPPED, and that is a MUST (standalone-windows, anti-patterns #64/#65): the third argument is the

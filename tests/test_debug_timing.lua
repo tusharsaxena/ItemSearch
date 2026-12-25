@@ -1,5 +1,5 @@
 -- tests/test_debug_timing.lua — the timing lines in the debug console (NS-DBG-1, core/DebugTiming.lua):
--- nothing while debug logging is off; with it on, a creature hover, the Item Search key, a window
+-- nothing while debug logging is off; with it on, a creature hover, the Search Master key, a window
 -- show, the stepped index build and a long frame each write a [TIMING] line with their parts.
 -- ForeverDB values are the kit fake's invented data.
 
@@ -49,7 +49,7 @@ test("debug timing: a creature hover, a window show and the key each write their
     NS.ItemSearch.Ask()   -- the scheduler loads it on the next frame
     m.advance(0)
     local load = has(lines, "ForeverDB load: ")
-    -- red under: no cost line once the scheduler, not Item Search, makes the load (performance-§14)
+    -- red under: no cost line once the scheduler, not Search Master, makes the load (performance-§14)
     assertTrue(load ~= nil and load:find("heap ", 1, true) ~= nil and load:find("(use)", 1, true) ~= nil,
         "the base load is timed: " .. tostring(load))
     NS.NPCSearch.Prepare()
@@ -115,7 +115,7 @@ test("debug timing: a creature window show's paint carries its parts (facts, row
         and not joined:find("facts", 1, true) and true or false, item)
 end)
 
-test("debug timing: a long frame is logged with the last Item Search work; a short one is not", function()
+test("debug timing: a long frame is logged with the last Search Master work; a short one is not", function()
     local NS, _, _, lines = enabled(true)
     NS.Timing.Note("creature hover 1 (3 ms)")
     local w = NS.Timing.Watcher()
@@ -123,7 +123,7 @@ test("debug timing: a long frame is logged with the last Item Search work; a sho
     w:__fire("OnUpdate", 0.05)
     assertEqual(#lines, 0, "a 50 ms frame is not long")
     w:__fire("OnUpdate", 0.6)
-    -- red under: no watch (a freeze outside Item Search's own work went unseen)
+    -- red under: no watch (a freeze outside Search Master's own work went unseen)
     local line = has(lines, "long frame: 600 ms")
     assertTrue(line ~= nil, table.concat(lines, "\n"))
     assertTrue(line:find("creature hover 1 (3 ms)", 1, true) ~= nil, "names the last work: " .. line)
@@ -132,7 +132,7 @@ test("debug timing: a long frame is logged with the last Item Search work; a sho
     assertEqual(#lines, 1, "off: no more lines")
 end)
 
--- NS-FIX-9: the owner's log showed long frames of 157-228 ms right after a window show with Item Search's
+-- NS-FIX-9: the owner's log showed long frames of 157-228 ms right after a window show with Search Master's
 -- own work ended 2-3 ms before; the line could not tell the collector's pause from the client's layout.
 test("debug timing: a long frame's line says how the Lua heap moved across it, and calls a big drop the collector's", function()
     local NS, _, _, lines = enabled(true)
@@ -200,7 +200,7 @@ end)
 -- FU-IS-STUT2 (the owner, 2026-12-23: a micro stutter on the first tooltip after /reload; his log showed a
 -- 350 ms frame right after the first creature hover, whose own work was 22 ms). An item hover writes its
 -- own line; the first item and the first creature block have the next frames logged whatever their
--- length, with the Item Search work done meanwhile; the collector step after a cold creature hover names
+-- length, with the Search Master work done meanwhile; the collector step after a cold creature hover names
 -- its cost; the idle recipe build says when it finished.
 local function itemHover(lines, id)
     return has(lines, ("item hover %d: "):format(id))
@@ -257,7 +257,7 @@ test("debug timing: the item hover line says when the hover took the lazy gear s
 end)
 
 -- red under: the next frames of the first block logged only past HITCH_MS (the owner's 350 ms frame was
--- caught, a 40 ms one would not be), or without the Item Search work between
+-- caught, a 40 ms one would not be), or without the Search Master work between
 test("debug timing: the first item and creature blocks log the next frames whatever their length", function()
     local NS, m, tdp, lines = enabled(true)
     m.fireEvent("PLAYER_ENTERING_WORLD", true, false)
@@ -271,7 +271,7 @@ test("debug timing: the first item and creature blocks log the next frames whate
     w:__fire("OnUpdate", 0.04)
     local line = has(lines, "first item block: the next frames 12, 40 ms")
     assertTrue(line ~= nil, table.concat(lines, "\n"))
-    assertTrue(line:find("Item Search work meanwhile: none", 1, true) ~= nil, line)
+    assertTrue(line:find("Search Master work meanwhile: none", 1, true) ~= nil, line)
     assertTrue(has(lines, "long frame") == nil, "a 40 ms frame is no hitch")
     tdp.show(tip, IDS.pebble)
     w:__fire("OnUpdate", 0.02); w:__fire("OnUpdate", 0.02)
@@ -297,7 +297,7 @@ test("debug timing: the collector step after a cold creature hover says its cost
     assertTrue(line ~= nil and line:find("ms, heap ", 1, true) ~= nil, table.concat(lines, "\n"))
     NS.Timing.Watcher():__fire("OnUpdate", 0.3)
     local long = has(lines, "long frame: 300 ms")
-    assertTrue(long ~= nil and long:find("last Item Search work: gc step (", 1, true) ~= nil, tostring(long))
+    assertTrue(long ~= nil and long:find("last Search Master work: gc step (", 1, true) ~= nil, tostring(long))
 end)
 
 -- red under: an idle recipe build that finishes silently

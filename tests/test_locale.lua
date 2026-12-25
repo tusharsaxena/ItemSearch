@@ -1,6 +1,6 @@
 -- tests/test_locale.lua — locales/enUS.lua carries every string the code routes through NS.L, and
 -- nothing else (localization-§1, §3; ported from Ka0s Drop Watcher's suite of the same name, cut to
--- Item Search's one enUS file). The key-on-miss fallback answers an absent key with itself, so a
+-- Search Master's one enUS file). The key-on-miss fallback answers an absent key with itself, so a
 -- missing entry renders fine on enUS and hides from the translator's base; this suite reads the
 -- table RAW so the fallback cannot answer for it.
 --

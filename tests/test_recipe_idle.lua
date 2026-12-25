@@ -1,7 +1,7 @@
 -- tests/test_recipe_idle.lua — the recipe index built at the idle moment, stepped (FU-IS-STUT1; the
 -- owner's report of 2026-12-23: a micro stutter on the first tooltip after a /reload). The session's
 -- first item hover used to build LibKa0s-Recipes-1.0's whole index in its own frame (IS.CraftingRows'
--- ByReagent, the library's sync fallback). Item Search now queues one LibKa0s-Stepper-1.0 WhenIdle job
+-- ByReagent, the library's sync fallback). Search Master now queues one LibKa0s-Stepper-1.0 WhenIdle job
 -- at the stand-up that starts the library's StartIndexing: one budgeted step a frame, paused in combat,
 -- stopped while the latch is down. A "frame" is one pass of the mock's timer queue with the clock
 -- (GetTime) moved on. The recipe table is the shipped one (RecipesForever.lua, Blizzard game data);

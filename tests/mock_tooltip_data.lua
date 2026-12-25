@@ -1,5 +1,5 @@
--- tests/mock_tooltip_data.lua — an opt-in test double of the client's TooltipDataProcessor (Item
--- Search's tooltip block, modules/ItemSearchTip.lua, and its key's read of the shown item). The kit
+-- tests/mock_tooltip_data.lua — an opt-in test double of the client's TooltipDataProcessor (Search
+-- Master's tooltip block, modules/ItemSearchTip.lua, and its key's read of the shown item). The kit
 -- (tests/_kit/) models no tooltip data processor, so this addon keeps its own, outside the vendored
 -- folder.
 --
@@ -28,7 +28,7 @@
 --   * handle.hide(tip) hides it, running OnHide.
 --   * tip:GetItem() answers the shown item as the client does (name, link, id; the link carries the
 --     id, which LibKa0s-TooltipBlock-1.0's ShownItemID reads): the item of the last handle.show, nil
---     while hidden (the Item Search key's read, modules/ItemSearchKey.lua).
+--     while hidden (the Search Master key's read, modules/ItemSearchKey.lua).
 --   * A stand-in tooltip (handle.tooltip(name)) is a tracked mock frame with a name, AddLine and
 --     AddDoubleLine recording `__lines` ({ text, right, r, g, b, rr, rg, rb }), NumLines, ClearLines, Show and
 --     Hide, IsForbidden answering `forbidden`, and SetOwner recording the owner that GetOwner and

@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/ItemSearchWindow.lua — the Item Search window (DropWatcher#17, Item Search spec §4.5; Item
+-- modules/ItemSearchWindow.lua — the Search Master window (DropWatcher#17, Item Search spec §4.5; Item
 -- Search feedback spec §5; mockups V2Window and V2Tabs): the frame edge over the pure halves,
 -- modules/ItemSearchView.lua (the search and the header), modules/ItemSearchCells.lua (each tab's
 -- rows) and modules/ItemSearchTabs.lua (the tabs, columns, filters and sorts), drawn through
@@ -788,7 +788,7 @@ local function buildFold(f)
         get = function() return isFolded() end,
         set = function(_, down) geometry().minimized = down end,
         onFold = onFold,
-        -- THE FOLD's mode marker (FF-3): Item Search's own word, in the skin's strip.test color.
+        -- THE FOLD's mode marker (FF-3): Search Master's own word, in the skin's strip.test color.
         marker = {
             mode  = function() return NS.IsTestMode() and "test" or nil end,
             word  = function() return L["Test mode"] end,
@@ -1302,7 +1302,7 @@ function ISW.SetPin(spot, title)
     if line then
         NS.Print(line)
     elseif WP().Method() == nil then
-        NS.Print(L["No waypoint: TomTom is not loaded and Item Search's arrow is not available."])
+        NS.Print(L["No waypoint: TomTom is not loaded and Search Master's arrow is not available."])
     else
         NS.Print(L["No waypoint: this map takes none here."])
     end
@@ -1366,7 +1366,7 @@ function ISW.Toggle()
         return false
     end
     if not ISW.Available() then
-        NS.Print(L["Item Search's window is switched off."])
+        NS.Print(L["Search Master's window is switched off."])
         return false
     end
     return ISW.Open()
@@ -1378,7 +1378,7 @@ end
 --- @return boolean
 function ISW.SlashSearch(rest)
     if not ISW.Available() then
-        NS.Print(L["Item Search's window is switched off."])
+        NS.Print(L["Search Master's window is switched off."])
         return false
     end
     local t = (tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", ""))

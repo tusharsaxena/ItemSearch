@@ -32,10 +32,10 @@ NS.COMMANDS = {
     {"help",        L["List available commands"],                 function() cli:PrintHelp() end},
     {"config",      L["Open the settings panel"],                 function() NS.OpenOptionsPanel() end},
     {"skin",        L["Choose a skin: open the skin picker"],     function() NS.RunSkinVerb() end},
-    {"show",        L["Show the Item Search window"],             function() NS.Window.Show() end},
-    {"hide",        L["Hide the Item Search window"],             function() NS.Window.Hide() end},
+    {"show",        L["Show the Search Master window"],             function() NS.Window.Show() end},
+    {"hide",        L["Hide the Search Master window"],             function() NS.Window.Hide() end},
     -- The one toggle handler the launcher's Show window entry and the key binding share (launcher-§6).
-    {"toggle",      L["Show or hide the Item Search window"],     function() NS.Window.Toggle() end},
+    {"toggle",      L["Show or hide the Search Master window"],     function() NS.Window.Toggle() end},
     {"search",      L["Search an item by name or id \226\128\148 `/sm search <name or id>`"],
                                                                   function(rest) NS.ItemSearchWindow.SlashSearch(rest) end},
     {"npc",         L["Search a creature by name or id \226\128\148 `/sm npc <name or id>`"],

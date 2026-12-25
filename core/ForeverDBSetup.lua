@@ -8,7 +8,7 @@ local _, NS = ...
 -- loads it itself. The library's first lookup is what loads it (some 12 MB), and nothing here makes
 -- one: LibKa0s-ForeverDB-1.0's scheduler loads it once a session, at the idle moment a few seconds after
 -- login (or sooner, on a feature's first ask: an item hover, the window's open; never in combat,
--- clients-§11, performance-§14, LibKa0s#150), while Item Search's tooltip block or its window is on
+-- clients-§11, performance-§14, LibKa0s#150), while Search Master's tooltip block or its window is on
 -- (modules/ItemSearch.lua, IS.Schedule).
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*
@@ -41,7 +41,7 @@ NS.ForeverDB = FDB or {
     SkinnedFrom   = function() return {} end,
     -- minor 3 (LibKa0s v1.116.0, Item Search feedback): an object's name, nil when unavailable.
     Object        = none,
-    -- minor 4 (LibKa0s v1.117.0, Item Search round 3): a price at one vendor, world coordinates to a
+    -- minor 4 (LibKa0s v1.117.0, Search Master round 3): a price at one vendor, world coordinates to a
     -- map position, and ForeverDB_Full on demand, as the library's Degradation section answers them.
     VendorPriceAt = function() return nil, nil end,
     WorldToMap    = none,

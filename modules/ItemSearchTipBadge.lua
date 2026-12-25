@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/ItemSearchTipBadge.lua — the verdict badge's look and frames: the Keep / Hold / Auction /
 -- Vendor / Toss pill the item tooltip hangs on its label line (modules/ItemSearchTip.lua) and the
--- Item Search window's verdict panel shows above its breakdown (modules/ItemSearchVerdictPanel.lua).
+-- Search Master window's verdict panel shows above its breakdown (modules/ItemSearchVerdictPanel.lua).
 -- One builder, so both draw the same pill (R4-DW-11). Moved out of modules/ItemSearchTip.lua when the
 -- badge's look became settings (the owner, 2026-11-28: "the badge font is not very readable - give it
 -- an outline (make this text configurable - font color, font flags, background colors per verdict
@@ -218,7 +218,7 @@ local function makeFill(parent, st)
     return true
 end
 
---- The verdict badge's regions on `parent` (a tooltip, or the Item Search window's verdict panel):
+--- The verdict badge's regions on `parent` (a tooltip, or the Search Master window's verdict panel):
 --- `{ icon, text, piece, regions }`, `piece` the fill's seven textures by name (tl, tr, bl, br, l, r,
 --- c), hidden. The caller hangs it with ISTB.Place and fills it with ISTB.Fill. Nil for a parent
 --- that makes no texture or font string.

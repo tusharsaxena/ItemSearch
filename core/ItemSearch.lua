@@ -71,7 +71,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat. Three surfaces,
 -- one handler: the `test` verb, the launcher's Test mode entry and the Master-controls checkbox.
--- On, the Item Search window shows with its sample content under the test strip; off, the window
+-- On, the Search Master window shows with its sample content under the test strip; off, the window
 -- goes back to how the player left it. Nothing is stored.
 -- ---------------------------------------------------------------------------------------------
 
@@ -98,7 +98,7 @@ function NS.ToggleTestMode()
         return false
     end
     if not NS.IsTestMode() and not NS.Window.IsShown() and not NS.ItemSearchWindow.Available() then
-        NS.Print(NS.L["Item Search's window is switched off."])
+        NS.Print(NS.L["Search Master's window is switched off."])
         NS.Debug("Test", "start refused (window switched off)")
         return false
     end

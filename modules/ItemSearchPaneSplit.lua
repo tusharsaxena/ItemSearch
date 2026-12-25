@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchPaneSplit.lua — the Item Search window's left pane split (FU-IS-PANE; the owner's
+-- modules/ItemSearchPaneSplit.lua — the Search Master window's left pane split (FU-IS-PANE; the owner's
 -- notes F2 and F3, Ka0sAddonsCommonTasks docs/2026-12-22-IR_FOLLOWUPS/03_SPEC.md §2.1). Geometry and the
 -- one rule of when the verdict shows; modules/ItemSearchVerdictPanel.lua lays the panel out by it and
 -- modules/ItemSearchWindow.lua asks it which item the panel judges.
@@ -46,7 +46,7 @@ local function windowHeight(f)
 end
 
 --- The column's height on window `f`: from the Matches header's top to the footer.
---- @param f table the Item Search window
+--- @param f table the Search Master window
 --- @return number
 function SPL.Column(f)
     return math.max(0, windowHeight(f) - SPL.Top() - SPL.Bottom())

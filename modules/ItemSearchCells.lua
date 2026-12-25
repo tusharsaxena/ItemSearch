@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchCells.lua — the Item Search window's table rows, pure (Item Search feedback spec
+-- modules/ItemSearchCells.lua — the Search Master window's table rows, pure (Item Search feedback spec
 -- §5.4, §5.6; mockups V2Window and V2Tabs): one builder per tab turns an item's facts
 -- (NS.ItemSearch.Get's answer) into display rows, each a plain table the frame edge
 -- (modules/ItemSearchGrid.lua) draws and modules/ItemSearchTabs.lua filters and sorts. No client
@@ -35,14 +35,14 @@ local _, NS = ...
 -- tabs' own "Best for you"), else the World drop, with its zone; with none known, the item's name.
 -- Where several items teach the recipe, the one whose best source comes first in that order is shown.
 -- The row's tooltip lists each kind's sources (ISC.SOURCE_ROWS of each, then "and N more"), and the
--- row's click opens Item Search on the recipe item (its `itemID`; shift-click links it). "Learn at N"
+-- row's click opens Search Master on the recipe item (its `itemID`; shift-click links it). "Learn at N"
 -- keeps its Status, its tooltip and click still naming the source. "No <profession>" keeps its Status
 -- and reads no source (a cold build of a reagent with hundreds of taught recipes would read every
 -- recipe item's facts): its tooltip names the first recipe item and its click opens it.
 --
 -- THE CLIENT GIVES NO DATA FOR (spec §5.4 lets such a column go): Sold by's Stock and Requires
 -- (LibKa0s-ForeverDB-1.0 reads vendx for prices only) and Quests' objective count. A vendor's price
--- is its own row's (round 3 spec §4.4): what Item Search saw at that vendor, else ForeverDB's, else
+-- is its own row's (round 3 spec §4.4): what Search Master saw at that vendor, else ForeverDB's, else
 -- the dim dash with a row tooltip that says how to fill it. A source with no spot anywhere says "No
 -- known spawn" on its row tooltip's Zone line.
 
@@ -434,7 +434,7 @@ function ISC.PriceNote(v, ctx)
         return L["Seen here %s"]:format(day)
     end
     if num(v.price) then return L["Recorded by ForeverDB"] end
-    return L["No price recorded yet: open this vendor and Item Search remembers it"]
+    return L["No price recorded yet: open this vendor and Search Master remembers it"]
 end
 
 local function vendorTip(v, other, where, priceText, faction, ctx)
@@ -528,7 +528,7 @@ local function questInputs(facts)
 end
 
 -- A quest item ForeverDB ties to no quest (IS-9, the owner's ruling): one row saying so, with no
--- mark, status or giver (never a seed of Item Search's own), so the Quests tab says it rather than
+-- mark, status or giver (never a seed of Search Master's own), so the Quests tab says it rather than
 -- leaving the item without one.
 local function unknownQuestRow()
     local text = L["Quest item (quest unknown)"]
@@ -664,7 +664,7 @@ end
 -- ── a not-known recipe's source (ISR3-DW-08) ────────────────────────────────────────────────
 
 -- How many sources of each kind a recipe row's tooltip lists before "and N more" (the recipe item's
--- own Item Search page, a click away, has them all).
+-- own Items page, a click away, has them all).
 ISC.SOURCE_ROWS = 6
 
 -- The source kinds, best first, with their tooltip label and their Status wording.

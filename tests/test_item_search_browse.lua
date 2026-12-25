@@ -3,7 +3,7 @@
 -- (modules/ItemSearchBrowse.lua), the left pane's search tabs (modules/ItemSearchGroups.lua and
 -- modules/ItemSearchWindowSearch.lua; R6, LibKa0s#156, IR-IS-W2), the creature and
 -- quest pane and the back and forward marks (modules/ItemSearchSubject.lua), the cross-links from an
--- item's creature sources, and the Item Search key over a creature tooltip. Every ForeverDB value is the
+-- item's creature sources, and the Search Master key over a creature tooltip. Every ForeverDB value is the
 -- kit fake's invented data (tests/_kit/mock_foreverdb.lua).
 
 local T = _G.IS_TEST

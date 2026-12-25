@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/ItemSearchTip.lua — Item Search's block on every item tooltip (DropWatcher#17, Item Search
+-- modules/ItemSearchTip.lua — Search Master's block on every item tooltip (DropWatcher#17, Item Search
 -- spec §4.4, mockup board 1; moved from Ka0s Drop Watcher, DropWatcher#19).
 --
 -- THE HOOK. One hook for the Item data type through LibKa0s-TooltipBlock-1.0 (TB.HookType, whose one
@@ -42,8 +42,8 @@ local _, NS = ...
 --     clear or a hide only marks the line stale; the next block claims it again, and a line no
 --     block claimed comes off on the next frame. Hiding it on every clear was the one-frame blink;
 --     measuring it up to three times a rebuild from half-finished layouts was the dim ghost line;
---   * the label line, always (item 14a): "Item Search" (owner ruling R11) in the tooltip label's muted gold,
---     at the label size (the "Item Search label" setting, 14 by default; the owner, 2026-11-28);
+--   * the label line, always (item 14a): "Search Master" (owner ruling R11) in the tooltip label's muted gold,
+--     at the label size (the "Search Master label" setting, 14 by default; the owner, 2026-11-28);
 --     see THE SIZES below. The
 --     verdict badge on the line's right side (round 4, R4-DW-07; the "Show the Keep / Hold / Auction /
 --     Vendor / Toss badge" setting): one rounded pill since R5-DW-02, the verdict's icon and "<Verdict> <score>" in
@@ -76,7 +76,7 @@ local _, NS = ...
 --       Gathered from the herbs, veins and fishing nodes (round 3 item 7): the node on the left,
 --                     "<Profession> <skill> · <chance>" on the right, the skill red above your rank;
 --       Sold by       the vendors, each with its own price on the right (round 3 item 8: the one
---                     Item Search saw there, else ForeverDB's). With "Hide the other faction's
+--                     Search Master saw there, else ForeverDB's). With "Hide the other faction's
 --                     vendors" on (R4-DW-08, the default) the vendors only the other side can buy
 --                     from are left out and counted on one dim line, "+N other-faction vendors",
 --                     after "and N more" (the heading and that line alone when every vendor is
@@ -107,7 +107,7 @@ local _, NS = ...
 --                     one dim line, "+N in professions you don't know", after "and N more" (the
 --                     heading and that line alone when every recipe is filtered);
 --       Skinned from  the creatures (name in its rank's color, level range; chance on the right);
---   * the hint "<key>: open in Item Search", naming the key bound to C.ITEM_SEARCH.BINDING as the
+--   * the hint "<key>: open in Search Master", naming the key bound to C.ITEM_SEARCH.BINDING as the
 --     client writes it (GetBindingKey through GetBindingText, so `ALT-CTRL-D` reads `Alt-Ctrl-D`),
 --     the key in the hint-key role's color in a hint-action line (IR-IS-T5), left out when nothing is bound (the "Show the key hint" setting, feedback spec §1).
 -- An item with no row in any switched-on section gets no block at all, title and hint included.
@@ -182,7 +182,7 @@ local QUEST_MARK = {
 local DIM = 0.5
 local INDENT = "  "
 -- An unknown drop, gather or skinning rate (R6-DW-04, the owner): a muted ? on the row's right, as
--- the Item Search window's Chance column draws it; "rate unknown" was cut short there.
+-- the Search Master window's Chance column draws it; "rate unknown" was cut short there.
 local UNKNOWN_RATE = "?"
 
 -- The block (LibKa0s-TooltipBlock-1.0, TB-IS): the post-call hook, the never-twice mark, the
@@ -565,7 +565,7 @@ function IST.ProfessionTone(skillLine)
 end
 
 --- A recipe skill line's profession name (the nine crafting lines and the four gathering ones), or
---- nil. The Item Search window's Crafting rows name it too.
+--- nil. The Search Master window's Crafting rows name it too.
 --- @param skillLine number|nil
 --- @return string|nil
 function IST.ProfessionName(skillLine)
@@ -636,7 +636,7 @@ end
 -- hint-action line (IR-IS-T5, the library's one-line hint).
 local function hint(out, keyText)
     local key = block and block:RoleText("hint-key", keyText) or keyText
-    add(out, L["%s: open in Item Search"]:format(key), nil, nil, nil, "hint-action")
+    add(out, L["%s: open in Search Master"]:format(key), nil, nil, nil, "hint-action")
 end
 
 -- Each section writes from `f` (the facts) and `r` (IS.Ranked's answer for them), capped at o.rows.
@@ -774,7 +774,7 @@ end
 -- (<Level>)" on the left, the relation muted and the title in its difficulty tone
 -- (NS.ItemSearchCells.LevelTone, the window's Quest cell's), "<Giver> - <Zone>" on the right, muted.
 -- A quest item ForeverDB ties to no quest (IS-9, the owner's ruling): the heading and one muted
--- "Quest item (quest unknown)" row, never a seed of Item Search's own.
+-- "Quest item (quest unknown)" row, never a seed of Search Master's own.
 local function questLines(f, r, o, out, me)
     local rows = {}
     for _, q in ipairs(r.quests) do
@@ -895,7 +895,7 @@ local function head(o, verdict)
     local out = {}
     if o.header then out[1] = { text = " ", rule = true } end
     verdict = o.badge and verdict or nil
-    add(out, L["Item Search"], "mutedGold")
+    add(out, L["Search Master"], "mutedGold")
     out[#out].label = true
     if verdict then out[#out].badge = IST.Badge(verdict) end
     if o.test then add(out, L["Test data: these sources are made up"], "warn") end
@@ -1022,7 +1022,7 @@ end
 -- clear hooks and the re-entry guard are the library block's (IST.Block): each is made once per
 -- tooltip, claimed again by every refill, and taken down only by the next frame's sweep when no
 -- refill claimed it (R4-DW-06). What stays here is the content: which lines, in which tones, which
--- role each line's font takes, and the badge and columns themselves (regions of Item Search's own).
+-- role each line's font takes, and the badge and columns themselves (regions of Search Master's own).
 
 -- The separator's look, one constant table (the block sets a part again only when it moved):
 -- WHITE8X8 tinted `is.tipRule`, C.ITEM_SEARCH.RULE_INSET in from each edge.

@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- two screenshots: "Make both of these just the drag and drop container with an enabled checkbox for
 -- each row"): one drag list a page, a row a tooltip section, each row the library's drag handle and an
 -- enabled checkbox carrying the section's label and tooltip. Dragging a row writes the whole order;
--- the box writes that section's switch. The Item Search page's (settings/ItemSearchPage.lua, over
+-- the box writes that section's switch. The Items page's (settings/ItemSearchPage.lua, over
 -- `tooltip.order` and `tooltip.sections.*`) and the Creatures page's (settings/CreaturePage.lua, over
 -- `creatures.sectionOrder` and `creatures.sections.*`) are the same list over their own spec.
 --

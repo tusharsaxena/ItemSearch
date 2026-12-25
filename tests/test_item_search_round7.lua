@@ -1,4 +1,4 @@
--- tests/test_item_search_round7.lua — owner feedback round 7 on the Item Search window
+-- tests/test_item_search_round7.lua — owner feedback round 7 on the Search Master window
 -- (Ka0sAddonsCommonTasks docs/2026-11-27-OWNER_FEEDBACK_ROUND7/): a corner drag that only moves
 -- things until the mouse comes up (R7-DW-01, "The resize drag behavior for this window is quite
 -- laggy"), a tooltip on every verdict panel line (R7-DW-02) and the first section's header renamed

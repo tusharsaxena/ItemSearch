@@ -15,7 +15,7 @@ local _, NS = ...
 -- the room is measured on its real size.
 --
 -- THE ROWS. Every row, cell and match is drawn at one row height (C.WINDOW.ROW_H) in the skin's
--- table face at its template's size: Item Search has no table font block of its own.
+-- table face at its template's size: Search Master has no table font block of its own.
 
 NS.Chrome = NS.Chrome or {}
 local CH = NS.Chrome

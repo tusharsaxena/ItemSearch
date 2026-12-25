@@ -1,7 +1,7 @@
--- tests/test_item_search_window.lua — the Item Search window (DropWatcher#17, Item Search spec §4.5;
+-- tests/test_item_search_window.lua — the Search Master window (DropWatcher#17, Item Search spec §4.5;
 -- Item Search feedback spec §5, ISF-DW-05 and ISF-DW-06): its pure search half
 -- (modules/ItemSearchView.lua) and its frame edge (modules/ItemSearchWindow.lua,
--- modules/ItemSearchGrid.lua): the ways in (the Item Search key, `/sm search`, the launcher's Show window), the
+-- modules/ItemSearchGrid.lua): the ways in (the Search Master key, `/sm search`, the launcher's Show window), the
 -- debounced search (an id without ForeverDB, a name through SearchItems), the frame (title, footer,
 -- no lock, the resize and the saved size), the matches (their header, sort, selection, hover and
 -- shift-click), the item header's shift-click, the tabs and their tables, the section headers'
@@ -858,7 +858,7 @@ end)
 
 -- ── the window: pins ────────────────────────────────────────────────────────────────────────
 
--- Item Search feedback spec §6 (ISF-DW-07): TomTom, Item Search's arrow or chat, never the client's own
+-- Item Search feedback spec §6 (ISF-DW-07): TomTom, Search Master's arrow or chat, never the client's own
 -- user waypoint. `m.waypoints` records every C_Map.SetUserWaypoint call, which must stay empty. TomTom
 -- is told by its folder name (LibKa0s#141): the TomTom global with the folder loaded.
 local function withTomTom(m)
@@ -872,12 +872,12 @@ test("item search waypoints: who draws the way is the library's shared list, by 
     local NS, m = enabled()
     local WP = NS.ItemSearchWaypoint
     local set = function(v) assertTrue((NS.SchemaRuntime.Set("waypoints", v)), v) end
-    -- red under: Item Search's own Resolve and TomTom adapter kept beside the library's
+    -- red under: Search Master's own Resolve and TomTom adapter kept beside the library's
     assertNil(WP.Resolve, "the library's Resolve decides")
     assertNil(NS.Compat.TomTomLoaded, "TomTom is the library's"); assertNil(NS.Compat.AddTomTomWaypoint)
     assertEqual(table.concat(WP.CHOICES, ","), "auto,tomtom,arrow,chat", "the shared list")
     assertEqual(WP.Method(), "arrow", "Automatic without TomTom")
-    set("tomtom"); assertEqual(WP.Method(), "arrow", "TomTom not loaded: Item Search's arrow instead")
+    set("tomtom"); assertEqual(WP.Method(), "arrow", "TomTom not loaded: Search Master's arrow instead")
     set("chat"); assertEqual(WP.Method(), "chat")
     withTomTom(m)
     set("auto"); assertEqual(WP.Method(), "tomtom", "Automatic prefers a loaded TomTom (the spec's W12 call)")
@@ -900,7 +900,7 @@ test("item search window: Chat only names the place in the library's one line an
     local NS, m = enabled()
     local added = withTomTom(m)
     assertTrue((NS.SchemaRuntime.Set("waypoints", "chat")))
-    -- red under: no chat choice, or a chat line in a format of Item Search's own
+    -- red under: no chat choice, or a chat line in a format of Search Master's own
     assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "chat")
     assertEqual(m.prints[#m.prints]:match("Waypoint set:.*$"),
         "Waypoint set: Fixture Gnoll (Fixture Vale, 10.0, 20.0), shown by Chat only.")
@@ -925,7 +925,7 @@ end)
 
 -- IR-IS-REV: TomTom refusing the point (its AddWaypoint raising, under the library's pcall) never leaves a
 -- pin doing nothing: the arrow takes it when it can draw, else the chat line.
-test("item search window: TomTom refusing the point falls to Item Search's arrow, else to chat", function()
+test("item search window: TomTom refusing the point falls to Search Master's arrow, else to chat", function()
     local NS, m = enabled()
     local WP = NS.ItemSearchWaypoint
     local tries = 0
@@ -937,14 +937,14 @@ test("item search window: TomTom refusing the point falls to Item Search's arrow
     assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.1, y = 0.2 }, "Fixture Gnoll"), "arrow")
     assertEqual(tries, 1, "TomTom was asked first")
     assertEqual(WP.Instance():Target().mapID, IDS.mapA, "the arrow points at the spot")
-    assertTrue(m.prints[#m.prints]:find("Item Search's arrow", 1, true) ~= nil, "the line names the arrow")
+    assertTrue(m.prints[#m.prints]:find("Search Master's arrow", 1, true) ~= nil, "the line names the arrow")
     local available = WP.ArrowAvailable
     WP.ArrowAvailable = function() return false end
     assertEqual(WP.Set({ map = IDS.mapB, x = 0.3, y = 0.4 }, "Fixture Kobold"), "chat", "no arrow: the chat line")
     WP.ArrowAvailable = available
 end)
 
-test("item search window: without TomTom, Item Search's arrow points at the spot; Item Search's arrow wins over TomTom", function()
+test("item search window: without TomTom, Search Master's arrow points at the spot; Search Master's arrow wins over TomTom", function()
     local NS, m = enabled()
     local WP = NS.ItemSearchWaypoint
     assertTrue(WP.ArrowAvailable(), "LibKa0s-WaypointArrow-1.0 is vendored")
@@ -955,15 +955,15 @@ test("item search window: without TomTom, Item Search's arrow points at the spot
     assertEqual(#m.waypoints, 0, "C_Map.SetUserWaypoint is never called")
     assertEqual(target.mapID, IDS.mapA); assertEqual(target.x, 0.5); assertEqual(target.y, 0.25)
     assertEqual(target.label, "Fixture Gnoll")
-    assertTrue(m.prints[#m.prints]:find("Item Search's arrow", 1, true) ~= nil, "the chat line names the arrow")
+    assertTrue(m.prints[#m.prints]:find("Search Master's arrow", 1, true) ~= nil, "the chat line names the arrow")
     -- TomTom chosen while it is not loaded: the arrow still points
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
-    assertEqual(WP.Method(), "arrow", "TomTom not loaded: Item Search's arrow")
-    -- Item Search's arrow chosen with TomTom loaded
+    assertEqual(WP.Method(), "arrow", "TomTom not loaded: Search Master's arrow")
+    -- Search Master's arrow chosen with TomTom loaded
     local added = withTomTom(m)
     assertTrue((NS.SchemaRuntime.Set("waypoints", "arrow")))
     assertEqual(NS.ItemSearchWindow.SetPin({ map = IDS.mapB, x = 0.3, y = 0.4 }, "Fixture Kobold"), "arrow")
-    assertEqual(#added, 0, "TomTom is not called while Item Search's arrow is picked")
+    assertEqual(#added, 0, "TomTom is not called while Search Master's arrow is picked")
     assertEqual(WP.Instance():Target().mapID, IDS.mapB, "the arrow retargets")
     -- a choice that hands the way to TomTom takes the arrow down
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
@@ -992,11 +992,11 @@ test("item search window: a pin is a dim map pin, lit on its row's hover, and it
     local text = table.concat(NS.Chrome.TooltipOf(pin), "\n")
     assertTrue(text:find("Set a waypoint", 1, true) == 1, "its title")
     assertTrue(text:find("Fixture Vale", 1, true) ~= nil, "the place")
-    assertTrue(text:find("Item Search's arrow", 1, true) ~= nil, "the arrow it uses: " .. text)
+    assertTrue(text:find("Search Master's arrow", 1, true) ~= nil, "the arrow it uses: " .. text)
     assertTrue(text:find("Click: set a waypoint", 1, true) ~= nil, "the hint")
 end)
 
-test("item search window: a stand-down takes Item Search's arrow down", function()
+test("item search window: a stand-down takes Search Master's arrow down", function()
     local NS = enabled()
     local WP = NS.ItemSearchWaypoint
     NS.ItemSearchWindow.SetPin({ map = IDS.mapA, x = 0.5, y = 0.25 }, "Fixture Gnoll")
@@ -1037,7 +1037,7 @@ test("item search settings: the arrow's rows are LibKa0s's, dimmed while TomTom 
     -- red under: the arrow's rows live while TomTom points every waypoint
     assertTrue(style.disabledIf(style), "Automatic with TomTom loaded: TomTom draws")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "arrow")))
-    assertFalse(style.disabledIf(style), "Item Search's arrow picked")
+    assertFalse(style.disabledIf(style), "Search Master's arrow picked")
     -- the library's own dimming is kept: the swatches while the skin's colors are drawn
     local far = R("arrow.farColor")
     assertTrue(far.disabledIf(far), "Use the skin's colors is on by default")
@@ -1059,7 +1059,7 @@ end)
 
 -- ── the window: where every tooltip opens (ISR3-DW-09) ──────────────────────────────────────
 
--- The tooltip anchor audit (ISR3-DW-09, carried over from Drop Watcher): every tooltip the Item Search window
+-- The tooltip anchor audit (ISR3-DW-09, carried over from Drop Watcher): every tooltip the Search Master window
 -- shows, by where its element sits (standalone-windows, *Tooltip placement*). The CHROME are the
 -- tabs, the Clear button, the section headers' marks and chips, and the title bar's marks:
 -- PlaceAttached on the control itself. Every other one is a BODY element (a row, a pin, a column

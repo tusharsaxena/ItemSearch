@@ -12,7 +12,7 @@ local _, NS = ...
 --
 -- THE WINDOW GROUP (RT.GroupOf). The outermost frame under UIParent the row sits in, and every
 -- frame that frame names in `tipDocks` while it is shown and docked beside it (`dock` right or
--- left). The Item Search window docks nothing today, so its group is the window alone; the rule
+-- left). The Search Master window docks nothing today, so its group is the window alone; the rule
 -- stays general so a docked panel takes room the day one exists. A window row's tooltip sits flush
 -- beside the window itself and goes past a docked panel only when that flush rectangle would
 -- overlap it (RT.FlushOverlaps).
@@ -229,7 +229,7 @@ function RT.PlaceOrFallback(tip, owner)
     return attachAbove(tip, row)
 end
 
--- LATE GROWTH (ISR3-DW-09: the Item Search window's Makes cell once opened its item's tooltip at
+-- LATE GROWTH (ISR3-DW-09: the Search Master window's Makes cell once opened its item's tooltip at
 -- the top right of the screen, over the window). An item the
 -- client has not cached yet (a recipe's product the player never saw) shows a short "Retrieving
 -- item information" tooltip at Show, which the body rule places; the client then refills it when

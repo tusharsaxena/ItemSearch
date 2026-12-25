@@ -163,9 +163,9 @@ local function runOut(NS, m, cap)
 end
 
 -- Frames on a simulated clock until the badge pass has nothing armed (NS-FIX-13). Each frame the
--- client's own time passes (`frameMs`) besides Item Search's (the badges move `clock` as they run):
+-- client's own time passes (`frameMs`) besides Search Master's (the badges move `clock` as they run):
 -- CPU-bound, the frame is both; `vsync`, it is the longer of the refresh period and the client's
--- `vsync` ms plus Item Search's. Answers the frames, the wall time in ms, Item Search's time and its
+-- `vsync` ms plus Search Master's. Answers the frames, the wall time in ms, Search Master's time and its
 -- largest frame.
 local function runSim(NS, m, clock, frameMs, vsync, cap)
     local frames, wall, work, largest = 0, 0, 0, 0
@@ -249,7 +249,7 @@ test("npc view: the show's frame stops working badges out at its budget on the r
     assertEqual(spy.verdicts, math.ceil(K.SHOW_BUDGET / 19), "the budget's worth")
 end)
 
-test("npc view: dear badges in view go at a hard average cap: Item Search's time a frame stays near VIEW's rate", function()
+test("npc view: dear badges in view go at a hard average cap: Search Master's time a frame stays near VIEW's rate", function()
     local clock = { ms = 0 }
     local NS, m, spy = enabled({ clock = clock, badgeMs = 19 })
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
@@ -318,7 +318,7 @@ test("npc view: the Badge sort's fill finishes in about ten seconds at 60 fps (v
     local clock = { ms = 0 }
     local NS, m, spy = enabled({ clock = clock, badgeMs = BADGE_MS })
     local K = NS.Constants.ITEM_SEARCH.BADGE_STEP
-    -- the client's own 6 ms of a 16.7 ms refresh: Item Search's work fits in the frame's idle time
+    -- the client's own 6 ms of a 16.7 ms refresh: Search Master's work fits in the frame's idle time
     local n = sortByBadge(NS, m, clock, 1000 / 60, 6)
     spy.zero()
     local frames, wall, _, largest = runSim(NS, m, clock, 1000 / 60, 6)

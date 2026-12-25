@@ -113,7 +113,7 @@ test("npc tip: a rare's hover draws the label with its facts and its sections in
     local tip = tdp.tooltip("GameTooltip")
     local b = hover(tdp, tip, IDS.stalker)
     assertEqual(b[1], " ", "the separator's spacer")
-    assertEqual(b[2], "Item Search | Level 30-31 · Rare Elite · 4 spawns")
+    assertEqual(b[2], "Search Master | Level 30-31 · Rare Elite · 4 spawns")
     local drops, skins, worth = find(b, "Top drops"), find(b, "Skinned into"), find(b, "Worth per kill")
     assertTrue(drops and skins and worth, "drops, worth and skins drawn")
     assertTrue(drops < worth and worth < skins, "in the spec's order")
@@ -205,7 +205,7 @@ test("npc tip: a ForeverDB_Full load never rebuilds the creature indexes inside 
     -- the window's ask loads Full: the drops index is stale, and the base's still answers (NS-FIX-3)
     NS.ItemSearch.WantFull()
     assertFalse(NS.ItemSearch.FullIn(), "asked, never loaded in the asking call")
-    -- Full's frame, then (at the latest) the frame Item Search hears it in; no step has run yet
+    -- Full's frame, then (at the latest) the frame Search Master hears it in; no step has run yet
     for _ = 1, 2 do if not NS.ItemSearch.FullIn() then m.__fireTimers() end end
     assertTrue(NS.ItemSearch.FullIn(), "Full is in, a frame later")
     assertTrue(NS.NPCSearch.Prepared())
@@ -304,7 +304,7 @@ test("npc tip: each section switches off; every section off is no block at all",
     assertNil(find(b, "Top drops")); assertTrue(find(b, "Skinned into") ~= nil)
     s.rare = false
     b = hover(tdp, tip, IDS.stalker)
-    assertEqual(b[2], "Item Search | Level 30-31 · Rare Elite", "no spawn count")
+    assertEqual(b[2], "Search Master | Level 30-31 · Rare Elite", "no spawn count")
     for key in pairs(NS.NPCSearchTip.SECTIONS) do s[key] = false end
     -- red under: a label-only block on every creature
     assertEqual(#hover(tdp, tip, IDS.stalker), 0)
@@ -973,9 +973,9 @@ test("npc tip roles: each line names its library role; a role's side has no tone
     -- the key hint: the key in hint-key's color inside a hint-action line
     local hint = lines[#lines]
     assertEqual(hint.role, "hint-action"); assertNil(hint.tone)
-    assertEqual(hint.text, NS.ItemSearchTip.Block:RoleText("hint-key", "K") .. ": open in Item Search")
+    assertEqual(hint.text, NS.ItemSearchTip.Block:RoleText("hint-key", "K") .. ": open in Search Master")
     -- the label line is no role: the client's own first line is the title, the label stays the addon's
-    local label = lineWith(lines, "Item Search")
+    local label = lineWith(lines, "Search Master")
     assertTrue(label.label); assertNil(label.role); assertEqual(label.tone, "mutedGold")
 end)
 
@@ -1007,7 +1007,7 @@ test("npc tip roles: the painter draws a role's side in the library's role color
     assertEqual(left(drawn("for Yeti Hunt")), tone("objProgress"), "a meaning tone wins")
     assertEqual(left(drawn("in drops")), role("subrow")); assertEqual(right(drawn("in drops")), role("subrow", "right"))
     assertEqual(left(drawn("and 2 more")), role("note"))
-    assertEqual(left(drawn("open in Item Search")), role("hint-action"))
+    assertEqual(left(drawn("open in Search Master")), role("hint-action"))
     assertEqual(left(drawn("Yeti Hunt")), tone("inLog"))
     assertEqual(left(tip.__lines[2]), tone("mutedGold"), "the label line keeps its muted gold")
 end)
@@ -1284,5 +1284,5 @@ test("npc tip settings: the Separator line row names the line above the block al
     assertEqual(row.label, "Separator line")
     -- red under: "and one between the sections of a creature's block"
     assertTrue(row.tooltip:find("between the sections", 1, true) == nil, row.tooltip)
-    assertTrue(row.tooltip:find("above Item Search's block", 1, true) ~= nil, row.tooltip)
+    assertTrue(row.tooltip:find("above Search Master's block", 1, true) ~= nil, row.tooltip)
 end)

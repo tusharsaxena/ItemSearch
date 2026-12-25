@@ -1,9 +1,9 @@
 local _, NS = ...
--- modules/ItemSearchKey.lua — the Item Search key (moved from Ka0s Drop Watcher, DropWatcher#17 and
+-- modules/ItemSearchKey.lua — the Search Master key (moved from Ka0s Drop Watcher, DropWatcher#17 and
 -- #19; owner ruling R11): what a press does, and the one-time default key.
 --
 -- THE BINDING. Bindings.xml's second row, `CLICK SearchMasterKey:LeftButton` (C.ITEM_SEARCH.BINDING),
--- in this addon's category beside the Show window binding, labeled "Item Search". Its button,
+-- in this addon's category beside the Show window binding, labeled "Search Master". Its button,
 -- labels and NS.BINDINGS entry are made in modules/Window.lua with the Show window one
 -- (launcher-§6: one module owns the binding globals); the button's click is IK.Press.
 --
@@ -99,7 +99,7 @@ function IK.Press()
     end
     local W = NS.ItemSearchWindow
     if not W.Available() then
-        NS.Print(NS.L["Item Search's window is switched off."])
+        NS.Print(NS.L["Search Master's window is switched off."])
         return "off"
     end
     local t = NS.Timing.Start("key press")
@@ -157,16 +157,16 @@ local function tryDefault(d)
     return "bound"
 end
 
--- The two default keys: the Item Search key's, and the Wowhead key's (modules/Wowhead.lua, the
+-- The two default keys: the Search Master key's, and the Wowhead key's (modules/Wowhead.lua, the
 -- owner's request of 2026-12-19), each with its own once-per-character flag.
 IK.DEFAULTS = {
     search  = { flag = "keyDefaulted", command = C.ITEM_SEARCH.BINDING, key = C.ITEM_SEARCH.DEFAULT_KEY,
-                name = "Item Search" },
+                name = "Search Master" },
     wowhead = { flag = "wowheadKeyDefaulted", command = C.ITEM_SEARCH.WOWHEAD.BINDING,
                 key = C.ITEM_SEARCH.WOWHEAD.DEFAULT_KEY, name = "the Wowhead link" },
 }
 
---- Set the Item Search key's default once per character (see the header). Answers what happened:
+--- Set the Search Master key's default once per character (see the header). Answers what happened:
 --- "bound", "taken" (the key runs something else), "has" (the binding already has a key), "done"
 --- (tried before), "combat" (waits for the combat's end) or "unavailable".
 --- @return string

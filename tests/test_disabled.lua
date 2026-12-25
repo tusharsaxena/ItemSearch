@@ -37,7 +37,7 @@ local function newShows(before, after)
     end
     return out
 end
---- Every addon surface that can be on screen while enabled: the Item Search window.
+--- Every addon surface that can be on screen while enabled: the Search Master window.
 local function showEverything()
     NS.Window.Show()
 end
@@ -62,7 +62,7 @@ local function bringUp()
     NS.db.profile.skin.pickerSeen = true
     NS.addon:OnEnable()
     -- LibKa0s-Stepper-1.0's idle queue keeps one library-owned frame for every host, made on the first
-    -- WhenIdle (Item Search's recipe build, queued at the stand-up, FU-IS-STUT1) and waiting on
+    -- WhenIdle (Search Master's recipe build, queued at the stand-up, FU-IS-STUT1) and waiting on
     -- PLAYER_ENTERING_WORLD; the client fires it once, and the frame lets the event go. It is the
     -- library's, not this addon's, so it is not a survivor (its idle timer is cleared below with the rest).
     local stepLib = M.LibStub("LibKa0s-Stepper-1.0", true)
@@ -116,7 +116,7 @@ test("disabled 4: no timer is left armed, the addon's own one-shots included (IS
     -- The shared addon loaded ForeverDB long ago, so its first-use timers come from fresh ones: a
     -- first hover's ask (the load scheduler's handle, LibKa0s-ForeverDB-1.0's, shared by every addon:
     -- the one handle a stand-down leaves, since the library owns it), then the after-load work a
-    -- load already in brings (Item Search's own one-shot).
+    -- load already in brings (Search Master's own one-shot).
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     for _, ask in ipairs({ "hover", "load" }) do
         local iNS, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
@@ -342,9 +342,9 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     assertEqual(checks, 4, "the menu lists Enabled, Locked, Test mode and Show window")
     assertEqual(#M.__svWrites(), 0, "opening the menu wrote SavedVariables")
     assertEqual(joined(newShows(shown, shownTop())), "", "opening the menu showed a frame")
-    -- Each binding (Show window, and the Item Search key) refuses on one line, toggles nothing,
+    -- Each binding (Show window, and the Search Master key) refuses on one line, toggles nothing,
     -- writes nothing (audit IS-07).
-    assertTrue(NS.Window.__keyButton ~= nil, "the Item Search key's button is built at load")
+    assertTrue(NS.Window.__keyButton ~= nil, "the Search Master key's button is built at load")
     for _, button in ipairs({ NS.Window.__toggleButton, NS.Window.__keyButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")

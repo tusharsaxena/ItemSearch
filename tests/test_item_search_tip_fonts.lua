@@ -73,7 +73,7 @@ test("item search tip: each line is drawn at its role's size: label 14, headings
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
     -- line 1 the client's item name, 2 the separator's spacer, 3 the label, then the reasons and the sections
-    assertEqual(tip.__lines[3].text, "Item Search")
+    assertEqual(tip.__lines[3].text, "Search Master")
     local face, size, flags = fontOf(m, 3)
     -- red under: the label at the old delta alone, or the rows left at the client's 12
     assertEqual(size, 14, "the label"); assertEqual(face, base.face, "the same face"); assertEqual(flags, base.flags)
@@ -174,7 +174,7 @@ test("item search tip: a repost or a refill never compounds a size; a moved labe
     -- the label on another line (the separator off): the old label line takes its new role's size
     NS.db.profile.tooltip.header = false
     tdp.hide(tip); tdp.show(tip, IDS.blade)
-    assertEqual(tip.__lines[2].text, "Item Search", "the label on line 2 without the separator")
+    assertEqual(tip.__lines[2].text, "Search Master", "the label on line 2 without the separator")
     assertEqual(sizeOf(m, 2), 14)
     assertEqual(sizeOf(m, 3), 11, "line 3 a reason now: the body size, never the label's")
     local p = { IST.BadgeOf(tip).frame:GetPoint(1) }
@@ -332,7 +332,7 @@ test("item search tip gap: the first heading right under the label gets the gap 
     s.hint, s.sections = false, { drops = true, vendors = false, quests = false }
     local tip = tdp.tooltip("GameTooltip")
     tdp.show(tip, IDS.blade)
-    local label, drops = lineOf(tip, "Item Search"), lineOf(tip, "Drops from")
+    local label, drops = lineOf(tip, "Search Master"), lineOf(tip, "Drops from")
     -- red under: the heading straight under the label
     assertEqual(drops, label + 2, "the label, a gap, the heading")
     assertEqual(sizeOf(m, label + 1), C.ITEM_SEARCH.TIP_HEAD_GAP)

@@ -121,12 +121,12 @@ test("diagnostics: the report names the large load's time and memory and the mom
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
     local NS2, _, m = T.enableAddon{ mock = function(mm) FDB.install(mm, { preset = "present" }) end }
     local before = flat(NS2.DebugLog:BuildDiagnostics())
-    -- red under: no ScheduleLoad wish (Item Search outside the scheduler)
+    -- red under: no ScheduleLoad wish (Search Master outside the scheduler)
     assertTrue(before:find("ForeverDB load: moment=idle (1 host); base not loaded", 1, true) ~= nil, before)
     NS2.ItemSearch.Ask()
     m.advance(0)
     local after = flat(NS2.DebugLog:BuildDiagnostics())
-    -- red under: a load of Item Search's own (no cost recorded by the scheduler, via "use")
+    -- red under: a load of Search Master's own (no cost recorded by the scheduler, via "use")
     assertTrue(after:find("ForeverDB load: moment=idle %(1 host%); base [%d]+ ms %+[%d.]+ MB %(use%)") ~= nil, after)
 end)
 

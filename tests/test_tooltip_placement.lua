@@ -1,7 +1,7 @@
 -- tests/test_tooltip_placement.lua — every tooltip the addon places itself goes through
 -- LibKa0s-Tooltip-1.0's placers, by where the hovered element sits (standalone-windows, *Tooltip
 -- placement*; anti-pattern #119). A sweep over every widget NS.Chrome.AttachTooltip hooks while the
--- Item Search window is built and shows test mode's canned item: each is
+-- Search Master window is built and shows test mode's canned item: each is
 -- classified BODY or CHROME by the file that built it, and a hover of each calls the placer its
 -- class names on the element its class names (the row it sits in, in its window group; or the
 -- control itself), owned at ANCHOR_NONE. Then a source guard: the addon's own Lua names no cursor

@@ -3,7 +3,7 @@
 -- owner, 2026-12-23: whatever indexing runs at load gets a start and an end line in chat, with the
 -- time taken; one summary per addon, behind a per-addon setting that is on by default.
 --
--- Item Search registers as an Announce host at the stand-up (OnEnable's included, before its idle
+-- Search Master registers as an Announce host at the stand-up (OnEnable's included, before its idle
 -- jobs are queued) with the shared jobs it takes part in: the ForeverDB load, an idle ForeverDB_Full
 -- load, the creature indexes' build and rebuild, and the recipe index. The library's seams announce
 -- them; its own ItemSearch-recipes idle job advances the library's one recipe job, so it adds no line
@@ -26,10 +26,10 @@ local function hostOf(m)
     return A and A.hosts and A.hosts.SearchMaster or nil
 end
 
-test("announce: OnEnable registers Item Search with the five shared load-time jobs", function()
+test("announce: OnEnable registers Search Master with the five shared load-time jobs", function()
     local NS, _, m = T.enableAddon()
     local h = hostOf(m)
-    assertTrue(h ~= nil, "Item Search is an Announce host")
+    assertTrue(h ~= nil, "Search Master is an Announce host")
     local keys = {}
     for k in pairs(h.shared) do keys[#keys + 1] = k end
     table.sort(keys)
@@ -122,7 +122,7 @@ end)
 -- The idle recipe build from start to end, on the kit's timer queue (each __fireTimers is a frame and
 -- runs every armed handle, the announcer's linger included) and the real clock (so the build takes
 -- more than one frame, as in tests/test_recipe_idle.lua): the end line alone (Stepper 3: no start line),
--- and it names the library's recipe job, never Item Search's own stepper.
+-- and it names the library's recipe job, never Search Master's own stepper.
 test("announce: the idle recipe build prints one end line and no start line", function()
     local NS, _, m = T.enableAddon{ mock = function(mm)
         mm.InCombatLockdown = function() return false end

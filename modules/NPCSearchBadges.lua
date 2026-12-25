@@ -44,7 +44,7 @@ local _, NS = ...
 -- the Badge sort took some 1.5 minutes over 577 drops at 60 fps, its 2 ms a frame following the frame
 -- rate) earns a share of the real time instead: SHARE of the ms since the last frame of the pass (at
 -- least FLOOR ms a frame, so a clock that does not move still goes on), never more than BANK banked,
--- so Item Search takes about SHARE of the time at any frame rate and a 300 fps client keeps most of its
+-- so Search Master takes about SHARE of the time at any frame rate and a 300 fps client keeps most of its
 -- frames. Within a frame the fill starts no badge, after its first, that its last badge's cost says
 -- would carry the frame's work past SLICE ms (a single badge dearer than that still runs alone). At
 -- 4 ms a badge that is some 4.6 s over 577 drops at 300 fps, and two badges a frame at 60 fps (some

@@ -36,11 +36,11 @@
 --   Quest       a show and each of its three tabs (W12)
 --   History     back and forward (W13)
 --   Wowhead     the link window's first open (W17)
---   Settings    the Item Search page (its Contents tab holds the host-built section order list and
+--   Settings    the Items page (its Contents tab holds the host-built section order list and
 --               the icon choosers) on its first draw and two tab switches, and the Creatures page
 --               (its rows are settings/RowMakers.lua's makers) on its first draw and a tab switch
 --   Reports     `/sm diagnostics` (walks the saved variables) and `/sm list` (every setting, in chat)
---   Test mode   its start and its end (`/sm test`; Item Search ships no simulator)
+--   Test mode   its start and its end (`/sm test`; Search Master ships no simulator)
 --   Tooltip     the frame after the first item hover (T1: the deferred base load, `fdbLoads` = 1); a
 --               cold and a warm creature hover over the 200-drop creature (PL-IS-14, ItemSearch#14);
 --               a hover with 3 Top drops and 3 Still need rows and their hung item icons, its first
@@ -163,9 +163,9 @@
 --   itemHoverFirst, recipeIndexStep, itemHoverFirstIdle, npcHoverIconsFirstIdle
 -- Moved by the Sections lists (FU-IS-SECTLIST, 2026-12-23; three runs, the same figures each time;
 -- reason in docs/performance.md): the Creatures page's Contents tab draws the same pooled list as the
--- Item Search page's, built once with its host on the tab's first visit (its frame, seven rows with
+-- Items page's, built once with its host on the tab's first visit (its frame, seven rows with
 -- their handles and boxes, an AceGUI CheckBox a row, and the first Refresh), and every later render
--- makes none; the Waypoints transition's setup visits the Item Search Contents tab, whose list rows
+-- makes none; the Waypoints transition's setup visits the Items Contents tab, whose list rows
 -- now carry their checkboxes:
 --   settingsCreaturesTab                bytes 626,267, API calls 41, frames 23 (ceilings 359,600, 2, 0)
 --   settingsWaypointsTab                bytes 694,294 (ceiling 667,400)
@@ -177,7 +177,7 @@
 --   isLoadFrame1, tipHoverLoadFrame  bytes 6,720 and 5,760 (+1,920 each): the load frame's Stepper 2
 --                                    announcer seams (ForeverDBLoad 3, Stepper 2), no Announce host
 -- Moved by the load-time indexing notice (LN-AD-ItemSearch, 2026-12-23; three runs, the same figures
--- each time): Item Search is now an Announce host (core/AnnounceSetup.lua), so the first shared job a
+-- each time): Search Master is now an Announce host (core/AnnounceSetup.lua), so the first shared job a
 -- session begins makes the announcer's one event frame (LibKa0s-Stepper-1.0's, registered while a job
 -- runs), its summary and its start-line timer, in whichever frame that job begins:
 --   isLoadFrame1, tipHoverLoadFrame  the ForeverDB load's Begin and End: frames 1, bytes 17,480 and
@@ -465,7 +465,7 @@ return function()
         "perf budgets: the first open loaded ForeverDB in its own frame, or asked nothing")
     local f = W.Frame()
     -- The frames after that ask, none an input's: the scheduler's base load (`fdbLoads` 1), the frame
-    -- Item Search hears it in (the after-load work: Full asked, the creature stepper armed, the window
+    -- Search Master hears it in (the after-load work: Full asked, the creature stepper armed, the window
     -- repainted from its partial state), and Full's load in a frame of its own (`fdbLoads` 1).
     B:frame("isLoadFrame1", function() m.__fireTimers() end, spec("isLoadFrame1", { counters = k }))
     B:frame("isLandedFrame", function() m.__fireTimers() end, spec("isLandedFrame", { counters = k }))

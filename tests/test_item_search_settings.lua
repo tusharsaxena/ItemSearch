@@ -1,4 +1,4 @@
--- tests/test_item_search_settings.lua — Item Search's settings page (DropWatcher#17, Item Search
+-- tests/test_item_search_settings.lua — the Items settings page (DropWatcher#17, Item Search
 -- spec §4.7, mockup board 3), WoW Forever's alone: its rows (settings/ItemSearchRows.lua), their
 -- defaults (defaults/Profile.lua) and reactions, the page's five tabs, the Contents tab's section
 -- order drag list (settings/ItemSearchPage.lua), the Keep or Sell page, and the window's gear
@@ -55,11 +55,11 @@ local ROWS = {
     { "tooltip.badgeColors.vendor.background", "Badge", "Look" },
     { "tooltip.badgeColors.toss.text", "Badge", "Look" },
     { "tooltip.badgeColors.toss.background", "Badge", "Look" },
-    { "window.enabled",            "Item Search window", "Opening and data" },
-    { "fullDB",                    "Item Search window", "Opening and data" },
-    { "window.barColor",           "Item Search window", "Bars" },
-    { "window.barClassColor",      "Item Search window", "Bars" },
-    { "window.barFromSkin",        "Item Search window", "Bars" },
+    { "window.enabled",            "Search Master window", "Opening and data" },
+    { "fullDB",                    "Search Master window", "Opening and data" },
+    { "window.barColor",           "Search Master window", "Bars" },
+    { "window.barClassColor",      "Search Master window", "Bars" },
+    { "window.barFromSkin",        "Search Master window", "Bars" },
     { "window.pins",               "Waypoints", "Map pins" },
     { "waypoints",                 "Waypoints", "Map pins" },
     { "arrow.style",               "Waypoints", "Arrow look" },
@@ -105,11 +105,11 @@ local function enabled(opts)
     return NS, m, fake
 end
 
--- Show the Item Search page; answer its ctx (its first tab, Item tooltip, is drawn, or `tab`). The panel is
+-- Show the Items page; answer its ctx (its first tab, Item tooltip, is drawn, or `tab`). The panel is
 -- marked as the window's tree, so the mock records the list's raw text (tests/wow_mock.lua).
 local function openPage(NS, tab)
     local ctx = NS.Helpers.__panelFor("itemSearch")
-    assertTrue(ctx ~= nil, "the Item Search page was built")
+    assertTrue(ctx ~= nil, "the Items page was built")
     ctx.panel.__isTree = true
     ctx.panel:Show()
     ctx.panel:__fire("OnShow")
@@ -183,7 +183,7 @@ test("item search settings: the defaults are the spec's (on, off, on, on, off; 3
     local Arrow = m.LibStub("LibKa0s-WaypointArrow-1.0")
     local PATHS = NS.ItemSearchWaypoint.PATHS
     for key, v in pairs(Arrow.DEFAULTS) do
-        -- Only the settings Item Search names a path for (a "FromSkin" companion rides its base's
+        -- Only the settings Search Master names a path for (a "FromSkin" companion rides its base's
         -- path): a library key with no path, such as v1.142.0's `alpha`, has no row and no default.
         local base = key:match("^(.-)FromSkin$")
         local got = S("arrow." .. key)
@@ -240,14 +240,14 @@ test("item search settings: a dimmed knob names what it needs; the block's switc
     assertTrue(R("hideOtherFaction").disabledIf == nil or not R("hideOtherFaction").disabledIf(),
         "Hide the other faction's vendors also sets the window's default (R4-DW-08)")
     NS.SchemaRuntime.Set("tooltip.enabled", true)
-    assertTrue(R("tooltip.rows").tooltip:find("Needs Add Item Search to item tooltips.", 1, true) ~= nil)
+    assertTrue(R("tooltip.rows").tooltip:find("Needs Add Search Master to item tooltips.", 1, true) ~= nil)
     -- anti-pattern #74: a color and its companion are never dimmed
     assertNil(R("window.barColor").disabledIf); assertNil(R("window.barFromSkin").disabledIf)
     assertNil(R("window.barClassColor").disabledIf)
 end)
 
 -- FU-IS-STALETEXT: since the scheduler's idle load (LibKa0s#150) ForeverDB loads a few seconds after
--- login while Item Search is wanted, so the block's switch no longer says "never at login" or "the first
+-- login while Search Master is wanted, so the block's switch no longer says "never at login" or "the first
 -- time you hover". red under: the stale wording.
 test("item search settings: the block's switch says ForeverDB loads at the idle moment after login, not on the first hover", function()
     local NS = enabled()
@@ -419,17 +419,17 @@ test("item search settings: a render parks the list first; its host never rides 
     assertTrue(ctx.isSectionOrder.host == host, "built once")
 end)
 
-test("item search settings: the strip is Item tooltip, Contents, Badge, Item Search window, Waypoints; no Keybindings tab", function()
+test("item search settings: the strip is Item tooltip, Contents, Badge, Search Master window, Waypoints; no Keybindings tab", function()
     local NS = enabled()
     local ctx = openPage(NS)
     -- red under: the old three tabs and the page's own Keybindings tab (the key is General's alone)
     assertEqual(#ctx.__tabLayout.buttons, 5, "five tabs")
     local groups = NS.Helpers.RenderTabbedSchema(ctx, "itemSearch", nil, nil, {})
     -- red under: the tab still labeled Sections (the settings rework of 2026-12-09, D-2)
-    assertEqual(table.concat(groups, ","), "Item tooltip,Contents,Badge,Item Search window,Waypoints")
+    assertEqual(table.concat(groups, ","), "Item tooltip,Contents,Badge,Search Master window,Waypoints")
     local saw = false
     for _, b in ipairs(NS.BINDINGS) do saw = saw or b.command == NS.Constants.ITEM_SEARCH.BINDING end
-    assertTrue(saw, "the Item Search key is still bound through General > Keybindings")
+    assertTrue(saw, "the Search Master key is still bound through General > Keybindings")
 end)
 
 -- The subsections each tab draws, in strip order: one heading per contiguous subgroup run, so a
@@ -439,7 +439,7 @@ local SUBSECTIONS = {
     { "Item tooltip", ",Display,Text size" },
     { "Contents", "Sections,Details,Section icons,Filters and data" },
     { "Badge", "In the tooltip,Look" },
-    { "Item Search window", "Opening and data,Bars" },
+    { "Search Master window", "Opening and data,Bars" },
     { "Waypoints", "Map pins,Arrow look,Arrow text,Arrow position" },
 }
 
@@ -464,7 +464,7 @@ test("item search settings: each tab's subsections in strip order; none restates
     -- options-ui-§7: a subgroup MUST NOT restate its tab's name, stems included. A stem is a word of
     -- the tab's name of four letters or more, cut back to its first five (Waypoints -> waypo,
     -- Sections -> secti, Window -> windo).
-    -- red under: Sections shown / Section order under Sections, Window under Item Search window,
+    -- red under: Sections shown / Section order under Sections, Window under Search Master window,
     -- Waypoints or Waypoint arrow under Waypoints
     for g, subs in pairs(runs) do
         for _, sg in ipairs(subs) do
@@ -485,7 +485,7 @@ test("item search settings: the pins and the Waypoints choice each name the row 
     -- red under: a dependent row whose tooltip does not say what it needs, or a parent on another
     -- tab named with no location
     local pins = R("window.pins").tooltip
-    local tail = " Needs Enable the Item Search window (Item Search > Item Search window)."
+    local tail = " Needs Enable the Search Master window (Items > Search Master window)."
     assertEqual(pins:sub(-#tail), tail, "Waypoint pins names the window's switch and where it is")
     local tip = R("waypoints").tooltip
     tip = tip(R("waypoints"))
@@ -529,10 +529,10 @@ test("item search settings: the arrow's blocks show while Waypoints can pick the
     assertTrue(words["Waypoint pins"] ~= nil, "the pins' row stays")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "arrow")))
     NS.Helpers.RefreshPanel(ctx, true)
-    assertTrue(drawnWords(NS, ctx)["Arrow style"], "Item Search's arrow: shown again")
+    assertTrue(drawnWords(NS, ctx)["Arrow style"], "Search Master's arrow: shown again")
 end)
 
-test("item search settings: the Item Search window's gear opens the settings panel", function()
+test("item search settings: the Search Master window's gear opens the settings panel", function()
     local NS = enabled()
     local opened = 0
     NS.OpenOptionsPanel = function() opened = opened + 1 end
@@ -614,7 +614,7 @@ test("item search settings: no tab has a note flush on the control under it (Lib
     -- this instance's own Options copy recorded the spacers it drew, so ask it, not the run's
     local O = m.LibStub("LibKa0s-Options-1.0")
     local isSpacer = function(w) return O.__isSpacer(w) end
-    for _, tab in ipairs({ "Item tooltip", "Contents", "Badge", "Item Search window", "Waypoints" }) do
+    for _, tab in ipairs({ "Item tooltip", "Contents", "Badge", "Search Master window", "Waypoints" }) do
         local ctx = openPage(NS, tab)
         local flush = T.flushNotes(NS.Helpers.EnsureScroll(ctx), nil, isSpacer)
         local names = {}
@@ -626,7 +626,7 @@ end)
 
 -- ── Waypoints names its pick (LibKa0s#133, Options 40: a row's tooltip may be a function) ─────
 
-local WAYPOINTS_TIP = "Who shows a waypoint pin's way. Automatic uses TomTom when it is loaded, and Item Search's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Item Search's arrow is used instead. Chat only names the place in one chat line and draws no arrow. Item Search's arrow's settings below show while this is Automatic or Item Search's arrow."
+local WAYPOINTS_TIP = "Who shows a waypoint pin's way. Automatic uses TomTom when it is loaded, and Search Master's arrow otherwise. TomTom needs the TomTom addon: while it is not loaded, Search Master's arrow is used instead. Chat only names the place in one chat line and draws no arrow. Search Master's arrow's settings below show while this is Automatic or Search Master's arrow."
 
 -- The dependent-row tail (options-ui-§21), after who draws now: only a pin's click sets a waypoint.
 local NEEDS_PINS = " Needs Waypoint pins."
@@ -652,8 +652,8 @@ test("item search settings: Waypoints offers the library's shared list, Chat onl
     local row = NS.SchemaRuntime.FindRow("waypoints")
     local out = {}
     for i, v in ipairs(row.values) do out[i] = v.value .. "=" .. v.text end
-    -- red under: Item Search's own three choices (no chat)
-    assertEqual(table.concat(out, ","), "auto=Automatic,tomtom=TomTom,arrow=Item Search's arrow,chat=Chat only")
+    -- red under: Search Master's own three choices (no chat)
+    assertEqual(table.concat(out, ","), "auto=Automatic,tomtom=TomTom,arrow=Search Master's arrow,chat=Chat only")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "chat")))
     assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Chat only." .. NEEDS_PINS)
 end)
@@ -665,11 +665,11 @@ test("item search settings: Waypoints names TomTom while Automatic resolves to i
     assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom." .. NEEDS_PINS, "the sentence, then who draws now")
 end)
 
-test("item search settings: Waypoints names Item Search's arrow without TomTom", function()
+test("item search settings: Waypoints names Search Master's arrow without TomTom", function()
     local NS = enabled()
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow." .. NEEDS_PINS, "Automatic without TomTom")
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Search Master's arrow." .. NEEDS_PINS, "Automatic without TomTom")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow." .. NEEDS_PINS,
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Search Master's arrow." .. NEEDS_PINS,
         "TomTom picked while it is not loaded: the arrow draws, and the tooltip says so")
 end)
 
@@ -677,7 +677,7 @@ test("item search settings: Waypoints names the forced choice under TomTom or ar
     local NS, m = enabled()
     withTomTom(m)
     assertTrue((NS.SchemaRuntime.Set("waypoints", "arrow")))
-    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Item Search's arrow." .. NEEDS_PINS, "the arrow, with TomTom loaded")
+    assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: Search Master's arrow." .. NEEDS_PINS, "the arrow, with TomTom loaded")
     assertTrue((NS.SchemaRuntime.Set("waypoints", "tomtom")))
     assertEqual(waypointsTip(NS), WAYPOINTS_TIP .. " Now: TomTom." .. NEEDS_PINS, "TomTom picked and loaded")
 end)

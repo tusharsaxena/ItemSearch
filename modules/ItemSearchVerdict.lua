@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/ItemSearchVerdict.lua — the item tooltip's Keep / Hold / Auction / Vendor / Toss badge (round 3 spec
 -- §4.5, item 14c). Its gear and collection parts are LibKa0s-Verdict-1.0's (core/VerdictSetup.lua).
--- The formula is Item Search's own, from the round 3 recon's "Proposal" sections: no other addon's
+-- The formula is Search Master's own, from the round 3 recon's "Proposal" sections: no other addon's
 -- code or logic is in it.
 --
 -- THE VERDICT (IS.Verdict, pure: every input is an argument, so a case drives it with invented
@@ -32,13 +32,13 @@ local _, NS = ...
 -- brings anything after the cut and the deposit (R6-DW-06, NS.ItemSearchAuction's IAU.Via against a
 -- vendor price of 0), at any confidence: an auction deletes nothing.
 -- THE SCORE (R6-DW-07, the owner: "a normalized score from 0-100; higher is more confident; should
--- work across all verdicts") is the number on the badge: how sure Item Search is of the word, never
+-- work across all verdicts") is the number on the badge: how sure Search Master is of the word, never
 -- how useful the item is. IS.Score: round(100 x E x D), D the confidence below as a fraction, E the
 -- evidence for the word (C.ITEM_SEARCH.VERDICT.SURE, with the owner-approved design it cites): a
 -- call on its band's edge 0.5, a clear one 1, a Hold only because too little is known 0.25; an
 -- Auction's, a Vendor's or a Toss's the weaker of how far the use value is under 20 and the money
 -- part (NS.ItemSearchAuction's IAU.Money: how far the auction beats, or falls short of, the margin).
--- Nothing ranks or sorts on it: Item Search's "Best for you" ranks an item's sources, never a verdict.
+-- Nothing ranks or sorts on it: Search Master's "Best for you" ranks an item's sources, never a verdict.
 -- THE CONFIDENCE is not the use value: it is how much of what the verdict needs was answered, by weight
 -- (C.ITEM_SEARCH.VERDICT.WEIGHT): ForeverDB loaded 3, the quest states 3 (needed with a quest row, or
 -- without ForeverDB), the profession ranks 3 (needed with a recipe row), the client's item info 2
@@ -49,7 +49,7 @@ local _, NS = ...
 -- none is among them (round 4, R4-DW-07: a damper is never hidden, so the parts shown explain the
 -- use value). The tier is never shown (the owner); it is kept so that Low never says Toss.
 --
--- THE BREAKDOWN (IS.Breakdown, round 4 addendum A1, R4-DW-11: the Item Search window's verdict
+-- THE BREAKDOWN (IS.Breakdown, round 4 addendum A1, R4-DW-11: the Search Master window's verdict
 -- panel). The same parts, worked out by the same code, as lines in the order the use value adds them:
 -- each quest that counted; the known recipes by skill-up color, the recipes you could learn and the
 -- other professions; gear; the dampers; then every bound that moved the sum, as its own line with
@@ -71,7 +71,7 @@ local _, NS = ...
 -- THE EDGE (IVD.For). The tooltip asks for the verdict on every hover, so it is kept per hovered link
 -- (the variant, IS-39; per item id when there is no link) and every kept verdict goes stale (IVD.Bump) when what it read can have moved: a quest log update or a
 -- turn-in, the skill lines, the profession window, a level gained, a recipe, mount, pet or toy
--- learned, and Item Search's own cache emptied (ForeverDB or ForeverDB_Full loading, a recipe
+-- learned, and Search Master's own cache emptied (ForeverDB or ForeverDB_Full loading, a recipe
 -- learned, a vendor's price recorded). A gear verdict is worked out again when your gear's snapshot
 -- moved, and a verdict whose item info or gear verdict was still loading is worked out again
 -- C.ITEM_SEARCH.VERDICT.RETRY seconds on. The quest log and a turn-in are quest-only bumps (NS-FIX-12):
@@ -738,7 +738,7 @@ function IVD.ScoringHelp()
     local cheap = NS.Compat.CoinText(V.REBUY_PRICE) or tostring(V.REBUY_PRICE)
     local out = {
         L["How the verdict and score work"],
-        L["The word comes from the use value: what the item is still good for to this character. The score, 0 to 100, is how sure Item Search is of that word."],
+        L["The word comes from the use value: what the item is still good for to this character. The score, 0 to 100, is how sure Search Master is of that word."],
     }
     helpSection(out, L["The use value adds:"], {
         L["A quest in your log or ready to hand in: +%d each"]:format(V.QUEST_LOG),

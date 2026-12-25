@@ -1,4 +1,4 @@
--- tests/test_item_search_grip_lock.lua — a locked Item Search window hides its resize grip and its corner
+-- tests/test_item_search_grip_lock.lua — a locked Search Master window hides its resize grip and its corner
 -- does not resize (R8B-GRIP: the owner's ruling of 2026-12-16, standalone-windows "Locking", anti-pattern
 -- #135; LibKa0s Core 22's MakeResizable `isLocked`, WidgetsHeader 7's Fold). The grip reads the same
 -- `locked` setting the title-bar drag reads, and every lock route (the lock mark, the Lock frame row,

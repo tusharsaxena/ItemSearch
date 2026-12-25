@@ -41,6 +41,8 @@ none of it.
 - **A simulator.** Test mode is the preview; there is no Sim mode (design ruling R7).
 - **Move or delete items.** The badge is advice: Search Master never moves, sells or deletes an item,
   and when it is not sure it never says Toss.
-- **Load ForeverDB at login.** ForeverDB loads once, on first use (clients-§11): the first item hover
-  asks for it and the load runs the next frame, never inside the tooltip's post call; the window's
-  first open loads it at once. Never in combat, and never while Search Master is off or in test mode.
+- **Load ForeverDB during login or in combat.** LibKa0s-ForeverDB-1.0's shared scheduler loads it once
+  a session, at the idle moment some 5 s after login (LibKa0s#150, `IS.Schedule`); the first item
+  hover, the key or the window's open only brings that load forward, on a later frame, never inside
+  the tooltip's post call. Never in combat, never while Search Master is off or while the tooltip
+  block and the window are both off, and no hover, key or open asks for it while test mode is on.

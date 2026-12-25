@@ -9,13 +9,21 @@ login ──► OnInitialize ──► OnEnable ──► dispatcher registers N
                                    (LibKa0s-TooltipBlock-1.0's HookType; a stand-down unhooks both,
                                    a stand-up hooks them again)
 
-PLAYER_ENTERING_WORLD (first) ──► the Search Master key's one-time Ctrl-Alt-S default (out of combat);
-                                  ForeverDB is not loaded here (clients-§11)
+PLAYER_ENTERING_WORLD (first) ──► the pre-rename keys moved to the Search Master commands
+                                  (IK.MoveOldBindings), then the Search Master key's one-time Ctrl-Alt-S
+                                  and the Wowhead key's Ctrl-Alt-W defaults (out of combat); ForeverDB
+                                  is not loaded here (clients-§11)
 
-first use ──► IS.Ask ──► out of combat: ForeverDB loads (the library's Available()); in combat: waits
-              │          for PLAYER_REGEN_ENABLED; then the two session indexes, one per frame
-              ├── the first item hover (no block yet): deferred to the next frame
-              └── the window's first open (`/sm search`, the key, the launcher): at once
+stand-up (OnEnable's included) ──► IS.Schedule: Search Master's wish to LibKa0s-ForeverDB-1.0's shared
+              scheduler, which loads the base at its idle moment some 5 s after login (LibKa0s#150), out
+              of combat, on a frame of its own; Full only on use (fullDB "window")
+
+first use ──► IS.Ask ──► RequestLoad brings the load forward: it lands on a later frame, never inside
+              │          the caller, out of combat (in combat it waits for PLAYER_REGEN_ENABLED); then
+              │          the two session indexes, one per frame
+              ├── the first item hover (no block yet)
+              └── the window's first open or show (`/sm search`, the key, the launcher), which shows
+                  "ForeverDB: loading…" until the load lands
 
 ADDON_LOADED "ForeverDB_Full" (another addon's load), the base's own load, a stand-up ──► IS.NoticeFull:
               Full already in ──► the per-item cache and the spot memo emptied once (never a load),

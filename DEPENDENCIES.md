@@ -42,8 +42,8 @@ marked as such rather than listed as a requirement.
 
   | Data | On disk | Memory once loaded | Load moment (setting) | Builds over it |
   |---|---|---|---|---|
-  | ForeverDB | about 12 MB | about 110-130 MB (owner capture, docs/performance.md) | idle, 5 s after login, while the tooltip block or the window is on; else the next frame after a hover's, key's or window open's ask (Show in tooltips, Search Master window) | the creature indexes and the item -> quests index, stepped (5 ms a step); the item-name index, one pass in a frame of its own (docs/performance.md, its deviation) |
-  | ForeverDB_Full | about 80 MB | about 210 MB (owner capture) | on use: the window's first open, a frame after the base (Load ForeverDB (Full): Window or Never) | the creature indexes again, stepped |
+  | ForeverDB | about 12 MB | about 110-130 MB (owner capture, docs/performance.md) | idle, 5 s after login, while the tooltip block or the window is on; else the next frame after a hover's, key's or window open's ask (Add Search Master to item tooltips, Enable the Search Master window) | the creature indexes and the item -> quests index, stepped (5 ms a step); the item-name index, one pass in a frame of its own (docs/performance.md, its deviation) |
+  | ForeverDB_Full | about 80 MB | about 210 MB (owner capture) | on use: the window's first open, a frame after the base (Load ForeverDB (Full): When the Search Master window opens, or Never) | the creature indexes again, stepped |
 
   `/sm diagnostics` prints the scheduler's line (`ForeverDB load: moment=... base N ms +M MB (via)`)
   and, with debug logging on, each load writes a `[TIMING]` line with its time and memory.

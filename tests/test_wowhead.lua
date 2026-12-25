@@ -585,3 +585,42 @@ test("wowhead slash: /sm help lists the verb", function()
     assertTrue(found ~= nil, "in NS.COMMANDS")
     assertTrue(found[2]:find("/sm wowhead [item|npc|quest] <id>", 1, true) ~= nil, found[2])
 end)
+
+-- ── test mode (docs/test-sim/2026-12-26 TS-5) ───────────────────────────────────────────────
+
+test("wowhead: [TS-5] in test mode a canned creature or quest offers no Wowhead link; a canned item keeps its own", function()
+    local NS, m = enabled()
+    local W, WH, TM = NS.ItemSearchWindow, NS.Wowhead, NS.TestMode
+    assertTrue(NS.ToggleTestMode(), "test mode on")
+    m.prints = {}
+    -- red under: WH.Show("npc", 990001) opening the window on an address that names an invented creature
+    assertFalse(WH.Show("npc", TM.FIRST_NPC), "no link for a canned creature")
+    assertFalse(WH.IsShown())
+    assertEqual(#m.prints, 1)
+    assertTrue(m.prints[1]:find("Sample Gnoll Scout is test data and has no Wowhead page", 1, true) ~= nil, m.prints[1])
+    assertFalse(WH.Show("quest", 990210), "no link for a canned quest")
+    assertTrue(m.prints[2]:find("Gnoll Scouting Report is test data", 1, true) ~= nil, tostring(m.prints[2]))
+    -- the header button hides on a canned creature and a canned quest, and shows on a canned item
+    W.ShowCreature(TM.FIRST_NPC)
+    local b = W.Frame().wowheadButton
+    assertFalse(b:IsShown(), "no button on a canned creature")
+    W.ShowQuest(990210)
+    assertFalse(b:IsShown(), "no button on a canned quest")
+    -- the slash with no argument and the key say the same one line and open nothing
+    W.ShowCreature(TM.FIRST_NPC)
+    m.prints = {}
+    assertFalse(WH.Slash(""))
+    local hovered = WH.Hovered
+    WH.Hovered = function() return "npc", TM.FIRST_NPC end
+    assertEqual(WH.Press(), "none")
+    WH.Hovered = hovered
+    assertEqual(#m.prints, 2, "one line each")
+    assertFalse(WH.IsShown())
+    W.ShowItem(TM.FIRST)
+    assertTrue(b:IsShown(), "a canned item keeps its button")
+    assertTrue(WH.Show("item", TM.FIRST))
+    assertEqual(WH.Text(), BASE .. "item=" .. TM.FIRST)
+    -- outside test mode the same ids are ordinary ids again
+    NS.ToggleTestMode()
+    assertTrue(WH.Show("npc", TM.FIRST_NPC))
+end)

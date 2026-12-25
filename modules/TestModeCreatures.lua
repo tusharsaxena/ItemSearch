@@ -21,6 +21,12 @@ local _, NS = ...
 -- Ridge Prowler (990004) is a rare with its spawns and Sample Quarry Overseer (990005) a rare elite;
 -- Sample Plains Stalker (990021), Sample Ridge Bear (990022) and Sample Crag Basilisk (990023) skin into
 -- Light Leather and Tigerseye; Sample Wandering Moth (990041) has nothing at all (no block, no tabs).
+-- docs/test-sim/2026-12-26 added the states NPC Search grew since: In your log's objective sub-lines in each
+-- progress tone (TMODE.Objectives: a kill under way, a loot not started, a finished loot on The Sample Tanner's
+-- Order, TS-1), a ready quest with its "turn in" line (Linen for the Sample Grocer, TS-2), the common turn-ins
+-- (Linen Cloth is a common drop, so the donations are hidden and a repeatable pair on Ruined Pelt is the grouped
+-- row, TS-3), and Sample Shore Brigand's Still need (a pet, a toy, and a world-drop recipe behind Include
+-- world-drop recipes, TS-4).
 --
 -- THE SAMPLE TOOLTIP. Test mode's sample tooltip is an item's (modules/TestMode.lua). A canned creature
 -- has no unit to hover, so while test mode is on, the window showing a canned creature (a click on a
@@ -76,23 +82,43 @@ local TRAINS = {
 -- [npcID] = its quests: { questID, relation, { { itemID, chance } } for a drop }.
 local NPC_QUESTS = {
     [990001] = { { 990209, "drop", { { 4865, 0.45 } } }, { 990210, "kill" }, { 990211, "drop", { { 2589, 0.32 } } },
-        { 990212, "drop", { { 2589, 0.32 } } }, { 990213, "drop", { { 2589, 0.32 } } } },
+        { 990212, "drop", { { 2589, 0.32 } } }, { 990213, "drop", { { 2589, 0.32 } } },
+        { 990214, "drop", { { 4865, 0.45 } } }, { 990215, "drop", { { 2589, 0.32 } } },
+        { 990216, "drop", { { 4865, 0.45 } } }, { 990217, "drop", { { 4865, 0.45 } } } },
     [990011] = { { 990201, "gives" }, { 990206, "gives" }, { 990210, "gives" }, { 990210, "ends" }, { 990211, "gives" },
-        { 990212, "gives" } },
-    [990012] = { { 990202, "gives" }, { 990203, "gives" }, { 990207, "gives" }, { 990209, "gives" }, { 990213, "gives" } },
+        { 990212, "gives" }, { 990215, "gives" }, { 990215, "ends" }, { 990216, "gives" } },
+    [990012] = { { 990202, "gives" }, { 990203, "gives" }, { 990207, "gives" }, { 990209, "gives" }, { 990213, "gives" },
+        { 990214, "gives" }, { 990217, "gives" } },
     [990013] = { { 990204, "gives" }, { 990205, "gives" }, { 990208, "gives" } },
 }
 
 -- qflag's letters per quest (p repeatable).
-local FLAG_LETTERS = { [990212] = "p", [990213] = "p" }
+local FLAG_LETTERS = { [990212] = "p", [990213] = "p", [990216] = "p", [990217] = "p" }
 local FLAG = { b = "breadcrumb", x = "exclusive", u = "unobtainable", n = "noKnownStart", e = "eventOnly",
     c = "classOnly", A = "allianceOnly", H = "hordeOnly", p = "repeatable" }
 
 -- The quest view's extras: who takes it in, its objectives (qx 8, 9, 10) and its rewards (qrw).
-local ENDERS = { [990210] = { { kind = "npc", id = 990011 } }, [990211] = { { kind = "npc", id = 990011 } } }
+local ENDERS = { [990210] = { { kind = "npc", id = 990011 } }, [990211] = { { kind = "npc", id = 990011 } },
+    [990215] = { { kind = "npc", id = 990011 } } }
 local OBJECTIVES = {
     [990209] = { items = { 4865 } }, [990210] = { creatures = { 990001 } }, [990211] = { items = { 2589 } },
-    [990212] = { items = { 2589 } }, [990213] = { items = { 2589 } },
+    [990212] = { items = { 2589 } }, [990213] = { items = { 2589 } }, [990214] = { items = { 4865, 7073 } },
+    [990215] = { items = { 2589 } }, [990216] = { items = { 4865 } }, [990217] = { items = { 4865 } },
+}
+
+-- The canned in-log quests' objectives as the quest log would answer them (NS.Compat.QuestObjectives' shape;
+-- TS-1 of docs/test-sim/2026-12-26): a kill under way, a loot not started, and a finished loot beside one that is
+-- another creature's (Broken Fang, so The Sample Tanner's Order is not ready and draws no line for it here).
+-- Linen for the Sample Grocer is ready: its line is "turn in", read from its state, not from these.
+local LOG_OBJECTIVES = {
+    [990210] = { { text = "Sample Gnoll Scout slain: 4/20", name = "Sample Gnoll Scout slain", type = "monster",
+        finished = false, have = 4, need = 20 } },
+    [990211] = { { text = "Linen Cloth: 0/10", name = "Linen Cloth", type = "item", finished = false, have = 0,
+        need = 10 } },
+    [990214] = { { text = "Ruined Pelt: 8/8", name = "Ruined Pelt", type = "item", finished = true, have = 8, need = 8 },
+        { text = "Broken Fang: 2/6", name = "Broken Fang", type = "item", finished = false, have = 2, need = 6 } },
+    [990215] = { { text = "Linen Cloth: 10/10", name = "Linen Cloth", type = "item", finished = true, have = 10,
+        need = 10 } },
 }
 local REWARDS = {
     [990210] = { money = 150, xp = 420, choice = { 117, 2589 }, fixed = {} },
@@ -107,7 +133,7 @@ local function byChance(a, b)
 end
 
 local DROPS, SKINS, STOCK = {}, {}, {}
-for _, it in ipairs(TMODE.ITEMS) do
+local function readBack(it)
     local src = R.ItemSources(it.id) or {}
     for _, c in ipairs(src.creatures or {}) do
         DROPS[c.id] = DROPS[c.id] or {}
@@ -122,11 +148,22 @@ for _, it in ipairs(TMODE.ITEMS) do
         table.insert(SKINS[c.id], { id = it.id, chance = c.chance, name = it.name, quality = it.quality })
     end
 end
+for _, it in ipairs(TMODE.ITEMS) do readBack(it) end
+for _, id in ipairs(TMODE.CREATURE_ITEMS) do readBack(R.Item(id)) end
 for _, rows in pairs(DROPS) do table.sort(rows, byChance) end
 for _, rows in pairs(SKINS) do table.sort(rows, byChance) end
 for _, ids in pairs(STOCK) do table.sort(ids) end
 
 -- ── the reader's creature members ───────────────────────────────────────────────────────────
+
+--- A canned quest's objectives in the log while test mode is on (a new list in NS.Compat.QuestObjectives'
+--- shape), else nil (the caller reads the quest log). NS.NPCSearch's NPC.Objectives asks it first.
+--- @param questID number
+--- @return table|nil
+function TMODE.Objectives(questID)
+    if not (NS.IsTestMode and NS.IsTestMode()) then return nil end
+    return copy(LOG_OBJECTIVES[questID])
+end
 
 local function flagsOf(questID)
     local s = FLAG_LETTERS[questID] or ""

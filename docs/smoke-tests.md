@@ -17,12 +17,12 @@ free number in its theme, and a retired number is never reused.
 | NS-TIP-1..33 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons (R4), their edge neutral and the name in its quality color (FU-IS-EDGE); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT) nor any "and N more" (FU-IS-MOREBULLET); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3); no stutter on the first tooltips (FU-IS-STUT1); a Skyborne character's race-limited quests (FU-IS-RACEBIT) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Search Master key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..9 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/sm npc`; the Sections drag list with a checkbox a row and its order (FU-IS-SECTLIST) |
-| NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
+| NS-TM-1..7 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end, the common turn-ins, Still need |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Search Master key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
 | NS-SN-1..9 | NPC Search Still need | Still need on the creature tooltip (ItemSearch#16): world-drop recipes left out by default and back with Include world-drop recipes in Still need, recipes, pets and mounts only, an uncached recipe filled in without a second hover, no item flood, combat and no loop; toys (IS-TOY-2): a toy you lack listed, one you have not, and whether the verdict engine recognizes a toy on WoW Forever |
 | NS-CT-1..8 | NPC Search common turn-ins | The common turn-in quests left out of the creature tooltip's Quests (ItemSearch#15): the rule over a cloth dropper, its switch, a quest in your log, the Always hide and Never hide lists and their precedence, the window's Common turn-ins filter, a creature's own turn-ins kept, Top drops and Worth per kill unchanged, ForeverDB_Full coming in |
-| WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/sm wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
+| WH-1..10 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/sm wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look, no link for test mode's canned creatures and quests |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -1133,18 +1133,25 @@ the Sections drag list (FU-IS-SECTLIST).
 
 ## NPC Search test mode
 
-NS-TM-1..5 came with test mode's canned creatures (NS-IS-06). No ForeverDB is needed: test mode reads
+NS-TM-1..5 came with test mode's canned creatures (NS-IS-06); NS-TM-2 was rewritten and NS-TM-6, NS-TM-7 added by
+the test-sim re-look of 2026-12-26 (docs/test-sim/2026-12-26, TS-1 to TS-4). No ForeverDB is needed: test mode reads
 its own invented creatures and quests, every one named "Sample ...".
 
 - **NS-TM-1. The canned groups.** `/sm test` → the window opens on Linen Cloth as before, and the left
   pane lists Items, Creatures (every Sample creature with its level range) and Quests (the sample
   quests). Failure: no creature or quest group, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-TM-2. The creature sample tooltip.** Click Sample Gnoll Scout → the window shows its Drops,
-  Quests, Where and Related tabs, and a tooltip beside the window shows its name, level and the Item
-  Search block: the test-data line, Gnoll Scouting Report and Scraps of Linen orange with "in your
-  log", Pelts for the Furrier with its level, one "A Donation of Sample Cloth" row, Top drops with Linen Cloth
-  orange and "for Scraps of Linen (in your log)" under it, and Worth per kill. Failure: no tooltip, no
-  test-data line, or a missing section. Result: owner reported pass (2026-12-25)
+  Quests, Where and Related tabs, and a tooltip beside the window shows its name, level and the Search
+  Master block: the test-data line, then In your log with Linen for the Sample Grocer first, its title
+  green with a green `?` and "turn in" under it (light blue), then Scraps of Linen with "0/10 Linen Cloth
+  (32%)" in red, Gnoll Scouting Report with "4/20 Sample Gnoll Scout slain" in yellow, and "and 1 more".
+  Quests lists Pelts for the Furrier with its level and one "A Sack of Sample Pelts" row reading
+  "repeatable (2)"; Top drops has Ruined Pelt orange with "for The Sample Tanner's Order (in your log)" in
+  green, Linen Cloth orange with "for Scraps of Linen (in your log)" in red; then Worth per kill. Set
+  Settings → Items → Item tooltip → Display → Rows per section to 4 and show the creature again → In your log adds The Sample
+  Tanner's Order with "8/8 Ruined Pelt (45%)" in green and no Broken Fang line. Failure: no tooltip, no
+  test-data line, a missing section or sub-line, a tone other than the one named, or a Lua error.
+  Result:
 - **NS-TM-3. Every state.** Click Sample Grocer → Sells 2 (Tigerseye marked limited) and its Sells tab;
   Sample Leatherworking Trainer → Trains 3 and its Trains tab; Sample Ridge Prowler → "Rare" on the
   label line; Sample Plains Stalker → Skinned into with the skill it needs; Sample Wandering Moth →
@@ -1156,6 +1163,19 @@ its own invented creatures and quests, every one named "Sample ...".
 - **NS-TM-5. Down again.** With a creature sample up, click an item row → the sample goes; show a
   creature again, then `/sm test` → the window clears and the sample goes; nothing canned stays after
   a `/reload`. Failure: a sample left on screen. Result: owner reported pass (2026-12-25)
+- **NS-TM-6. The common turn-ins.** In test mode click Sample Gnoll Scout → the tooltip shows no "A
+  Donation of Sample Cloth" (Linen Cloth is a common drop in the test data); its Quests tab lists them
+  only once the tab's Common turn-ins filter is ticked, the row marked and its tooltip saying "Hidden: a
+  common turn-in". In Settings → Creatures → Contents → Quests put A Donation of Sample Cloth on Never hide these quests → the
+  tooltip lists it again; put Pelts for the Furrier on Always hide these quests → it leaves the tooltip.
+  Clear both lists afterwards. Failure: a donation on the tooltip by default, the filter showing nothing,
+  a list that changes nothing, or a Lua error. Result:
+- **NS-TM-7. Still need.** In test mode click Sample Shore Brigand → the tooltip's Still need lists Cat
+  Carrier (Bombay) and Orb of Deception, each with its icon (not a question mark) and its name in its
+  quality color, and no Pattern: Red Linen Robe; its Drops tab says 3 world drops are hidden. Turn on
+  Settings → Creatures → Contents → Drops → Include world-drop recipes in Still need and show the creature again → Pattern: Red Linen
+  Robe joins Still need, with its icon. Hover each to see the game's own item tooltip. Failure: no Still
+  need, a missing or blank icon, the recipe listed with the setting off, or a Lua error. Result:
 
 ## NPC Search diagnostics and perf
 
@@ -1674,6 +1694,12 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   window) and closed (the screen's center), and under another skin (General → Skin). Failure: a grip or
   a scroll bar, a multi-line or full-width text area, an address cut off or run past the box's edge, a
   Close button or label off center, or a Lua error. Result: owner reported pass (2026-12-25)
+- **WH-10. No link for test data (docs/test-sim/2026-12-26 TS-5).** `/sm test`, then click Sample Gnoll
+  Scout → the subject header has no Wowhead button; `/sm wowhead` prints "Sample Gnoll Scout is test data
+  and has no Wowhead page" and opens nothing; Ctrl-Alt-W over the Sample Gnoll Scout row prints the same
+  line; click Gnoll Scouting Report → no button either. Click Linen Cloth → its Wowhead button shows and
+  opens `.../forever/item=2589`. `/sm test` again (test mode off). Failure: a button or a window on a
+  canned creature or quest, no line, a canned item with no button, or a Lua error. Result:
 
 ## Panel
 
@@ -1778,6 +1804,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-TM-2, NS-TM-6, NS-TM-7, WH-10 | TS-1 to TS-6, the test-sim re-look of 2026-12-26 (docs/test-sim/2026-12-26): In your log's objective sub-lines and a ready quest, the common turn-ins, Still need and no Wowhead link on test mode's canned creatures and quests | NS-TM-2 was rewritten for In your log (its 2026-12-25 pass cleared); NS-TM-6, NS-TM-7 and WH-10 are new and not yet run in the client |
 | NS-SN-7 .. NS-SN-9 | IS-TOY-2, toys in Still need (the owner, 2026-12-24: "Add toys"; Ka0sAddonsCommonTasks docs/2026-12-24-IS_TOYS, ItemSearch-only re-vendor of LibKa0s v1.141.0, the verdict engine decides) | a toy you lack listed, one you have left out, and whether `C_ToyBox.GetToyInfo` answers on WoW Forever at all are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |

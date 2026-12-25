@@ -34,6 +34,7 @@ L["%s +%d zones"] = true
 L["%s +1 zone"] = true
 L["%s - %s"] = true
 L["%s background color"] = true
+L["%s is test data and has no Wowhead page"] = true
 L["%s is unavailable: the LibKa0s library did not load."] = true
 L["%s only"] = true
 L["%s recipe you could learn"] = true

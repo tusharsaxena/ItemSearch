@@ -131,7 +131,6 @@ test("npc test mode: a canned creature shown puts up its sample tooltip with the
     assertTrue(has(s, "Search Master"), "the block's label: " .. s)
     assertTrue(has(s, NS.L["Test data: these sources are made up"]), "the test-data marker: " .. s)
     -- in your log (a kill and a drop), not in your log, the drops, the worth, the repeatable grouped
-    -- (In your log, ItemSearch#17: the canned set reads no quest objectives, so the relation alone under it)
     assertTrue(has(s, "In your log") and has(s, "Gnoll Scouting Report"), "a kill quest in your log: " .. s)
     assertTrue(has(s, "for Scraps of Linen (in your log)"), "a drop a quest in your log needs: " .. s)
     assertTrue(has(s, "Pelts for the Furrier"), "a quest not in your log: " .. s)
@@ -217,4 +216,124 @@ test("npc test mode: every canned drop's Value and its Verdict badge's Auction o
     assertEqual(check("the comparison off"), 0, "no drop counts at Auction with the comparison off")
     NS.SchemaRuntime.Set("auction.enabled", true)
     assertTrue(check("back on") > 0)
+end)
+
+-- ── the states NPC Search grew after its canned set (docs/test-sim/2026-12-26) ──────────────
+
+-- The kept line of the creature sample whose text holds `needle` (NS.NPCSearchTipCache's lines carry the tone).
+local function keptLine(NS, tip, needle)
+    for _, line in ipairs(NS.NPCSearchTipCache.Of(tip) or {}) do
+        if plain(line.text):find(needle, 1, true) then return line end
+    end
+    return nil
+end
+
+test("npc test mode: [TS-1] In your log draws a kill, a loot and a finished objective under the canned quests, each in its tone", function()
+    local NS, m, tdp = testMode()
+    local W, TM = NS.ItemSearchWindow, NS.TestMode
+    local tip = m.GameTooltip
+    W.ShowCreature(TM.FIRST_NPC)
+    local s = texts(tdp, tip)
+    -- four quests in your log: at the default three rows per section the fourth is "and 1 more" (the
+    -- section's overflow), and its finished objective still shows in Top drops' line for Ruined Pelt
+    assertTrue(has(s, "and 1 more"), "In your log overflows at three rows: " .. s)
+    NS.db.profile.tooltip.rows = 4
+    W.ShowItem(TM.FIRST)
+    W.ShowCreature(TM.FIRST_NPC)
+    s = texts(tdp, tip)
+    -- red under: NPC.Objectives answering nil for every canned quest, so no objective sub-line at all
+    local kill = keptLine(NS, tip, "4/20 Sample Gnoll Scout slain")
+    local loot = keptLine(NS, tip, "0/10 Linen Cloth (32%)")
+    local done = keptLine(NS, tip, "8/8 Ruined Pelt (45%)")
+    assertTrue(kill ~= nil and loot ~= nil and done ~= nil, "the three sub-lines: " .. s)
+    assertEqual(kill.tone, "objProgress")
+    assertEqual(loot.tone, "objTodo")
+    assertEqual(done.tone, "objDone")
+    -- the second objective of The Sample Tanner's Order is not this creature's: no line for it
+    assertFalse(has(s, "Broken Fang"), "another creature's objective: " .. s)
+    -- Top drops' line for a drop an in-log quest needs takes that objective's tone
+    assertEqual(keptLine(NS, tip, "for Scraps of Linen (in your log)").tone, "objTodo")
+    assertEqual(keptLine(NS, tip, "for The Sample Tanner's Order (in your log)").tone, "objDone")
+    -- outside test mode the canned answer is gone
+    NS.ToggleTestMode()
+    assertEqual(TM.Objectives(990210), nil)
+end)
+
+test("npc test mode: [TS-2] a ready canned quest draws its green mark and its turn in line, first in In your log", function()
+    local NS, m, tdp = testMode()
+    local W, TM = NS.ItemSearchWindow, NS.TestMode
+    local tip = m.GameTooltip
+    W.ShowCreature(TM.FIRST_NPC)
+    local s = texts(tdp, tip)
+    -- red under: no canned quest ready, so no "turn in" line
+    local title = keptLine(NS, tip, "Linen for the Sample Grocer")
+    assertTrue(title ~= nil, "the ready quest: " .. s)
+    assertEqual(title.tone, "good")
+    assertEqual(keptLine(NS, tip, "turn in").tone, "objTurnIn")
+    local at = s:find("In your log", 1, true)
+    local first = at and s:find("Linen for the Sample Grocer", at, true)
+    assertTrue(first ~= nil and first < s:find("Scraps of Linen", at, true) and first < s:find("Gnoll Scouting Report", at, true),
+        "first in its tier: " .. s)
+    assertEqual(TM.QuestState(990215), "ready")
+end)
+
+test("npc test mode: [TS-3] the canned donations are common turn-ins: hidden from the tooltip, behind the window's filter, and Never hide brings one back", function()
+    local NS, m, tdp = testMode()
+    local W, TM, NP, NC, TABS = NS.ItemSearchWindow, NS.TestMode, NS.NPCSearchPane, NS.NPCSearchCells, NS.ItemSearchTabs
+    local tip = m.GameTooltip
+    assertEqual(TM.Reader.ItemSourceCounts(2589).creatures, 250, "Linen Cloth: a common drop")
+    W.ShowCreature(TM.FIRST_NPC)
+    local s = texts(tdp, tip)
+    -- red under: a canned reader with no counts, so the donations listed
+    assertFalse(has(s, "A Donation of Sample Cloth"), "the donations left out: " .. s)
+    assertTrue(has(s, "A Sack of Sample Pelts") and has(s, "repeatable (2)"), "the pelt pair grouped to one row: " .. s)
+    assertTrue(has(s, "Pelts for the Furrier"), s)
+    -- in your log is never hidden, whatever its drop's count
+    assertTrue(has(s, "Scraps of Linen") and has(s, "Linen for the Sample Grocer"), s)
+    -- the window keeps them, marked, behind the Quests tab's filter
+    local f = NP.CreatureFacts(TM.FIRST_NPC)
+    local marked = {}
+    for _, r in ipairs(f.quests) do if r.common then marked[#marked + 1] = r.id end end
+    table.sort(marked)
+    assertEqual(table.concat(marked, ","), "990212", "the donations marked common (grouped under the first id)")
+    local rows = NC.Creature(f, { level = 10 }, {}).npcQuests
+    local st = TABS.DefaultState("npcQuests")
+    local before = #TABS.View("npcQuests", rows, st)
+    st.filters.common = true
+    assertEqual(#TABS.View("npcQuests", rows, st), before + 1, "ticked, the donations show")
+    -- Never hide brings one back; Always hide leaves Pelts for the Furrier out
+    NS.SetByPath("creatures.questShow", { 990212 })
+    NS.SetByPath("creatures.questHide", { 990209 })
+    W.ShowItem(TM.FIRST)
+    W.ShowCreature(TM.FIRST_NPC)
+    s = texts(tdp, tip)
+    assertTrue(has(s, "A Donation of Sample Cloth"), "Never hide: " .. s)
+    assertFalse(has(s, "Pelts for the Furrier"), "Always hide: " .. s)
+end)
+
+test("npc test mode: [TS-4] Sample Shore Brigand's Still need lists the pet and the toy, and the world-drop recipe only with Include world-drop recipes", function()
+    local NS, m, tdp = testMode()
+    local W, TM = NS.ItemSearchWindow, NS.TestMode
+    local tip = m.GameTooltip
+    local judged = 0
+    local peek = NS.ItemSearchVerdict.PeekJudge
+    NS.ItemSearchVerdict.PeekJudge = function(...) judged = judged + 1; return peek(...) end
+    W.ShowCreature(990002)
+    local s = texts(tdp, tip)
+    -- red under: no canned collectible, so no Still need heading
+    assertTrue(has(s, "Still need"), "the section: " .. s)
+    assertTrue(has(s, "Cat Carrier (Bombay)") and has(s, "Orb of Deception"), "the pet and the toy: " .. s)
+    assertFalse(has(s, "Pattern: Red Linen Robe"), "the world-drop recipe left out by default: " .. s)
+    assertEqual(judged, 0, "the canned collectibles never reach the verdict engine's judge")
+    assertTrue(TM.Reader.IsToy(1973) and not TM.Reader.IsToy(8485), "the toy is the reader's IsToy")
+    NS.SetByPath("creatures.stillNeedWorld", true)
+    W.ShowItem(TM.FIRST)
+    W.ShowCreature(990002)
+    s = texts(tdp, tip)
+    assertTrue(has(s, "Pattern: Red Linen Robe"), "Include world-drop recipes: " .. s)
+    -- the matches list does not move: the collectibles are creature-only items
+    assertEqual(#TM.Reader.SearchItems(""), 12)
+    assertEqual(TM.Collect(8485), true)
+    NS.ToggleTestMode()
+    assertEqual(TM.Collect(8485), nil, "outside test mode the client decides")
 end)

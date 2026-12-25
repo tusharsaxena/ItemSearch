@@ -493,7 +493,7 @@ Total.
 - item search key: the bound key's text reads Ctrl, Alt, Shift order, and the window's footer carries no key hint (W2)
 - item search key: every key constant the addon binds is in the client's canonical modifier order
 
-### test_wowhead.lua (29)
+### test_wowhead.lua (30)
 
 - wowhead: the address for an item, a creature and a quest, on WoW Forever's Wowhead
 - wowhead: the window shows the address selected and focused, with its line and a Close button
@@ -524,6 +524,7 @@ Total.
 - wowhead slash: with no argument it links what the window shows; with nothing shown it prints the usage
 - wowhead slash: bad input prints the usage and opens nothing
 - wowhead slash: /sm help lists the verb
+- wowhead: [TS-5] in test mode a canned creature or quest offers no Wowhead link; a canned item keeps its own
 
 ### test_tip_marks.lua (3)
 
@@ -1015,7 +1016,7 @@ Total.
 - test mode: one canned item ties to all six sections: its block draws six headings, each with its icon (IS-7)
 - test mode: Tough Jerky drops for and is the reward of one quest: one line, Drop for quest (IS-9)
 
-### test_npc_test_mode.lua (9)
+### test_npc_test_mode.lua (13)
 
 - npc test mode: the canned reader answers the creature lookups in the library's shapes, invented ids only
 - npc test mode: the window lists the canned creatures and quests and draws a canned creature's tabs
@@ -1026,6 +1027,10 @@ Total.
 - npc test mode: an item subject, test mode's end and a stand-down take the creature sample down
 - npc test mode: the creature block's switch still decides the sample
 - npc test mode: every canned drop's Value and its Verdict badge's Auction or Vendor agree (FU-IS-WORTH, W1)
+- npc test mode: [TS-1] In your log draws a kill, a loot and a finished objective under the canned quests, each in its tone
+- npc test mode: [TS-2] a ready canned quest draws its green mark and its turn in line, first in In your log
+- npc test mode: [TS-3] the canned donations are common turn-ins: hidden from the tooltip, behind the window's filter, and Never hide brings one back
+- npc test mode: [TS-4] Sample Shore Brigand's Still need lists the pet and the toy, and the world-drop recipe only with Include world-drop recipes
 
 ### test_launcher.lua (4)
 
@@ -1233,7 +1238,7 @@ Total.
 | test_item_search_verdict.lua | 38 |
 | test_item_search_badge.lua | 5 |
 | test_item_search_key.lua | 18 |
-| test_wowhead.lua | 29 |
+| test_wowhead.lua | 30 |
 | test_tip_marks.lua | 3 |
 | test_row_tooltip.lua | 18 |
 | test_tooltip_placement.lua | 4 |
@@ -1263,7 +1268,7 @@ Total.
 | test_npc_search_settings.lua | 14 |
 | test_no_foreverdb.lua | 4 |
 | test_test_mode.lua | 25 |
-| test_npc_test_mode.lua | 9 |
+| test_npc_test_mode.lua | 13 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -1283,4 +1288,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **977** |
+| **Total** | **982** |

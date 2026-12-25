@@ -302,11 +302,13 @@ end
 local objectivesKept, objectivesGen = {}, nil
 
 --- A quest's objectives in the log (NS.Compat.QuestObjectives' list) or nil, read once per quest
---- per quest-log generation; none while test mode is on (its quests are canned, never in the log).
+--- per quest-log generation; a canned quest's while test mode is on (NS.TestMode.Objectives: its quests
+--- are never in the log, docs/test-sim/2026-12-26 TS-1).
 --- @param questID number
 --- @return table|nil
 function NPC.Objectives(questID)
-    if NS.TestMode and NS.TestMode.QuestState(questID) then return nil end
+    local TM = NS.TestMode
+    if TM and TM.QuestState(questID) then return TM.Objectives(questID) end
     local gen = NS.ItemSearchVerdict.Generation()
     if gen ~= objectivesGen then objectivesKept, objectivesGen = {}, gen end
     local kept = objectivesKept[questID]
@@ -370,8 +372,11 @@ local collected, collectedGen = {}, nil
 -- of the client's link, read without its side effects (IVD.PeekJudge: no load, no engine cache entry),
 -- kept per item until the verdict's generation moves (IVD.Generation). False, and not kept, while the
 -- client has not cached the item, with a second answer true where the client says so (THE FEW); false
--- while the engine is absent.
+-- while the engine is absent. A canned collectible's answer while test mode is on (NS.TestMode.Collect,
+-- docs/test-sim/2026-12-26 TS-4), never the engine's.
 local function collect(itemID)
+    local canned = NS.TestMode and NS.TestMode.Collect(itemID)
+    if canned ~= nil then return canned end
     local IVD = NS.ItemSearchVerdict
     local gen = IVD.Generation()
     if gen ~= collectedGen then collected, collectedGen = {}, gen end

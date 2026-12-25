@@ -1871,40 +1871,40 @@ Ka0s Item Search is now Ka0s Search Master: folder `SearchMaster`, saved data `S
 
 - **SMR-1. AddOns list.** At the character screen open the AddOns list → Ka0s Search Master is listed
   with the new shield icon, and there is no Ka0s Item Search entry. Log in: no Lua error.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-2. New slash commands.** `/sm help` and `/searchmaster help` → the same command list, headed by
   the version. `/sm toggle` and `/searchmaster toggle` each open the window, and again close it.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-3. Old slash commands gone.** `/is help` and `/itemsearch help` → the game's own unknown-command
   line; the addon prints nothing and opens nothing. **Fail:** either one reaches the addon.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-4. Launcher logo.** The minimap button shows the new Search Master logo, and so does the
   addon's icon on a data broker display, if one is installed. The button's tooltip names Ka0s Search
   Master.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-5. Settings.** `/sm` → the settings open on the Ka0s Search Master category, its landing page
   showing the new logo. Under it the pages read General, Items, Creatures, Keep or Sell and Profiles,
   in that order; no page is named Item Search.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-6. Key bindings.** Options → Keybindings lists a Ka0s Search Master category with three keys:
   Toggle Search Master window (unbound), Search Master (Ctrl-Alt-S) and Show Wowhead link
   (Ctrl-Alt-W). Log in on a second character: Ctrl-Alt-S and Ctrl-Alt-W are set there too, on that
   character's first login, when those keys run nothing else.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-7. Fresh saved data.** Change one setting, then log out. `WTF/Account/<account>/SavedVariables/`
   now holds `SearchMaster.lua`, whose table is `SearchMasterDB` with the setting in it. Then copy an old
   `ItemSearch.lua` in beside it and log in: the addon still runs on its own settings, and nothing from
   `ItemSearchDB` shows up. **Fail:** any setting read from `ItemSearchDB`.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-8. The window, the tooltip and chat.** Open the window → its title reads Search Master (and
   the same in test mode, `/sm test`). Hover an item → the block's label line reads Search Master, and
   its last line reads `Ctrl-Alt-S: open in Search Master`. The addon's chat lines start with the cyan
   `[SM]` tag.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-9. Debug console and perf window.** `/sm debug` → the console's title reads Search Master, and
   `/sm diagnostics` writes its markers with Ka0s Search Master. `/sm perf` → the perf window's title
   reads Search Master.
-  Result:
+  Result: owner reported pass (2026-12-25)
 - **SMR-10. Keys carried over from Ka0s Item Search.** Before the first login under Search Master, with
   an old `bindings-cache.wtf` (account or character) that maps keys to `CLICK
   ItemSearchToggleWindow:LeftButton`, `CLICK ItemSearchKey:LeftButton` and `CLICK
@@ -1914,4 +1914,4 @@ Ka0s Item Search is now Ka0s Search Master: folder `SearchMaster`, saved data `S
   opens and closes the window, the Search Master key opens the item under the pointer, the Wowhead key
   opens the copy window. A Ctrl-Alt-S the old Item Search key held is on Search Master, not left
   "taken". `/reload` → the keys stay. **Fail:** a key that does nothing, or a key lost.
-  Result:
+  Result: owner reported pass (2026-12-25)

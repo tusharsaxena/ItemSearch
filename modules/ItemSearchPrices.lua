@@ -17,7 +17,7 @@ local _, NS = ...
 --
 -- WHERE. `db.global.prices[npcID][itemID] = { p = copper, q = quantity, t = time() }`,
 -- account-wide: a vendor's price is the same for every character, but for a reputation discount
--- (docs/ARCHITECTURE.md, Known Limitations). A later visit overwrites the entry. Past C.ITEM_SEARCH.PRICE_CAP
+-- (docs/known-limitations.md). A later visit overwrites the entry. Past C.ITEM_SEARCH.PRICE_CAP
 -- entries the oldest tenth by `t` goes (IP.Prune). A visit that wrote anything empties Item Search's
 -- per-item cache, so the next read shows the new price; nothing is read per hover from here.
 --

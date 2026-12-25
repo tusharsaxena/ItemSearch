@@ -148,7 +148,7 @@ So the Ctrl-Alt-S open over a creature right after a `/reload` costs the base's 
 Full's load in the next, and from then on frames of about 5 ms until the build ends with one repaint of
 about 0.1 s; the 5-7 s freeze was the two loads, the one-frame Full rebuild and the collector working
 through some 330 MB at once. The first creature hover costs the base's load the next frame and then
-about 28 frames of 5 ms. The two loads stay (Known Limitations in [ARCHITECTURE.md](ARCHITECTURE.md)).
+about 28 frames of 5 ms. The two loads stay ([known-limitations.md](known-limitations.md)).
 
 Two offline scenarios hold the build's shape on the kit fake: `npcIndexBuild` (the one-go build,
 12400.5 bytes an iteration over the packed drops and skins, ceiling 12425) and `npcIndexStep` (the same
@@ -287,7 +287,7 @@ load it asks for is the data addon's own cost and is not measured offline.
 
 ### The uncached badges (NS-FIX-10, 2026-12-19)
 
-A drop the client has not loaded gets no badge until it has (docs/ARCHITECTURE.md, *The uncached*),
+A drop the client has not loaded gets no badge until it has (docs/data-flow.md, *The uncached*),
 so its badge costs one `GetItemInfo` read (`Compat.ItemCached`, no table built) and, from the window,
 one `RequestLoadItemDataByID` a window show, against a full badge before (the facts, the engine's
 read and judge) that answered a wrong Hold. A visit counts toward the pass's `MOST`, so a screen of
@@ -321,7 +321,7 @@ them. Each verdict event moved one generation, and `QUEST_LOG_UPDATE` fires cons
 creature's badge memo emptied all the time and a reopen worked a screen of badges out again (the
 log's `badges in view: creature 7458: 13 badges in 28 frames, 165.5 ms`). The quest log and a turn-in
 are now quest-only bumps: the memo empties only on the other bumps, and a quest-linked entry (a drop
-with a quest row or a quest it starts, docs/ARCHITECTURE.md, *The memo*) is worked out again after
+with a quest row or a quest it starts, docs/data-flow.md, *The memo*) is worked out again after
 one.
 
 Measured offline over the installed ForeverDB and ForeverDB_Full (build 2026-12-14; Lua 5.1, `os.clock`;
@@ -339,7 +339,7 @@ The owner's ruling of 2026-12-19: Sort > Badge took about 1.5 minutes over 577 d
 fill earned a fixed 2 ms of credit a frame, so its pace followed the frame rate, and a badge dearer
 than 2 ms went every other frame or less. It now earns half the real time since its last frame (at
 most 8 ms banked), and starts no badge, after a frame's first, that would carry the frame past 8 ms
-(docs/ARCHITECTURE.md, *The pass*). The rows in view keep their 6 ms a frame.
+(docs/data-flow.md, *The pass*). The rows in view keep their 6 ms a frame.
 
 Measured offline over the installed ForeverDB and ForeverDB_Full (the scratch harness of NS-FIX-12),
 creature 7444, the 553 drops left after the show and the rows in view, each badge made to cost 4 ms on
@@ -400,7 +400,7 @@ vendors, prices and verdict to the full facts' with no `ItemSources` call.
 The owner's log of 2026-12-19 (ItemSearch d690cba) put most of each creature window open in the paint's
 `rows` and `facts` parts: `window show npc 7451: 146.9 ms (... facts 31.2, rows 85.9, table 14.3 ...)`,
 7458 `facts 30.1, rows 96.3`, 7443 `rows 56.9`, 7455 `rows 51.4`. Those creatures list 482 to 649 drops,
-and nearly all are world drops (docs/ARCHITECTURE.md, *World drops*). With the World drops filter off
+and nearly all are world drops (docs/data-flow.md, *World drops*). With the World drops filter off
 by default, the hidden ones build no row, get no badge and are not in the table; the live half no
 longer copies and sorts them.
 
@@ -493,7 +493,7 @@ reads it in game.
 ItemSearch#13's measurement left most of a creature show's `rows` part in the Related tab: its "Drops
 your quest items" built 1,540 to 2,209 rows for these five creatures on every show, though the show draws
 one tab. A show now builds the shown tab's rows alone and labels every tab from the raw lists' sizes
-(docs/ARCHITECTURE.md, *A tab's rows built when it is shown*); another tab's rows are built on its first
+(docs/data-flow.md, *A tab's rows built when it is shown*); another tab's rows are built on its first
 selection and kept with that build.
 
 The window show's paint parts, offline over the installed ForeverDB and ForeverDB_Full (build
@@ -855,7 +855,7 @@ An item show (spec §3.6) now reads every tab's count from the cached facts with
 for the item's later picks, as the creature pane's tabs have since IS13-8. The counts are the facts'
 list sizes, which the tests hold equal to the built rows, so a label never moves when its tab is
 built; ForeverDB's `ItemSourceCounts` is not read, because the facts already hold every source and the
-tabs split the library's kinds their own way (`docs/ARCHITECTURE.md`). The new `itemShowColdMixed`
+tabs split the library's kinds their own way (`docs/data-flow.md`, *A tab's rows built when it is shown*). The new `itemShowColdMixed`
 check is a cold show of an invented item whose 300 sources fill two tabs (150 creatures drop it, 150
 sell it): 5.4 to 6.8 ms and 1,030,614 bytes, where building every tab took 6.8 ms and 1,445,320 bytes;
 `itemTabFirstBuild`, Sold by's first pick after it, 2.9 to 3.7 ms and 561,680 bytes. `itemShowColdMany`

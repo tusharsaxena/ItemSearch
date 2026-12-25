@@ -78,10 +78,6 @@ end
 
 -- ── the window's reads (WS) ─────────────────────────────────────────────────────────────────
 
---- The box's text as last typed.
---- @return string
-function WS.Query() return query end
-
 --- Set the box's text without searching (`/is search <text>` sets it, then runs the search now).
 --- @param t string|nil
 function WS.SetText(t) query = type(t) == "string" and t or "" end
@@ -115,10 +111,6 @@ function WS.Counts()
     end
     return out
 end
-
---- The items' Sort ("best", "name" or "id").
---- @return string
-function WS.SortMode() return matchSort end
 
 --- A group's Sort: the items' is the "Matches" header's, the others' are kept by the groups.
 --- @param group string

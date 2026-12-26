@@ -4,8 +4,9 @@ local _, NS = ...
 -- (and skinned) on a character with no ForeverDB, no recipe learned and no vendor visited.
 --
 -- THE CANNED READER (NS.TestMode.Reader) answers the members of LibKa0s-ForeverDB-1.0's reader that
--- Search Master reads (Item, ItemSources, ItemVendors, NPC, Object, Quest, QuestsForItem, QuestsSourcingItem,
--- RewardFrom, StartsQuest, SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's own shapes, from the small
+-- Search Master reads (Item, ItemSources, ItemSourceCounts, ItemVendors, IsToy, NPC, Object, Quest, QuestsForItem,
+-- QuestsSourcingItem, RewardFrom, StartsQuest, SkinnedFrom, SearchItems, Spots, VendorPriceAt, Meta), in the reader's
+-- own shapes, from the small
 -- table below. Its items are real item ids (so the client draws their icons and links). Every
 -- source's id, level, drop chance and spot, and every quest and price, is INVENTED here, never a
 -- ForeverDB row (ForeverDB's data is GPL-3.0); every creature's name is invented too, marked "Sample"
@@ -26,6 +27,10 @@ local _, NS = ...
 -- so it shows), TMODE.QuestState (each canned quest's state, read by NS.ItemSearch's quest-state
 -- reader) and TMODE.ClientFacts (the sell price, bind type and auction price the verdict reads,
 -- NS.ItemSearchVerdict's IVD.ClientFacts), so five items draw Keep, Hold, Auction, Vendor and Toss on every character.
+-- NPC Search's later states (docs/test-sim/2026-12-26): TMODE.Objectives (modules/TestModeCreatures.lua) answers
+-- the canned in-log quests' objectives and TMODE.Collect calls the three creature-only collectibles new (TS-1, TS-4),
+-- R.ItemSourceCounts makes Linen Cloth a common drop (TS-3) and R.IsToy names the toy (TS-4), and quests 990214 to
+-- 990217 add a finished objective, a ready quest and a grouped repeatable pair (TS-1 to TS-3).
 --
 -- NPC SEARCH (ItemSearch#10). The reader's creature lookups (DropsOf, QuestsOf, VendorItems, Trains,
 -- SearchNPCs, QuestInfo, ...) and the creature sample tooltip are modules/TestModeCreatures.lua's, over
@@ -142,6 +147,18 @@ local CONTAINERS = {
     [4632] = { id = 4632, name = "Ornate Bronze Lockbox", quality = 1, classID = 15, subclassID = 0, level = 20 },
 }
 
+-- Creature-only items (TS-4 of docs/test-sim/2026-12-26): Sample Shore Brigand's three world drops, named by the
+-- reader like the container and never listed as matches, so the twelve-item set does not move. Real item ids, so
+-- the client draws them: a companion pet, a toy (ForeverDB 2026.12.25.328 lists 1973 in its `toy` table, the
+-- table LibKa0s's ForeverDB.IsToy reads; the bundle's 04_PLAN.md holds the evidence) and a recipe that 25 canned
+-- creatures drop, so it is a world-drop recipe. TMODE.Collect calls all three new for you.
+local COLLECTIBLES = {
+    [8485] = { id = 8485, name = "Cat Carrier (Bombay)", quality = 1, classID = 15, subclassID = 2, level = 20 },
+    [1973] = { id = 1973, name = "Orb of Deception", quality = 3, classID = 4, subclassID = 0, level = 59 },
+    [2598] = { id = 2598, name = "Pattern: Red Linen Robe", quality = 2, classID = 9, subclassID = 2, level = 10 },
+}
+local TOYS = { [1973] = true }
+
 local QUESTS = {
     [990201] = { id = 990201, title = "Herbs for the Healer", level = 8, minLevel = 5,
         givers = { { kind = "npc", id = 990011 } } },
@@ -171,17 +188,29 @@ local QUESTS = {
         givers = { { kind = "npc", id = 990011 } } },
     [990213] = { id = 990213, title = "A Donation of Sample Cloth", level = 10, minLevel = 8,
         givers = { { kind = "npc", id = 990012 } } },
+    -- docs/test-sim/2026-12-26: an in-log quest with one objective finished (TS-1), a ready one (TS-2) and a
+    -- repeatable pair on Ruined Pelt that is no common turn-in, so a grouped row stays on screen (TS-3).
+    [990214] = { id = 990214, title = "The Sample Tanner's Order", level = 9, minLevel = 5,
+        givers = { { kind = "npc", id = 990012 } } },
+    [990215] = { id = 990215, title = "Linen for the Sample Grocer", level = 6, minLevel = 2,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990216] = { id = 990216, title = "A Sack of Sample Pelts", level = 11, minLevel = 8,
+        givers = { { kind = "npc", id = 990011 } } },
+    [990217] = { id = 990217, title = "A Sack of Sample Pelts", level = 11, minLevel = 8,
+        givers = { { kind = "npc", id = 990012 } } },
 }
 
 -- Every canned quest's state while test mode is on (TS-2): the live quest log never holds an
 -- invented id, so these are what the Quests tab and the verdict read. Hides for the Tanner is in
 -- your log (Light Leather's Keep); The Quarry Ledger is turned in (TS-2 of docs/test-sim/2026-12-14: IS-9's
--- Hide completed quests on a Reward from line, and the window's Completed row); the rest you could pick up, or
--- are too high.
+-- Hide completed quests on a Reward from line, and the window's Completed row); The Sample Tanner's Order is in
+-- your log and Linen for the Sample Grocer ready to turn in (docs/test-sim/2026-12-26 TS-1, TS-2); the rest you
+-- could pick up, or are too high.
 local QUEST_STATE = {
     [990201] = "todo", [990202] = "log", [990203] = "todo", [990204] = "todo", [990205] = "todo",
     [990206] = "todo", [990207] = "todo", [990208] = "done",
     [990209] = "todo", [990210] = "log", [990211] = "log", [990212] = "todo", [990213] = "todo",
+    [990214] = "log", [990215] = "ready", [990216] = "todo", [990217] = "todo",
 }
 
 -- [itemID] = the reader's ItemSources shape.
@@ -212,7 +241,18 @@ local SOURCES = {
     -- Wanted Notice (TS-1, docs/test-sim/2026-12-14): one drop and no quest anywhere below, so it reads
     -- IS-9's "Quest item (quest unknown)" (a class 12, bind type 4 item ForeverDB ties to no quest).
     [221314] = { creatures = { { id = 990007, chance = 0.08 } }, objects = {}, items = {}, vendors = {} },
+    -- Sample Shore Brigand's world drops (TS-4 of docs/test-sim/2026-12-26): two under the 0.1% floor, one with no
+    -- chance, so its Drops tab hides them and the creature block's Still need lists them.
+    [8485] = { creatures = { { id = 990002, chance = 0.0004 } }, objects = {}, items = {}, vendors = {} },
+    [1973] = { creatures = { { id = 990002 } }, objects = {}, items = {}, vendors = {} },
+    [2598] = { creatures = { { id = 990002, chance = 0.0008 } }, objects = {}, items = {}, vendors = {} },
 }
+
+-- How many creatures drop an item, where the canned sources do not say it (ItemSourceCounts' `creatures`): Linen
+-- Cloth is a common drop, at or over C.ITEM_SEARCH.COMMON_DROPPERS, so the Sample Gnoll Scout's donations are
+-- common turn-ins (TS-3), and the pattern is dropped by 20 to 99, a world-drop recipe (TS-4). Every other
+-- item counts its canned creatures (under 20).
+local DROPPERS = { [2589] = 250, [2598] = 25 }
 
 local QUESTS_FOR = {
     [2447] = { { id = 990201, title = "Herbs for the Healer", level = 8, minLevel = 5 } },
@@ -259,6 +299,12 @@ table.sort(TMODE.QUEST_IDS)
 local BY_ID = {}
 for _, it in ipairs(TMODE.ITEMS) do BY_ID[it.id] = it end
 for id, it in pairs(CONTAINERS) do BY_ID[id] = it end
+for id, it in pairs(COLLECTIBLES) do BY_ID[id] = it end
+
+-- The creature-only items' ids, ascending (modules/TestModeCreatures.lua reads their drops the other way).
+TMODE.CREATURE_ITEMS = {}
+for id in pairs(COLLECTIBLES) do TMODE.CREATURE_ITEMS[#TMODE.CREATURE_ITEMS + 1] = id end
+table.sort(TMODE.CREATURE_ITEMS)
 
 local function copy(t)
     if type(t) ~= "table" then return t end
@@ -273,6 +319,16 @@ TMODE.Reader = R
 
 function R.Item(id) return copy(BY_ID[id]) end
 function R.ItemSources(id) return copy(SOURCES[id]) end
+-- ItemSourceCounts' shape: each kind's count and the origin; nil exactly when ItemSources is.
+function R.ItemSourceCounts(id)
+    local src = SOURCES[id]
+    if not src then return nil end
+    local n = #src.vendors
+    return { creatures = DROPPERS[id] or #src.creatures, objects = #src.objects, items = #src.items, vendors = n,
+        vendorInfo = n, worldMinLevel = src.worldMinLevel, origin = "base" }
+end
+-- IsToy's answer: true or false, never nil.
+function R.IsToy(id) return TOYS[id] == true end
 -- ItemVendors' shape (NS-FIX-14): the canned sources' vendors alone, nil when it names none.
 function R.ItemVendors(id)
     local src = SOURCES[id]
@@ -325,6 +381,16 @@ function TMODE.ClientFacts(itemID)
     local out = copy(c)
     out.quality, out.classID, out.subclassID = it.quality, it.classID, it.subclassID
     return out
+end
+
+--- Whether the verdict's collection part calls a creature-only collectible new for you (TS-4): true for the
+--- three while test mode is on, else nil (the caller asks the verdict engine). The creature block's Still need
+--- reads it; the window's verdict does not.
+--- @param itemID number
+--- @return boolean|nil
+function TMODE.Collect(itemID)
+    if not NS.IsTestMode() then return nil end
+    return COLLECTIBLES[itemID] and true or nil
 end
 
 function R.SearchItems(text, limit)

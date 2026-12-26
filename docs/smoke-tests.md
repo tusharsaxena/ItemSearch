@@ -17,12 +17,12 @@ free number in its theme, and a retired number is never reused.
 | NS-TIP-1..33 | NPC Search tooltip | The creature block on unit tooltips (ItemSearch#10): its label facts and sections, the in-log quests and drops, the badge glyphs, the first-hover load and index build, the gates and modifier, never on players or pets, the refill, combat and the stand-down; the game's quest marks (R1): ready to turn in, too low, completed; the verbs and progress (R2, R3); item icons (R4), their edge neutral and the name in its quality color (FU-IS-EDGE); worth per kill at the vendor price or the auction net the verdict picks (R5, C4); a gap after each item icon (F1), measured (FU-IS-GAP2); no dot before Quests or Worth per kill rows (FU-IS-NODOT) nor any "and N more" (FU-IS-MOREBULLET); the same small gap above and below every section heading (FU-IS-HEADGAP, FU-IS-HEADGAP2); the creature block spaced like the item block, no line between its sections (FU-IS-HEADGAP3); no stutter on the first tooltips (FU-IS-STUT1); a Skyborne character's race-limited quests (FU-IS-RACEBIT) |
 | NS-WIN-1..27 | NPC Search window | The window as one browser (ItemSearch#10): the grouped search (Items, Creatures, Quests), the group folds and sorts, the creature and quest panes, back and forward, the cross-links from an item's creature sources, the Search Master key over a creature; the creature's header (con color, worth, Nearest spawn) and its tabs, their sorts and filters, the Drops tab's columns and its Value hover (R8), the one column grammar of every creature and quest tab (R9), the quest view, row clicks through the history; the worth and per kill at the vendor price or the auction net the verdict picks (R5, C4); the worth kept in view at the 900 px minimum, the Drops Item header's words, a search the index finished while the window was closed (IR-IS-REV) |
 | NS-SET-1..9 | NPC Search settings and slash | The Creatures page (ItemSearch#10): its tabs and rows, the switches, Show it and dimming, the top drops order and the sections, the quest switches, what the search finds, the Drops table's start order, `/sm npc`; the Sections drag list with a checkbox a row and its order (FU-IS-SECTLIST) |
-| NS-TM-1..5 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end |
+| NS-TM-1..7 | NPC Search test mode | Test mode's canned creatures and quests (ItemSearch#10): the canned groups, the creature sample tooltip, every state, the quest view, the sample's end, the common turn-ins, Still need |
 | NS-DIAG-1..2 | NPC Search diagnostics and perf | The report's creatures section and the creature index builds' cost (ItemSearch#10); a creature hover's cost in a perf capture |
 | NS-PERF-1..22 | NPC Search hitches | The stepped creature index build (NS-FIX-3): the Search Master key over a creature right after `/reload`, the first creature hover after `/reload`, the Drops tab gaining ForeverDB_Full's rows; the window's creature badges (NS-FIX-8): no freeze over a creature with hundreds of drops, an instant reopen, no hitches once a second after, a light creature hover; the virtual rows and the badges in view (NS-FIX-9): no frame-rate drop after the open, a fast scroll, the Badge sort's fill, every tab's rows, no stray index step and the long frame's heap figure; the uncached badges (NS-FIX-10): no Hold the tooltip contradicts over 7431 and 7444 without a hover, nothing asked once the window is closed; no item load per drop on a first creature hover (FU-IS-FLOOD) |
 | NS-SN-1..9 | NPC Search Still need | Still need on the creature tooltip (ItemSearch#16): world-drop recipes left out by default and back with Include world-drop recipes in Still need, recipes, pets and mounts only, an uncached recipe filled in without a second hover, no item flood, combat and no loop; toys (IS-TOY-2): a toy you lack listed, one you have not, and whether the verdict engine recognizes a toy on WoW Forever |
 | NS-CT-1..8 | NPC Search common turn-ins | The common turn-in quests left out of the creature tooltip's Quests (ItemSearch#15): the rule over a cloth dropper, its switch, a quest in your log, the Always hide and Never hide lists and their precedence, the window's Common turn-ins filter, a creature's own turn-ins kept, Top drops and Worth per kill unchanged, ForeverDB_Full coming in |
-| WH-1..9 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/sm wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look |
+| WH-1..10 | Wowhead link | The Wowhead key (Ctrl-Alt-W) over a bag item, a creature and a quest, the window's Wowhead button, `/sm wowhead`, Ctrl+C and a paste into a browser, Escape and Close, a rebind, the window's look, no link for test mode's canned creatures and quests |
 | PANEL-1..4 | Panel | The landing page, General's tabs, the Minimap button row, Reset all settings ending test mode, General's Window tab |
 | PROFILE-1 | Profile | A profile switch re-applies the window |
 | STATE-1 | State | Disable and enable |
@@ -43,54 +43,54 @@ free number in its theme, and a retired number is never reused.
 ## Install
 
 - **INSTALL-1. Loads on Forever.** Log in on Forever and open the AddOns list → Ka0s Search Master is
-  listed with its logo; no Lua error at login. Result:
+  listed with its logo; no Lua error at login. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **INSTALL-2. Absent on Retail.** On a Retail client open the AddOns list → Ka0s Search Master is
   **not listed** (the `ExcludeLoadGameType: standard` gate, clients-§9). Failure: it is listed, or
-  listed as out of date. Result:
+  listed as out of date. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **INSTALL-3. First-run skin picker.** On a fresh profile the skin picker opens once, the Search
   Master window behind it in test mode; it defaults to WoW Forever. Apply or close it → it does not
-  open again on that profile. Result:
+  open again on that profile. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 
 ## Slash
 
 - **SLASH-1. Help.** `/sm help` and `/searchmaster help` → the same command list, headed by the version;
-  `/sm version` prints it. Result:
+  `/sm version` prints it. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **SLASH-2. Bare command.** `/sm` with nothing after it → the settings panel opens on the landing
-  page. Result:
+  page. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 
 ## Window
 
 - **WINDOW-1. Toggle.** `/sm toggle` → the window titled Search Master opens empty with "Type an
   item's name or id on the left." and the search box focused; Escape hides it, and so does its close
-  mark. Result:
+  mark. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **WINDOW-2. Drag and lock.** Drag the window, `/reload`, `/sm show` → it reopens where it was
   dropped. Click its lock mark → the mark turns to the lock, the window no longer drags, and
-  `/sm get locked` says true. Result:
-- **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/is test` → the window opens
+  `/sm get locked` says true. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
+- **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/sm test` → the window opens
   with an amber band under the title bar, twelve sample items in Matches (the list scrolls; gray,
   white, green and blue names, Greater Shadow Protection Potion the longest; Linen Cloth first, shown with
   its Drops from tab of invented creatures, each named "Sample ...", the Zone reading Elwynn Forest),
   the verdict panel under Matches headed *You have 12*, and Linen Cloth's game tooltip beside the window with
   the Item Search block under it, its second line *Test data: these sources are made up*; click a Drops
   from row's pin → a waypoint is set in Elwynn Forest; hover an item
-  in your bags → its block carries the same line; `/is test` again → band, window and tooltip gone, and the window
+  in your bags → its block carries the same line; `/sm test` again → band, window and tooltip gone, and the window
   reopens empty. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Search Master lists *Toggle Search Master
   window*, with no key, and *Search Master* (IS-2); bind one to the first → it toggles the window. The
-  same rows are on General → Keybindings. Result:
+  same rows are on General → Keybindings. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **WINDOW-5. Title-bar tooltips.** Move the window to each screen edge in turn and hover the lock,
   settings and close marks → each tooltip opens attached and centered above its mark (below it only
   where the top edge leaves no room), never on the cursor. Result:
 - **WINDOW-6. The lock mark's face (RV124A-IS).** `/sm unlock` → the lock mark at the top right shows
   the open padlock. Click it → the closed padlock, at the same size and color as the settings and close
   marks beside it; click again → the open padlock. Switch the skin (General → Skin) with the window
-  open → the mark keeps the padlock of the lock's state. Result:
-- **WINDOW-7. Test mode's badge words (TS-2).** On any character, `/is test`, then click each match in
+  open → the mark keeps the padlock of the lock's state. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
+- **WINDOW-7. Test mode's badge words (TS-2).** On any character, `/sm test`, then click each match in
   turn → the verdict panel's badge reads Keep for Light Leather, Hold for Tough Jerky, Auction for
   Greater Shadow Protection Potion, Vendor for Ruined Pelt and Toss for Broken Fang. Each item's icon and
   name draw, never a blank icon. Repeat on a character with professions and Auctionator loaded → the
   same five words. Result: pass (owner-marked 2026-12-10)
-- **WINDOW-8. Test mode's tabs and kinds (TS-3 to TS-6).** `/is test`, then: Light Leather → its
+- **WINDOW-8. Test mode's tabs and kinds (TS-3 to TS-6).** `/sm test`, then: Light Leather → its
   Skinned from tab lists two Sample beasts, the Ridge Bear's Skill in red on a low skinner; its Quests
   tab shows *In your log*, *Requires level 60* (under level 60), a reward row and a starts row. Mild
   Spices → Sold by lists three Sample vendors, and *Only my faction* off shows the other side's one with
@@ -106,88 +106,88 @@ free number in its theme, and a retired number is never reused.
   title), Role, Level, Giver, For you and the pin; under level 60 its For you cell says *from level 60*
   where it said *Requires level 60*, and the Min column is gone. The result above was recorded before
   that change; IS-62 checks the new columns.
-- **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/is test` → nothing in the window,
+- **WINDOW-9. Test mode never names you (RV-IS, LibKa0s#138).** `/sm test` → nothing in the window,
   its strip or the sample tooltip beside it shows your character's name or realm (the canned set has no
   player row). Result: pass (owner-marked 2026-12-16)
-- **WINDOW-10. The minimize mark folds the window (MIN-IS).** `/is search linen` and pick Linen Cloth.
+- **WINDOW-10. The minimize mark folds the window (MIN-IS).** `/sm search linen` and pick Linen Cloth.
   The title bar reads lock, minimize, settings, close from the left. Click minimize → the window folds to
   its title bar where it stands (the title bar does not move; the search, the panes, the footer and the
   corner grip are gone, the width is unchanged) and the mark shows expand; hover it → *Expand window*.
   Click it → the window comes back at the size it had, on the same item and tab, and the mark shows
   minimize again. Result: pass (owner-marked 2026-12-16)
-- **WINDOW-11. The fold is stored (MIN-IS).** Fold the window, `/reload`, `/is toggle` → it opens folded.
-  `/is diagnostics` → the state line reads `minimized=true`. Switch to a profile that never folded (or a
+- **WINDOW-11. The fold is stored (MIN-IS).** Fold the window, `/reload`, `/sm toggle` → it opens folded.
+  `/sm diagnostics` → the state line reads `minimized=true`. Switch to a profile that never folded (or a
   new one) → the window is expanded at that profile's size. Change any window setting (Master scale) while
   folded → it stays folded. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-12. A fold keeps the saved size and spot (MIN-IS).** Resize the window from its corner and
-  drag it somewhere off center, fold it, `/reload`, `/is toggle`, expand it → the same size and the same
+  drag it somewhere off center, fold it, `/reload`, `/sm toggle`, expand it → the same size and the same
   title-bar spot. Fold it, drag it by its title bar, expand it → it hangs from where you dropped the title
   bar. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-13. What expands a folded window (MIN-IS).** Fold the window. Press the Item Search key over
-  an item in your bags → the window expands on that item. Fold it, type `/is search blade` → it expands
+  an item in your bags → the window expands on that item. Fold it, type `/sm search blade` → it expands
   with the matches. Fold it during combat → it folds and expands with no error line (no secure
   children). Result: pass (owner-marked 2026-12-16)
 - **WINDOW-14. A folded window keeps test mode's marker (IS-M6REV, preview-mode).** Open the window
-  (`/is toggle`), turn test mode on (`/is test`) → the amber strip under the title bar and the title
+  (`/sm toggle`), turn test mode on (`/sm test`) → the amber strip under the title bar and the title
   reads *Item Search* alone. Click minimize → the strip goes with the body and the title bar reads
   *Item Search* followed by an amber *Test mode* (the fold's marker since FF-3). Expand → the strip is back and the word gone. Fold again and turn test mode off → the title reads *Item Search* and the
-  window stays folded; expand → no strip. With test mode off, fold the window, then `/is test` → the window
+  window stays folded; expand → no strip. With test mode off, fold the window, then `/sm test` → the window
   expands on the sample items (Linen Cloth shown) under the strip, the title *Item Search* alone (TS-5,
-  docs/test-sim/2026-12-14). Turn test mode off, fold the window again and type `/is skin` → the picker's preview
+  docs/test-sim/2026-12-14). Turn test mode off, fold the window again and type `/sm skin` → the picker's preview
   expands it the same way; close the picker. Result: pass (owner-marked 2026-12-16)
-- **WINDOW-15. Test mode's quest item tied to no quest (TS-1, docs/test-sim/2026-12-14; IS-9).** `/is test`,
+- **WINDOW-15. Test mode's quest item tied to no quest (TS-1, docs/test-sim/2026-12-14; IS-9).** `/sm test`,
   click Wanted Notice in Matches → its icon and name draw (never a blank icon or *Item 221314*); its Quests
   tab has one row, *Quest item (quest unknown)*, with no mark, status or giver. Hover the header's icon → the
   tooltip's block has Drops from (Sample Forge Sentry), then a Quests heading with its icon and one muted
   line, *Quest item (quest unknown)*. Result: pass (owner-marked 2026-12-16)
-- **WINDOW-16. Test mode's completed quest (TS-2, docs/test-sim/2026-12-14; IS-9).** `/is test`, click
+- **WINDOW-16. Test mode's completed quest (TS-2, docs/test-sim/2026-12-14; IS-9).** `/sm test`, click
   Tigerseye and hover the header's icon → the tooltip's Quests section has one *Drop for quest:* line, Stones for
   the Mason, and no *Reward from* line. Settings → Item Search → *Hide completed quests* off, hover again → a
   *Reward from:* line, The Quarry Ledger, shows last with the completed check mark. The window's Quests tab lists
   both, The Quarry Ledger's Status reading *Completed*. Turn the setting back on. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-17. Test mode's six heading icons on one item (TS-3, docs/test-sim/2026-12-14; IS-7).** Settings →
-  Item Search → pick a game icon for one section and a tinted glyph for another. `/is test`, click Tigerseye and
+  Item Search → pick a game icon for one section and a tinted glyph for another. `/sm test`, click Tigerseye and
   hover the header's icon → the block has six headings, Drops from, Gathered from, Sold by (Sample Grocer),
   Quests, Crafting and Skinned from (Sample Crag Basilisk), each with its icon, the two picks among them and the
   glyph in its color. Click through the window's six tabs → each section header carries the same icon as its
   heading. Reset both icons after. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-18. The window fades in and out (FF-2, LibKa0s#98).** With General → Window at its defaults
-  (on, 0.2 s, 0.2 s), `/is toggle` → the window fades in over about a fifth of a second, never popping in
-  at full strength; `/is toggle` again → it fades out, then is gone. Set Master opacity to 50% and toggle
+  (on, 0.2 s, 0.2 s), `/sm toggle` → the window fades in over about a fifth of a second, never popping in
+  at full strength; `/sm toggle` again → it fades out, then is gone. Set Master opacity to 50% and toggle
   it open → the fade-in ends at half opacity, not full and not lower. Put Master opacity back. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-19. A second press reverses the fade-out (FF-2, C5).** Set Fade-out duration to 1 s. Open the
-  window, then press the Show window key (or `/is toggle`) twice quickly → the window starts fading out,
+  window, then press the Show window key (or `/sm toggle`) twice quickly → the window starts fading out,
   then fades back in from where it was without vanishing or flashing. One press after that closes it.
   Put Fade-out back to 0.2 s. Result: pass (owner-marked 2026-12-16)
-- **WINDOW-20. 0 s is no fade (FF-2, C1).** Set Fade-in duration to 0 → `/is toggle` shows the window at
-  once. Set Fade-out duration to 0 → `/is toggle` hides it at once. Put both back to 0.2 s. Result: pass (owner-marked 2026-12-16)
+- **WINDOW-20. 0 s is no fade (FF-2, C1).** Set Fade-in duration to 0 → `/sm toggle` shows the window at
+  once. Set Fade-out duration to 0 → `/sm toggle` hides it at once. Put both back to 0.2 s. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-21. The fade off (FF-2).** Untick Fade windows and displays → the window opens and closes at
   once, and Escape still closes it at once. Ctrl-Alt-S over an item opens the window at once too. Tick it
   again. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-22. The folded marker is the library fold's (FF-3, LibKa0s v1.134.0 WidgetsHeader 6).** Open the
-  window, `/is test`, click minimize → the title bar shows *Item Search*, then *Test mode* a little to its
+  window, `/sm test`, click minimize → the title bar shows *Item Search*, then *Test mode* a little to its
   right in the same font, in the amber of the test strip, clear of the lock, minimize, settings and close
-  marks; the strip is hidden. `/is skin`, pick another skin and Apply while it is folded → the word takes
+  marks; the strip is hidden. `/sm skin`, pick another skin and Apply while it is folded → the word takes
   that skin's test-strip color. Expand → the word goes and the strip is back. `/reload` with the window
-  folded and test mode off, then `/is test` → it expands on the sample items (WINDOW-14). Result: pass (owner-marked 2026-12-16)
+  folded and test mode off, then `/sm test` → it expands on the sample items (WINDOW-14). Result: pass (owner-marked 2026-12-16)
 - **WINDOW-23. A locked window hides its resize grip (R8B-GRIP, LibKa0s v1.135.0 Core 22).** Open the
   window unlocked → the corner grip shows at the footer's bottom right and resizes it. (1) Click the lock
   mark → the grip is gone and pressing and dragging that corner does not resize the window. Click the lock mark again → the grip is back and resizes.
-  Repeat with `/is lock` and `/is unlock`, and with Lock frame on the General page. (2) Lock it, click
+  Repeat with `/sm lock` and `/sm unlock`, and with Lock frame on the General page. (2) Lock it, click
   minimize, then expand → still no grip. Unlock → the grip. (3) Lock it, close the window (Escape), open it
   with Ctrl-Alt-S → no grip. Unlock → the grip. (4) Hover Lock frame on the General page → its tooltip reads
   *Stop the frame being dragged or resized.* Result: pass (owner-marked 2026-12-16)
 - **WINDOW-24. Test mode opens and closes through the fade (FF-2, docs/test-sim/2026-12-16 TS-1).** On General →
-  Window set Fade-out duration to 1 s. With the window closed, `/is test` → the window fades in on Linen Cloth
-  under the amber test strip. `/is test` → the strip and the sample items are gone at once and the empty window
-  fades out over a second; no sample item is ever on screen without the strip. `/is test` twice quickly → the
+  Window set Fade-out duration to 1 s. With the window closed, `/sm test` → the window fades in on Linen Cloth
+  under the amber test strip. `/sm test` → the strip and the sample items are gone at once and the empty window
+  fades out over a second; no sample item is ever on screen without the strip. `/sm test` twice quickly → the
   fade-out reverses and the sample items come back under the strip. With test mode on, enter combat → the window
   fades out, no error line. Put Fade-out back to 0.2 s. (The sample tooltip is left out of the fade by the
   library's design: it goes up and down at once.) Result: pass (owner-marked 2026-12-17)
 - **WINDOW-25. Test mode expands a folded, locked window with no grip (R8B-GRIP, docs/test-sim/2026-12-16 TS-2).**
-  Open the window, lock it (the lock mark), click minimize → folded to its title bar. `/is test` → it expands on
+  Open the window, lock it (the lock mark), click minimize → folded to its title bar. `/sm test` → it expands on
   the sample items under the amber strip with no corner grip, and pressing and dragging that corner does not
-  resize it. `/is test` to turn test mode off, then unlock → the grip is back and resizes. Result: pass (owner-marked 2026-12-17)
+  resize it. `/sm test` to turn test mode off, then unlock → the grip is back and resizes. Result: pass (owner-marked 2026-12-17)
 
 ## Item Search
 
@@ -212,14 +212,14 @@ free number in its theme, and a retired number is never reused.
   With no other ForeverDB consumer enabled, `/reload` and wait a minute without hovering an item or
   opening the window → `/run print(C_AddOns.IsAddOnLoaded("ForeverDB"))` prints false. Hover an
   item → no block and no Lua error or `ADDON_ACTION_BLOCKED`; the same command now prints true; hover
-  it again → the block. `/reload`, then `/is toggle` before any hover → the window opens with
+  it again → the block. `/reload`, then `/sm toggle` before any hover → the window opens with
   ForeverDB's facts at once (one short hitch). `/reload`, enter combat and hover an item → no load
   until the combat ends, then the next hover has the block. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
-- **IS-5. Without ForeverDB.** Disable ForeverDB and `/reload` → no block on any tooltip; `/is toggle`
+- **IS-5. Without ForeverDB.** Disable ForeverDB and `/reload` → no block on any tooltip; `/sm toggle`
   → the footer says ForeverDB is not installed, a name search says why it has no match, an item id
   still shows its Crafting tab from the shipped recipe table; no Lua error. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
-- **IS-6. Name and id search.** `/is search linen` → the matches list Linen Cloth and its kin; Enter
-  shows the first; `/is search 2589` shows Linen Cloth at once. Sort the matches by Name and Item id.
+- **IS-6. Name and id search.** `/sm search linen` → the matches list Linen Cloth and its kin; Enter
+  shows the first; `/sm search 2589` shows Linen Cloth at once. Sort the matches by Name and Item id.
   Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-7. The tabs.** Show Heavy Leather (or any item with drops, vendors and recipes) → a tab per
   section with its count; each tab's columns sort on a click, Filter and Sort menus open from the
@@ -246,7 +246,7 @@ free number in its theme, and a retired number is never reused.
   the badge says Auction or Vendor by the comparison; without it every sale says Vendor. With Pawn
   loaded, a gear item's badge counts its upgrade once Pawn has scored it. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-14. The profession window.** Open a profession window (out of combat) → its recipes the shipped
-  table lacks are learned (`/is debug on` shows the SEARCH line); a reagent of one then lists it in
+  table lacks are learned (`/sm debug on` shows the SEARCH line); a reagent of one then lists it in
   Crafting. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-15. The Keep or Sell page.** Settings → Keep or Sell → Scoring, Weights and Unwanted types tabs;
   import a Pawn scale on Weights → chat names the import; mark an item type unwanted → a matching gear
@@ -254,10 +254,10 @@ free number in its theme, and a retired number is never reused.
 - **IS-16. The gathering nodes.** Hover Copper Ore and Peacebloom → Gathered from names Mining 1 and
   Herbalism 1; on the live nodes the "Requires ... N" lines match the curated values (since
   ItemSearch#8, LibKa0s-Recipes-1.0's `GatherNodes.lua`) for a sample of five nodes. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
-- **IS-17. Skins.** `/is skin`, pick each skin in turn → the window, its tabs and the badge follow;
+- **IS-17. Skins.** `/sm skin`, pick each skin in turn → the window, its tabs and the badge follow;
   Ignore fonts keeps the game's faces. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
-- **IS-18. Stand-down.** `/is disable` with the window open and the arrow shown → both go, the tooltip
-  block stops, the key refuses on one line; `/is enable` brings the block back. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
+- **IS-18. Stand-down.** `/sm disable` with the window open and the arrow shown → both go, the tooltip
+  block stops, the key refuses on one line; `/sm enable` brings the block back. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-19. The label's size goes back on the next tooltip.** The label is drawn on a font string the
   client reuses for the same line number of every later tooltip, so the clear puts its size back.
   Hover a short item tooltip with a block (a cloth) and note the label's line, then at once hover,
@@ -272,12 +272,12 @@ free number in its theme, and a retired number is never reused.
   (`modules/ItemSearchTipCache.lua`). Hover a bag item with a block (a cloth) and keep the cursor
   still for ten seconds → the block stays as it was: no flicker, no doubled or missing line, the
   separator and the badge in place, the label still at its own size. With the cursor still on it,
-  `/is set tooltip.rows 1`, then move off and back onto the same item → each section shows one row
-  and "and N more"; `/is set tooltip.rows 3` and hover it again → three. `/is test`, close the window
-  it opens, hover the item → its block carries *Test data: these sources are made up*; `/is test`
+  `/sm set tooltip.rows 1`, then move off and back onto the same item → each section shows one row
+  and "and N more"; `/sm set tooltip.rows 3` and hover it again → three. `/sm test`, close the window
+  it opens, hover the item → its block carries *Test data: these sources are made up*; `/sm test`
   again and hover it → that line is gone and the block is the item's own again. With Auctionator,
   hover a sellable item, run a scan that prices it, close the auction house and hover it again → the
-  badge and its price line follow the new price. **Probe**: during a `/is perf`
+  badge and its price line follow the new price. **Probe**: during a `/sm perf`
   capture (DIAG-2), hold the item for ten seconds and finish the capture → record the `tooltipBlock` bucket's calls and
   time per call, the refill rate the cache was built for. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-21. A bullet on every section's rows.** Hover an item with several sections (Heavy Leather, or
@@ -299,13 +299,13 @@ free number in its theme, and a retired number is never reused.
   same Vendor and Auction rows (Auctionator's own last price on the Auction row's tooltip) and How
   sure's money line says nothing of the cut and deposit. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-24. The badge's font flags and colors.** Hover items that draw each verdict (Keep, Hold, Auction,
-  Vendor, Toss; `/is test` has them) → the badge's word and score are drawn without an outline (the
+  Vendor, Toss; `/sm test` has them) → the badge's word and score are drawn without an outline (the
   default) and readable on every pill. Settings → Item Search → Badge → Look: Font flags None, Outline, Thick outline in turn →
   the text follows and the pill widens with the thicker outline, the word never clipped; Font size 16 →
   the pill grows taller and the tooltip makes room for it. Untick Use the skin's colors → the per-verdict
   text and background swatches undim; give Vendor a white text and a red background → the Vendor pill
   in the tooltip and in the window's verdict panel both draw it; tick it again → the skin's colors come
-  back. `/is skin` to another skin with Use the skin's colors on → the badge follows it. Reset the
+  back. `/sm skin` to another skin with Use the skin's colors on → the badge follows it. Reset the
   Badge rows. Result: pass (owner sign-off 2026-11-28, ItemSearch#5)
 - **IS-25. A client font change still reaches the lines the block sized (review F-002).** The block
   draws its lines through three font objects of its own and, on a clear, points each line back at the
@@ -325,7 +325,7 @@ free number in its theme, and a retired number is never reused.
   class color → the bars turn hunter green at once or on the next paint; untick Use the skin's color →
   still green. Give Bar color a red at half opacity → the bars stay green but are drawn at half
   opacity; untick Use class color → red at half opacity; tick Use the skin's color → the skin's accent,
-  still at half opacity. Reset the Bars rows. Result:
+  still at half opacity. Reset the Bars rows. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **IS-27. The arrow's settings follow the Waypoints choice (options-ui-§22).** Settings → Item
   Search → Waypoints, without TomTom loaded: Waypoints Automatic → Arrow look, Arrow text and
   Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
@@ -340,7 +340,7 @@ free number in its theme, and a retired number is never reused.
   attached above a control) and goes when the pointer leaves. Set a waypoint with a pin and hover
   Search Master's arrow → its tooltip opens beside it and goes on leave. Close the window with an item
   tooltip open → it goes too. With `/sm test` on, move the pointer over a bag item before `/sm test`
-  again → turning test mode off leaves the bag item's tooltip up. No Lua error throughout. Result:
+  again → turning test mode off leaves the bag item's tooltip up. No Lua error throughout. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **IS-29. The section headers' marks are the library's strip (HB-IS).** Show Linen Cloth and select
   Drops → the DROPS FROM header's marks read Filter · Sort at its right edge, spaced as the title
   bar's lock · settings · close are (6 px in from the edge, 6 px apart), the "sorted: …" note just
@@ -425,7 +425,7 @@ free number in its theme, and a retired number is never reused.
   reads `recipes: build=1.60.1.71139 count=2494`. Show Heavy Leather and select Crafting → its recipe
   rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
   lacks (IS-14); hover Copper Ore and Peacebloom → Gathered from names Mining 1 and Herbalism 1 (IS-16).
-  No Lua error. Result:
+  No Lua error. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **IS-42. Each quest line says how the item ties to it (IS-9, ItemSearch#9).** With the defaults,
   link and hover these (or search each id in the window and hover its header icon): Hoof of
   Lakota'mani (5099) → a Quests section with `<mark> Starts quest: Lakota'mani (22)`; Hetaera's
@@ -471,8 +471,8 @@ free number in its theme, and a retired number is never reused.
   a game icon, or a Lua error. Result: pass (owner-marked 2026-12-16)
 - **IS-48. Section icons reset, survive and stand down (IS-7).** Pick two sections' icons, `/reload` →
   both kept. The page's Defaults button → every section back to its shipped icon. Switch profile →
-  the other profile's icons show (and the browser, if open, closes). Open the browser, then `/is
-  disable` → it closes and Choose icon... does nothing until `/is enable`. Enter combat and click
+  the other profile's icons show (and the browser, if open, closes). Open the browser, then `/sm
+  disable` → it closes and Choose icon... does nothing until `/sm enable`. Enter combat and click
   Choose icon... → refused with the gray in-combat notice. Result: pass (owner-marked 2026-12-16)
 - **IS-49. A carried quest item names its quest (NS-FIX-6, the owner's smoke of 2026-12-18).** On
   WoW Forever, with "It's a Secret to Everybody" in the quest log (complete or not, not turned in),
@@ -483,7 +483,7 @@ free number in its theme, and a retired number is never reused.
   click it → the quest view opens on It's a Secret to Everybody. Failure: "quest unknown", the quest
   floor's Hold, the quest listed twice, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-50. The search box's "x" replaces Clear (PL-R-ItemSearch, LibKa0s#148, the owner's ruling 3 of
-  2026-12-19).** Open the window (`/is`) → no Clear button beside the search box, and the box spans
+  2026-12-19).** Open the window (`/sm`) → no Clear button beside the search box, and the box spans
   the left pane. Type `linen` → an "x" appears inside the box's right edge, the text never runs under
   it, and the matches list once, about a quarter second after the last key (not later than before
   the re-vendor). Hover the "x" → a "Clear" tooltip attached above it, the "x" lit. Click it → the
@@ -492,15 +492,15 @@ free number in its theme, and a retired number is never reused.
   Clear button, two "x" marks, a slower search, matches left after the click, or a Lua error.
   Result: owner reported pass (2026-12-25)
 - **IS-51. ForeverDB loads idle after login, never on an open (PL-R-ItemSearch SCHED, performance-§14).**
-  `/is debug on`, `/reload`, touch nothing for 10 s → a `ForeverDB load: N ms, heap +M MB (idle)` line
-  about 5 s after the loading screen, no hitch you can feel while standing still. Then `/is` → the window
-  opens at once with its matches and detail (no half-second freeze), and `/is diagnostics` prints
-  `ForeverDB load: moment=idle (1 host); base N ms +M MB (idle)`. Repeat with `/reload` and press `/is`
+  `/sm debug on`, `/reload`, touch nothing for 10 s → a `ForeverDB load: N ms, heap +M MB (idle)` line
+  about 5 s after the loading screen, no hitch you can feel while standing still. Then `/sm` → the window
+  opens at once with its matches and detail (no half-second freeze), and `/sm diagnostics` prints
+  `ForeverDB load: moment=idle (1 host); base N ms +M MB (idle)`. Repeat with `/reload` and press `/sm`
   within 2 s → the window opens at once on "ForeverDB: loading…", fills a moment later with no freeze in
   the open itself; ForeverDB_Full loads on a later frame of its own. Enter combat right after `/reload`
   and stay in it past 10 s → no load during combat; it loads just after combat ends. Failure: a freeze on
   the open, a load in combat, no diagnostics line, or a Lua error. Result: owner reported pass (2026-12-25)
-- **IS-52. The item-name warm and the steps keep apart (PL-R-ItemSearch STEP).** `/is debug on`,
+- **IS-52. The item-name warm and the steps keep apart (PL-R-ItemSearch STEP).** `/sm debug on`,
   `/reload`, wait 20 s → one `item-name index: N ms` line after the `index build:` line, never in the same
   second as the load line. Type `li` in the window's box → the matches list without a stall. Failure: two
   name-index lines, the warm before the creature steps end, a stall on the first search, or a Lua error.
@@ -524,8 +524,8 @@ free number in its theme, and a retired number is never reused.
   flicker or lose its scroll position or selection. Failure: a flicker, the list scrolled back to the top,
   a stale list after a new search, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-57. The first creature tooltip after `/reload`, A/B (PL-IS-14, ItemSearch#14).** A: disable Item
-  Search (`/is disable` or the AddOns list), `/reload`, wait 20 s, hover a creature with many drops (7451,
-  7455 or 7458) → note whether one stutter follows the first tooltip. B: enable it, `/is debug on`,
+  Search (`/sm disable` or the AddOns list), `/reload`, wait 20 s, hover a creature with many drops (7451,
+  7455 or 7458) → note whether one stutter follows the first tooltip. B: enable it, `/sm debug on`,
   `/reload`, wait 20 s (an idle `creature prewarm` line follows the `index build:` line), hover the same
   creature → the `creature hover` line ends with `first block: item info N reads M asks, Show and layout
   X ms`, and a line `first creature block: the next frame began N ms after the hover returned` follows.
@@ -533,15 +533,15 @@ free number in its theme, and a retired number is never reused.
   both stutters (A and B) and the next-frame figure: a stutter in A as large as in B is not Item Search's.
   Failure: no first-block parts or next-frame line, a long frame only in B, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-58. The section icon browser's title (PL-IS-14, the window-titles run's owed follow-up).**
-  `/is config` → Contents → click any Section icons chooser → the icon browser's title bar reads "Item
+  `/sm config` → Contents → click any Section icons chooser → the icon browser's title bar reads "Item
   Search", not "Ka0s Item Search". Failure: the branded title, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-59. Switched off, another addon's load builds nothing (PL-R-ItemSearch review).** In Item
-  Search's settings turn off both the tooltip block and the window, `/is debug on`, `/reload`, then open
+  Search's settings turn off both the tooltip block and the window, `/sm debug on`, `/reload`, then open
   TradeCraft's Recipe tree (it loads ForeverDB) and wait 20 s → no `index build:` or `item-name index:`
   line from Item Search. Turn the window back on and wait 20 s → the `index build:` line, then one
   `item-name index:` line. Failure: an index line while switched off, none after the switch, or a Lua
   error. Result: owner reported pass (2026-12-25)
-- **IS-60. Item Search's own Full load is named (PL-R-ItemSearch review).** `/is debug on`, `/reload`,
+- **IS-60. Item Search's own Full load is named (PL-R-ItemSearch review).** `/sm debug on`, `/reload`,
   open the window (`fullDB` at "window") → a `ForeverDB_Full load: N ms, heap +X MB` line and a
   `ForeverDB_Full loaded: X MB, N ms` line, and no "already loaded by another addon" line. Failure: the
   "another addon" line for Item Search's own load, no cost line, or a Lua error. Result: owner reported pass (2026-12-25)
@@ -572,7 +572,7 @@ free number in its theme, and a retired number is never reused.
   from 4", "Sold by 2", Crafting's count under My professions), the open tab's rows are drawn, and the
   show feels no slower than before. Pick each other tab → its rows appear in the same click, and the
   count in its label does not change when it does; pick back and forth → no flicker and no hitch. Show
-  an item that very many creatures drop (for example a cloth or a common reagent) with `/is debug on`
+  an item that very many creatures drop (for example a cloth or a common reagent) with `/sm debug on`
   → the show's timing line stays under 16 ms where it used to run over. Failure: a tab missing from the
   strip until it is clicked, a label count that changes on the first pick, an empty table after a pick,
   a tab that shows the previous item's rows, a hitch on the show, or a Lua error.
@@ -588,22 +588,22 @@ free number in its theme, and a retired number is never reused.
 - **IS-65. TomTom by its folder, and the saved choice kept (IR-IS-ADOPT, LibKa0s#141).** Before
   updating, note your profile's Waypoints choice (TomTom or Item Search's arrow, if you changed it).
   After the update and `/reload`, Settings → Item Search → Waypoints shows the same choice. With the
-  TomTom addon enabled and Automatic picked, a pin uses TomTom and `/is diagnostics` reads
+  TomTom addon enabled and Automatic picked, a pin uses TomTom and `/sm diagnostics` reads
   `TomTom=true`; disable TomTom in the addon list, `/reload` → a pin uses Item Search's arrow and the
   diagnostics read `TomTom=false`. Failure: the choice reset to Automatic, TomTom used while its
   addon is disabled, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-66. A stand-down withdraws Item Search's pending ForeverDB load (IR-IS-ADOPT, LibKa0s#155).**
-  With no other ForeverDB addon enabled (TradeCraft off), `/is debug on`, `/reload` and enter combat
+  With no other ForeverDB addon enabled (TradeCraft off), `/sm debug on`, `/reload` and enter combat
   at once (a training dummy) before the idle load: hover an item (the block asks for ForeverDB, which
-  waits for the combat's end), then `/is disable`, then leave combat → no `ForeverDB load` line and no
-  hitch. `/is enable` → ForeverDB loads a few seconds later, out of combat, and the block works.
+  waits for the combat's end), then `/sm disable`, then leave combat → no `ForeverDB load` line and no
+  hitch. `/sm enable` → ForeverDB loads a few seconds later, out of combat, and the block works.
   Failure: ForeverDB loading right after the combat while Item Search is disabled, or a Lua error.
   Result: owner reported pass (2026-12-25)
 - **IS-67. ForeverDB_Full that failed to load (IR-IS-ADOPT, LibKa0s#155).** Only where ForeverDB_Full
   can be made to fail its load (for example a copy whose dependency is missing, so the client refuses
   it): open the window → the footer reads "ForeverDB <version> · loaded · Full did not load", Settings →
   Item Search → Item Search window → Load ForeverDB (Full) is dimmed, closing and reopening the window
-  tries nothing again, and `/is diagnostics` reads `full=failed` with `fullReason=failed`. Note in the
+  tries nothing again, and `/sm diagnostics` reads `full=failed` with `fullReason=failed`. Note in the
   result if the failure could not be made. Failure: a retry on each open, no word in the footer, or a
   Lua error. Result: owner reported pass (2026-12-25)
 - **IS-68. Section order on the pooled list (IR-IS-ADOPT, LibKa0s#161).** Settings → Item Search →
@@ -642,7 +642,7 @@ free number in its theme, and a retired number is never reused.
   click or a drag writes nothing (one gray "settings are locked during combat" line) and the box goes back. After combat
   the list works again. Failure: a section switched or moved in combat, or a Lua error. Result: owner reported pass (2026-12-25)
 - **IS-73. A Skyborne character's race-limited quests (FU-IS-RACEBIT).** On a High Order Skyborne
-  character with Westfall Stew in the log, hover Okra (in your bags, or by `/is` search) → Westfall Stew is
+  character with Westfall Stew in the log, hover Okra (in your bags, or by `/sm` search) → Westfall Stew is
   listed under Quests, marked in your log. Failure: Westfall Stew missing from the item tooltip, or a Lua
   error. Result: owner reported pass (2026-12-25)
 
@@ -689,8 +689,8 @@ creature a quest in your log names.
   lines; mouse off and on again → the same block. Failure: duplicated lines, a blink, or a Lua error.
   Result: owner reported pass (2026-12-25)
 - **NS-TIP-9. Combat and the stand-down.** Enter combat and hover creatures → once the block has shown
-  out of combat this session, it shows on every creature in combat too, with no hitch; `/is disable` → no block on any creature;
-  `/is enable` → the next hover shows it again. Failure: a block while disabled, or a Lua error.
+  out of combat this session, it shows on every creature in combat too, with no hitch; `/sm disable` → no block on any creature;
+  `/sm enable` → the next hover shows it again. Failure: a block while disabled, or a Lua error.
   Result: owner reported pass (2026-12-25)
 - **NS-TIP-10. A creature hover after ForeverDB_Full loads.** Out of combat, hover creatures until
   the block shows, then open the Item Search window (it loads ForeverDB_Full) and close it; hover a
@@ -726,7 +726,7 @@ creature a quest in your log names.
   log" where the log has a count, a count that lags the quest log, or another creature's or item's
   count. **Probe (closes IS-7's quest probe on WoW Forever)**: with the quest in your log, run
   `/dump C_QuestLog.GetQuestObjectives, GetQuestObjectiveInfo, GetNumQuestLeaderBoards, GetQuestLogLeaderBoard`
-  and `/dump C_QuestLog.GetQuestObjectives(<questID>)`, and with `/is debug on`
+  and `/dump C_QuestLog.GetQuestObjectives(<questID>)`, and with `/sm debug on`
   hover the creature: the line "quest <id> objectives: N (<rung>)" names the rung that answered
   (`GetQuestObjectives`, `GetQuestObjectiveInfo` or `GetQuestLogLeaderBoard`). Record the rung, and
   for IS-7's turn-in read, `/dump C_QuestLog.ReadyForTurnIn, C_QuestLog.IsComplete, GetQuestLogTitle`
@@ -753,7 +753,7 @@ creature a quest in your log names.
   1, then an item, a player and the first creature again; hold one for ten seconds while its health
   changes; change the UI scale (System → Graphics → UI Scale) and hover again → each icon sits on its
   row, none left behind on another tooltip or past the rows shown, no flicker on a held tooltip, and
-  the icon still crisp and unbordered after the scale change (FU-IS-NOEDGE, reworded 2026-12-23). With `/is debug on`, the session's first
+  the icon still crisp and unbordered after the scale change (FU-IS-NOEDGE, reworded 2026-12-23). With `/sm debug on`, the session's first
   creature hover's `[TIMING]` line shows no hitch beyond NS-TIP-5's. Failure: a stray icon, a blink,
   or an icon that smears or grows a border. Result: owner reported pass (2026-12-25)
 - **NS-TIP-20. Worth per kill matches the Keep or Sell verdict (IR-IS-T4, R5, FU-IS-WORTH, C4).** With
@@ -812,7 +812,7 @@ creature a quest in your log names.
   icon, a gap that differs between rows, or the quest line starting left or right of the name.
   Result: owner reported pass (2026-12-25)
 - **NS-TIP-26. Top drops / Still need: a clear gap between every icon and its name (and the quest
-  sub-line under the name) (FU-IS-GAP2).** With `/is debug on`, hover a creature with Top drops and
+  sub-line under the name) (FU-IS-GAP2).** With `/sm debug on`, hover a creature with Top drops and
   Still need rows, one drop wanted by a quest in your log → on every row a clear gap of about 4 px lies
   between the icon's right side and the first letter of the name; the orange "for <quest> (in your
   log)" line starts at the name's x. The console shows one `[TIP] tip icon room: asked N, drawn X, now
@@ -867,8 +867,8 @@ creature a quest in your log names.
   same size and place as before, the gap to the name unchanged); each name is in its item quality's
   color (a poor drop gray, a common one white, an uncommon recipe green). Failure: any border around an
   icon, an icon that moved or changed size, or a name that is not in its quality color. Result: owner reported pass (2026-12-25)
-- **NS-TIP-32. No stutter on the first tooltips after `/reload` (FU-IS-STUT1).** `/is debug on`,
-  `/reload`, wait some 10 s without touching anything (do not run `/is diagnostics` first: its recipe
+- **NS-TIP-32. No stutter on the first tooltips after `/reload` (FU-IS-STUT1).** `/sm debug on`,
+  `/reload`, wait some 10 s without touching anything (do not run `/sm diagnostics` first: its recipe
   count builds the index itself), then hover an item, then a creature → neither first hover stutters; the
   debug console shows a `[TIMING] ItemSearch-recipes: N steps, X ms of steps in all, largest step Y ms`
   line before the hovers, and the item hover's `[TIMING] item hover` line says `recipes ready before the
@@ -913,7 +913,7 @@ one-line summaries.
   window at once and type `linen` before the indexes finish (the debug console's `[TIMING] index
   step` lines still running) → the list says "Indexing…" rather than "No item by that name.", the
   Items tab stays open, and once the item-name index is built the matches appear on their own, with
-  no key pressed. Note the frame cost of a keystroke in `/is perf` (it should stay at or under
+  no key pressed. Note the frame cost of a keystroke in `/sm perf` (it should stay at or under
   16 ms). Failure: "No item by that name." for an item that exists, matches that never come without
   typing again, or a keystroke frame over 16 ms. Result: owner reported pass (2026-12-25)
 - **NS-WIN-21. The Drops tab's columns and its Value (IR-IS-W4, R8).** At the default 1180 px width,
@@ -1079,10 +1079,10 @@ one-line summaries.
 
 ## NPC Search settings and slash
 
-NS-SET-1..7 came with the Creatures page, the window's creature rows and `/is npc` (NS-IS-05); NS-SET-8..9 with
+NS-SET-1..7 came with the Creatures page, the window's creature rows and `/sm npc` (NS-IS-05); NS-SET-8..9 with
 the Sections drag list (FU-IS-SECTLIST).
 
-- **NS-SET-1. The Creatures page.** `/is config` → the sidebar lists Item Search, Creatures, Keep or
+- **NS-SET-1. The Creatures page.** `/sm config` → the sidebar lists Item Search, Creatures, Keep or
   Sell in that order. Open Creatures → three tabs: General (Add Item Search to creature tooltips,
   unheaded; Display: Show it, Top drops order), Contents (Sections: a drag list of seven sections, each
   row a checkbox; Details: Rare and spawn count, Hide gray drops; Drops: Show world drops; Quests: Leave out other factions', races' and classes' quests, Group repeatable turn-ins into
@@ -1111,8 +1111,8 @@ the Sections drag list (FU-IS-SECTLIST).
   tab says "sorted: Value, high to low"; sort by Quality, then press Reset → Value again. A profile
   that had Show the Auction column off before IR-IS-W4 loads with no error and no such row. Failure: a
   start order that ignores the setting, or a Reset to another order. Result: owner reported pass (2026-12-25)
-- **NS-SET-7. `/is npc`.** `/is help` lists `npc`. `/is npc kurzen jungle fighter` → the window opens on
-  that creature with the search listed on the left; `/is npc 937` → that creature by id; `/is npc` →
+- **NS-SET-7. `/sm npc`.** `/sm help` lists `npc`. `/sm npc kurzen jungle fighter` → the window opens on
+  that creature with the search listed on the left; `/sm npc 937` → that creature by id; `/sm npc` →
   the window opens. With the window switched off → one chat line saying it is switched off. Failure:
   the item search alone, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-SET-8. Creature Sections: a drag list with a checkbox a row (FU-IS-SECTLIST).** Settings →
@@ -1133,18 +1133,25 @@ the Sections drag list (FU-IS-SECTLIST).
 
 ## NPC Search test mode
 
-NS-TM-1..5 came with test mode's canned creatures (NS-IS-06). No ForeverDB is needed: test mode reads
+NS-TM-1..5 came with test mode's canned creatures (NS-IS-06); NS-TM-2 was rewritten and NS-TM-6, NS-TM-7 added by
+the test-sim re-look of 2026-12-26 (docs/test-sim/2026-12-26, TS-1 to TS-4). No ForeverDB is needed: test mode reads
 its own invented creatures and quests, every one named "Sample ...".
 
-- **NS-TM-1. The canned groups.** `/is test` → the window opens on Linen Cloth as before, and the left
+- **NS-TM-1. The canned groups.** `/sm test` → the window opens on Linen Cloth as before, and the left
   pane lists Items, Creatures (every Sample creature with its level range) and Quests (the sample
   quests). Failure: no creature or quest group, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-TM-2. The creature sample tooltip.** Click Sample Gnoll Scout → the window shows its Drops,
-  Quests, Where and Related tabs, and a tooltip beside the window shows its name, level and the Item
-  Search block: the test-data line, Gnoll Scouting Report and Scraps of Linen orange with "in your
-  log", Pelts for the Furrier with its level, one "A Donation of Sample Cloth" row, Top drops with Linen Cloth
-  orange and "for Scraps of Linen (in your log)" under it, and Worth per kill. Failure: no tooltip, no
-  test-data line, or a missing section. Result: owner reported pass (2026-12-25)
+  Quests, Where and Related tabs, and a tooltip beside the window shows its name, level and the Search
+  Master block: the test-data line, then In your log with Linen for the Sample Grocer first, its title
+  green with a green `?` and "turn in" under it (light blue), then Scraps of Linen with "0/10 Linen Cloth
+  (32%)" in red, Gnoll Scouting Report with "4/20 Sample Gnoll Scout slain" in yellow, and "and 1 more".
+  Quests lists Pelts for the Furrier with its level and one "A Sack of Sample Pelts" row reading
+  "repeatable (2)"; Top drops has Ruined Pelt orange with "for The Sample Tanner's Order (in your log)" in
+  green, Linen Cloth orange with "for Scraps of Linen (in your log)" in red; then Worth per kill. Set
+  Settings → Items → Item tooltip → Display → Rows per section to 4 and show the creature again → In your log adds The Sample
+  Tanner's Order with "8/8 Ruined Pelt (45%)" in green and no Broken Fang line. Failure: no tooltip, no
+  test-data line, a missing section or sub-line, a tone other than the one named, or a Lua error.
+  Result: ruled passed (owner, 2026-12-26)
 - **NS-TM-3. Every state.** Click Sample Grocer → Sells 2 (Tigerseye marked limited) and its Sells tab;
   Sample Leatherworking Trainer → Trains 3 and its Trains tab; Sample Ridge Prowler → "Rare" on the
   label line; Sample Plains Stalker → Skinned into with the skill it needs; Sample Wandering Moth →
@@ -1154,25 +1161,38 @@ its own invented creatures and quests, every one named "Sample ...".
   Grocer), Objectives (Sample Gnoll Scout to kill) and Rewards (money, experience, a choice of Tough
   Jerky or Linen Cloth). Failure: an empty view. Result: owner reported pass (2026-12-25)
 - **NS-TM-5. Down again.** With a creature sample up, click an item row → the sample goes; show a
-  creature again, then `/is test` → the window clears and the sample goes; nothing canned stays after
+  creature again, then `/sm test` → the window clears and the sample goes; nothing canned stays after
   a `/reload`. Failure: a sample left on screen. Result: owner reported pass (2026-12-25)
+- **NS-TM-6. The common turn-ins.** In test mode click Sample Gnoll Scout → the tooltip shows no "A
+  Donation of Sample Cloth" (Linen Cloth is a common drop in the test data); its Quests tab lists them
+  only once the tab's Common turn-ins filter is ticked, the row marked and its tooltip saying "Hidden: a
+  common turn-in". In Settings → Creatures → Contents → Quests put A Donation of Sample Cloth on Never hide these quests → the
+  tooltip lists it again; put Pelts for the Furrier on Always hide these quests → it leaves the tooltip.
+  Clear both lists afterwards. Failure: a donation on the tooltip by default, the filter showing nothing,
+  a list that changes nothing, or a Lua error. Result: ruled passed (owner, 2026-12-26)
+- **NS-TM-7. Still need.** In test mode click Sample Shore Brigand → the tooltip's Still need lists Cat
+  Carrier (Bombay) and Orb of Deception, each with its icon (not a question mark) and its name in its
+  quality color, and no Pattern: Red Linen Robe; its Drops tab says 3 world drops are hidden. Turn on
+  Settings → Creatures → Contents → Drops → Include world-drop recipes in Still need and show the creature again → Pattern: Red Linen
+  Robe joins Still need, with its icon. Hover each to see the game's own item tooltip. Failure: no Still
+  need, a missing or blank icon, the recipe listed with the setting off, or a Lua error. Result: ruled passed (owner, 2026-12-26)
 
 ## NPC Search diagnostics and perf
 
 NS-DIAG-1..2 came with the diagnostics' creatures section and the creature perf scenarios (NS-IS-06).
 Each needs ForeverDB enabled.
 
-- **NS-DIAG-1. The creatures section (ItemSearch#10).** `/reload`, `/is diagnostics` before any
+- **NS-DIAG-1. The creatures section (ItemSearch#10).** `/reload`, `/sm diagnostics` before any
   creature hover → the report has a `creatures` section between `search` and `integrations`:
   `prepared=false`, and one `creature index <name>` line per index with `built=false`. Hover two or
-  three creatures until the block shows, then `/is diagnostics` again → `prepared=true`, `kept=` at
+  three creatures until the block shows, then `/sm diagnostics` again → `prepared=true`, `kept=` at
   least 1, and every index line `built=true` with its `ms`, `kb` and `rows` filled and `origin=base`
   (`full` once ForeverDB_Full has loaded and a later build read it). Record each index's ms and kb:
   they are the real build cost the kit's fake cannot show (docs/performance.md). Failure: a missing
   section, an index never built, or a Lua error. Result: owner reported pass (2026-12-25)
-- **NS-DIAG-2. A creature hover's cost.** With the block shown once this session, start a `/is perf`
+- **NS-DIAG-2. A creature hover's cost.** With the block shown once this session, start a `/sm perf`
   capture, hold the pointer still on a creature with several sections for ten seconds, move across
-  five or six creatures, and finish the capture → `/is perf report` lists the `tooltipBlock` bucket
+  five or six creatures, and finish the capture → `/sm perf report` lists the `tooltipBlock` bucket
   (the creature block's hover is bracketed in it, as the item hover is). Record its calls and the
   time per call, and whether it rose against IS-20's item-hover numbers. Failure: no `tooltipBlock`
   calls from creature hovers, a visible hitch on a hover, or a Lua error. Result: owner reported pass (2026-12-25)
@@ -1198,7 +1218,7 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
 - **NS-PERF-3. The Drops tab gains ForeverDB_Full's rows.** `/reload`, hover creatures until the block
   shows, then press Ctrl-Alt-S over a creature that drops many items → the window opens with its
   Drops tab already listing the base's rows; a few seconds later, with nothing clicked, the tab
-  repaints with ForeverDB_Full's rows (more drops, or chances that differ). `/is diagnostics` then
+  repaints with ForeverDB_Full's rows (more drops, or chances that differ). `/sm diagnostics` then
   shows `creature stepper: armed=false` and `creature index drops: ... origin=full`. Failure: rows that
   never change, an empty Drops tab after a few seconds, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-PERF-4. The header says ForeverDB is being read.** `/reload`, hover nothing, then press
@@ -1209,7 +1229,7 @@ and ForeverDB_Full's (about a second), each a single hitch (docs/performance.md)
 
 NS-PERF-5..8 came with the window's creature badges (NS-FIX-8, the owner's `[TIMING]` log of
 2026-12-19: 11.7 s over creature 7045 with 540 drops, nearly all of it a badge per drop). Turn
-`/is debug on` first, so the console shows the `[TIMING]` lines each row names. Use a creature that
+`/sm debug on` first, so the console shows the `[TIMING]` lines each row names. Use a creature that
 drops hundreds of items (7045, 7041 or 9695 in the owner's log), with ForeverDB already loaded (hover a
 creature first).
 
@@ -1239,7 +1259,7 @@ creature first).
 NS-PERF-9..13 came with the virtual rows and the badges in view (NS-FIX-9, the owner's second
 `[TIMING]` log of 2026-12-19: 474 ms to open over creature 7444, 462 ms of it painting 577 rows, then
 "300 fps down to 40 for a few seconds" while the badge stepper took some 19 ms a frame). Turn
-`/is debug on` first, and show the client's frame rate (or an FPS addon). Use creatures 7444
+`/sm debug on` first, and show the client's frame rate (or an FPS addon). Use creatures 7444
 (Winterspring, 577 drops) and 7045 (540 drops), with ForeverDB already loaded and the creature indexes
 built (hover a creature and wait for the `index build:` line).
 
@@ -1283,7 +1303,7 @@ NS-PERF-14..16 came with the uncached badges (NS-FIX-10, the owner's report of 2
 Forever: over creature Frostsaber 7431's Drops tab, Tiger Meat, Sabertooth Fang, Long Soft Tail and
 Patch of Fine Leather read Hold while each item's tooltip said Auction 75 or Vendor, until a hover
 loaded them). Use a fresh `/reload` each time so the client has not loaded the drops yet, turn
-`/is debug on`, and do not hover any row of the table until the check says so.
+`/sm debug on`, and do not hover any row of the table until the check says so.
 
 - **NS-PERF-14. No badge from an item the client has not loaded.** After `/reload`, hover Frostsaber
   (7431) and press Ctrl-Alt-S, and open the Drops tab without hovering any row → each Badge cell
@@ -1308,7 +1328,7 @@ loaded them). Use a fresh `/reload` each time so the client has not loaded the d
   contradicts. Failure: a `badge items in:` line while the window is closed, or a Lua error. Result: owner reported pass (2026-12-25)
 
 NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` log over creatures 7443,
-7455 and 7458 (NS-FIX-12, NS-FIX-13, NS-DBG-2). Turn `/is debug on` first.
+7455 and 7458 (NS-FIX-12, NS-FIX-13, NS-DBG-2). Turn `/sm debug on` first.
 
 - **NS-PERF-17. A quest log change keeps the badges it cannot move.** Open the window over creature 7444
   (Winterspring, 577 drops) and let the Drops tab's rows in view settle, then close it. Accept or
@@ -1338,14 +1358,14 @@ NS-PERF-17 onward came with the owner's rulings of 2026-12-19 on the `[TIMING]` 
   (offline a cold badge's facts fell from some 0.5 ms to some 0.03 ms). Failure: a badge that
   disagrees with its tooltip, a `facts` part as large as before, or a Lua error. Result: owner reported pass (2026-12-25)
 
-- **NS-PERF-21. Index steps logged only when clearly over (FU-IS-STEPLOG).** `/is debug on`, `/reload`,
+- **NS-PERF-21. Index steps logged only when clearly over (FU-IS-STEPLOG).** `/sm debug on`, `/reload`,
   wait for the `index build:` line → no run of `index step N: 5.0 ms (over the 5 ms budget)` lines
   before it; a step line shows only for a step past 10 ms (twice the budget), and the `index build:`
   summary still prints. Failure: hundreds of 5.0-5.1 ms step lines, no summary, or a Lua error.
   Result: owner reported pass (2026-12-25)
 - **NS-PERF-22. A first creature hover loads no item per drop (FU-IS-FLOOD).** `/reload`, wait a minute,
   hover a creature not hovered this session (5854 has some 750 drops) with Ka0s Probe enabled → its
-  line shows about a dozen `GET_ITEM_INFO_RECEIVED`, not hundreds, and no frame over 100 ms. With `/is
+  line shows about a dozen `GET_ITEM_INFO_RECEIVED`, not hundreds, and no frame over 100 ms. With `/sm
   debug on` the `creature hover` line reads `cold facts: item info N reads (0 not loaded), K skipped`.
   Failure: hundreds of `GET_ITEM_INFO_RECEIVED` on the hover, a frame over 100 ms, or a Lua error.
   Result: owner reported pass (2026-12-25)
@@ -1358,7 +1378,7 @@ otherwise. The offline counts (docs/performance.md, *ItemSearch#13*) are over bu
 build may move them a little.
 
 - **NS-WD-1. Chillwind Chimaera opens on its own drops.** Open the window over creature 7448 (Chillwind
-  Chimaera, Winterspring; `/is npc 7448`) → the Drops tab reads about a dozen (`Drops 11` offline), its
+  Chimaera, Winterspring; `/sm npc 7448`) → the Drops tab reads about a dozen (`Drops 11` offline), its
   section header `· 11 items` and its note `sorted: Chance · 494 world drops hidden`; the rows are its
   own (the horns and scales, Chillwind Meat, Forked Tongue, Chillwind E'ko, the scroll, and the quest
   drops such as Star Ruby even under 0.1%), with no world epic (Destiny, Lifestone), no set green and no
@@ -1380,7 +1400,7 @@ build may move them a little.
   setting lost on `/reload`, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-4. The creature tooltip lists its own drops.** Hover a Chillwind Chimaera (or any Winterspring
   creature) → Top drops lists its own drops only (Still need keeps the world recipes you lack since
-  IS13-7: NS-WD-8); turn Show world drops on and hover again → the world drops are back; turn it off. With `/is debug` on, the warm `creature hover` lines' `lines` part is well under the 5-12 ms
+  IS13-7: NS-WD-8); turn Show world drops on and hover again → the world drops are back; turn it off. With `/sm debug` on, the warm `creature hover` lines' `lines` part is well under the 5-12 ms
   of the owner's 2026-12-19 log (offline it fell from some 3-5 ms to some 1-2 ms), with fewer
   `collect(Judge)` reads. Failure: a world drop in Top drops with the setting off, nothing back with it
   on, or a Lua error. Result: owner reported pass (2026-12-25)
@@ -1390,12 +1410,12 @@ build may move them a little.
   within a second or so; check World drops → the world rows come in with their badges pending (`...`)
   and the fill goes on over them. Failure: a fill over every drop while they are hidden, the world-drop
   count missing from the note during the fill, or a Lua error. Result: owner reported pass (2026-12-25)
-- **NS-WD-6. The window show line falls.** With `/is debug` on, open 7451 and 7458 twice each → the
+- **NS-WD-6. The window show line falls.** With `/sm debug` on, open 7451 and 7458 twice each → the
   reopens' `window show npc` lines read a smaller `paint` than the owner's 2026-12-19 log (7451 146.9
   ms, `facts` 31.2, `rows` 85.9, `table` 14.3; 7458 132.4 ms), `facts` and `table` most of all.
   `rows` stays the largest part: the Related tab's rows, which ItemSearch#13 leaves alone. Failure: the
   same figures as the log, or a Lua error. Result: owner reported pass (2026-12-25)
-- **NS-WD-7. Test mode has both kinds.** Test mode on (`/is test`), open Sample Gnoll Scout → `Drops 2`
+- **NS-WD-7. Test mode has both kinds.** Test mode on (`/sm test`), open Sample Gnoll Scout → `Drops 2`
   with `· 2 world drops hidden`; check World drops → `Drops 4`, Small Glimmering Shard at `<0.1%` and
   Greater Shadow Protection Potion at `?`; its sample tooltip's Top drops lists the two own drops only.
   Failure: no world drop in test mode, or a Lua error. Result: owner reported pass (2026-12-25)
@@ -1404,10 +1424,10 @@ build may move them a little.
   profession you do not know (Winterspring's 7448 or 7458 for a tailor or alchemist near 300) → Top drops
   lists its own drops only, and Still need lists the world recipes and patterns you lack with their
   `<0.1%` or `?` chance; turn Show world drops on and hover again → Still need lists the same. Hover
-  again with `/is debug` on → the warm `creature hover` line's `collect(Judge)` part is absent or small.
+  again with `/sm debug` on → the warm `creature hover` line's `collect(Judge)` part is absent or small.
   Failure: no world recipe under Still need with the setting off, a world drop in Top drops, or a Lua
   error. Result: owner reported pass (2026-12-25)
-- **NS-WD-9. The Related tab fills in when selected (IS13-8).** With `/is debug` on, open 7458 (`/is npc
+- **NS-WD-9. The Related tab fills in when selected (IS13-8).** With `/sm debug` on, open 7458 (`/sm npc
   7458`) on its Drops tab, close it and open it again → the tab strip reads `Related 2209` (about that on a
   newer build) before Related is ever selected, and the reopen's `window show npc` line reads a much
   smaller `rows` part than before (offline under 1 ms against some 11 ms; the first open of a session
@@ -1428,7 +1448,7 @@ build may move them a little.
   faction's quests → filled while Other faction's quests is unchecked, as before. Failure: a filled funnel
   with nothing hidden, a plain one over 7448, or a Lua error. Result: owner reported pass (2026-12-25)
 - **NS-WD-12. Still need off gives a cheap cold hover (IS13-R2).** Settings → Creatures → Contents →
-  Sections shown: untick Still need (recipes and collectibles). With `/is debug` on, `/reload`, then
+  Sections shown: untick Still need (recipes and collectibles). With `/sm debug` on, `/reload`, then
   hover a creature with a long world-drop tail (Winterspring's 7448 or 7458) → the block has no Still
   need, and the cold `creature hover` line has no `collect(Judge)` part (before the fix it asked up to 12,
   some 5-7 ms). Switch Still need back on and hover another such creature → Still need is back and the
@@ -1455,7 +1475,7 @@ unless the row says otherwise. ForeverDB_Full makes the counts larger (Runecloth
 base, 785 with Full), so a borderline item can differ with and without it.
 
 - **NS-CT-1. A cloth dropper lists its own quests, not the cloth turn-ins.** Hover Blackrock Bootlegger
-  (`/is npc Blackrock Bootlegger` finds it) → Quests lists none of the cloth donations ("A Donation of
+  (`/sm npc Blackrock Bootlegger` finds it) → Quests lists none of the cloth donations ("A Donation of
   Runecloth" and its siblings, "Additional Runecloth") and no line about hidden quests; Top drops still
   lists Runecloth with its quest mark as before, and Worth per kill reads the same as with the switch off
   (NS-CT-2). Failure: a cloth donation listed, a "hidden" or count line, Runecloth missing from Top drops
@@ -1478,7 +1498,7 @@ base, 785 with Full), so a borderline item can differ with and without it.
   Never hide these quests (the typed text kept). Failure: the donation still hidden, a quest on both lists,
   or a Lua error. Result: pass (owner-marked 2026-12-24)
 - **NS-CT-6. The window's Quests tab keeps them behind its filter.** Open Blackrock Bootlegger in the
-  window (`/is npc Blackrock Bootlegger`) and pick its Quests tab → the cloth donations are not listed and
+  window (`/sm npc Blackrock Bootlegger`) and pick its Quests tab → the cloth donations are not listed and
   the funnel is filled; its menu has Common turn-ins, unchecked, beside Other faction's quests. Check it →
   the donations are listed; hover one → its tooltip says `Creature tooltip: Hidden: a common turn-in` (or
   `on Always hide these quests` for one on that list). Uncheck it → hidden again. Failure: the donations
@@ -1488,7 +1508,7 @@ base, 785 with Full), so a borderline item can differ with and without it.
   dropper) → those quests are listed. Hover a creature dropping a quest item many creatures drop (the
   Green Hills of Stranglethorn pages, an Alterac Valley medal) → that quest is listed too. Failure: either
   quest missing, or a Lua error. Result: pass (owner-marked 2026-12-24)
-- **NS-CT-8. ForeverDB_Full coming in, and no hitch.** With `/is debug` on, `/reload`, hover Blackrock
+- **NS-CT-8. ForeverDB_Full coming in, and no hitch.** With `/sm debug` on, `/reload`, hover Blackrock
   Bootlegger before the window's first open (the base ForeverDB only) → the donations are hidden; open the
   window (ForeverDB_Full loads) and hover it again → still hidden, and the cold `creature hover` line is
   no longer than a creature with as many drops and no such quests. Failure: a donation listed after Full
@@ -1525,7 +1545,7 @@ NS-SN-3's "recipes, pets and mounts only" still holds for lockboxes and junk tha
 - **NS-SN-4. An uncached recipe fills in without a second hover.** `/reload`, then hover (and keep the
   mouse on) a creature with a recipe of its own you lack that you have not seen this session → within a
   moment the tooltip refreshes by itself and Still need lists the recipe, without moving the mouse. With
-  `/is debug` on and `/is perf` capturing, the hover's frame shows at most a dozen
+  `/sm debug` on and `/sm perf` capturing, the hover's frame shows at most a dozen
   `GET_ITEM_INFO_RECEIVED`, not hundreds, and no frame over 100 ms. Failure: the recipe only after a second
   hover, a flood of item loads, a hitch, or a Lua error. Result: pass (owner-marked 2026-12-24)
 - **NS-SN-5. Combat.** Pull a creature and, in combat, hover another with an unseen recipe of its own →
@@ -1609,7 +1629,7 @@ on the same creatures; any quest you hold works the same way.
 ## Wowhead link
 
 WH-1..8 came with the owner's request of 2026-12-19, WH-9 with the owner's of 2026-12-22 (FU-IS-WHBOX): the Wowhead key (Ctrl-Alt-W), the window's
-Wowhead button and `/is wowhead` show an item's, creature's or quest's address on WoW Forever's
+Wowhead button and `/sm wowhead` show an item's, creature's or quest's address on WoW Forever's
 Wowhead pages (`https://www.wowhead.com/forever/item=<id>`, `npc=`, `quest=`) in a small fixed
 window titled "Wowhead Link" (a line, a one-line box holding the address, a Close button). ForeverDB enabled; a character on which Ctrl-Alt-W ran nothing before.
 
@@ -1640,11 +1660,11 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   name → the name stops before the hint, cut short on one line, never under it. Fold the window with the
   minimize mark → the button hides with the body and comes back on expand. Failure: the button over
   another control or the name, a wrong address, or a Lua error. Result: owner reported pass (2026-12-25)
-- **WH-5. The slash forms.** `/is wowhead npc 7448` → `.../forever/npc=7448`; `/is wowhead quest 2`
-  → `quest=2`; `/is wowhead item 2589` and `/is wowhead 2589` → `item=2589`. With the Item Search window
-  open on a creature, `/is wowhead` → that creature's address; with the window closed, `/is wowhead`,
-  `/is wowhead spell 5` and `/is wowhead npc abc` each print one line, `Usage: /is wowhead
-  [item|npc|quest] <id>`, and open nothing. `/is help` lists `wowhead`. Failure: a link for bad input, a
+- **WH-5. The slash forms.** `/sm wowhead npc 7448` → `.../forever/npc=7448`; `/sm wowhead quest 2`
+  → `quest=2`; `/sm wowhead item 2589` and `/sm wowhead 2589` → `item=2589`. With the Item Search window
+  open on a creature, `/sm wowhead` → that creature's address; with the window closed, `/sm wowhead`,
+  `/sm wowhead spell 5` and `/sm wowhead npc abc` each print one line, `Usage: /sm wowhead
+  [item|npc|quest] <id>`, and open nothing. `/sm help` lists `wowhead`. Failure: a link for bad input, a
   silent refusal, or a Lua error. Result: owner reported pass (2026-12-25)
 - **WH-6. Copy and paste.** With the window open, press Ctrl+C (the address is already selected), then
   paste it into a web browser's address bar → the item's, creature's or quest's page on Wowhead's WoW
@@ -1674,6 +1694,12 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   window) and closed (the screen's center), and under another skin (General → Skin). Failure: a grip or
   a scroll bar, a multi-line or full-width text area, an address cut off or run past the box's edge, a
   Close button or label off center, or a Lua error. Result: owner reported pass (2026-12-25)
+- **WH-10. No link for test data (docs/test-sim/2026-12-26 TS-5).** `/sm test`, then click Sample Gnoll
+  Scout → the subject header has no Wowhead button; `/sm wowhead` prints "Sample Gnoll Scout is test data
+  and has no Wowhead page" and opens nothing; Ctrl-Alt-W over the Sample Gnoll Scout row prints the same
+  line; click Gnoll Scouting Report → no button either. Click Linen Cloth → its Wowhead button shows and
+  opens `.../forever/item=2589`. `/sm test` again (test mode off). Failure: a button or a window on a
+  canned creature or quest, no line, a canned item with no button, or a Lua error. Result: ruled passed (owner, 2026-12-26)
 
 ## Panel
 
@@ -1694,7 +1720,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 - **PANEL-2. Minimap button.** Uncheck Minimap button → the button hides; Reset all settings does not
   bring it back. Hovering the button (checked again) shows the status tooltip; right-click shows
   Enabled, Locked, Test mode, Show window. Result: owner reported pass (2026-12-25)
-- **PANEL-3. Reset all settings ends test mode (LibKa0s v1.130.0, C1).** `/is test`, then Settings →
+- **PANEL-3. Reset all settings ends test mode (LibKa0s v1.130.0, C1).** `/sm test`, then Settings →
   AddOns → Ka0s Item Search → Reset all settings → Yes → one "All settings reset to defaults." line,
   test mode ends, and the first-run skin picker opens again with the window behind it in test mode
   as its preview (INSTALL-3). Close the picker → test mode is off and the window is hidden; the
@@ -1713,14 +1739,14 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 ## State
 
-- **STATE-1. Disabled means off.** `/is disable` → the window hides, `/is toggle` answers one disabled
+- **STATE-1. Disabled means off.** `/sm disable` → the window hides, `/sm toggle` answers one disabled
   line, the key binding prints that line and does nothing, the right-click menu grays all but
-  Enabled. `/is enable` restores it. Result: owner reported pass (2026-12-25)
+  Enabled. `/sm enable` restores it. Result: owner reported pass (2026-12-25)
 
 ## Combat
 
 - **COMBAT-1. Combat.** Turn test mode on, then enter combat → the band and test mode end. In combat,
-  `/is config` → a gray refusal, the panel stays closed. Result: owner reported pass (2026-12-25)
+  `/sm config` → a gray refusal, the panel stays closed. Result: owner reported pass (2026-12-25)
 - **COMBAT-2. Reset all settings accepted in combat (LibKa0s v1.130.0, C3).** Out of combat, set
   Master scale to 1.5, press Reset all settings and leave its confirmation up (it sits above the
   page's combat cover). Enter combat and press Yes → one gray "settings are locked during combat"
@@ -1730,27 +1756,27 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 ## Diagnostics
 
-- **DIAG-1. Report.** `/is diagnostics` → the debug console holds the report, both markers naming
+- **DIAG-1. Report.** `/sm diagnostics` → the debug console holds the report, both markers naming
   Ka0s Item Search, with the identity, settings, state, search, integrations, skin and rejected
   sections. Result: owner reported pass (2026-12-25)
-- **DIAG-2. Perf.** `/is perf` prints the workflow; a capture stands the addon down (feature verbs
+- **DIAG-2. Perf.** `/sm perf` prints the workflow; a capture stands the addon down (feature verbs
   answer "Not available during a performance capture.") and finishing it stands it back up. Result: owner reported pass (2026-12-25)
-- **DIAG-3. Feature verbs during a capture (LIB-ABT-6).** Start a perf capture, then type `/is lock`,
-  `/is unlock`, `/is hide` and `/is skin` → each answers "Not available during a performance
+- **DIAG-3. Feature verbs during a capture (LIB-ABT-6).** Start a perf capture, then type `/sm lock`,
+  `/sm unlock`, `/sm hide` and `/sm skin` → each answers "Not available during a performance
   capture." on one line and nothing changes (the window's lock is as it was after the capture ends).
-  `/is version` and `/is help` still answer. No Lua error. Result: owner reported pass (2026-12-25)
-- **DIAG-4. A capture names its client (RV-IS, LibKa0s v1.132.0 Perf 19).** `/is perf start`, wait a
-  few seconds, `/is perf finish`, then `/is perf report` → the report's context opens with
+  `/sm version` and `/sm help` still answer. No Lua error. Result: owner reported pass (2026-12-25)
+- **DIAG-4. A capture names its client (RV-IS, LibKa0s v1.132.0 Perf 19).** `/sm perf start`, wait a
+  few seconds, `/sm perf finish`, then `/sm perf report` → the report's context opens with
   `client:    WoW Forever (<interface>)`, and its `who:` line reads your full name with its surname
   and the realm's ruleset in brackets, not `Name-`. Result: pass (owner-marked 2026-12-16)
-- **DIAG-5. The debug console folds (RV133-IS, LibKa0s v1.133.0 DebugLogWindow 6).** `/is debug` →
+- **DIAG-5. The debug console folds (RV133-IS, LibKa0s v1.133.0 DebugLogWindow 6).** `/sm debug` →
   the console's title bar reads Copy, Clear, minimize, settings, close from the left. Click minimize →
   the console folds to its title bar where it stands (the log, scrollbar, footer and grip hide; the title
   bar does not move) and the mark turns to expand; click it → the console comes back at the height it had,
   width unchanged. `/reload` and reopen → it opens expanded. Result: pass (owner-marked 2026-12-16)
-- **DIAG-6. The debug console fades (FF-1, LibKa0s v1.134.0 DebugLog 25; FF-2).** `/is debug` → the
+- **DIAG-6. The debug console fades (FF-1, LibKa0s v1.134.0 DebugLog 25; FF-2).** `/sm debug` → the
   console fades in; its close mark → it fades out. Untick General → Window → Fade windows and displays →
-  `/is debug` opens and closes it at once. Escape closes it at once either way. Tick the fade again.
+  `/sm debug` opens and closes it at once. Escape closes it at once either way. Tick the fade again.
   Result: pass (owner-marked 2026-12-16)
 - **DIAG-7. Load-time indexing in chat (LN-AD-ItemSearch, LibKa0s v1.140.1 Stepper 3).** With General →
   Master controls → Announce load-time indexing in chat ticked (the default), `/reload` with the setting
@@ -1761,7 +1787,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 ## Degraded
 
 - **DEGRADED-1. No LibKa0s.** Rename `libs/LibKa0s` and `/reload` → one line names the missing
-  library; `/is help` still answers, `/is toggle` still opens a plain window (no badge's gear part, no
+  library; `/sm help` still answers, `/sm toggle` still opens a plain window (no badge's gear part, no
   ForeverDB, no marks on the section headers: HB-IS), no Lua error. Restore the folder. Result: owner reported pass (2026-12-25)
 
 ## Non-English client
@@ -1778,6 +1804,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 
 | ID | Origin | Why it is owed |
 |---|---|---|
+| NS-TM-2, NS-TM-6, NS-TM-7, WH-10 | TS-1 to TS-6, the test-sim re-look of 2026-12-26 (docs/test-sim/2026-12-26): In your log's objective sub-lines and a ready quest, the common turn-ins, Still need and no Wowhead link on test mode's canned creatures and quests | NS-TM-2 was rewritten for In your log (its 2026-12-25 pass cleared); NS-TM-6, NS-TM-7 and WH-10 are new and not yet run in the client |
 | NS-SN-7 .. NS-SN-9 | IS-TOY-2, toys in Still need (the owner, 2026-12-24: "Add toys"; Ka0sAddonsCommonTasks docs/2026-12-24-IS_TOYS, ItemSearch-only re-vendor of LibKa0s v1.141.0, the verdict engine decides) | a toy you lack listed, one you have left out, and whether `C_ToyBox.GetToyInfo` answers on WoW Forever at all are not yet run in the client |
 | IS-21 | FU-IS-ITEMMORE, no dot before the item tooltip's "and N more" either (the owner, 2026-12-23: "Do both of these", on removing the item tooltip's bullet) | IS-21 was reworded from "each and N more line starts with the bullet", so its earlier result is cleared; not yet run in the client |
 | NS-TIP-33, IS-73 | FU-IS-RACEBIT, Skyborne's race bits (95 to 32, 96 to 33) and a quest in your log never hidden by its masks (the owner, 2026-12-23: Rusty Harvest Golem's tooltip missing Westfall Stew and Harvesting the Harvesters, both in the log of a High Order Skyborne character) | the race-limited quests on a Skyborne character are not yet run in the client |
@@ -1807,7 +1834,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
 | WH-9 | WH-9, the Wowhead link window's look (the owner's request of 2026-12-22, FU-IS-WHBOX) | the fixed window with no grip or scroll bar, the one-line box and the centered Close button are not yet seen in the client |
 | NS-WIN-1 .. NS-WIN-8 | NS-IS-03, the window as one browser (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the grouped search, the folds and sorts, the creature and quest panes, back and forward, the cross-links and the key over a creature are not yet run in the client |
 | NS-WIN-9 .. NS-WIN-15 | NS-IS-04, the creature's tabs and the quest view (ItemSearch#10, 2026-12-18) | the creature's header, Nearest spawn, the tabs and their sorts, filters and Auction column, the quest view and the clicks through the history are not yet run in the client |
-| NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/is npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
+| NS-SET-1 .. NS-SET-7 | NS-IS-05, the Creatures page, the window's creature rows and `/sm npc` (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the page, its switches and dimming, the drops order, the search switches, the Drops tab's start order and the slash verb are not yet run in the client |
 | NS-TM-1 .. NS-TM-5 | NS-IS-06, test mode's canned creatures (ItemSearch#10, 2026-12-18) | the canned groups, the creature sample tooltip, every state and the quest view in test mode are not yet run in the client |
 | NS-DIAG-1, NS-DIAG-2 | NS-IS-06, the diagnostics' creatures section and the creature perf scenarios (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the creature index builds' real cost and a creature hover's cost are not yet measured in the client |
 | NS-PERF-1 .. NS-PERF-4 | NS-FIX-3 and NS-FIX-4, the stepped creature index build (ItemSearch#10, Ka0sAddonsCommonTasks docs/2026-12-18-NPC_SEARCH, 2026-12-18) | the key over a creature after `/reload`, the first creature hover's hitch and the Drops tab's switch to Full's rows and the header's reading note are not yet run in the client |

@@ -48,6 +48,11 @@ local addonName, NS = ...
 --      1.12-style QuestLogTitle button's log index).
 -- A forbidden frame (Compat.IsForbiddenFrame) is never read: the row walk stops at one, and
 -- Compat.QuestOfFrame answers nil for one.
+--
+-- TEST MODE (docs/test-sim/2026-12-26 TS-5; preview-mode): a canned creature or quest (one test mode's
+-- canned reader names, WH.Canned) has an invented id and no Wowhead page, so while test mode is on it gets
+-- no header button, and the key and the slash print one line ("Sample Gnoll Scout is test data and has no
+-- Wowhead page") and open nothing. Canned items are real ids and keep their links.
 
 NS.Wowhead = NS.Wowhead or {}
 local WH = NS.Wowhead
@@ -97,6 +102,21 @@ function WH.URL(kind, id)
     id = idOf(id)
     if not (id and WH.KINDS[kind]) then return nil end
     return ("%s%s=%d"):format(K.BASE, kind, id)
+end
+
+--- The name of a canned creature or quest while test mode is on (`kind` "npc" or "quest"), else nil: an
+--- invented id with no Wowhead page (TS-5).
+--- @param kind string
+--- @param id number|string
+--- @return string|nil
+function WH.Canned(kind, id)
+    local TM = NS.TestMode
+    if not (TM and TM.Reader and NS.IsTestMode and NS.IsTestMode()) then return nil end
+    id = idOf(id)
+    if not id then return nil end
+    if kind == "npc" then return (TM.Reader.NPC(id) or {}).name end
+    if kind == "quest" then return (TM.Reader.Quest(id) or {}).title end
+    return nil
 end
 
 -- ── the window ──────────────────────────────────────────────────────────────────────────────
@@ -197,14 +217,19 @@ function WH.Frame()
 end
 
 --- Show the address of `kind` `id` in the window (the same frame each time, the address replaced,
---- selected and focused). Answers false when there is no address; without the library the address
---- goes to chat.
+--- selected and focused). Answers false when there is no address, or for a canned creature or quest in
+--- test mode (one line printed, WH.Canned); without the library the address goes to chat.
 --- @param kind string
 --- @param id number|string
 --- @return boolean
 function WH.Show(kind, id)
     local url = WH.URL(kind, id)
     if not url then return false end
+    local canned = WH.Canned(kind, id)
+    if canned then
+        NS.Print(L["%s is test data and has no Wowhead page"]:format(canned))
+        return false
+    end
     local f = WH.Frame()
     if not f then
         NS.Print(url)
@@ -386,6 +411,7 @@ function WH.PaintButton(f, subject)
     local b, p = f.wowheadButton, f.subjectPane
     if not b then return end
     local on = type(subject) == "table" and WH.URL(subject.kind, subject.id) ~= nil
+        and not WH.Canned(subject.kind, subject.id)
     b:SetShown(on)
     if not on then return end
     b:ClearAllPoints()

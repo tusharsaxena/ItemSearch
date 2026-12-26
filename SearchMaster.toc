@@ -4,7 +4,7 @@
 ## Title: Ka0s Search Master
 ## Notes: Search any item or creature on WoW Forever: where an item drops, how it is made or gathered, what it sells for and whether to keep it, and what a creature drops and where it stands.
 ## Author: add1kted2ka0s
-## Version: 3.0.0
+## Version: 2.2.0
 ## IconTexture: Interface\AddOns\SearchMaster\media\logos\searchmaster.logo.128.tga
 ## SavedVariables: SearchMasterDB, SearchMasterPerfDB
 ## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, Pawn, TomTom

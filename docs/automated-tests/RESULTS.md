@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261226-120630`](20261226-120630/) | `370eb26` | clean | 2.1.0 → 3.0.0 | 0/0 | 156 | 982/1/983 | pass (budgets 82/82) | 38925 | 5029 | 7.2 | 2.7 | 15 | 0 | **green** |
 | [`20261217-221938`](20261217-221938/) | `cb5be58` | clean | 2.0.0 → 2.1.0 | 0/0 | 111 | 593/1/594 | pass | 22732 | 3067 | 6.8 | 2.6 | 15 | 0 | **green** |
 | [`20261210-233442`](20261210-233442/) | `4257667` | clean | 0.1.0 → 2.0.0 | 0/0 | 105 | 552/1/553 | pass | 21411 | 2915 | 6.7 | 2.6 | 15 | 0 | **green** |
 | [`20261210-023109`](20261210-023109/) | `27c0aac` | clean | 0.1.0 | 0/0 | 105 | 551/1/552 | pass | 21388 | 2911 | 6.7 | 2.6 | 15 | 0 | **green** |
@@ -42,18 +43,18 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 ## Test suite
 
-**594 cases** — 593 passed, 0 failed, 1 skipped. The generated inventory
-[`20261217-221938/test-cases.md`](20261217-221938/test-cases.md) is the authority on which cases existed at this run;
+**983 cases** — 982 passed, 0 failed, 1 skipped. The generated inventory
+[`20261226-120630/test-cases.md`](20261226-120630/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **553 → 594** since the previous run.
+Moved **594 → 983** since the previous run.
 
 **1 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
 
 ## Lint
 
-**0 warnings / 0 errors over 111 files** (`luacheck .`).
+**0 warnings / 0 errors over 156 files** (`luacheck .`).
 
 Read that figure with its scope attached: `.luacheckrc` excludes 6 path(s) from it — `libs/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`, `_dev/`, `tests/_kit/` —
 so nothing under them is in the count above. A `0/0` that never moves is partly a statement about
@@ -62,26 +63,125 @@ to whoever thinks to open `.luacheckrc`.
 
 ## Perf
 
-**7 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261217-221938/perf.json`](20261217-221938/perf.json).
+**17 scenarios** from `tests/perf.lua`; the measurements are in
+[`20261226-120630/perf.json`](20261226-120630/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `windowRenderOff` | 1000 | 0.01667 | 4.0 | 1656.2 |
-| `windowRenderOn` | 1000 | 0.01719 | 6.0 | 1656.9 |
-| `settingsRead` | 10000 | 0.00046 | 0.0 | 0.0 |
-| `itemSearchTipCold` | 1000 | 0.45648 | 0.0 | 25587.9 |
-| `itemSearchTipWarm` | 1000 | 0.21958 | 0.0 | 8523.3 |
-| `tooltipFillOnly` | 1000 | 0.00457 | 0.0 | 544.7 |
-| `itemSearchTipAsk` | 1000 | 0.02129 | 0.0 | 0.6 |
+| `windowRenderOff` | 1000 | 0.04246 | 8.0 | 2552.6 |
+| `windowRenderOn` | 1000 | 0.04965 | 10.0 | 2552.9 |
+| `settingsRead` | 10000 | 0.00063 | 0.0 | 0.0 |
+| `itemSearchTipCold` | 1000 | 0.52353 | 0.0 | 29913.7 |
+| `itemSearchTipWarm` | 1000 | 0.35611 | 0.0 | 10696.7 |
+| `tooltipFillOnly` | 1000 | 0.00551 | 0.0 | 544.7 |
+| `npcIndexBuild` | 200 | 0.09059 | 0.0 | 14192.5 |
+| `npcIndexStep` | 200 | 0.15574 | 0.0 | 38214.8 |
+| `npcTipCold` | 1000 | 0.68675 | 0.0 | 12800.8 |
+| `npcTipWarm` | 1000 | 0.39151 | 0.0 | 9664.8 |
+| `npcTipFillOnly` | 1000 | 0.02154 | 0.0 | 544.6 |
+| `npcWindowShowMany` | 50 | 26.68596 | 0.0 | 511233.9 |
+| `npcWindowShowWorld` | 50 | 12.54836 | 0.0 | 173409.4 |
+| `npcWindowShowWorldAll` | 50 | 18.89196 | 0.0 | 1027136.8 |
+| `npcWindowShowRelated` | 50 | 0.59272 | 0.0 | 70735.9 |
+| `npcWindowShowRelatedFew` | 50 | 0.62596 | 0.0 | 70760.8 |
+| `itemSearchTipAsk` | 1000 | 0.02441 | 0.0 | 0.6 |
+
+**Frame budgets: 82 of 82 checks within budget** (`performance-§13`; the kit's
+`perf_budget.lua`: ms against the budget times the machine factor, the other figures against
+their ceilings).
+
+| Check | Kind | Result | Figures |
+|---|---|---|---|
+| `isFirstOpen` | open | ok | `ms=9.961/100 bytes=3861077/3948000 api=651/671 rows=0/0 fdbLoads=0/0 frames=110/112` |
+| `isLoadFrame1` | frame | ok | `ms=0.362/32 bytes=12864/17900 api=22/24 rows=0/0 fdbLoads=1/1 frames=1/1` |
+| `isLandedFrame` | frame | ok | `ms=0.242/32 bytes=9046/9300 api=46/47 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `isFullLoadFrame` | frame | ok | `ms=0.060/32 bytes=4880/5000 api=20/20 rows=0/0 fdbLoads=1/1 frames=0/0` |
+| `isRepaint` | repaint | ok | `ms=2.085/32 bytes=82144/95900 api=70/70 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `isClose` | frame | ok | `ms=0.111/32 bytes=736/800 api=0/0 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `isReopen` | frame | ok | `ms=1.333/32 bytes=82213/96000 api=70/70 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `isApplySettings` | repaint | ok | `ms=2.488/32 bytes=82768/96600 api=70/70 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `searchTwoLetters` | repaint | ok | `ms=18.735/32 bytes=4419992/4894900 api=930/1037 rows=55/57 fdbLoads=0/0 frames=50/60` |
+| `matchSort` | repaint | ok | `ms=3.553/32 bytes=143746/151500 api=170/176 rows=55/57 fdbLoads=0/0 frames=0/0` |
+| `searchTabSwitch` | transition | ok | `ms=2.414/32 bytes=173406/180300 api=96/97 rows=6/6 fdbLoads=0/0 frames=2/2` |
+| `searchKeystroke` | frame | ok | `ms=9.564/32 bytes=712534/715600 api=180/181 rows=55/55 fdbLoads=0/0 frames=0/0` |
+| `searchTabLater` | frame | ok | `ms=0.593/32 bytes=26496/27100 api=13/14 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `searchClearMark` | frame | ok | `ms=1.573/32 bytes=83365/93000 api=79/79 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `foldDown` | transition | ok | `ms=0.255/32 bytes=2421/2500 api=2/3 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `unfoldPendingSearch` | transition | ok | `ms=0.149/32 bytes=4137/4200 api=4/4 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `unfoldSearchFrame` | frame | ok | `ms=11.097/32 bytes=712534/735000 api=180/181 rows=55/57 fdbLoads=0/0 frames=0/0` |
+| `itemShowCold` | transition | ok | `ms=2.329/32 bytes=105540/119900 api=83/84 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemShowWarm` | transition | ok | `ms=1.588/32 bytes=92964/107100 api=77/78 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemTab_drops` | transition | ok | `ms=1.930/32 bytes=57367/57900 api=65/66 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemTab_gathered` | transition | ok | `ms=1.453/32 bytes=57367/57900 api=65/66 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemTab_vendors` | transition | ok | `ms=1.306/32 bytes=88213/89800 api=60/60 rows=2/2 fdbLoads=0/0 frames=1/1` |
+| `itemTab_quests` | transition | ok | `ms=1.811/32 bytes=71701/73000 api=56/61 rows=1/1 fdbLoads=0/0 frames=1/1` |
+| `itemTab_crafting` | transition | ok | `ms=1.861/32 bytes=57367/57900 api=65/66 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemTab_skinned` | transition | ok | `ms=1.306/32 bytes=57367/57900 api=65/66 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemSort` | repaint | ok | `ms=1.339/32 bytes=66901/68000 api=65/66 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemFilter` | repaint | ok | `ms=1.216/32 bytes=56915/57500 api=65/66 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `itemReset` | repaint | ok | `ms=1.022/32 bytes=59412/60000 api=65/66 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `npcShowCold` | transition | ok | `ms=10.924/32 bytes=1369659/1658800 api=882/907 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `npcShowWarm` | transition | ok | `ms=6.708/32 bytes=876043/1009600 api=371/382 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `npcTab_npcDrops` | transition | ok | `ms=4.361/32 bytes=143561/147600 api=185/189 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `npcTab_npcQuests` | transition | ok | `ms=2.085/32 bytes=120126/126900 api=75/76 rows=2/2 fdbLoads=0/0 frames=1/1` |
+| `npcTab_npcWhere` | transition | ok | `ms=1.751/32 bytes=77076/83400 api=58/59 rows=1/1 fdbLoads=0/0 frames=1/1` |
+| `npcTab_npcRelated` | transition | ok | `ms=2.054/32 bytes=91895/98700 api=62/63 rows=2/2 fdbLoads=0/0 frames=1/1` |
+| `npcTab_npcSells` | transition | ok | `ms=1.515/32 bytes=76318/77200 api=67/67 rows=2/2 fdbLoads=0/0 frames=1/1` |
+| `npcTab_npcTrains` | transition | ok | `ms=0.848/32 bytes=60092/61700 api=52/54 rows=2/2 fdbLoads=0/0 frames=1/1` |
+| `npcTab_npcSkins` | transition | ok | `ms=1.299/32 bytes=78606/85200 api=68/70 rows=1/1 fdbLoads=0/0 frames=1/1` |
+| `npcRelatedRead` | frame | ok | `ms=1.779/32 bytes=53557/60300 api=27/31 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `npcSort` | repaint | ok | `ms=3.876/32 bytes=142087/149700 api=186/190 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `npcFilter` | repaint | ok | `ms=4.000/32 bytes=141507/149100 api=187/191 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `npcWorldFlip` | transition | ok | `ms=5.530/32 bytes=804386/920400 api=213/218 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `questShow` | transition | ok | `ms=1.738/32 bytes=89771/90800 api=59/60 rows=3/3 fdbLoads=0/0 frames=1/1` |
+| `questTab_questPeople` | transition | ok | `ms=1.603/32 bytes=42094/43500 api=50/50 rows=3/3 fdbLoads=0/0 frames=0/0` |
+| `questTab_questObjectives` | transition | ok | `ms=1.636/32 bytes=67708/73800 api=60/60 rows=2/2 fdbLoads=0/0 frames=1/1` |
+| `questTab_questRewards` | transition | ok | `ms=1.735/32 bytes=54947/56000 api=56/57 rows=5/5 fdbLoads=0/0 frames=0/0` |
+| `historyBack` | transition | ok | `ms=8.553/32 bytes=806978/924500 api=214/219 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `historyForward` | transition | ok | `ms=6.309/32 bytes=803875/921300 api=214/222 rows=28/28 fdbLoads=0/0 frames=0/0` |
+| `wowheadFirstOpen` | open | ok | `ms=1.061/100 bytes=123660/131900 api=33/34 rows=0/0 fdbLoads=0/0 frames=10/11` |
+| `reportDiagnostics` | frame | ok | `ms=3.236/32 bytes=319031/325000 api=131/132 frames=18/18 lines=50/50` |
+| `reportList` | frame | ok | `ms=1.624/32 bytes=73158/74200 api=0/0 frames=0/0 lines=124/124` |
+| `testModeStart` | frame | ok | `ms=10.879/32 bytes=1317556/3897900 api=588/1007 rows=72/73 fdbLoads=0/0 frames=4/43` |
+| `testModeEnd` | frame | ok | `ms=0.157/32 bytes=2398/2600 api=1/2 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `settingsItemSearchFirst` | open | ok | `ms=1.288/100 bytes=403929/405500 api=10/11 frames=7/7 widgets=30/30` |
+| `settingsContentsTab` | transition | ok | `ms=2.487/32 bytes=1131475/1447100 api=38/38 frames=21/21 widgets=87/94` |
+| `settingsSectionOrderRepaint` | repaint | ok | `ms=2.935/32 bytes=828892/953400 api=1/1 binds=6/6 built=0/0 frames=0/0 widgets=81/94` |
+| `settingsWaypointsTab` | transition | ok | `ms=1.939/32 bytes=694294/708200 api=29/29 frames=0/0 widgets=63/64` |
+| `settingsCreaturesFirst` | open | ok | `ms=0.881/100 bytes=191470/194600 api=6/7 frames=4/4 widgets=12/12` |
+| `settingsCreaturesTab` | transition | ok | `ms=4.081/32 bytes=807546/823700 api=46/46 frames=26/26 widgets=48/48` |
+| `settingsCreatureSectionsRepaint` | repaint | ok | `ms=1.740/32 bytes=396586/404400 api=1/1 binds=8/8 built=0/0 frames=0/0 widgets=40/40` |
+| `npcIndexStep` | step | ok | `ms=7.547/10 bytes=3564789/3635400 api=5085/5185 rows=0/0 steps=48/48 fdbLoads=0/0 frames=0/0` |
+| `npcBadgesInView` | step | ok | `ms=2.744/10 bytes=228909/230600 api=486/496 rows=12/12 steps=2/2 fdbLoads=0/0 frames=0/0` |
+| `npcBadgeFill` | step | ok | `ms=3.147/10 bytes=2926589/2970600 api=7584/7694 rows=32/32 steps=232/234 fdbLoads=0/0 frames=0/0` |
+| `tipHoverLoadFrame` | frame | ok | `ms=1.476/32 bytes=11888/16900 api=18/20 rows=0/0 fdbLoads=1/1 frames=1/1` |
+| `npcHoverCold` | frame | ok | `ms=5.272/32 bytes=717741/862757 api=471/480 rows=0/0 fdbLoads=0/0 frames=3/3` |
+| `npcHoverWarm` | frame | ok | `ms=0.927/32 bytes=5359/5920 api=2/2 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `npcHoverCommonCold` | frame | ok | `ms=1.902/32 bytes=175882/178700 api=34/34 rows=0/0 fdbLoads=0/0 frames=1/1` |
+| `npcHoverCommonWarm` | frame | ok | `ms=0.642/32 bytes=3949/4100 api=2/2 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `npcHoverNeedCold` | frame | ok | `ms=7.860/32 bytes=796838/812100 api=743/758 rows=0/0 fdbLoads=0/0 frames=3/3` |
+| `npcHoverNeedWarm` | frame | ok | `ms=0.505/32 bytes=5359/5500 api=2/2 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `npcHoverToysCold` | frame | ok | `ms=6.784/32 bytes=796838/812100 api=743/758 rows=0/0 fdbLoads=0/0 frames=3/3` |
+| `npcHoverToysWarm` | frame | ok | `ms=0.812/32 bytes=5359/5500 api=2/2 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `npcHoverColdAuction` | frame | ok | `ms=6.825/32 bytes=723628/875700 api=474/485 rows=0/0 fdbLoads=0/0 frames=3/3` |
+| `npcHoverIconsFirst` | frame | ok | `ms=12.676/32 bytes=3899593/4096700 api=300/302 rows=0/0 fdbLoads=0/0 frames=7/7` |
+| `npcHoverIconsCold` | frame | ok | `ms=5.339/32 bytes=600485/753100 api=271/277 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `npcHoverIconsWarm` | frame | ok | `ms=0.774/32 bytes=8335/9526 api=2/2 rows=0/0 fdbLoads=0/0 frames=0/0` |
+| `itemHoverFirst` | frame | ok | `ms=10.717/32 bytes=3309024/3363600 api=36/38 rows=0/0 fdbLoads=0/0 frames=2/2` |
+| `recipeIndexStep` | step | ok | `ms=5.978/10 bytes=3137170/3187800 api=11 steps=3 frames=1/1` |
+| `itemHoverFirstIdle` | frame | ok | `ms=1.348/32 bytes=174142/177600 api=31/32 rows=0/0 fdbLoads=0/0 frames=1/1` |
+| `npcHoverIconsFirstIdle` | frame | ok | `ms=4.269/32 bytes=764481/930700 api=295/301 rows=0/0 fdbLoads=0/0 frames=6/6` |
+| `itemShowColdMany` | transition | ok | `ms=17.469/32 bytes=6693126/6796100 api=1378/1405 rows=28/28 fdbLoads=0/0 frames=85/86` |
+| `itemShowColdMixed` | transition | ok | `ms=12.201/32 bytes=1030827/1051300 api=280/286 rows=28/28 fdbLoads=0/0 frames=1/1` |
+| `itemTabFirstBuild` | transition | ok | `ms=7.164/32 bytes=561883/573000 api=53/55 rows=28/28 fdbLoads=0/0 frames=1/1` |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261217-221938`](20261217-221938/) — **this run's measurement, not its diff.** Max CCN **15** across 3067
-functions, **0** of them warned on; 5 file(s) in the 1000–1500 band and 0 over the 1500 cap
+Current as of [`20261226-120630`](20261226-120630/) — **this run's measurement, not its diff.** Max CCN **15** across 5029
+functions, **0** of them warned on; 8 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
 Every row below is generated from this run's own `lizard` output. **The `Disposition` column is
@@ -100,11 +200,14 @@ None.
 
 | Band | File | LOC | Disposition |
 |---|---|---|---|
-| 1000–1500 (on notice) | `modules/ItemSearchModel.lua` | 1198 | accepted — the pure model as it moved from Drop Watcher; split by concern if it reaches 1250. Carried forward at the 2.1.0 release run (`20261217-221938`): 1117 → 1198 (IS-9's quest relations), under its trigger; second release run in the band (2.0.0, 2.1.0) |
-| 1000–1500 (on notice) | `modules/ItemSearchTip.lua` | 1305 | peeled — the badge pill moved to `modules/ItemSearchTipBadge.lua`; 1281 → 1291 from PF-IS-01's bracket note; split by concern if it reaches 1400. Carried forward at the 2.1.0 release run (`20261217-221938`): 1291 → 1305 (IS-7 heading icons, IS-9 quest lines), under its trigger; second release run in the band (2.0.0, 2.1.0) |
-| 1000–1500 (on notice) | `modules/ItemSearchWindow.lua` | 1357 | **trigger fired at the 2.1.0 release run (`20261217-221938`)**: 1156 → 1357 (the fold MIN-IS +160, the fade FF-2, the folded marker FF-3, the grip lock R8B-GRIP), past the 1250 that was to split the right pane. The split is owed before the next release; second release run in the band (2.0.0, 2.1.0) |
-| 1000–1500 (on notice) | `tests/test_item_search_tip.lua` | 1271 | accepted — case count, not tangle; split by concern (badge, block, ask) if it reaches 1400. Carried forward at the 2.1.0 release run (`20261217-221938`): 1194 → 1271 (IS-9's quest-line cases), under its trigger; in the band since the 2.0.0 release run, so not newly crossed; second release run in the band (2.0.0, 2.1.0) |
-| 1000–1500 (on notice) | `tests/test_item_search_window.lua` | 1250 | accepted — case count, not tangle. Carried forward at the 2.1.0 release run (`20261217-221938`): 1249 → 1250; second release run in the band (2.0.0, 2.1.0). Still no split trigger of its own |
+| 1000–1500 (on notice) | `modules/ItemSearchModel.lua` | 1307 | accepted — the pure model as it moved from Drop Watcher; split by concern if it reaches 1250. Carried forward at the 2.1.0 release run (`20261217-221938`): 1117 → 1198 (IS-9's quest relations), under its trigger; second release run in the band (2.0.0, 2.1.0). **Trigger fired at the 3.0.0 release run (`20261226-120630`)**: 1198 → 1307 (NPC search's quest and source reads, IS15/IS16), past the 1250 that was to split it by concern; third release run in the band (2.0.0, 2.1.0, 3.0.0). The split (the quest relations out of the source reads) is owed before the next feature lands in it, or a tracked deviation ID (anti-pattern #53) |
+| 1000–1500 (on notice) | `modules/ItemSearchTip.lua` | 1452 | peeled — the badge pill moved to `modules/ItemSearchTipBadge.lua`; 1281 → 1291 from PF-IS-01's bracket note; split by concern if it reaches 1400. Carried forward at the 2.1.0 release run (`20261217-221938`): 1291 → 1305 (IS-7 heading icons, IS-9 quest lines), under its trigger; second release run in the band (2.0.0, 2.1.0). **Trigger fired at the 3.0.0 release run (`20261226-120630`)**: 1305 → 1452 (the library line roles IR-IS-T5, the heading gaps FU-IS-HEADGAP*, the icon rooms FU-IS-GAP*), past its 1400, 48 under the cap; third release run in the band. Split owed next: peel the line paint (`paintLine`, `addLine`, `sizeLine` and the claim helpers) into `modules/ItemSearchTipPaint.lua` before anything else lands here |
+| 1000–1500 (on notice) | `modules/ItemSearchVerdict.lua` | 1087 | Newly crossed at the 3.0.0 release run (`20261226-120630`) (959 at 2.1.0-release): the verdict engine gained the recipe, pet, mount and toy judgments for Still need (IS16-1, IS-TOY-2) and the worth-per-kill match (FU-IS-WORTH); rules, not tangle. No peel now; if it reaches 1250, peel the collectible judgments into `modules/ItemSearchVerdictCollect.lua` |
+| 1000–1500 (on notice) | `modules/ItemSearchWindow.lua` | 1436 | **trigger fired at the 2.1.0 release run (`20261217-221938`)**: 1156 → 1357 (the fold MIN-IS +160, the fade FF-2, the folded marker FF-3, the grip lock R8B-GRIP), past the 1250 that was to split the right pane. The split is owed before the next release; second release run in the band (2.0.0, 2.1.0). Still owed at the 3.0.0 release run (`20261226-120630`): 1357 → 1436 (the search tabs IR-IS-W2, the browser subjects NS-IS-03), 64 under the cap, the right-pane split not done; third release run in the band. It must land before the next feature in this file |
+| 1000–1500 (on notice) | `modules/NPCSearchModel.lua` | 1217 | New at the 3.0.0 release run (`20261226-120630`) (the file is new since 2.1.0, NS-IS-01): the pure creature model, quests, drops, worth, vendor, trainer and related groups; the 3.0.0 complexity fix (370eb26) split its long functions into helpers. On notice; if it reaches 1400, peel the related groups and the quest statics into `modules/NPCSearchModelRelated.lua` |
+| 1000–1500 (on notice) | `tests/test_item_search_tip.lua` | 1286 | accepted — case count, not tangle; split by concern (badge, block, ask) if it reaches 1400. Carried forward at the 2.1.0 release run (`20261217-221938`): 1194 → 1271 (IS-9's quest-line cases), under its trigger; in the band since the 2.0.0 release run, so not newly crossed; second release run in the band (2.0.0, 2.1.0). Carried forward at the 3.0.0 release run (`20261226-120630`): 1271 → 1286, under its trigger; third release run in the band: owed a split or a tracked deviation ID (anti-pattern #53) |
+| 1000–1500 (on notice) | `tests/test_item_search_window.lua` | 1455 | accepted — case count, not tangle. Carried forward at the 2.1.0 release run (`20261217-221938`): 1249 → 1250; second release run in the band (2.0.0, 2.1.0). Still no split trigger of its own. Carried forward at the 3.0.0 release run (`20261226-120630`): 1250 → 1455 (the search tabs, the subjects and the lazy tabs), 45 under the cap; third release run in the band. Split by concern (search tabs, subjects, layout) before it gains more cases |
+| 1000–1500 (on notice) | `tests/test_npc_search_tip.lua` | 1288 | New at the 3.0.0 release run (`20261226-120630`) (the file is new since 2.1.0, NS-IS-02): the creature tooltip's cases; case count, not tangle. Split by section (drops, quests, In your log, Still need) if it reaches 1400 |
 
 `lizard` counts every `and`/`or` short-circuit as a decision, so in Lua a run of
 `t.k = rec.k or D.k` defaulting lines scores high with no visible branching at all: a large CCN

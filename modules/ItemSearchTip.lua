@@ -1249,6 +1249,19 @@ function IST.RepaintFonts()
     end
 end
 
+-- A rule line's separator, claimed (the pass keeps the first it got).
+local function claimRule(tip, p, n)
+    p.rule = block:Separator(tip, n, RULE) or p.rule
+end
+
+-- A crafting line's column, claimed when the tooltip has its columns.
+local function claimCol(tip, line, p, n)
+    p.ct = p.ct or columnsOf(tip)
+    if not p.ct then return end
+    p.k = p.k + 1
+    claimColumn(tip, p.ct, p.k, n, line, p.sizes.body)
+end
+
 -- One line onto `tip`: its text (a badge line with its pill's room reserved), drawn at its role's
 -- size, and the separator, the badge, an item icon (IR-IS-T3) or a crafting column claimed for it.
 -- `p` carries the pass's state: the badge `bt`, whether a rule was claimed `rule`, the columns `ct`,
@@ -1281,13 +1294,8 @@ local function paintLine(tip, line, p)
     -- the room measured in the font the line now has, the line written again if it asks otherwise (FU-IS-GAP2)
     if roomSize and n then NS.ItemSearchTipIcons.Fit(tip, line, roomSize, TipBlock.LeftLine(tip, n)) end
     if line.underMark and n then NS.ItemSearchTipIcons.FitLead(tip, line, TipBlock.LeftLine(tip, n)) end
-    if line.rule then p.rule = block:Separator(tip, n, RULE) or p.rule end
-    if not line.col then return end
-    p.ct = p.ct or columnsOf(tip)
-    if p.ct then
-        p.k = p.k + 1
-        claimColumn(tip, p.ct, p.k, n, line, p.sizes.body)
-    end
+    if line.rule then claimRule(tip, p, n) end
+    if line.col then claimCol(tip, line, p, n) end
 end
 
 -- The pass's state, one table refilled per paint (a hover allocates nothing for it).
@@ -1353,14 +1361,20 @@ local firstItemBlock = true
 
 local function yes(b) return b and "yes" or "no" end
 
+-- Whether the options leave this tooltip alone: a comparison tooltip with comparison off, or no Shift
+-- held with Shift only on.
+local function optionsSkip(tip, o)
+    if not o.comparison and TipBlock.IsComparison(tip) then return true end
+    return o.shiftOnly and not Compat.ShiftDown()
+end
+
 local function onTooltip(tip, data)
     if not IST.Active() then return askOnHover(tip, data) end
     if not TipBlock.Writable(tip) then return false end
     local itemID = TipBlock.ItemID(data)
     if not itemID or block:Marked(tip, itemID) then return false end
     local o = IST.Options()
-    if not o.comparison and TipBlock.IsComparison(tip) then return false end
-    if o.shiftOnly and not Compat.ShiftDown() then return false end
+    if optionsSkip(tip, o) then return false end
     local t = NS.Timing.Start(("item hover %d"):format(itemID))
     local ready, reads = t and NS.Recipes.IndexReady(), NS.VerdictGearReads
     local facts = IS.Get(itemID)

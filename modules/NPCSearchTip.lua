@@ -676,52 +676,37 @@ local function afterFirst(t0)
     end
 end
 
-local function onUnit(tip, data)
-    local o = NT.Options()
-    if not (o.enabled and IST.Active()) then return askOnHover(tip, data, o) end
-    if not TipBlock.Writable(tip) then return false end
-    local npcID = NT.CreatureOf(tip, data)
-    if not npcID or block:Marked(tip, -npcID) then return false end
-    if not Compat.ModifierDown(o.modifier) then return false end
-    local t = NS.Timing.Start(("creature hover %d"):format(npcID))
-    if not indexesReady() then
-        NPC.PrepareSoon()
-        NS.Timing.Done(t, "(indexes not built yet: no block, stepper asked)")
-        return false
+-- The creature's static facts, its item reads counted when `count` (a cold read on a timed hover).
+local function readStatic(npcID, count)
+    if count then return countItemReads(function() return NPC.Static(npcID) end) end
+    return NPC.Static(npcID), nil
+end
+
+-- The block's lines, their item reads counted when `count` (the session's first timed block).
+local function readLines(tip, npcID, static, o, count)
+    if count then
+        return countItemReads(function() return NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o) end)
     end
-    local cached = NPC.Kept(npcID) ~= nil
-    local static, factReads
-    if not cached and t then
-        static, factReads = countItemReads(function() return NPC.Static(npcID) end)
-    else
-        static = NPC.Static(npcID)
-    end
-    NS.Timing.Mark(t, cached and "facts(cached)" or "facts(cold)")
-    if not static then NS.Timing.Done(t, "(no facts)"); return false end
-    local first = firstBlock and t ~= nil
-    local lines, reads
-    if first then
-        lines, reads = countItemReads(function() return NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o) end)
-    else
-        lines = NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o)
-    end
-    NS.Timing.Mark(t, "lines")
-    if #lines == 0 then NS.Timing.Done(t, "(no rows: no block)"); return false end
-    block:Mark(tip, -npcID)
-    open.tip, open.npc = tip, npcID
-    local p0 = first and NS.Timing.Clock()
-    IST.Paint(tip, lines, true, -npcID)
-    NS.Timing.Mark(t, "paint")
+    return NS.NPCSearchTipCache.Lines(tip, npcID, static, IST.Options(), o), nil
+end
+
+-- The timed hover's closing note: the drops, a cold read's item reads, the first block's reads and paint.
+local function hoverNote(static, factReads, reads, p0)
     local extra = ("drops=%d"):format(#(static.drops or {}))
     if factReads then
         extra = extra .. (" cold facts: item info %d reads (%d not loaded), %d skipped"):format(factReads.info,
             factReads.unloaded, factReads.skipped)
     end
-    if first then
+    if reads then
         extra = extra .. (" first block: item info %d reads %d asks, Show and layout %.1f ms"):format(reads.info,
             reads.ask, (NS.Timing.Clock() or p0) - p0)
     end
-    NS.Timing.Done(t, extra)
+    return extra
+end
+
+-- After a block: the session's first one (timed) traces the next frame's start and the frames; a cold
+-- read arms the kept facts' trim.
+local function afterHover(first, cached)
     if firstBlock then
         firstBlock = false
         if first then
@@ -731,6 +716,44 @@ local function onUnit(tip, data)
         end
     end
     if not cached and not gcTimer then gcTimer = C_Timer.NewTimer(0, gcStep) end
+end
+
+-- The creature this unit tooltip may take a block for: a writable tooltip, a creature not marked on it
+-- yet, the modifier held. Nil otherwise.
+local function creatureFor(tip, data, o)
+    if not TipBlock.Writable(tip) then return nil end
+    local npcID = NT.CreatureOf(tip, data)
+    if not npcID or block:Marked(tip, -npcID) then return nil end
+    if not Compat.ModifierDown(o.modifier) then return nil end
+    return npcID
+end
+
+local function onUnit(tip, data)
+    local o = NT.Options()
+    if not (o.enabled and IST.Active()) then return askOnHover(tip, data, o) end
+    local npcID = creatureFor(tip, data, o)
+    if not npcID then return false end
+    local t = NS.Timing.Start(("creature hover %d"):format(npcID))
+    if not indexesReady() then
+        NPC.PrepareSoon()
+        NS.Timing.Done(t, "(indexes not built yet: no block, stepper asked)")
+        return false
+    end
+    local cached = NPC.Kept(npcID) ~= nil
+    local static, factReads = readStatic(npcID, not cached and t ~= nil)
+    NS.Timing.Mark(t, cached and "facts(cached)" or "facts(cold)")
+    if not static then NS.Timing.Done(t, "(no facts)"); return false end
+    local first = firstBlock and t ~= nil
+    local lines, reads = readLines(tip, npcID, static, o, first)
+    NS.Timing.Mark(t, "lines")
+    if #lines == 0 then NS.Timing.Done(t, "(no rows: no block)"); return false end
+    block:Mark(tip, -npcID)
+    open.tip, open.npc = tip, npcID
+    local p0 = first and NS.Timing.Clock()
+    IST.Paint(tip, lines, true, -npcID)
+    NS.Timing.Mark(t, "paint")
+    NS.Timing.Done(t, hoverNote(static, factReads, first and reads, p0))
+    afterHover(first, cached)
     return true
 end
 

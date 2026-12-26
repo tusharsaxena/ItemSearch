@@ -325,14 +325,40 @@ local function work(list, cap)
     return landed, n
 end
 
+-- Whether this frame's pass may work: stood down or no creature, nothing; the creature no longer shown,
+-- the pass canceled; a load pending or run this frame, a frame's wait; combat, a wait for its end.
+local function passMayRun()
+    if run.down or not run.npcID then return false end
+    if not showing(run.npcID) then NB.Cancel(); return false end
+    local IS = NS.ItemSearch
+    if IS.LoadPending() or IS.FullPending() or IS.LoadedThisFrame() then arm(); return false end
+    if NS.Compat.InCombatLockdown() then run.waitCombat = true; return false end
+    return true
+end
+
+-- After a frame's work: a list that ran out is reported and its stat started again; the fill's end
+-- notes the window and hands it the badges. Answers true when the fill ended (the pass is done).
+local function afterWork(kind, st, npcID)
+    if kind == "view" and left(run.view) == 0 then
+        report("view", st)
+        run.viewStat = newStat()
+    end
+    if kind ~= "fill" then return false end
+    if left(run.fill) == 0 then
+        report("fill", st)
+        run.fillStat, run.fill = newStat(), nil
+        NS.NPCSearchPane.BadgeNote(nil)
+        NS.NPCSearchPane.BadgesIn(npcID)
+        return true
+    end
+    NS.NPCSearchPane.BadgeNote(left(run.fill))
+    return false
+end
+
 -- One frame's work (THE PASS).
 tick = function()
     run.timer = nil
-    if run.down or not run.npcID then return end
-    if not showing(run.npcID) then return NB.Cancel() end
-    local IS = NS.ItemSearch
-    if IS.LoadPending() or IS.FullPending() or IS.LoadedThisFrame() then return arm() end
-    if NS.Compat.InCombatLockdown() then run.waitCombat = true; return end
+    if not passMayRun() then return end
     local kind, list, cap = mode()
     if not kind then return end
     local t0 = clock()
@@ -351,19 +377,7 @@ tick = function()
     local npcID = run.npcID
     if #landed > 0 then NS.NPCSearchPane.BadgesLanded(npcID, landed) end
     if not run.npcID then return end   -- the landing's repaint canceled the pass
-    if kind == "view" and left(run.view) == 0 then
-        report("view", st)
-        run.viewStat = newStat()
-    end
-    if kind == "fill" then
-        if left(run.fill) == 0 then
-            report("fill", st)
-            run.fillStat, run.fill = newStat(), nil
-            NS.NPCSearchPane.BadgeNote(nil)
-            return NS.NPCSearchPane.BadgesIn(npcID)
-        end
-        NS.NPCSearchPane.BadgeNote(left(run.fill))
-    end
+    if afterWork(kind, st, npcID) then return end
     if mode() then arm() end
 end
 

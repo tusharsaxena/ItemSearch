@@ -63,6 +63,26 @@ local function sizes(m, tip, from)
     return table.concat(out, ",")
 end
 
+-- One line past the label: a gap line beside a heading at the gap's size, a body line at the body size
+-- ("and N more" at the note size), each side and the line's own flags; a heading is checked by the case.
+local function checkTipLine(NS, m, tip, n, base, heads)
+    local gapAt, isHead = false, false
+    for _, h in ipairs(heads) do
+        gapAt = gapAt or n == h + 1 or n == h - 1
+        isHead = isHead or n == h
+    end
+    if gapAt then
+        -- the gap line under a heading (FU-IS-HEADGAP) or above one (FU-IS-HEADGAP2), at its own size
+        assertEqual(sizeOf(m, n), NS.Constants.ITEM_SEARCH.TIP_HEAD_GAP, "the gap under a heading")
+    elseif not isHead then
+        -- "and N more" in the library's note role, a step under the body (IR-IS-T5, LibKa0s#142)
+        local want = tostring(tip.__lines[n].text):find("more$") and 10 or 11
+        assertEqual(sizeOf(m, n), want, "a body line: " .. tostring(tip.__lines[n].text))
+        if tip.__lines[n].right then assertEqual(sizeOf(m, n, "Right"), want, "and its right side") end
+        assertEqual(select(3, fontOf(m, n)), base.flags, "the line's own flags")
+    end
+end
+
 test("item search tip: each line is drawn at its role's size: label 14, headings 12, body 11, a note 10, the spacer untouched", function()
     local NS, m, tdp = enabled({ badge = true })
     local IST, D = NS.ItemSearchTip, NS.defaults.profile.tooltip
@@ -82,20 +102,7 @@ test("item search tip: each line is drawn at its role's size: label 14, headings
     assertTrue(drops ~= nil and sold ~= nil and quests ~= nil and drops > 4, "the reasons, then the sections")
     assertEqual(sizeOf(m, drops), 12, "a heading"); assertEqual(sizeOf(m, sold), 12, "every heading")
     assertEqual(sizeOf(m, quests), 12, "the Quests heading (IS-9: the blade's reward quest)")
-    for n = 4, #tip.__lines do
-        local gapAt = false
-        for _, h in ipairs({ drops, sold, quests }) do gapAt = gapAt or n == h + 1 or n == h - 1 end
-        if gapAt then
-            -- the gap line under a heading (FU-IS-HEADGAP) or above one (FU-IS-HEADGAP2), at its own size
-            assertEqual(sizeOf(m, n), NS.Constants.ITEM_SEARCH.TIP_HEAD_GAP, "the gap under a heading")
-        elseif n ~= drops and n ~= sold and n ~= quests then
-            -- "and N more" in the library's note role, a step under the body (IR-IS-T5, LibKa0s#142)
-            local want = tostring(tip.__lines[n].text):find("more$") and 10 or 11
-            assertEqual(sizeOf(m, n), want, "a body line: " .. tostring(tip.__lines[n].text))
-            if tip.__lines[n].right then assertEqual(sizeOf(m, n, "Right"), want, "and its right side") end
-            assertEqual(select(3, fontOf(m, n)), base.flags, "the line's own flags")
-        end
-    end
+    for n = 4, #tip.__lines do checkTipLine(NS, m, tip, n, base, { drops, sold, quests }) end
     assertEqual(sizeOf(m, 2), base.size, "the spacer untouched")
     assertTrue(m.GameTooltipTextLeft2.__face == nil, "never even set")
     -- the reasons and the hint are body lines too

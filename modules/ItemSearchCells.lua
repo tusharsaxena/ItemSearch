@@ -279,6 +279,20 @@ local function dropTip(s, typeText, where, me)
     return { title = s.name, rows = rows, hints = hints }
 end
 
+-- dropRow's cells: the source (a container is an item: its icon, IR-IS-W5), type, level, zone and chance.
+local function dropCells(s, typeText, where, me, chance)
+    return { source = { text = s.name, tone = s.named and "plain" or "muted",
+            iconItem = s.kind == "item" and s.id or nil },
+        type = { text = typeText, tone = IS.TypeTone(s.kind, s.rank) },
+        level = levelCell(s.minLevel, s.maxLevel, me.level), zone = ISC.ZoneCell(where), chance = chance }
+end
+
+-- dropRow's sort keys.
+local function dropSort(s, typeOrder, where)
+    return { source = lower(s.name), type = typeOrder, level = num(s.minLevel), zone = lower(where and where.zone),
+        chance = num(s.chance) }
+end
+
 local function dropRow(s, i, top, me, ctx)
     local where = ISC.Where(spotsOf(s.kind, s, ctx), me.mapID, ctx.mapName)
     local typeText, typeOrder = ISC.TypeOf(s)
@@ -289,12 +303,8 @@ local function dropRow(s, i, top, me, ctx)
         itemID = s.kind == "item" and s.id or nil, npcID = s.kind == "npc" and s.id or nil,
         here = where ~= nil and me.mapID ~= nil and where.map == me.mapID,
         band = (s.kind == "npc" and hasLevel) and IS.InBand(s.minLevel, s.maxLevel, me.level) or nil,
-        cells = { source = { text = s.name, tone = s.named and "plain" or "muted",
-                iconItem = s.kind == "item" and s.id or nil },   -- a container is an item: its icon (IR-IS-W5)
-            type = { text = typeText, tone = IS.TypeTone(s.kind, s.rank) },
-            level = levelCell(s.minLevel, s.maxLevel, me.level), zone = ISC.ZoneCell(where), chance = chance },
-        sort = { source = lower(s.name), type = typeOrder, level = num(s.minLevel), zone = lower(where and where.zone),
-            chance = num(s.chance) },
+        cells = dropCells(s, typeText, where, me, chance),
+        sort = dropSort(s, typeOrder, where),
         tip = s.kind == "item" and { item = s.id } or dropTip(s, typeText, where, me),
     }
 end

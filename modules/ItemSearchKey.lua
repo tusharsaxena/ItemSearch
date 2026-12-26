@@ -88,6 +88,21 @@ function IK.Decide(open, shown, hovered, creature) -- luacheck: no unused args
     return open and "close" or "open"
 end
 
+-- What the press decided, done on window `W`.
+local function doAct(W, act, hovered, creature)
+    if act == "close" then
+        W.Close()
+    elseif act == "show" then
+        -- Over the item already shown in the open window: nothing new to paint (round 3 spec §4.7).
+        if not (W.IsShown() and W.ShownItem() == hovered) then W.ShowItem(hovered) end
+    elseif act == "creature" then
+        local s = W.Subject()
+        if not (W.IsShown() and s and s.kind == "npc" and s.id == creature) then W.ShowCreature(creature) end
+    else
+        W.Open()
+    end
+end
+
 --- The key's press (the binding button's click). Answers what it did: "refused", "off" (the window
 --- is switched off), "close", "show", "creature" or "open".
 --- @return string
@@ -107,17 +122,7 @@ function IK.Press()
     local creature = not hovered and IK.HoveredCreature() or nil
     local act = IK.Decide(W.IsShown(), W.ShownItem(), hovered, creature)
     NS.Timing.Mark(t, "decide")
-    if act == "close" then
-        W.Close()
-    elseif act == "show" then
-        -- Over the item already shown in the open window: nothing new to paint (round 3 spec §4.7).
-        if not (W.IsShown() and W.ShownItem() == hovered) then W.ShowItem(hovered) end
-    elseif act == "creature" then
-        local s = W.Subject()
-        if not (W.IsShown() and s and s.kind == "npc" and s.id == creature) then W.ShowCreature(creature) end
-    else
-        W.Open()
-    end
+    doAct(W, act, hovered, creature)
     NS.Timing.Done(t, ("act=%s%s"):format(tostring(act),
         creature and (" creature=" .. creature) or hovered and (" item=" .. hovered) or ""))
     return act

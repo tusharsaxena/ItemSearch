@@ -329,6 +329,78 @@ local TURNIN, FIRST_TURNIN, TURNINS = 990981, 990600, 30
 -- leaves out; only in the instance that measures it.
 local NEEDY, FIRST_NEED, NEED_OWN, NEED_PATTERNS, NEED_WORLD, NEED_SOURCES = 990982, 9880001, 12, 20, 150, 600
 
+-- The perf data's instance variants (`data`, inside the scenarios), each filled into the fixture `D`:
+
+-- the turn-in creature and the quests that reach it through the wide item alone (IS15-4)
+local function addCommon(D)
+    D.npc[TURNIN] = { "Fixture Budget Bootlegger", nil, 55, 56, 0 }
+    D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 7, 5, 0, 9990001 }
+    local list = { TURNIN, 3000 }
+    for i = 1, WIDE_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + i - 1, 100 end
+    D.drop[WIDE] = list
+    for i = 1, TURNINS do
+        local q = FIRST_TURNIN + i - 1
+        D.quest[q] = { ("Invented Donation %d"):format(i), 50, 45 }
+        D.qx[q] = { nil, nil, nil, nil, nil, nil, nil, nil, nil, { WIDE } }
+    end
+    return D
+end
+
+-- the needy creature, its own drops and the world-drop recipes (IS16-4); need "toys" (IS-TOY-2): the
+-- world drops are toys instead, filed as misc junk and listed in ForeverDB's `toy` table, so every one is
+-- asked of IsToy and kept aside as a candidate. The base ships a `toy` table (22 rows), so both instances
+-- carry one, and IsToy never falls back to asking whether ForeverDB_Full is loaded.
+local function needItem(D, i, toys)
+    local id = FIRST_NEED + i - 1
+    local own, pattern = i <= NEED_OWN, i > NEED_OWN and i <= NEED_OWN + NEED_PATTERNS
+    local world = not own and not pattern
+    local class, sub = own and 7 or 9, 0
+    if world and toys then class, sub, D.toy[id] = 15, 0, 1 end
+    D.item[id] = { ("Invented Need Item %d"):format(i), 2, 0, 50, class, sub, 0, 9990001 }
+    local list = { NEEDY, own and 6000 - 100 * i or pattern and 500 - 10 * i or 2 }
+    if world then
+        for j = 1, NEED_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + j - 1, 2 end
+    end
+    D.drop[id] = list
+end
+
+local function addNeed(D, need)
+    D.npc[NEEDY] = { "Fixture Budget Needer", nil, 50, 51, 0 }
+    D.toy = {}
+    for i = 1, NEED_OWN + NEED_PATTERNS + NEED_WORLD do needItem(D, i, need == "toys") end
+    return D
+end
+
+-- the wide item and its droppers, only in the instance that measures them (more creatures change
+-- every index and search figure the other instances hold)
+local function addWide(D)
+    D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
+    local list = {}
+    for i = 1, WIDE_SOURCES do
+        local id = FIRST_DROPPER + i - 1
+        D.npc[id] = { ("Budget Dropper %d"):format(i), nil, 10 + i % 40, 11 + i % 40, 0 }
+        list[#list + 1], list[#list + 2] = id, 10 + (i * 37) % 9000
+    end
+    D.drop[WIDE] = list
+    D.item[MIXED] = { "Widely Found Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
+    local drops, sellers = {}, {}
+    for i = 1, WIDE_SOURCES / 2 do
+        drops[#drops + 1], drops[#drops + 2] = FIRST_DROPPER + i - 1, 10 + (i * 37) % 9000
+        sellers[#sellers + 1] = FIRST_DROPPER + WIDE_SOURCES / 2 + i - 1
+    end
+    D.drop[MIXED], D.vend[MIXED] = drops, sellers
+    return D
+end
+
+-- Fire mock `mm`'s timers until `ready()` answers true, at most `n` times; `step()` first each time.
+local function fireUntil(mm, n, ready, step)
+    for _ = 1, n do
+        if ready() then break end
+        if step then step() end
+        mm.__fireTimers()
+    end
+end
+
 return function()
     local PB = dofile("tests/_kit/perf_budget.lua")
     local FDB = dofile("tests/_kit/mock_foreverdb.lua")
@@ -355,63 +427,10 @@ return function()
             D.item[FIRST_DROP + i - 1] = { ("Invented Budget Trinket %d"):format(i), 2, 0, 30, 15, 2, 0, 9990001 }
             D.drop[FIRST_DROP + i - 1] = { HOARDER, 9000 - 40 * i }
         end
-        if common then
-            -- the turn-in creature and the quests that reach it through the wide item alone (IS15-4)
-            D.npc[TURNIN] = { "Fixture Budget Bootlegger", nil, 55, 56, 0 }
-            D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 7, 5, 0, 9990001 }
-            local list = { TURNIN, 3000 }
-            for i = 1, WIDE_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + i - 1, 100 end
-            D.drop[WIDE] = list
-            for i = 1, TURNINS do
-                local q = FIRST_TURNIN + i - 1
-                D.quest[q] = { ("Invented Donation %d"):format(i), 50, 45 }
-                D.qx[q] = { nil, nil, nil, nil, nil, nil, nil, nil, nil, { WIDE } }
-            end
-            return D
-        end
-        if need then
-            -- the needy creature, its own drops and the world-drop recipes (IS16-4)
-            D.npc[NEEDY] = { "Fixture Budget Needer", nil, 50, 51, 0 }
-            -- need "toys" (IS-TOY-2): the world drops are toys instead, filed as misc junk and listed in
-            -- ForeverDB's `toy` table, so every one is asked of IsToy and kept aside as a candidate. The
-            -- base ships a `toy` table (22 rows), so both instances carry one, and IsToy never falls back
-            -- to asking whether ForeverDB_Full is loaded.
-            local toys = need == "toys"
-            D.toy = {}
-            for i = 1, NEED_OWN + NEED_PATTERNS + NEED_WORLD do
-                local id = FIRST_NEED + i - 1
-                local own, pattern = i <= NEED_OWN, i > NEED_OWN and i <= NEED_OWN + NEED_PATTERNS
-                local world = not own and not pattern
-                local class, sub = own and 7 or 9, 0
-                if world and toys then class, sub, D.toy[id] = 15, 0, 1 end
-                D.item[id] = { ("Invented Need Item %d"):format(i), 2, 0, 50, class, sub, 0, 9990001 }
-                local list = { NEEDY, own and 6000 - 100 * i or pattern and 500 - 10 * i or 2 }
-                if not own and not pattern then
-                    for j = 1, NEED_SOURCES - 1 do list[#list + 1], list[#list + 2] = FIRST_DROPPER + j - 1, 2 end
-                end
-                D.drop[id] = list
-            end
-            return D
-        end
+        if common then return addCommon(D) end
+        if need then return addNeed(D, need) end
         if not wide then return D end
-        -- the wide item and its droppers, only in the instance that measures them (more creatures change
-        -- every index and search figure the other instances hold)
-        D.item[WIDE] = { "Widely Dropped Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
-        local list = {}
-        for i = 1, WIDE_SOURCES do
-            local id = FIRST_DROPPER + i - 1
-            D.npc[id] = { ("Budget Dropper %d"):format(i), nil, 10 + i % 40, 11 + i % 40, 0 }
-            list[#list + 1], list[#list + 2] = id, 10 + (i * 37) % 9000
-        end
-        D.drop[WIDE] = list
-        D.item[MIXED] = { "Widely Found Scrap", 1, 0, 20, 15, 0, 0, 9990001 }
-        local drops, sellers = {}, {}
-        for i = 1, WIDE_SOURCES / 2 do
-            drops[#drops + 1], drops[#drops + 2] = FIRST_DROPPER + i - 1, 10 + (i * 37) % 9000
-            sellers[#sellers + 1] = FIRST_DROPPER + WIDE_SOURCES / 2 + i - 1
-        end
-        D.drop[MIXED], D.vend[MIXED] = drops, sellers
-        return D
+        return addWide(D)
     end
 
     -- A fresh instance over the fake (Full present), enabled, PLAYER_ENTERING_WORLD fired, ForeverDB
@@ -475,10 +494,7 @@ return function()
     -- never builds it: IndexReady("itemNames")), and every other follow-up, frame by frame until the
     -- item names are ready, so the search checks below measure a search and not an empty index.
     for _ = 1, 40 do m.__fireTimers() end
-    for _ = 1, 400 do
-        if NS.ForeverDB.IndexReady("itemNames") then break end
-        m.__fireTimers()
-    end
+    fireUntil(m, 400, function() return NS.ForeverDB.IndexReady("itemNames") end)
     assert(NS.ForeverDB.IndexReady("itemNames"), "perf budgets: the item-name index never became ready")
     W.ShowItem(IDS.blade)
     rawset(f.grid.scroll, "GetHeight", function() return SEEN end)
@@ -897,11 +913,8 @@ return function()
         local S = m10.LibStub("LibKa0s-Stepper-1.0")
         local idle = S.__idleFrame
         idle:GetScript("OnEvent")(idle, "PLAYER_ENTERING_WORLD")
-        for _ = 1, 200 do
-            if NS10.Recipes.IndexReady() then break end
-            m10.__now = (m10.__now or 0) + 0.016
-            m10.__fireTimers()
-        end
+        fireUntil(m10, 200, function() return NS10.Recipes.IndexReady() end,
+            function() m10.__now = (m10.__now or 0) + 0.016 end)
         assert(NS10.Recipes.IndexReady(), "perf budgets: the idle recipe build never finished")
         local guid = ("Creature-0-1234-0-12-%d-0000ABCDEF"):format(HOARDER)
         local tip = tdp.tooltip("GameTooltip")

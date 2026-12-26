@@ -323,6 +323,43 @@ local function plainRows(rows)
     return out
 end
 
+-- A rare ForeverDB has no spots for: rarenpc's own per-map spawn counts, into `out.zones` and `out.spawns`.
+local function rareSpawns(out)
+    for map, n in pairs(list(out.rare.zones)) do
+        if num(map) and num(n) and n > 0 then out.zones[map] = n; out.spawns = out.spawns + n end
+    end
+end
+
+-- `{}, nil` from an index-backed member is "cannot say now" (its index not built, in combat);
+-- a reader without the members (test mode's) says nothing at all and is not partial.
+local function partialRead(db, dropsOrigin, vendorOrigin, skinsOrigin)
+    return (member(db, "DropsOf") ~= nil and dropsOrigin == nil)
+        or (member(db, "VendorItems") ~= nil and vendorOrigin == nil)
+        or (member(db, "SkinsInto") ~= nil and skinsOrigin == nil)
+end
+
+-- NPC.StaticFacts' ForeverDB part, filled into `out` from the loaded reader `db`.
+local function staticFromDb(out, db, npcID, ctx)
+    out.npc = npcRow(db, npcID)
+    out.rare = call(db, "Rare", npcID)
+    out.services = call(db, "Services", npcID)
+    out.money = call(db, "Money", npcID)
+    out.trains = call(db, "Trains", npcID)
+    out.rankWord = NPC.RankWord(out.npc and out.npc.rank, type(out.rare) == "table" and out.rare.rank or nil)
+    out.spawns, out.zones = NPC.SpawnCount(call(db, "Spots", "npc", npcID))
+    if out.spawns == 0 and type(out.rare) == "table" then rareSpawns(out) end
+    out.quests = plainRows(call(db, "QuestsOf", npcID))
+    local dropsOrigin, vendorOrigin, skinsOrigin
+    out.drops, dropsOrigin = dropRows(db, npcID, ctx, out.quests)
+    out.vendor, vendorOrigin = vendorRows(db, npcID, ctx)
+    local skins
+    skins, skinsOrigin = call(db, "SkinsInto", npcID)
+    out.skins = plainRows(skins)
+    out.dropsOrigin = dropsOrigin
+    out.partial = partialRead(db, dropsOrigin, vendorOrigin, skinsOrigin)
+    out.worth = NPC.Worth(out.drops, out.money)
+end
+
 --- The facts about creature `npcID` that cannot change in a session (see the header for `ctx`), or
 --- nil for no creature id. ForeverDB's parts are empty unless ctx.fdb is "loaded". `partial` is true
 --- when the reader could not say now (an index refused in combat): the caller does not keep it.
@@ -339,33 +376,7 @@ function NPC.StaticFacts(npcID, ctx)
     }
     local db = ctx.fdb == "loaded" and type(ctx.db) == "table" and ctx.db or nil
     if not db then return out end
-    out.npc = npcRow(db, npcID)
-    out.rare = call(db, "Rare", npcID)
-    out.services = call(db, "Services", npcID)
-    out.money = call(db, "Money", npcID)
-    out.trains = call(db, "Trains", npcID)
-    out.rankWord = NPC.RankWord(out.npc and out.npc.rank, type(out.rare) == "table" and out.rare.rank or nil)
-    out.spawns, out.zones = NPC.SpawnCount(call(db, "Spots", "npc", npcID))
-    if out.spawns == 0 and type(out.rare) == "table" then
-        -- a rare ForeverDB has no spots for: rarenpc's own per-map spawn counts
-        for map, n in pairs(list(out.rare.zones)) do
-            if num(map) and num(n) and n > 0 then out.zones[map] = n; out.spawns = out.spawns + n end
-        end
-    end
-    out.quests = plainRows(call(db, "QuestsOf", npcID))
-    local dropsOrigin, vendorOrigin, skinsOrigin
-    out.drops, dropsOrigin = dropRows(db, npcID, ctx, out.quests)
-    out.vendor, vendorOrigin = vendorRows(db, npcID, ctx)
-    local skins
-    skins, skinsOrigin = call(db, "SkinsInto", npcID)
-    out.skins = plainRows(skins)
-    out.dropsOrigin = dropsOrigin
-    -- `{}, nil` from an index-backed member is "cannot say now" (its index not built, in combat);
-    -- a reader without the members (test mode's) says nothing at all and is not partial
-    out.partial = (member(db, "DropsOf") ~= nil and dropsOrigin == nil)
-        or (member(db, "VendorItems") ~= nil and vendorOrigin == nil)
-        or (member(db, "SkinsInto") ~= nil and skinsOrigin == nil)
-    out.worth = NPC.Worth(out.drops, out.money)
+    staticFromDb(out, db, npcID, ctx)
     return out
 end
 
@@ -716,6 +727,43 @@ local function dropQuests(d, shown)
     return ids, logged, first and first.status
 end
 
+-- NPC.LiveDrops' quest by item id: each quest's items (its `ids`, or its own id), then the aside rows'
+-- where no quest has claimed the id.
+local function shownQuests(quests, also)
+    local shown = {}
+    for _, q in ipairs(quests) do
+        for _, id in ipairs(q.ids or { q.id }) do shown[id] = q end
+    end
+    for _, q in ipairs(also or {}) do shown[q.id] = shown[q.id] or q end
+    return shown
+end
+
+-- One kept drop's row onto `out`: a copy of `d` with its quests, unless it is a gray (me.hideGray) no
+-- quest asks for.
+local function liveDropRow(out, d, world, shown, me)
+    local ids, logged, status = dropQuests(d, shown)
+    if me.hideGray and d.quality == 0 and #ids == 0 then return end
+    local row = copy(d)
+    row.questIDs, row.questDrop, row.worldDrop, row.questStatus = ids, #ids > 0, world, status
+    row.forQuest = logged and { id = logged.id, title = logged.title, status = logged.status } or nil
+    out[#out + 1] = row
+end
+
+-- The rows' badges, up to me.rows: me.badge for the first me.badgeNow (or marked pending when it puts
+-- one off), me.badgeKept for the rest (or marked pending).
+local function dropBadges(out, me)
+    local cap = math.min(num(me.rows) or #out, #out)
+    local now = math.min(num(me.badgeNow) or cap, cap)
+    for i = 1, now do
+        local badge, later = me.badge(out[i].id)
+        if later then out[i].badgePending = true else out[i].badge = badge end
+    end
+    for i = now + 1, cap do
+        local badge, kept = me.badgeKept(out[i].id)
+        if kept then out[i].badge = badge else out[i].badgePending = true end
+    end
+end
+
 --- The drops for the player, a new array of new rows: each static row plus `questIDs` (the quests
 --- you see it is an objective of), `questDrop`, `questStatus` (the first of those quests' status),
 --- `forQuest` (`{ id, title, status }`, the first of them in your log) and `badge` (for the first me.rows rows). The in-log quest drops always first, then
@@ -739,11 +787,7 @@ end
 --- @param also table|nil NPC.LiveQuests' aside rows
 --- @return table rows, number hidden the world drops left out, table|nil their Still need candidates
 function NPC.LiveDrops(drops, quests, me, also)
-    local shown = {}
-    for _, q in ipairs(quests) do
-        for _, id in ipairs(q.ids or { q.id }) do shown[id] = q end
-    end
-    for _, q in ipairs(also or {}) do shown[q.id] = shown[q.id] or q end
+    local shown = shownQuests(quests, also)
     local out, hidden, cut = {}, 0, me.worldDrops == false
     local aside = cut and type(me.collect) == "function" and me.stillNeed ~= false and {} or nil
     local before = dropBefore(ORDER_KEY[me.order] or ORDER_KEY.chance)
@@ -753,28 +797,12 @@ function NPC.LiveDrops(drops, quests, me, also)
             hidden = hidden + 1
             if aside and candidate(d) and not (me.hideGray and d.quality == 0) then aside[#aside + 1] = d end
         else
-            local ids, logged, status = dropQuests(d, shown)
-            if not (me.hideGray and d.quality == 0 and #ids == 0) then
-                local row = copy(d)
-                row.questIDs, row.questDrop, row.worldDrop, row.questStatus = ids, #ids > 0, world, status
-                row.forQuest = logged and { id = logged.id, title = logged.title, status = logged.status } or nil
-                out[#out + 1] = row
-            end
+            liveDropRow(out, d, world, shown, me)
         end
     end
     table.sort(out, before)
     if aside then table.sort(aside, before) end
-    local cap = math.min(num(me.rows) or #out, #out)
-    if type(me.badge) ~= "function" then return out, hidden, aside end
-    local now = math.min(num(me.badgeNow) or cap, cap)
-    for i = 1, now do
-        local badge, later = me.badge(out[i].id)
-        if later then out[i].badgePending = true else out[i].badge = badge end
-    end
-    for i = now + 1, cap do
-        local badge, kept = me.badgeKept(out[i].id)
-        if kept then out[i].badge = badge else out[i].badgePending = true end
-    end
+    if type(me.badge) == "function" then dropBadges(out, me) end
     return out, hidden, aside
 end
 
@@ -1020,6 +1048,25 @@ local function byName(a, b)
 end
 
 -- Others that drop the creature's quest items: one row per creature, its best chance.
+-- One dropper `c` of quest item `d` into `best` (by creature id): a new row, or the better chance.
+local function offerDropper(best, db, d, c, id)
+    local row = best[id]
+    local chance = num(c.chance)
+    if not row then
+        local n = npcRow(db, id) or {}
+        best[id] = { id = id, name = n.name, minLevel = n.minLevel, maxLevel = n.maxLevel,
+            rank = n.rank, item = d.id, itemName = d.name, chance = chance }
+    elseif (chance or -1) > (row.chance or -1) then
+        row.chance, row.item, row.itemName = chance, d.id, d.name
+    end
+end
+
+-- Best chance first, then by name.
+local function byChance(a, b)
+    if (a.chance or -1) ~= (b.chance or -1) then return (a.chance or -1) > (b.chance or -1) end
+    return byName(a, b)
+end
+
 local function questItemDroppers(db, static)
     local best = {}
     for _, d in ipairs(list(static.drops)) do
@@ -1027,32 +1074,53 @@ local function questItemDroppers(db, static)
             local src = call(db, "ItemSources", d.id)
             for _, c in ipairs(type(src) == "table" and list(src.creatures) or {}) do
                 local id = type(c) == "table" and num(c.id) or nil
-                if id and id ~= static.id then
-                    local row = best[id]
-                    local chance = num(c.chance)
-                    if not row then
-                        local n = npcRow(db, id)
-                        row = { id = id, name = n and n.name, minLevel = n and n.minLevel, maxLevel = n and n.maxLevel,
-                            rank = n and n.rank, item = d.id, itemName = d.name, chance = chance }
-                        best[id] = row
-                    elseif (chance or -1) > (row.chance or -1) then
-                        row.chance, row.item, row.itemName = chance, d.id, d.name
-                    end
-                end
+                if id and id ~= static.id then offerDropper(best, db, d, c, id) end
             end
         end
     end
     local out = {}
     for _, row in pairs(best) do if row.name and not isTest(row.name) then out[#out + 1] = row end end
-    table.sort(out, function(a, b)
-        if (a.chance or -1) ~= (b.chance or -1) then return (a.chance or -1) > (b.chance or -1) end
-        return byName(a, b)
-    end)
+    table.sort(out, byChance)
     return out
 end
 
 local function searchRow(r)
     return { id = r.id, name = r.name, minLevel = num(r.minLevel), maxLevel = num(r.maxLevel), rank = num(r.rank) }
+end
+
+-- A name search's row that is another creature (`static` aside) with a string name.
+local function otherNamed(r, static)
+    return type(r) == "table" and num(r.id) and r.id ~= static.id and type(r.name) == "string"
+end
+
+-- By level, then by id.
+local function byLevel(a, b)
+    if (a.minLevel or 0) ~= (b.minLevel or 0) then return (a.minLevel or 0) < (b.minLevel or 0) end
+    return a.id < b.id
+end
+
+-- NPC.Related's `sameName`: the creatures named `name` at other levels, by level.
+local function sameNameRows(db, static, name, limit)
+    local out, lower = {}, name:lower()
+    for _, r in ipairs(list(call(db, "SearchNPCs", name, limit))) do
+        if otherNamed(r, static) and r.name:lower() == lower then out[#out + 1] = searchRow(r) end
+    end
+    table.sort(out, byLevel)
+    return out
+end
+
+-- NPC.Related's `family`: the creatures whose name shares `name`'s first word `word`, spawning on one of
+-- its maps (`mine`), by name; test-named ones left out.
+local function familyRows(db, static, name, word, mine, limit)
+    local out, lower, w = {}, name:lower(), word:lower()
+    for _, r in ipairs(list(call(db, "SearchNPCs", word, limit))) do
+        if otherNamed(r, static) and r.name:lower() ~= lower and (firstWord(r.name) or ""):lower() == w
+            and not isTest(r.name) and shareZone(mine, zonesOf(db, r.id)) then
+            out[#out + 1] = searchRow(r)
+        end
+    end
+    table.sort(out, byName)
+    return out
 end
 
 --- The creature's related groups, each a new array (empty when none): `questItems`, the others that
@@ -1069,30 +1137,10 @@ function NPC.Related(static, db, limit)
     if not (name and type(db) == "table") then return out end
     limit = num(limit) or 50
     out.questItems = questItemDroppers(db, static)
-    local lower = name:lower()
-    for _, r in ipairs(list(call(db, "SearchNPCs", name, limit))) do
-        if type(r) == "table" and num(r.id) and r.id ~= static.id and type(r.name) == "string"
-            and r.name:lower() == lower then
-            out.sameName[#out.sameName + 1] = searchRow(r)
-        end
-    end
-    table.sort(out.sameName, function(a, b)
-        if (a.minLevel or 0) ~= (b.minLevel or 0) then return (a.minLevel or 0) < (b.minLevel or 0) end
-        return a.id < b.id
-    end)
+    out.sameName = sameNameRows(db, static, name, limit)
     local word = firstWord(name)
     local mine = static.zones or {}
-    if word and next(mine) ~= nil then
-        local w = word:lower()
-        for _, r in ipairs(list(call(db, "SearchNPCs", word, limit))) do
-            if type(r) == "table" and num(r.id) and r.id ~= static.id and type(r.name) == "string"
-                and r.name:lower() ~= lower and (firstWord(r.name) or ""):lower() == w and not isTest(r.name)
-                and shareZone(mine, zonesOf(db, r.id)) then
-                out.family[#out.family + 1] = searchRow(r)
-            end
-        end
-        table.sort(out.family, byName)
-    end
+    if word and next(mine) ~= nil then out.family = familyRows(db, static, name, word, mine, limit) end
     return out
 end
 
@@ -1128,6 +1176,23 @@ local function droppers(db, itemID, n)
     return out
 end
 
+-- "A" or "H" for a one-faction quest's flags, else nil.
+local function factionOf(flags)
+    flags = type(flags) == "table" and flags or {}
+    return flags.allianceOnly and "A" or flags.hordeOnly and "H" or nil
+end
+
+-- A quest's item objectives, each with its droppers (at most `n`).
+local function objectiveItems(db, obj, n)
+    local items = {}
+    for _, it in ipairs(list(obj.items)) do
+        if type(it) == "table" and num(it.id) then
+            items[#items + 1] = { id = it.id, name = it.name, droppers = droppers(db, it.id, n) }
+        end
+    end
+    return items
+end
+
 --- One quest's static facts for the quest view: the reader's QuestInfo answer plus `faction`
 --- ("A" or "H" for a one-faction quest), named `givers` and `enders` (`{ kind, id, name }`), and each
 --- item objective's `droppers` (at most `n`, 5, most likely first). Nil when the reader knows no
@@ -1143,16 +1208,10 @@ function NPC.QuestStatic(questID, ctx, n)
     local info = call(db, "QuestInfo", questID)
     if type(info) ~= "table" then return nil end
     local q = copy(info)
-    local flags = type(q.flags) == "table" and q.flags or {}
-    q.faction = flags.allianceOnly and "A" or flags.hordeOnly and "H" or nil
+    q.faction = factionOf(q.flags)
     q.givers, q.enders = people(db, info.givers), people(db, info.enders)
     local obj = type(info.objectives) == "table" and info.objectives or {}
-    local items = {}
-    for _, it in ipairs(list(obj.items)) do
-        if type(it) == "table" and num(it.id) then
-            items[#items + 1] = { id = it.id, name = it.name, droppers = droppers(db, it.id, num(n) or 5) }
-        end
-    end
-    q.objectives = { creatures = list(obj.creatures), objects = list(obj.objects), items = items }
+    q.objectives = { creatures = list(obj.creatures), objects = list(obj.objects),
+        items = objectiveItems(db, obj, num(n) or 5) }
     return q
 end

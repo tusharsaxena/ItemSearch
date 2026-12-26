@@ -92,6 +92,16 @@ local function arm()
     step.timer = timer.NewTimer(0, tick)
 end
 
+-- A finished build's window: the first one runs the last search again, else a shown creature or quest
+-- repaints.
+local function afterBuild(first)
+    local W = NS.ItemSearchWindow
+    if not (W and W.IsShown and W.IsShown()) then return end
+    if first and W.SearchAgain() then return end
+    local s = W.Subject()
+    if s and (s.kind == "npc" or s.kind == "quest") then W.Refresh() end
+end
+
 -- A run ended with every index built for the tables read now: when it had work, the kept creatures
 -- are read again and an open window repaints if it shows a creature or a quest (onFull's path,
 -- W.Refresh). After the session's first build the window's last search runs again (W.SearchAgain): its
@@ -113,11 +123,7 @@ local function finish()
     NS.Debug("SEARCH", "creature indexes built (%d steps this session)", step.steps)
     NS.Debug("TIMING", "index build: %d steps, %.0f ms of steps in all, largest step %.1f ms", step.steps,
         step.ms or 0, step.largest or 0)
-    local W = NS.ItemSearchWindow
-    if not (W and W.IsShown and W.IsShown()) then return end
-    if first and W.SearchAgain() then return end
-    local s = W.Subject()
-    if s and (s.kind == "npc" or s.kind == "quest") then W.Refresh() end
+    afterBuild(first)
 end
 
 -- Whether a load is pending or has just run (never step in a load's frame): re-armed for the next frame.
@@ -139,6 +145,40 @@ local function overFactor()
     return S and type(S.OVER_FACTOR) == "number" and S.OVER_FACTOR or 2
 end
 
+-- A step's time, from `t0` (nil when the clock is not read): added to the run's sum and largest, logged
+-- when clearly over its budget, and noted. Once a build has finished, a later run's first step is always
+-- in the console, however cheap (NS-FIX-9 review: the stray 0.0 ms "index step 335" reached only a
+-- later long frame's note, so NS-PERF-13's check could never fail). One line a run: a ForeverDB_Full
+-- rebuild's, or a stray.
+local function noteStep(t0, runStart)
+    local ms = t0 and (NS.Timing.Clock() or t0) - t0 or 0
+    if t0 then
+        step.ms, step.largest = (step.ms or 0) + ms, math.max(step.largest or 0, ms)
+        -- logged only when clearly over: past LibKa0s-Stepper-1.0's OVER_FACTOR x the budget, the
+        -- library stepper's own convention (FU-IS-STEPLOG: a step a hair over 5 ms is the budget met)
+        if ms > C.ITEM_SEARCH.INDEX_STEP.BUDGET * overFactor() then
+            NS.Debug("TIMING", "index step %d: %.1f ms (over the %d ms budget)", step.steps, ms,
+                C.ITEM_SEARCH.INDEX_STEP.BUDGET)
+        end
+        NS.Timing.Note(("index step %d (%.1f ms)"):format(step.steps, ms))
+    end
+    if prepared and runStart then
+        NS.Debug("TIMING", "index step %d after the build: %.1f ms (%s)", step.steps, ms,
+            step.dirty and "a rebuild" or "nothing to build")
+    end
+end
+
+-- A step that did not finish the build: a search tab that says "Indexing..." searches again once its
+-- index is built (LibKa0s#156, R6); then the next frame (`pending`), combat's end (`combat`), or a stop.
+local function afterStep(reason)
+    local WS = NS.ItemSearchWindowSearch
+    if WS and WS.IndexStep then WS.IndexStep() end
+    if reason == "pending" then step.dirty = true; return arm() end
+    if reason == "combat" then step.waitCombat = true; return end
+    step.fresh = true
+    NS.Debug("SEARCH", "creature indexes: stepping stopped (%s)", tostring(reason))
+end
+
 -- One frame's step (THE INDEXES ARE STEPPED).
 tick = function()
     step.timer = nil
@@ -158,32 +198,9 @@ tick = function()
     step.at = GetTime()
     local done, reason = db.PrepareIndexesStep(C.ITEM_SEARCH.INDEX_STEP.BUDGET)
     step.steps = step.steps + 1
-    local ms = t0 and (NS.Timing.Clock() or t0) - t0 or 0
-    if t0 then
-        step.ms, step.largest = (step.ms or 0) + ms, math.max(step.largest or 0, ms)
-        -- logged only when clearly over: past LibKa0s-Stepper-1.0's OVER_FACTOR x the budget, the
-        -- library stepper's own convention (FU-IS-STEPLOG: a step a hair over 5 ms is the budget met)
-        if ms > C.ITEM_SEARCH.INDEX_STEP.BUDGET * overFactor() then
-            NS.Debug("TIMING", "index step %d: %.1f ms (over the %d ms budget)", step.steps, ms,
-                C.ITEM_SEARCH.INDEX_STEP.BUDGET)
-        end
-        NS.Timing.Note(("index step %d (%.1f ms)"):format(step.steps, ms))
-    end
-    -- Once a build has finished, a later run's first step is always in the console, however cheap
-    -- (NS-FIX-9 review: the stray 0.0 ms "index step 335" reached only a later long frame's note, so
-    -- NS-PERF-13's check could never fail). One line a run: a ForeverDB_Full rebuild's, or a stray.
-    if prepared and runStart then
-        NS.Debug("TIMING", "index step %d after the build: %.1f ms (%s)", step.steps, ms,
-            step.dirty and "a rebuild" or "nothing to build")
-    end
+    noteStep(t0, runStart)
     if done then return finish() end
-    -- a search tab that says "Indexing..." searches again once its index is built (LibKa0s#156, R6)
-    local WS = NS.ItemSearchWindowSearch
-    if WS and WS.IndexStep then WS.IndexStep() end
-    if reason == "pending" then step.dirty = true; return arm() end
-    if reason == "combat" then step.waitCombat = true; return end
-    step.fresh = true
-    NS.Debug("SEARCH", "creature indexes: stepping stopped (%s)", tostring(reason))
+    afterStep(reason)
 end
 
 -- Whether a build finished this session over the tables read now: the only change to those tables

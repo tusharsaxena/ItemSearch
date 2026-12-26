@@ -288,18 +288,24 @@ local function rebuyable(facts)
     return false
 end
 
--- Whether the item has a use and every one is gray or done: its quests (and the quest it starts)
--- all turned in, its recipes in your professions all gray.
-local function trivial(facts, me)
+-- trivial's quests: how many count as uses and how many of those are done. The quest the item starts
+-- (`startsID`) is left out here; trivial counts it after.
+local function questUses(facts, me, startsID)
     local uses, spent = 0, 0
-    local starts = facts.startsQuest
-    local startsID = type(starts) == "table" and num(starts.id) or nil
     for _, q in ipairs(list(facts.quests)) do
-        if not (startsID and type(q) == "table" and num(q.id) == startsID) then   -- the start counts it below
+        if not (startsID and type(q) == "table" and num(q.id) == startsID) then
             uses = uses + 1
             if type(q) == "table" and questStateOf(q, me) == "done" then spent = spent + 1 end
         end
     end
+    return uses, spent
+end
+
+-- Whether the item has a use and every one is gray or done: its quests (and the quest it starts)
+-- all turned in, its recipes in your professions all gray.
+local function trivial(facts, me)
+    local starts = facts.startsQuest
+    local uses, spent = questUses(facts, me, type(starts) == "table" and num(starts.id) or nil)
     if type(starts) == "table" then
         uses = uses + 1
         if questStateOf(starts, me) == "done" then spent = spent + 1 end

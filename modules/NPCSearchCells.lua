@@ -364,12 +364,9 @@ local function hiddenRow(q)
         or L["Hidden: a common turn-in"] }
 end
 
-local function questRow(q, i, me, ctx, byItem)
-    local status = q.grouped and q.count > 1 and L["%d repeatables"]:format(q.count) or NC.StatusWord(q.status)
-    local title = q.title or L["Quest %d"]:format(q.id)
-    local why = whyText(q, byItem)
-    local giver, where = giverOf(q, me, ctx)
-    local need = needCell(q, why)
+-- questRow's tooltip: its rows (level, why, need, for you, then faction, hidden and giver when they
+-- apply) and its hints (the giver's pin).
+local function questTipRows(q, why, need, status, giver, where)
     local rows = { { L["Level"], num(q.level) and tostring(q.level) or DASH }, { L["Why"], why },
         { L["Need"], need.text }, { L["For you"], status } }
     if q.other then rows[#rows + 1] = { L["Faction"], L["Another faction, race or class"] } end
@@ -377,6 +374,16 @@ local function questRow(q, i, me, ctx, byItem)
     if giver then rows[#rows + 1] = { L["Given by"], ISC.GiverText(giver, where and where.zone) } end
     local hints = {}
     if where and where.spot then hints[1] = L["Click the pin: set a waypoint at the giver"] end
+    return rows, hints
+end
+
+local function questRow(q, i, me, ctx, byItem)
+    local status = q.grouped and q.count > 1 and L["%d repeatables"]:format(q.count) or NC.StatusWord(q.status)
+    local title = q.title or L["Quest %d"]:format(q.id)
+    local why = whyText(q, byItem)
+    local giver, where = giverOf(q, me, ctx)
+    local need = needCell(q, why)
+    local rows, hints = questTipRows(q, why, need, status, giver, where)
     return {
         best = i, id = q.id, questID = q.id, other = q.other == true, common = q.common == true, state = q.status,
         spot = where and where.spot or nil,

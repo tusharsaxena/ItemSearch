@@ -842,6 +842,20 @@ local function placeRow(row, cols, layout, h)
     placeLink(row, layout, r, h)
 end
 
+-- The buffer's rows in view now: t.first..t.last, narrowed to the scroll frame's visible span when it
+-- can say.
+local function inView(t, rowH)
+    local first, last = t.first or 1, t.last or 0
+    local scroll = t.scroll
+    local top = scroll and scroll.GetVerticalScroll and scroll:GetVerticalScroll()
+    local seen = scroll and scroll.GetHeight and scroll:GetHeight()
+    if rowH > 0 and type(top) == "number" and type(seen) == "number" and seen > 0 then
+        first = math.max(first, math.floor(top / rowH) + 1)
+        last = math.min(last, first + math.ceil(seen / rowH))
+    end
+    return first, last
+end
+
 --- While the window is being sized (R7-DW-01): lay table `t`'s columns across `width` again, moving
 --- the cells of the rows in view only. Nothing is sorted, painted or refonted; the buffer's rows
 --- keep the old layout until the full paint that ends the drag. Answers how many rows it moved.
@@ -855,14 +869,7 @@ function ISG.Relayout(t, width, rowH)
     local layout = TABS.Layout(cols, width)
     paintLabels(t, cols, layout)
     t.layout, t.width = layout, width
-    local first, last = t.first or 1, t.last or 0
-    local scroll = t.scroll
-    local top = scroll and scroll.GetVerticalScroll and scroll:GetVerticalScroll()
-    local seen = scroll and scroll.GetHeight and scroll:GetHeight()
-    if rowH > 0 and type(top) == "number" and type(seen) == "number" and seen > 0 then
-        first = math.max(first, math.floor(top / rowH) + 1)
-        last = math.min(last, first + math.ceil(seen / rowH))
-    end
+    local first, last = inView(t, rowH)
     local moved = 0
     for i = first, last do
         local row = t.shown[i]

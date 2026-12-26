@@ -219,6 +219,15 @@ deferStep = function()
     ISW.RefreshMatches()
 end
 
+-- runSearch's console line: the query, which tabs ran, the open tab's rows and note, the window's state.
+local function logSearch(all)
+    local open = GR.OpenTab()
+    local frame = ISW.Frame()
+    NS.Debug("SEARCH", "search %q (%s): open tab %s, %d row(s), note %s; window %s", query,
+        all and "every tab" or "open tab", tostring(open), #(rowsOf(open) or {}), tostring(WS.NoteOf(open)),
+        not frame and "not built" or frame._folded and "folded" or frame:IsShown() and "shown" or "hidden")
+end
+
 -- Run the search: the open tab's alone (the other tabs' follow, a frame each), or `all` at once.
 local function runSearch(all)
     searchTimer = nil
@@ -236,11 +245,7 @@ local function runSearch(all)
     end
     pick()
     if not all then armDefer() end
-    local open = GR.OpenTab()
-    local frame = ISW.Frame()
-    NS.Debug("SEARCH", "search %q (%s): open tab %s, %d row(s), note %s; window %s", query,
-        all and "every tab" or "open tab", tostring(open), #(rowsOf(open) or {}), tostring(WS.NoteOf(open)),
-        not frame and "not built" or frame._folded and "folded" or frame:IsShown() and "shown" or "hidden")
+    logSearch(all)
     ISW.RefreshMatches()
 end
 

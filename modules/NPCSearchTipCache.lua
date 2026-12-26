@@ -74,6 +74,23 @@ local function build(npcID, static, o, co, keyText)
     return NS.NPCSearchTip.Lines(facts, o, co, keyText, me)
 end
 
+-- Whether kept entry `e` was built from what this call reads (the facts, generations, key text, level,
+-- options and sections).
+local function stillGood(e, static, gen, need, looks, keyText, level, o, co)
+    if e.static ~= static or e.gen ~= gen or e.need ~= need or e.looks ~= looks then return false end
+    if e.keyText ~= keyText or e.level ~= level then return false end
+    return same(e.o, o, OPTIONS) and same(e.co, co, CREATURE) and sameSections(e.sections, co.sections)
+end
+
+-- A new kept entry for `npcID` on the tooltip's record `per`; the oldest creature's lines go past the keep.
+local function newEntry(per, npcID)
+    local e = { o = {}, co = {}, sections = {} }
+    per.by[npcID] = e
+    per.order[#per.order + 1] = npcID
+    while #per.order > C.ITEM_SEARCH.TIP_LINES_KEEP do per.by[table.remove(per.order, 1)] = nil end
+    return e
+end
+
 --- The creature block's lines for this post call on `tip`: the tooltip's kept ones when nothing they
 --- read moved, else built now (NS.NPCSearch.Live, NT.Lines) and kept, when the static facts are.
 --- @param tip table
@@ -89,21 +106,13 @@ function NTC.Lines(tip, npcID, static, o, co)
     local per = cache[tip]
     if not per then per = { by = {}, order = {} }; cache[tip] = per end
     local e = per.by[npcID]
-    if e and e.static == static and e.gen == gen and e.need == need and e.looks == looks and e.keyText == keyText
-        and e.level == level and same(e.o, o, OPTIONS) and same(e.co, co, CREATURE)
-        and sameSections(e.sections, co.sections) then
+    if e and stillGood(e, static, gen, need, looks, keyText, level, o, co) then
         per.last = npcID
         return e.lines
     end
     local lines = build(npcID, static, o, co, keyText)
     if NPC.Kept(npcID) ~= static then per.by[npcID], per.last = nil, nil; return lines end
-    if not e then
-        e = { o = {}, co = {}, sections = {} }
-        per.by[npcID] = e
-        per.order[#per.order + 1] = npcID
-        -- the oldest creature's lines go past the keep
-        while #per.order > C.ITEM_SEARCH.TIP_LINES_KEEP do per.by[table.remove(per.order, 1)] = nil end
-    end
+    e = e or newEntry(per, npcID)
     e.npc, e.static, e.gen, e.looks, e.keyText, e.level, e.need = npcID, static, gen, looks, keyText, level, need
     copyInto(e.o, o, OPTIONS)
     copyInto(e.co, co, CREATURE)

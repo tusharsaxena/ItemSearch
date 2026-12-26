@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/SearchMaster",
   "addon": "SearchMaster",
-  "head": "370eb265fdda1b592cecbba1f8543238bc6b08bb",
+  "head": "6840a4e6b91d057d221866b41779100b6fcd67bf",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -13,7 +13,7 @@
     "dirty": [],
     "record": [],
     "upstream": "origin/master",
-    "ahead": 2,
+    "ahead": 0,
     "behind": 0,
     "note": "ahead/behind are as of the last fetch; the command fetches first"
   },
@@ -24,7 +24,7 @@
     "date": "2026-12-17",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 163,
+  "commits_since_tag": 164,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 281,
@@ -3192,10 +3192,10 @@
     "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
   },
   "version": {
-    "toc": "2.1.0",
+    "toc": "3.0.0",
     "at_tag": null,
-    "readme_top": "2.1.0",
-    "readme_top_date": "2026-12-17"
+    "readme_top": "3.0.0",
+    "readme_top_date": "2026-12-26"
   },
   "proposal": {
     "base": "2.1.0",
@@ -3252,6 +3252,12 @@
       }
     ],
     "commits": [
+      {
+        "sha": "6840a4e6b9",
+        "subject": "Release 3.0.0",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
       {
         "sha": "370eb265fd",
         "subject": "REL: complexity: every SearchMaster function under CCN 15",
@@ -5240,6 +5246,11 @@
   "screenshots": {
     "last_commit_date": "2026-12-25",
     "visual_candidates": [
+      {
+        "sha": "6840a4e6b9",
+        "date": "2026-12-26",
+        "subject": "Release 3.0.0"
+      },
       {
         "sha": "370eb265fd",
         "date": "2026-12-26",

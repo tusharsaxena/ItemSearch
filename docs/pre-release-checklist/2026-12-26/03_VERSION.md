@@ -2,7 +2,7 @@
 
 - Base: 2.1.0 (the TOC `## Version:` at 2.1.0-release, when the file was ItemSearch.toc; the helper's
   `version.at_tag` is null because SearchMaster.toc did not exist at the tag)
-- Proposed: **3.0.0, major**. The owner confirms it.
+- Proposed: **3.0.0, major**. The owner confirmed it, and the bump (6840a4e) wrote it.
 
 ## Level read from the commits (releasing-§3)
 
@@ -27,12 +27,12 @@ The helper proposed minor (2.2.0). These are the commits that set it:
 - **Stored settings renamed with no migration step carrying them.** The TOC's SavedVariables were `ItemSearchDB,
   ItemSearchPerfDB` and are now `SearchMasterDB, SearchMasterPerfDB`. A player's settings and recorded prices are
   not read; they start on defaults. This was ruled deliberate (design ruling R5, docs/ARCHITECTURE.md, docs/schema.md),
-  and the README FAQ (README.md:173) gives the manual rename, but it is still a breaking change. The old key bindings
-  are carried over (b838be8).
+  and the README FAQ gives the manual rename, but it is still a breaking change. The old key bindings are carried
+  over (b838be8).
 
 The schema steps 3 to 6 carry their values (B10), so they are not breaking. `window.auctionColumn` was added and
-retired after the tag, so `proposal.flags` is empty. The commits since this morning's run (fd89e7b, e06b1f5, d2605ed,
-d010406, ba2c3a0) are docs, smoke rulings and test-mode data fixes, and 370eb26 is a complexity refactor with no
-behavior change: patch or none.
+retired after the tag, so `proposal.flags` is empty. The commits after the morning run (fd89e7b, e06b1f5, d2605ed,
+d010406, ba2c3a0) are docs, smoke rulings and test-mode data fixes, 370eb26 is a complexity refactor with no
+behavior change, and 6840a4e is the version itself: patch or none.
 
 Highest level found: major, so 2.1.0 becomes 3.0.0.

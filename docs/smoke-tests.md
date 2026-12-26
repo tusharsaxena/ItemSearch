@@ -43,29 +43,29 @@ free number in its theme, and a retired number is never reused.
 ## Install
 
 - **INSTALL-1. Loads on Forever.** Log in on Forever and open the AddOns list → Ka0s Search Master is
-  listed with its logo; no Lua error at login. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  listed with its logo; no Lua error at login. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **INSTALL-2. Absent on Retail.** On a Retail client open the AddOns list → Ka0s Search Master is
   **not listed** (the `ExcludeLoadGameType: standard` gate, clients-§9). Failure: it is listed, or
-  listed as out of date. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  listed as out of date. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **INSTALL-3. First-run skin picker.** On a fresh profile the skin picker opens once, the Search
   Master window behind it in test mode; it defaults to WoW Forever. Apply or close it → it does not
-  open again on that profile. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  open again on that profile. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 
 ## Slash
 
 - **SLASH-1. Help.** `/sm help` and `/searchmaster help` → the same command list, headed by the version;
-  `/sm version` prints it. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  `/sm version` prints it. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **SLASH-2. Bare command.** `/sm` with nothing after it → the settings panel opens on the landing
-  page. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  page. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 
 ## Window
 
 - **WINDOW-1. Toggle.** `/sm toggle` → the window titled Search Master opens empty with "Type an
   item's name or id on the left." and the search box focused; Escape hides it, and so does its close
-  mark. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  mark. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **WINDOW-2. Drag and lock.** Drag the window, `/reload`, `/sm show` → it reopens where it was
   dropped. Click its lock mark → the mark turns to the lock, the window no longer drags, and
-  `/sm get locked` says true. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  `/sm get locked` says true. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **WINDOW-3. Test mode.** With ForeverDB disabled in the AddOns list, `/sm test` → the window opens
   with an amber band under the title bar, twelve sample items in Matches (the list scrolls; gray,
   white, green and blue names, Greater Shadow Protection Potion the longest; Linen Cloth first, shown with
@@ -77,14 +77,14 @@ free number in its theme, and a retired number is never reused.
   reopens empty. Result: pass (owner-marked 2026-12-16)
 - **WINDOW-4. Key binding.** Options → Keybindings → Ka0s Search Master lists *Toggle Search Master
   window*, with no key, and *Search Master* (IS-2); bind one to the first → it toggles the window. The
-  same rows are on General → Keybindings. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  same rows are on General → Keybindings. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **WINDOW-5. Title-bar tooltips.** Move the window to each screen edge in turn and hover the lock,
   settings and close marks → each tooltip opens attached and centered above its mark (below it only
   where the top edge leaves no room), never on the cursor. Result:
 - **WINDOW-6. The lock mark's face (RV124A-IS).** `/sm unlock` → the lock mark at the top right shows
   the open padlock. Click it → the closed padlock, at the same size and color as the settings and close
   marks beside it; click again → the open padlock. Switch the skin (General → Skin) with the window
-  open → the mark keeps the padlock of the lock's state. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  open → the mark keeps the padlock of the lock's state. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **WINDOW-7. Test mode's badge words (TS-2).** On any character, `/sm test`, then click each match in
   turn → the verdict panel's badge reads Keep for Light Leather, Hold for Tough Jerky, Auction for
   Greater Shadow Protection Potion, Vendor for Ruined Pelt and Toss for Broken Fang. Each item's icon and
@@ -325,7 +325,7 @@ free number in its theme, and a retired number is never reused.
   class color → the bars turn hunter green at once or on the next paint; untick Use the skin's color →
   still green. Give Bar color a red at half opacity → the bars stay green but are drawn at half
   opacity; untick Use class color → red at half opacity; tick Use the skin's color → the skin's accent,
-  still at half opacity. Reset the Bars rows. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  still at half opacity. Reset the Bars rows. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **IS-27. The arrow's settings follow the Waypoints choice (options-ui-§22).** Settings → Item
   Search → Waypoints, without TomTom loaded: Waypoints Automatic → Arrow look, Arrow text and
   Arrow position show, live, with Reset position. Pick TomTom → the three blocks and Reset position
@@ -340,7 +340,7 @@ free number in its theme, and a retired number is never reused.
   attached above a control) and goes when the pointer leaves. Set a waypoint with a pin and hover
   Search Master's arrow → its tooltip opens beside it and goes on leave. Close the window with an item
   tooltip open → it goes too. With `/sm test` on, move the pointer over a bag item before `/sm test`
-  again → turning test mode off leaves the bag item's tooltip up. No Lua error throughout. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  again → turning test mode off leaves the bag item's tooltip up. No Lua error throughout. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **IS-29. The section headers' marks are the library's strip (HB-IS).** Show Linen Cloth and select
   Drops → the DROPS FROM header's marks read Filter · Sort at its right edge, spaced as the title
   bar's lock · settings · close are (6 px in from the edge, 6 px apart), the "sorted: …" note just
@@ -425,7 +425,7 @@ free number in its theme, and a retired number is never reused.
   reads `recipes: build=1.60.1.71139 count=2494`. Show Heavy Leather and select Crafting → its recipe
   rows are there as before (IS-7); open a profession window → the learner still adds a recipe the table
   lacks (IS-14); hover Copper Ore and Peacebloom → Gathered from names Mining 1 and Herbalism 1 (IS-16).
-  No Lua error. Result: owner ruled passed (2026-12-26), covered by the rename smoke SMR-1..10
+  No Lua error. Result: ruled passed (owner, 2026-12-26), covered by the rename smoke SMR-1..10
 - **IS-42. Each quest line says how the item ties to it (IS-9, ItemSearch#9).** With the defaults,
   link and hover these (or search each id in the window and hover its header icon): Hoof of
   Lakota'mani (5099) → a Quests section with `<mark> Starts quest: Lakota'mani (22)`; Hetaera's
@@ -1151,7 +1151,7 @@ its own invented creatures and quests, every one named "Sample ...".
   Settings → Items → Item tooltip → Display → Rows per section to 4 and show the creature again → In your log adds The Sample
   Tanner's Order with "8/8 Ruined Pelt (45%)" in green and no Broken Fang line. Failure: no tooltip, no
   test-data line, a missing section or sub-line, a tone other than the one named, or a Lua error.
-  Result:
+  Result: ruled passed (owner, 2026-12-26)
 - **NS-TM-3. Every state.** Click Sample Grocer → Sells 2 (Tigerseye marked limited) and its Sells tab;
   Sample Leatherworking Trainer → Trains 3 and its Trains tab; Sample Ridge Prowler → "Rare" on the
   label line; Sample Plains Stalker → Skinned into with the skill it needs; Sample Wandering Moth →
@@ -1169,13 +1169,13 @@ its own invented creatures and quests, every one named "Sample ...".
   common turn-in". In Settings → Creatures → Contents → Quests put A Donation of Sample Cloth on Never hide these quests → the
   tooltip lists it again; put Pelts for the Furrier on Always hide these quests → it leaves the tooltip.
   Clear both lists afterwards. Failure: a donation on the tooltip by default, the filter showing nothing,
-  a list that changes nothing, or a Lua error. Result:
+  a list that changes nothing, or a Lua error. Result: ruled passed (owner, 2026-12-26)
 - **NS-TM-7. Still need.** In test mode click Sample Shore Brigand → the tooltip's Still need lists Cat
   Carrier (Bombay) and Orb of Deception, each with its icon (not a question mark) and its name in its
   quality color, and no Pattern: Red Linen Robe; its Drops tab says 3 world drops are hidden. Turn on
   Settings → Creatures → Contents → Drops → Include world-drop recipes in Still need and show the creature again → Pattern: Red Linen
   Robe joins Still need, with its icon. Hover each to see the game's own item tooltip. Failure: no Still
-  need, a missing or blank icon, the recipe listed with the setting off, or a Lua error. Result:
+  need, a missing or blank icon, the recipe listed with the setting off, or a Lua error. Result: ruled passed (owner, 2026-12-26)
 
 ## NPC Search diagnostics and perf
 
@@ -1699,7 +1699,7 @@ window titled "Wowhead Link" (a line, a one-line box holding the address, a Clos
   and has no Wowhead page" and opens nothing; Ctrl-Alt-W over the Sample Gnoll Scout row prints the same
   line; click Gnoll Scouting Report → no button either. Click Linen Cloth → its Wowhead button shows and
   opens `.../forever/item=2589`. `/sm test` again (test mode off). Failure: a button or a window on a
-  canned creature or quest, no line, a canned item with no button, or a Lua error. Result:
+  canned creature or quest, no line, a canned item with no button, or a Lua error. Result: ruled passed (owner, 2026-12-26)
 
 ## Panel
 

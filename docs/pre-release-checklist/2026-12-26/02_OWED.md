@@ -11,7 +11,7 @@ No blocker is open: every blocker is pass or n/a, and B11 is waived by the owner
 
 ## The owner, a decision
 
-- The tag: `3.0.0-release` on master's head, only on the owner's ask (releasing-§4 step 8), after this record commit
+- The tag: `2.2.0-release` on master's head, only on the owner's ask (releasing-§4 step 8), after this record commit
   is pushed on the owner's ask.
 - Read the warnings: W1 (13 older smoke checks not cleared: WINDOW-5, IS-21, IS-25, IS-29 to IS-38), W2 (4 open
   enhancements: #20, #19, #12, #1).

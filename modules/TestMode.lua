@@ -154,7 +154,7 @@ local CONTAINERS = {
 -- creatures drop, so it is a world-drop recipe. TMODE.Collect calls all three new for you.
 local COLLECTIBLES = {
     [8485] = { id = 8485, name = "Cat Carrier (Bombay)", quality = 1, classID = 15, subclassID = 2, level = 20 },
-    [1973] = { id = 1973, name = "Orb of Deception", quality = 4, classID = 15, subclassID = 0, level = 59 },
+    [1973] = { id = 1973, name = "Orb of Deception", quality = 3, classID = 4, subclassID = 0, level = 59 },
     [2598] = { id = 2598, name = "Pattern: Red Linen Robe", quality = 2, classID = 9, subclassID = 2, level = 10 },
 }
 local TOYS = { [1973] = true }

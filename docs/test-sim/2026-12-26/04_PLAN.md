@@ -44,8 +44,8 @@ Read from the installed ForeverDB 2026.12.25.328 (`_forever_/Interface/AddOns/Fo
 279519 280740 284164 286203 286573 288185
 ```
 
-ForeverDB's item row for 1973 is `{"Orb of Deception",3,54,59,4,0,0,134334,...}`: quality 4, class 15
-(miscellaneous) subclass 0, so its class cannot tell it is a toy, which is the case IS-TOY-2 exists for. The same
+ForeverDB's item row for 1973 is `{"Orb of Deception",3,54,59,4,0,0,134334,...}`: quality 3, class 4 (armor, a trinket)
+subclass 0, so its class cannot tell it is a toy, which is the case IS-TOY-2 exists for. The same
 build's rows for the other two collectibles: 8485 `{"Cat Carrier (Bombay)",1,0,20,15,2,...}` (class 15 subclass 2,
 a companion pet) and 2598 `{"Pattern: Red Linen Robe",2,0,10,9,2,...}` (class 9, a recipe). Only the ids, names,
 qualities and classes are used; every source, chance and count in test mode stays invented. NS-TM-7 reads the three
